@@ -16,6 +16,7 @@ import type {
   DeudaVencidaPanel,
   PanelContratoActivo,
   PanelContratoProgramado,
+  PuntualidadPanel,
 } from '../../api/inquilino';
 import { mensajeDeError } from '../../api/errores';
 import { useRefrescarAlEnfocar } from '../../consultas/enfoque';
@@ -195,7 +196,7 @@ function PanelActivo({
         contratoId={id}
         tipos={['contrato', 'estadoCuenta', 'documentos', 'nuevaSolicitud']}
       />
-      {periodos ? <TusPagos periodos={periodos} /> : null}
+      <TusPagos periodos={periodos ?? []} puntualidad={panel.puntualidad} />
       <TuContrato
         estado={panel.estado}
         diasRestantes={panel.dias_restantes}
@@ -240,12 +241,14 @@ function PanelFinalizado({
   id,
   estado,
   deuda,
+  puntualidad,
   datosRecaudo,
   arrendador,
 }: {
   id: string;
   estado: ContratoInquilinoResumen['estado'];
   deuda: DeudaVencidaPanel | undefined;
+  puntualidad: PuntualidadPanel | undefined;
   datosRecaudo: string | null | undefined;
   arrendador: ArrendadorContrato | undefined;
 }) {
@@ -280,6 +283,7 @@ function PanelFinalizado({
         />
       ) : null}
       {conDeuda && datosRecaudo ? <ComoPagar datos={datosRecaudo} arrendador={arrendador} /> : null}
+      <TusPagos periodos={[]} puntualidad={puntualidad} />
       <AccesosPanel contratoId={id} tipos={['contrato', 'estadoCuenta', 'documentos']} />
     </>
   );
@@ -344,6 +348,7 @@ export function PanelDelContrato({ contrato }: { contrato: ContratoInquilinoResu
           id={contratoId}
           estado={datos.estado}
           deuda={(datos as { periodos_vencidos?: DeudaVencidaPanel }).periodos_vencidos}
+          puntualidad={(datos as { puntualidad?: PuntualidadPanel }).puntualidad}
           datosRecaudo={detalle.data?.datos_recaudo}
           arrendador={detalle.data?.arrendador}
         />

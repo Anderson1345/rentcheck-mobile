@@ -10,6 +10,7 @@ import Incremento from '../../app/(arrendador)/contrato/[id]/incremento';
 import Prorroga from '../../app/(arrendador)/contrato/[id]/prorroga';
 import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
 import type { ContratoDetalle, EstadoCuenta } from '../api/contratos';
+import { RETRASO_VISTA_PREVIA_MS } from '../contratos/vistaPrevia';
 import {
   botonDe,
   campoDe,
@@ -100,6 +101,16 @@ const esperar = () =>
   act(async () => {
     await new Promise<void>((r) => setTimeout(r, 10));
   });
+// P1-A2: la vista previa del valor elegido tiene que llegar antes de confirmar; al escribir se pide con
+// retraso (RETRASO_VISTA_PREVIA_MS) y al elegir una opción fija, enseguida.
+const esperarVistaPrevia = async (escribiendo = false) => {
+  await act(async () => {
+    await new Promise<void>((r) => setTimeout(r, escribiendo ? RETRASO_VISTA_PREVIA_MS + 80 : 30));
+  });
+  await act(async () => {
+    await new Promise<void>((r) => setTimeout(r, 30));
+  });
+};
 const pulsar = async (raiz: Raiz, titulo: string) => {
   await act(async () => {
     botonDe(raiz, titulo).props.onPress();
@@ -126,6 +137,22 @@ beforeEach(() => {
     if (ruta === '/contratos/c1/estado-cuenta') return datos.cuenta;
     if (ruta === '/contratos/c1/documentos') return [];
     if (ruta === '/contratos') return [];
+    // P1-A2 (B-90): las pantallas de incremento y prórroga piden su vista previa al abrirse.
+    if (ruta.startsWith('/contratos/c1/incremento/vista-previa')) {
+      return {
+        canon_actual_centavos: 100_000_000,
+        canon_nuevo_centavos: 104_000_000,
+        porcentaje: 4,
+        fecha_efectiva: '2026-10-02T00:00:00.000Z',
+      };
+    }
+    if (ruta.startsWith('/contratos/c1/prorroga/vista-previa')) {
+      return {
+        fecha_fin_actual: '2027-09-30T00:00:00.000Z',
+        fecha_fin_nueva: '2028-09-30T00:00:00.000Z',
+        meses: 12,
+      };
+    }
     throw new Error(`GET inesperado ${ruta}`);
   });
 });
@@ -496,6 +523,7 @@ describe('Incremento anual', () => {
     await act(async () => porEtiqueta(raiz, 'Otro porcentaje').props.onPress());
     await escribirEn(raiz, 'Porcentaje', '5,5');
     expect(campoDe(raiz, 'Porcentaje')?.props.keyboardType).toBe('decimal-pad');
+    await esperarVistaPrevia(true);
     await pulsar(raiz, 'Aplicar incremento');
     expect(alerta.mock.calls[0][1]).toContain('5,5 %');
     await confirmar(alerta);
@@ -637,6 +665,7 @@ describe('Prórroga', () => {
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     await act(async () => porEtiqueta(raiz, opcion).props.onPress());
+    await esperarVistaPrevia();
     await pulsar(raiz, 'Prorrogar');
     await confirmar(alerta);
     expect(mockPost.mock.calls[0][1]).toEqual({ meses });
@@ -652,6 +681,7 @@ describe('Prórroga', () => {
     expect(alerta).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('Escribe un número de meses entre 1 y 60.');
     await escribirEn(raiz, 'Meses', '18');
+    await esperarVistaPrevia(true);
     await pulsar(raiz, 'Prorrogar');
     await confirmar(alerta);
     expect(mockPost.mock.calls[0][1]).toEqual({ meses: 18 });

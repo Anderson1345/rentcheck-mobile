@@ -9,7 +9,11 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { PeriodoCuenta } from '../../api/contratos';
-import type { ArrendadorContrato, PanelContratoActivo } from '../../api/inquilino';
+import type {
+  ArrendadorContrato,
+  PanelContratoActivo,
+  PuntualidadPanel,
+} from '../../api/inquilino';
 import type { SolicitudInquilino } from '../../api/mantenimiento';
 import { avanceContrato } from '../../contratos/lectura';
 import { claveCachePortada } from '../../inmuebles/claveImagen';
@@ -18,6 +22,7 @@ import {
   lineaDePagos,
   plazoDePago,
   textoFechaLimite,
+  textoPuntualidad,
   textoSolicitud,
   textoVencidosPanel,
   tituloProximoPago,
@@ -331,19 +336,32 @@ export function AccesosPanel({ contratoId, tipos }: { contratoId: string; tipos:
 }
 
 /**
- * "Tus pagos": los últimos 12 meses del estado de cuenta, uno por período con el color de su estado. El
- * servidor no da todavía un resumen de puntualidad ("N de M a tiempo"): no se inventa.
+ * "Tus pagos": los últimos 12 meses del estado de cuenta, uno por período con el color de su estado, y la
+ * puntualidad "N de M pagos a tiempo" que calcula el servidor (B-87; sin ella o con total 0 no se muestra).
+ * Con un contrato cerrado no hay línea de períodos: queda solo la puntualidad.
  */
-export function TusPagos({ periodos }: { periodos: readonly PeriodoCuenta[] }) {
+export function TusPagos({
+  periodos,
+  puntualidad,
+}: {
+  periodos: readonly PeriodoCuenta[];
+  puntualidad?: PuntualidadPanel;
+}) {
   const linea = lineaDePagos(periodos, hoyBogota());
-  if (linea.length === 0) return null;
+  const aTiempo = textoPuntualidad(puntualidad);
+  if (linea.length === 0 && !aTiempo) return null;
   return (
     <View testID="tus-pagos">
       <Superficie style={estilos.tarjeta}>
         <Texto variante="tituloSeccion" accessibilityRole="header">
           Tus pagos
         </Texto>
-        <LineaTiempoPeriodos periodos={linea} />
+        {linea.length > 0 ? <LineaTiempoPeriodos periodos={linea} /> : null}
+        {aTiempo ? (
+          <Texto variante="cuerpoFuerte" color={colores.textoFuerte}>
+            {aTiempo}
+          </Texto>
+        ) : null}
       </Superficie>
     </View>
   );

@@ -199,6 +199,30 @@ export const prorrogar = (id: string, meses?: number) =>
     { tiempo: TIMEOUT_CREAR_CONTRATO_MS },
   );
 
+/** Vista previa del incremento (B-90): lo que pasaría al aplicarlo, sin guardar nada. */
+export type VistaPreviaIncremento = components['schemas']['VistaPreviaIncrementoDto'];
+/** Vista previa de la prórroga (B-90). */
+export type VistaPreviaProrroga = components['schemas']['VistaPreviaProrrogaDto'];
+
+/**
+ * Mismas reglas y mismos errores que el POST (CONTRATO_NO_ACTIVO, INCREMENTO_ANTES_DE_12_MESES,
+ * IPC_NO_CONFIGURADO, PORCENTAJE_SUPERIOR_AL_IPC…). Sin porcentaje, el IPC del año anterior.
+ */
+export const obtenerVistaPreviaIncremento = (id: string, porcentaje?: number) =>
+  api.get<VistaPreviaIncremento>(
+    `/contratos/${encodeURIComponent(id)}/incremento/vista-previa${
+      porcentaje === undefined ? '' : `?porcentaje=${porcentaje}`
+    }`,
+  );
+
+/** Sin meses, el término inicial del contrato. Errores como los del POST (PRORROGA_FUERA_DE_VENTANA…). */
+export const obtenerVistaPreviaProrroga = (id: string, meses?: number) =>
+  api.get<VistaPreviaProrroga>(
+    `/contratos/${encodeURIComponent(id)}/prorroga/vista-previa${
+      meses === undefined ? '' : `?meses=${meses}`
+    }`,
+  );
+
 export const darAvisoNoRenovacion = (id: string, motivo?: string) => {
   const texto = motivo?.trim();
   return api.post<unknown>(

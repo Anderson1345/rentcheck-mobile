@@ -54,6 +54,15 @@ export interface DeudaVencidaPanel {
   periodos: PeriodoPanel[];
 }
 
+/**
+ * Puntualidad (B-87, P1-B2): de los períodos con fecha límite ya pasada, cuántos se pagaron a tiempo. La
+ * calcula el servidor; la app solo la muestra (y no la muestra con `total` 0).
+ */
+export interface PuntualidadPanel {
+  a_tiempo: number;
+  total: number;
+}
+
 /** GET /:id/panel con el contrato ACTIVO. */
 export interface PanelContratoActivo {
   contrato_id: string;
@@ -64,6 +73,8 @@ export interface PanelContratoActivo {
   estado_pago: EstadoPagoPortal;
   proximo_periodo: PeriodoPanel | null;
   periodos_vencidos: DeudaVencidaPanel;
+  /** Opcional por compatibilidad: si falta, no se muestra. */
+  puntualidad?: PuntualidadPanel;
 }
 
 /** GET /:id/panel con el contrato PROGRAMADO: aún no empieza ni muestra datos de recaudo. */
@@ -83,6 +94,8 @@ export interface PanelContratoFinalizado {
   contratoFinalizado: true;
   estado: EstadoContratoApi;
   periodos_vencidos: DeudaVencidaPanel;
+  /** Opcional por compatibilidad: si falta, no se muestra. */
+  puntualidad?: PuntualidadPanel;
 }
 
 /** `arrendador` del detalle: nombre, teléfono y llave Bre-B (esquema generado). */

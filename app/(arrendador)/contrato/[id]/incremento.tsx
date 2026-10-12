@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { aplicarIncremento } from '@/api/contratos';
+import { mensajeDeErrorAccion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { Boton } from '@/componentes/Boton';
 import { CampoTexto } from '@/componentes/CampoTexto';
@@ -19,18 +20,21 @@ import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
 import { PantallaPila } from '@/componentes/PantallaPila';
 import { Superficie } from '@/componentes/Superficie';
 import { Texto } from '@/componentes/Texto';
+import { useVistaPreviaIncremento } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, formatearPorcentaje, parsearPorcentaje } from '@/contratos/acciones';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
+import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
 import { colores, espaciado } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
+import { formatearFechaLarga } from '@/utilidades/fechas';
 
 const OPCIONES = [
   { valor: 'ipc', etiqueta: 'IPC del año anterior' },
   { valor: 'otro', etiqueta: 'Otro porcentaje' },
 ] as const;
 
-/** Lo que dice la fila "Incremento" del resumen según lo elegido (sin calcular el canon nuevo). */
+/** Lo que dice la fila "Incremento" del resumen según lo elegido, mientras no hay vista previa. */
 function textoIncremento(modo: 'ipc' | 'otro', texto: string): string {
   if (modo === 'ipc') return 'IPC del año anterior';
   if (texto.trim() === '') return 'Escribe el porcentaje';
@@ -40,10 +44,12 @@ function textoIncremento(modo: 'ipc' | 'otro', texto: string): string {
     : `${formatearPorcentaje(resultado.valor)} %`;
 }
 
-// Incremento anual (rediseño R4-E): arriba el resumen (canon actual, el incremento elegido y el canon
-// nuevo, que calcula el servidor), luego la opción y el porcentaje con la etiqueta afuera, los avisos de
-// siempre (períodos pagados con el canon anterior; el tope del IPC en vivienda) y "Aplicar incremento" en
-// la barra fija. Solo con el contrato ACTIVO, como en el detalle (accionesDisponibles).
+// Incremento anual (rediseño R4-E, vista previa P1-A2): arriba el resumen (canon actual, el incremento
+// y el canon nuevo con la fecha desde la que rige, que calcula el servidor con la vista previa antes de
+// confirmar), luego la opción y el porcentaje con la etiqueta afuera, los avisos de siempre (períodos
+// pagados con el canon anterior; el tope del IPC en vivienda) y "Aplicar incremento" en la barra fija.
+// Mientras la vista previa carga, o si el servidor la rechaza, no se puede confirmar. Solo con el
+// contrato ACTIVO, como en el detalle (accionesDisponibles). El POST no cambia.
 export default function IncrementoContrato() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,6 +57,24 @@ export default function IncrementoContrato() {
   const [modo, setModo] = useState<'ipc' | 'otro'>('ipc');
   const [texto, setTexto] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+
+  // Lo que se le pide al servidor: undefined = IPC; un número; null = lo escrito no se puede leer.
+  let escrito: number | undefined | null = undefined;
+  if (modo === 'otro') {
+    const resultado = parsearPorcentaje(texto);
+    escrito = 'error' in resultado ? null : resultado.valor;
+  }
+  const solicitado = useValorConRetraso(escrito, modo === 'otro' ? RETRASO_VISTA_PREVIA_MS : 0);
+  const vista = useVistaPreviaIncremento(
+    id,
+    solicitado.valor ?? undefined,
+    solicitado.valor !== null,
+  );
+  // Un valor ilegible no se pide ni se espera: el resumen solo dice qué corregir.
+  const legible = escrito !== null;
+  const calculando = legible && (solicitado.esperando || vista.isPending || vista.isFetching);
+  const errorVista = legible && !calculando && vista.isError ? vista.error : null;
+  const previa = legible && !calculando && !errorVista ? vista.data : undefined;
 
   const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
 
@@ -92,6 +116,8 @@ export default function IncrementoContrato() {
         }
 
         const vivienda = esPlantillaVivienda(contrato.tipo_plantilla);
+        // Un valor ilegible deja el botón activo: al tocarlo, el campo explica qué corregir.
+        const sinVistaPrevia = legible && (calculando || errorVista !== null);
 
         function aplicar() {
           let porcentaje: number | undefined;
@@ -104,6 +130,8 @@ export default function IncrementoContrato() {
             porcentaje = resultado.valor;
           }
           setErrorLocal(null);
+          // Sin la vista previa de ESTE valor no se confirma.
+          if (!previa) return;
           const que =
             porcentaje === undefined
               ? 'Se aplicará el IPC del año anterior (lo calcula el servidor).'
@@ -116,6 +144,26 @@ export default function IncrementoContrato() {
           );
         }
 
+        const filas = [
+          { etiqueta: 'Canon actual', valor: centavosAPesosTexto(contrato.canon_centavos) },
+          previa
+            ? { etiqueta: 'Incremento', valor: `${formatearPorcentaje(previa.porcentaje)} %` }
+            : { etiqueta: 'Incremento', valor: textoIncremento(modo, texto) },
+          {
+            etiqueta: 'Canon nuevo',
+            valor: previa
+              ? centavosAPesosTexto(previa.canon_nuevo_centavos)
+              : calculando
+                ? 'Calculando…'
+                : errorVista
+                  ? 'No disponible'
+                  : 'Se calcula al elegir el porcentaje',
+          },
+          ...(previa
+            ? [{ etiqueta: 'Rige desde', valor: formatearFechaLarga(previa.fecha_efectiva) }]
+            : []),
+        ];
+
         return (
           <PantallaPila
             accionFija={
@@ -124,19 +172,15 @@ export default function IncrementoContrato() {
                   titulo="Aplicar incremento"
                   tituloCargando="Aplicando…"
                   cargando={ocupado}
+                  deshabilitado={sinVistaPrevia}
                   ancho="completo"
                   onPress={aplicar}
                 />
               )
             }
           >
-            <ResumenCambio
-              filas={[
-                { etiqueta: 'Canon actual', valor: centavosAPesosTexto(contrato.canon_centavos) },
-                { etiqueta: 'Incremento', valor: textoIncremento(modo, texto) },
-                { etiqueta: 'Canon nuevo', valor: 'lo calcula el servidor al aplicar' },
-              ]}
-            />
+            <ResumenCambio filas={filas} />
+            {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
 
             <View style={estilos.grupo}>
               <EncabezadoSeccion titulo="Incremento" />

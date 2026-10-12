@@ -205,6 +205,22 @@ beforeEach(() => {
     if (ruta === '/contratos/c1/estado-cuenta') return responder(datos.cuenta);
     if (ruta === '/contratos/c1/documentos') return [];
     if (ruta === '/contratos') return [];
+    // P1-A2 (B-90): las pantallas de incremento y prórroga piden su vista previa al abrirse.
+    if (ruta.startsWith('/contratos/c1/incremento/vista-previa')) {
+      return {
+        canon_actual_centavos: 100_000_000,
+        canon_nuevo_centavos: 104_000_000,
+        porcentaje: 4,
+        fecha_efectiva: '2026-10-02T00:00:00.000Z',
+      };
+    }
+    if (ruta.startsWith('/contratos/c1/prorroga/vista-previa')) {
+      return {
+        fecha_fin_actual: '2027-09-30T00:00:00.000Z',
+        fecha_fin_nueva: '2028-09-30T00:00:00.000Z',
+        meses: 12,
+      };
+    }
     throw new Error(`GET inesperado ${ruta}`);
   });
 });
@@ -389,12 +405,13 @@ describe.each(PANTALLAS)('$nombre: estados de la pantalla (R4-E)', (p) => {
 
 // ---------------------------------------------------------------------------------------------------
 describe('Incremento: resumen y avisos (R4-E)', () => {
-  it('resumen correcto antes de confirmar: canon actual → nuevo (lo calcula el servidor)', async () => {
+  it('resumen correcto antes de confirmar: canon actual → nuevo (lo calcula el servidor, con la vista previa)', async () => {
     const { raiz } = await montar(<Incremento />);
     expect(filasResumen(raiz)).toEqual([
       'Canon actual: $ 1.000.000',
-      'Incremento: IPC del año anterior',
-      'Canon nuevo: lo calcula el servidor al aplicar',
+      'Incremento: 4 %',
+      'Canon nuevo: $ 1.040.000',
+      'Rige desde: 2 de octubre de 2026',
     ]);
 
     await tocar(raiz, 'Otro porcentaje');
@@ -432,12 +449,12 @@ describe('Incremento: resumen y avisos (R4-E)', () => {
 });
 
 describe('Prórroga: resumen (R4-E)', () => {
-  it('fecha de fin actual → nueva (la calcula el servidor) y el canon no cambia', async () => {
+  it('fecha de fin actual → nueva (la calcula el servidor, con la vista previa) y el canon no cambia', async () => {
     const { raiz } = await montar(<Prorroga />);
     expect(filasResumen(raiz)).toEqual([
       'Fecha de fin actual: 30 de septiembre de 2027',
-      'Prórroga: Mismo término inicial',
-      'Nueva fecha de fin: la calcula el servidor al prorrogar',
+      'Prórroga: 12 meses',
+      'Nueva fecha de fin: 30 de septiembre de 2028',
       'Canon: no cambia',
     ]);
     await tocar(raiz, '12 meses');

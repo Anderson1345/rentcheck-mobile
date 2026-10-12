@@ -7,6 +7,7 @@ import {
   plazoDePago,
   textoFechaLimite,
   textoHace,
+  textoPuntualidad,
   textoSolicitud,
   textoVencidosPanel,
   tituloProximoPago,
@@ -86,6 +87,19 @@ describe('textos de la tarjeta', () => {
       '2 períodos vencidos · Total pendiente $ 3.000.000',
     );
     expect(textoVencidosPanel(1, 50_000_000)).toBe('1 período vencido · Total pendiente $ 500.000');
+  });
+});
+
+describe('textoPuntualidad (P1-A2, B-87)', () => {
+  it('"N de M pagos a tiempo" con total mayor que 0', () => {
+    expect(textoPuntualidad({ a_tiempo: 8, total: 9 })).toBe('8 de 9 pagos a tiempo');
+    expect(textoPuntualidad({ a_tiempo: 0, total: 3 })).toBe('0 de 3 pagos a tiempo');
+  });
+
+  it('sin total, sin puntualidad o con total 0: no hay línea', () => {
+    expect(textoPuntualidad({ a_tiempo: 0, total: 0 })).toBeNull();
+    expect(textoPuntualidad(undefined)).toBeNull();
+    expect(textoPuntualidad(null)).toBeNull();
   });
 });
 
