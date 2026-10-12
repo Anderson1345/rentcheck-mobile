@@ -14,6 +14,8 @@ export interface PerfilArrendador {
   correo: string;
   telefono: string;
   cedula: string | null;
+  /** Llave Bre-B (P1-B1) con la que el inquilino le paga; null si no la ha guardado. */
+  llave_breb: string | null;
   /** URL firmada (1 hora) o null. DOCUMENTO SENSIBLE: nunca se guarda ni se registra. */
   foto_cedula_nit_url: string | null;
   creado_en: string;
@@ -21,7 +23,7 @@ export interface PerfilArrendador {
 
 export const obtenerPerfil = () => api.get<PerfilArrendador>('/arrendadores/perfil');
 
-/** Solo los campos que cambian (nombre, telefono, cedula). */
+/** Solo los campos que cambian (nombre, telefono, cedula, llave_breb; null borra la llave). */
 export const actualizarPerfil = (cambios: DatosActualizarPerfil) =>
   api.patch<PerfilArrendador>('/arrendadores/perfil', cambios);
 

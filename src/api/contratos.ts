@@ -145,6 +145,11 @@ export interface PeriodoCuenta {
   canonVigenteCentavos: number;
   estado: EstadoPeriodoApi;
   montoAprobadoCentavos: number;
+  /**
+   * Referencia de pago del período, "REF-XXXXX-XXXXX" (P1-B1). Solo la trae el estado de cuenta del
+   * INQUILINO; el del arrendador no la incluye.
+   */
+  referencia?: string;
 }
 
 export interface EstadoCuenta {

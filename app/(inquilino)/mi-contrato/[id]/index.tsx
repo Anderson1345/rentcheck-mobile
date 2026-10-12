@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -10,6 +10,7 @@ import {
   listarDocumentosInquilino,
 } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
+import { Boton } from '@/componentes/Boton';
 import { BotonIcono } from '@/componentes/BotonIcono';
 import { CabeceraTinta } from '@/componentes/CabeceraTinta';
 import { AvisosContrato, SeccionDocumentos } from '@/componentes/contratos/LecturaContrato';
@@ -171,6 +172,7 @@ export default function MiContrato() {
   );
   const condiciones = (
     <Seccion key="condiciones" testID="seccion-condiciones">
+      <TuArrendador arrendador={contrato.arrendador} />
       <Condiciones contrato={contrato} />
       <Incrementos contrato={contrato} />
     </Seccion>
@@ -346,6 +348,42 @@ function CeldaRecaudo({ datos }: { datos: string }) {
   );
 }
 
+/** El teléfono tal como lo marcaría el celular: sin espacios, guiones ni paréntesis; conserva el +. */
+function numeroParaLlamar(telefono: string): string {
+  const digitos = [...telefono].filter((c) => c >= '0' && c <= '9').join('');
+  return telefono.trim().startsWith('+') ? '+' + digitos : digitos;
+}
+
+/**
+ * Quién es el arrendador (B-89): su nombre y, si dejó teléfono, "Llamar" (abre el marcador con tel:). Es
+ * lo que manda el servidor; sin teléfono no hay botón.
+ */
+function TuArrendador({
+  arrendador,
+}: {
+  arrendador: ContratoInquilinoDetalle['arrendador'] | undefined;
+}) {
+  if (!arrendador) return null;
+  const numero = numeroParaLlamar(arrendador.telefono ?? '');
+  return (
+    <View testID="tu-arrendador" style={estilos.seccion}>
+      <EncabezadoSeccion titulo="Tu arrendador" />
+      <Superficie style={estilos.filaArrendador}>
+        <Texto variante="cuerpoFuerte" style={estilos.flex}>
+          {arrendador.nombre}
+        </Texto>
+        {numero ? (
+          <Boton
+            titulo="Llamar"
+            variante="secundario"
+            onPress={() => void Linking.openURL(`tel:${numero}`)}
+          />
+        ) : null}
+      </Superficie>
+    </View>
+  );
+}
+
 function Condiciones({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
   const datos: { etiqueta: string; valor: string }[] = [
     { etiqueta: 'Canon', valor: centavosAPesosTexto(c.canon_centavos) },
@@ -432,4 +470,6 @@ const estilos = StyleSheet.create({
   celda: { width: '50%', gap: 2, paddingRight: espaciado.xs },
   celdaAncha: { width: '100%' },
   copiar: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  filaArrendador: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  flex: { flex: 1, minWidth: 0 },
 });

@@ -114,6 +114,7 @@ const pago = (id: string, extra: Partial<PagoRespuesta> = {}): PagoRespuesta => 
   estado: 'PENDIENTE',
   motivo_rechazo: null,
   mensaje_rechazo: null,
+  referencia: 'REF-AAAAA-BBBBB',
   creado_en: '2026-10-06T15:00:00.000Z',
   actualizado_en: '2026-10-06T15:00:00.000Z',
   comprobante_url: 'https://b.test/s/comp.png?token=SECRETO1',
@@ -803,5 +804,22 @@ describe('pago ya procesado: solo lectura', () => {
     const t = todo(raiz);
     expect(t).toContain('Rechazado');
     expect(t).not.toMatch(/El monto no coincide|No se ve el pago|no se lee|Motivo del rechazo/);
+  });
+});
+
+describe('P1-A1: la referencia del pago en el detalle del arrendador', () => {
+  it('muestra la referencia esperada y que debe aparecer en el comprobante', async () => {
+    datos.pago = pago('p1', { referencia: 'REF-7K3QX-M9R2P' });
+    const { raiz } = await montar(<DetallePago />);
+    const t = todo(raiz);
+    expect(t).toContain('Referencia: REF-7K3QX-M9R2P');
+    expect(t).toContain('Debe aparecer en el comprobante.');
+  });
+
+  it('también en un pago ya resuelto (solo informativo: no cambia las acciones)', async () => {
+    datos.pago = pago('p1', { estado: 'APROBADO', referencia: 'REF-7K3QX-M9R2P' });
+    const { raiz } = await montar(<DetallePago />);
+    expect(todo(raiz)).toContain('Referencia: REF-7K3QX-M9R2P');
+    expect(hayBoton(raiz, 'Aprobar pago')).toBe(false);
   });
 });

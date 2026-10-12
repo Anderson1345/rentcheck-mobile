@@ -79,8 +79,9 @@ const PANEL: PanelContratoActivo = {
     fecha_limite: '2026-10-05T00:00:00.000Z',
     monto_centavos: 185_000_000,
     estado: 'PENDIENTE',
+    referencia: 'REF-AAAAA-BBBBB',
   },
-  periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0 },
+  periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0, periodos: [] },
 };
 
 const DETALLE = {
@@ -191,6 +192,18 @@ const BLOQUES = [
   'tu-contrato',
   'ultima-solicitud',
 ];
+// El "Copiar" de los datos de pago (el período por pagar ahora trae el suyo, el de la referencia).
+const copiarDatosDePago = (raiz: ReactTestRenderer) =>
+  raiz.root
+    .findAll((n) => typeof n.type === 'string' && n.props.testID === 'como-pagar')
+    .flatMap((bloque) =>
+      bloque.findAll(
+        (n) =>
+          n.props.accessibilityRole === 'button' &&
+          n.props.accessibilityLabel === undefined &&
+          typeof n.props.onPress === 'function',
+      ),
+    );
 const bloques = (raiz: ReactTestRenderer) =>
   raiz.root
     .findAll((n) => typeof n.type === 'string' && BLOQUES.includes(n.props.testID))
@@ -329,7 +342,9 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const raiz = await montar();
     expect(todo(raiz)).toContain('Cómo pagar');
     expect(todo(raiz)).toContain('Bancolombia ahorros 123-456 a nombre de Marta Ríos');
-    await pulsar(raiz, 'Copiar');
+    // El período por pagar ahora también trae su "Copiar" (la referencia): se pulsa el de los datos.
+    await act(async () => copiarDatosDePago(raiz)[0].props.onPress());
+    await esperar();
     expect(mockCopiar).toHaveBeenCalledWith('Bancolombia ahorros 123-456 a nombre de Marta Ríos');
     expect(todo(raiz)).toContain('Copiado');
   });
@@ -338,7 +353,6 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     programar({ '/inquilino/contratos/c1': { ...DETALLE, datos_recaudo: null } });
     const raiz = await montar();
     expect(todo(raiz)).not.toContain('Cómo pagar');
-    expect(hayBoton(raiz, 'Copiar')).toBe(false);
     expect(bloques(raiz)).not.toContain('como-pagar');
   });
 
@@ -497,5 +511,114 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
       pathname: '/mi-contrato/[id]/estado-cuenta',
       params: { id: 'c1' },
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// P1-A1: cómo pagar con llave Bre-B, referencia y contrato cerrado con deuda (B-88).
+
+describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', () => {
+  const ARRENDADOR = { nombre: 'Marta Ríos', telefono: '3001112233', llave_breb: '@marta.rios' };
+  const detalleCon = (arrendador: object, recaudo: string | null = DETALLE.datos_recaudo) =>
+    ({ ...DETALLE, datos_recaudo: recaudo, arrendador }) as unknown as ContratoInquilinoDetalle;
+  const porEtiqueta = (raiz: ReactTestRenderer, etiqueta: string) =>
+    raiz.root.findAll(
+      (n) => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function',
+    );
+  const periodoPanel = (iso: string, referencia: string) => ({
+    periodo: `${iso}T00:00:00.000Z`,
+    fecha_limite: `${iso.slice(0, 8)}05T00:00:00.000Z`,
+    monto_centavos: 185_000_000,
+    estado: 'VENCIDO',
+    referencia,
+  });
+
+  it('cómo pagar con llave: nombre, llave y "Copiar llave Bre-B" copia el valor exacto', async () => {
+    programar({ '/inquilino/contratos/c1': detalleCon(ARRENDADOR) });
+    const raiz = await montar();
+    const t = todo(raiz);
+    expect(t).toContain('Marta Ríos');
+    expect(t).toContain('@marta.rios');
+    await act(async () => porEtiqueta(raiz, 'Copiar llave Bre-B')[0].props.onPress());
+    await esperar();
+    expect(mockCopiar).toHaveBeenCalledTimes(1);
+    expect(mockCopiar).toHaveBeenCalledWith('@marta.rios');
+  });
+
+  it('sin llave pero con recaudo: lo avisa y los datos siguen a la vista', async () => {
+    programar({ '/inquilino/contratos/c1': detalleCon({ ...ARRENDADOR, llave_breb: null }) });
+    const raiz = await montar();
+    const t = todo(raiz);
+    expect(t).toContain('Tu arrendador aún no registró su llave Bre-B; usa los datos de recaudo.');
+    expect(t).toContain('Bancolombia ahorros 123-456 a nombre de Marta Ríos');
+    expect(porEtiqueta(raiz, 'Copiar llave Bre-B')).toHaveLength(0);
+  });
+
+  it('el período por pagar muestra su referencia con "Copiar"', async () => {
+    programar({
+      '/inquilino/contratos/c1/panel': {
+        ...PANEL,
+        proximo_periodo: { ...PANEL.proximo_periodo!, referencia: 'REF-7K3QX-M9R2P' },
+      },
+    });
+    const raiz = await montar();
+    expect(todo(raiz)).toContain('REF-7K3QX-M9R2P');
+    expect(todo(raiz)).toContain('Escríbela en la descripción de tu transferencia.');
+    await act(async () => porEtiqueta(raiz, 'Copiar referencia de pago')[0].props.onPress());
+    await esperar();
+    expect(mockCopiar).toHaveBeenCalledWith('REF-7K3QX-M9R2P');
+  });
+
+  it('contrato VENCIDO con deuda: la deuda del panel, cómo pagar y "Reportar pago" del más antiguo', async () => {
+    programar({
+      '/inquilino/contratos': [resumen({ estado: 'VENCIDO', estado_pago: null })],
+      '/inquilino/contratos/c1/panel': {
+        contratoFinalizado: true,
+        estado: 'VENCIDO',
+        periodos_vencidos: {
+          cantidad: 2,
+          total_pendiente_centavos: 370_000_000,
+          periodos: [
+            periodoPanel('2026-09-01', 'REF-SEPT0-AAAAA'),
+            periodoPanel('2026-08-01', 'REF-AGO00-BBBBB'),
+          ],
+        },
+      },
+      '/inquilino/contratos/c1': detalleCon(ARRENDADOR),
+    });
+    const raiz = await montar();
+    await esperar(); // el detalle se pide después de leer el panel
+    const t = todo(raiz);
+    expect(t).toContain('Tu contrato finalizó.');
+    expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.700.000');
+    expect(t).toContain('Tu próximo pago · Agosto');
+    expect(t).toContain('REF-AGO00-BBBBB');
+    expect(t).toContain('Cómo pagar');
+    expect(t).toContain('@marta.rios');
+    expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
+    await pulsar(raiz, 'Reportar pago');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/reportar-pago',
+      params: { contratoId: 'c1', periodo: '2026-08-01' },
+    });
+  });
+
+  it('contrato cerrado sin deuda: como antes, sin tarjeta de pago ni cómo pagar', async () => {
+    programar({
+      '/inquilino/contratos': [resumen({ estado: 'TERMINADO_ANTICIPADAMENTE', estado_pago: null })],
+      '/inquilino/contratos/c1/panel': {
+        contratoFinalizado: true,
+        estado: 'TERMINADO_ANTICIPADAMENTE',
+        periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0, periodos: [] },
+      },
+      '/inquilino/contratos/c1': detalleCon(ARRENDADOR, null),
+    });
+    const raiz = await montar();
+    const t = todo(raiz);
+    expect(t).toContain('Tu contrato terminó de forma anticipada.');
+    expect(t).not.toContain('períodos vencidos');
+    expect(t).not.toContain('Cómo pagar');
+    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
+    expect(bloques(raiz)).not.toContain('proximo-pago');
   });
 });

@@ -66,7 +66,8 @@ function textoEsperado(saldo: number, diferencia: number): string {
 /**
  * Protagonista: el estado, el monto reportado en grande frente a lo esperado del período (solo en
  * revisión: ya resuelto, el saldo de hoy no dice nada de ese pago), quién, qué unidad, qué mes y cuándo
- * lo reportó, el estado del período y, si se rechazó, el motivo.
+ * lo reportó, la referencia que el comprobante debe mostrar (P1-A1, solo informativa), el estado del
+ * período y, si se rechazó, el motivo.
  */
 function Protagonista({ pago }: { pago: PagoRespuesta }) {
   const { inquilino, unidad } = pago.contrato;
@@ -104,6 +105,18 @@ function Protagonista({ pago }: { pago: PagoRespuesta }) {
           <Texto variante="cuerpo">
             {`${mesDePeriodo(pago.periodo)} · reportado el ${formatearFechaCorta(pago.fecha_reportada)}`}
           </Texto>
+          {pago.referencia ? (
+            <>
+              <Texto
+                variante="cuerpoFuerte"
+                cifras
+                selectable
+              >{`Referencia: ${pago.referencia}`}</Texto>
+              <Texto variante="secundario" color={colores.textoSecundario}>
+                Debe aparecer en el comprobante.
+              </Texto>
+            </>
+          ) : null}
         </View>
         {pago.periodo_cuenta ? (
           <View style={estilos.fila}>

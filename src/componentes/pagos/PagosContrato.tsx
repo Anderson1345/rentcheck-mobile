@@ -1,18 +1,23 @@
 // Contenido de la pestaña Pagos del inquilino para el contrato seleccionado (rediseño R4-A): el período
-// protagonista con su acción (la misma tarjeta de Mi panel), el recaudo en una línea con "Copiar" y el
-// historial de pagos reportados, con los comprobantes reemplazados plegados por período. Todo lo que se
-// muestra (estado del período, motivo del rechazo) lo manda el servidor.
+// protagonista con su acción (la misma tarjeta de Mi panel), "Cómo pagar" (a quién, su llave Bre-B y el
+// recaudo en una línea, todo con "Copiar") y el historial de pagos reportados, con los comprobantes
+// reemplazados plegados por período. Todo lo que se muestra (estado del período, motivo del rechazo,
+// recaudo, llave y referencia) lo manda el servidor. P1-A1: un contrato cerrado con deuda usa
+// periodos_vencidos del panel, igual que uno activo.
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { ContratoInquilinoResumen } from '../../api/inquilino';
+import type {
+  ContratoInquilinoResumen,
+  DeudaVencidaPanel,
+  PanelContratoInquilino,
+} from '../../api/inquilino';
 import type { PagoRespuesta } from '../../api/pagos';
 import { useRefrescarAlEnfocar } from '../../consultas/enfoque';
 import {
   useContratoInquilino,
-  useEstadoCuentaInquilino,
   usePanelInquilino,
   useRefrescarSiNoEncontrado,
 } from '../../consultas/inquilino';
@@ -20,7 +25,7 @@ import { useMisPagos } from '../../consultas/pagos';
 import { mesDePeriodo } from '../../contratos/acciones';
 import { variantePanel } from '../../inquilino/seleccion';
 import { plegarReemplazados, textoReemplazados } from '../../pagos/historial';
-import { diaDePeriodo, periodoInicial, textoMotivoRechazo } from '../../pagos/reglas';
+import { diaDePeriodo, textoMotivoRechazo } from '../../pagos/reglas';
 import { colores, espaciado, tintaAlfa } from '../../tema';
 import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { formatearFechaCorta } from '../../utilidades/fechas';
@@ -30,7 +35,7 @@ import { EsqueletoCarga } from '../EsqueletoCarga';
 import { FilaLista } from '../FilaLista';
 import { Icono } from '../iconos/Icono';
 import {
-  LineaRecaudo,
+  BloqueComoPagar,
   type PeriodoProtagonista,
   TarjetaPeriodo,
 } from '../inquilino/BloquesMiPanel';
@@ -133,15 +138,17 @@ export function PagosContrato({ contrato }: { contrato: ContratoInquilinoResumen
   const activo = contrato.estado === 'ACTIVO';
   const programado = contrato.estado === 'PROGRAMADO';
   // Un contrato PROGRAMADO no tiene períodos ni pagos: no se pide nada. Con el contrato ACTIVO el
-  // protagonista es el próximo período del panel (la misma consulta de Mi panel); vencido o terminado,
-  // el panel no trae período y sale del estado de cuenta.
-  const panel = usePanelInquilino(id, activo);
-  const detalle = useContratoInquilino(id, activo);
-  const cuenta = useEstadoCuentaInquilino(id, !programado && !activo);
+  // protagonista es el próximo período del panel (la misma consulta de Mi panel); cerrado (vencido o
+  // terminado), el panel trae lo que quedó debiendo (B-88) y de ahí sale el período más antiguo.
+  const panel = usePanelInquilino(id, !programado);
+  const deudaCerrado = activo ? 0 : (deudaDelPanel(panel.data)?.cantidad ?? 0);
+  // El recaudo (y la llave) solo llegan con el contrato ACTIVO o, cerrado, con deuda: el detalle no se
+  // pide en los demás casos.
+  const detalle = useContratoInquilino(id, activo || deudaCerrado > 0);
   const pagos = useMisPagos(id, !programado);
   useRefrescarAlEnfocar(panel);
   useRefrescarAlEnfocar(pagos);
-  const noEncontrado = useRefrescarSiNoEncontrado(panel.error ?? cuenta.error ?? pagos.error);
+  const noEncontrado = useRefrescarSiNoEncontrado(panel.error ?? pagos.error);
 
   // Un 404 manda sobre cualquier dato en caché: el contrato ya no es del inquilino.
   if (noEncontrado) {
@@ -169,10 +176,10 @@ export function PagosContrato({ contrato }: { contrato: ContratoInquilinoResumen
 
   return (
     <>
-      <Protagonista contrato={contrato} panel={panel} cuenta={cuenta} />
+      <Protagonista contrato={contrato} panel={panel} />
 
-      {activo && detalle.data?.datos_recaudo ? (
-        <LineaRecaudo datos={detalle.data.datos_recaudo} />
+      {detalle.data?.datos_recaudo ? (
+        <BloqueComoPagar datos={detalle.data.datos_recaudo} arrendador={detalle.data.arrendador} />
       ) : null}
 
       <View style={estilos.grupo}>
@@ -222,52 +229,49 @@ export function PagosContrato({ contrato }: { contrato: ContratoInquilinoResumen
   );
 }
 
+/** La deuda que trae el panel (activo o cerrado); undefined con PROGRAMADO o sin datos. */
+function deudaDelPanel(panel: PanelContratoInquilino | undefined): DeudaVencidaPanel | undefined {
+  if (!panel || variantePanel(panel) === 'programado') return undefined;
+  return (panel as { periodos_vencidos?: DeudaVencidaPanel }).periodos_vencidos;
+}
+
+/** El más antiguo de los períodos vencidos (el servidor los manda en orden, pero no se depende de él). */
+function masAntiguo(periodos: readonly PeriodoProtagonista[] | undefined) {
+  return [...(periodos ?? [])].sort((a, b) => a.periodo.localeCompare(b.periodo))[0] ?? null;
+}
+
 /**
  * El período protagonista. ACTIVO: `proximo_periodo` y los vencidos del panel (el servidor elige el
- * vencido más antiguo o el del mes). Vencido o terminado: el período reportable más antiguo del estado
- * de cuenta (VENCIDO o PARCIAL), sin línea de vencidos (el panel de un contrato cerrado no la trae).
+ * vencido más antiguo o el del mes). Vencido o terminado (B-88): el más antiguo de `periodos_vencidos`
+ * del panel, con su cantidad y total pendiente; sin deuda, "Estás al día".
  */
 function Protagonista({
   contrato,
   panel,
-  cuenta,
 }: {
   contrato: ContratoInquilinoResumen;
   panel: ReturnType<typeof usePanelInquilino>;
-  cuenta: ReturnType<typeof useEstadoCuentaInquilino>;
 }) {
   const router = useRouter();
-  const consulta = contrato.estado === 'ACTIVO' ? panel : cuenta;
-  if (consulta.data === undefined) {
-    return consulta.isPending ? (
+  if (panel.data === undefined) {
+    return panel.isPending ? (
       <EsqueletoCarga filas={2} />
     ) : (
-      <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+      <ErrorConReintento error={panel.error} onReintentar={() => void panel.refetch()} />
     );
   }
 
   let periodo: PeriodoProtagonista | null = null;
   let vencidos;
-  if (contrato.estado === 'ACTIVO') {
-    if (
-      !panel.data ||
-      variantePanel(panel.data) !== 'activo' ||
-      !('proximo_periodo' in panel.data)
-    ) {
-      return null;
-    }
+  const variante = variantePanel(panel.data);
+  if (variante === 'activo' && 'proximo_periodo' in panel.data) {
     periodo = panel.data.proximo_periodo;
     vencidos = panel.data.periodos_vencidos;
-  } else if (cuenta.data) {
-    const p = periodoInicial(cuenta.data.periodos, contrato.estado, []);
-    periodo = p
-      ? {
-          periodo: p.periodo,
-          fecha_limite: p.fechaLimite,
-          monto_centavos: p.canonVigenteCentavos,
-          estado: p.estado,
-        }
-      : null;
+  } else if (variante === 'finalizado') {
+    vencidos = deudaDelPanel(panel.data);
+    periodo = masAntiguo(vencidos?.periodos);
+  } else {
+    return null;
   }
 
   return (

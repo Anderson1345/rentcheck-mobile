@@ -4,6 +4,7 @@ import { act } from 'react-test-renderer';
 
 import Perfil from '../../app/(arrendador)/perfil';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
+import { MENSAJES_ERROR } from '../api/errores';
 import type { PerfilArrendador } from '../api/perfil';
 import {
   botonDe,
@@ -53,6 +54,7 @@ const PERFIL: PerfilArrendador = {
   correo: 'marta@ejemplo.com',
   telefono: '3001234567',
   cedula: null,
+  llave_breb: null,
   foto_cedula_nit_url: null,
   creado_en: '2026-09-01T10:00:00.000Z',
 };
@@ -229,5 +231,86 @@ describe('Foto de la cédula', () => {
     await pulsar(raiz, 'Reintentar');
     await esperar();
     expect(mockSubir).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('P1-A1: llave Bre-B del arrendador', () => {
+  const AVISO = 'Si no registras tu llave, tu inquilino solo verá los datos de recaudo.';
+  const AYUDA = 'Celular, correo, documento o llave alfanumérica; sin espacios.';
+
+  it('campo opcional con su ayuda y, sin llave, un aviso suave', async () => {
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    expect(campoDe(raiz, 'Llave Bre-B (opcional)')?.props.value).toBe('');
+    const textos = textosDe(raiz);
+    expect(textos).toContain(AYUDA);
+    expect(textos).toContain(AVISO);
+  });
+
+  it('con llave guardada se muestra en el campo y no hay aviso', async () => {
+    mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    expect(campoDe(raiz, 'Llave Bre-B (opcional)')?.props.value).toBe('@marta.rios');
+    expect(textosDe(raiz)).not.toContain(AVISO);
+  });
+
+  it('guardar una llave válida envía solo llave_breb, recortada', async () => {
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    await escribirEn(raiz, 'Llave Bre-B (opcional)', '  @marta.rios ');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { llave_breb: '@marta.rios' });
+    expect(textosDe(raiz)).toContain('Cambios guardados.');
+  });
+
+  it('borrar la llave envía null', async () => {
+    mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    await escribirEn(raiz, 'Llave Bre-B (opcional)', '');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { llave_breb: null });
+  });
+
+  it('borrarla con solo espacios también envía null', async () => {
+    mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '3001234567' });
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    await escribirEn(raiz, 'Llave Bre-B (opcional)', '   ');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { llave_breb: null });
+  });
+
+  it('no se envía la llave si no cambió, aunque se cambie otro campo', async () => {
+    mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    await escribirEn(raiz, 'Teléfono', '3109998888');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { telefono: '3109998888' });
+  });
+
+  it('sin cambios en la llave ni en nada más: no llama al servidor', async () => {
+    mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    await guardar(raiz);
+    expect(mockPatch).not.toHaveBeenCalled();
+    expect(textosDe(raiz)).toContain('No hiciste ningún cambio.');
+  });
+
+  it('LLAVE_BREB_INVALIDA: el mensaje sale en el campo (una sola vez) y se puede corregir', async () => {
+    mockPatch.mockRejectedValueOnce(
+      new ErrorApi({ status: 400, codigo: 'LLAVE_BREB_INVALIDA', mensaje: 'x' }),
+    );
+    const { raiz } = await renderizarPantalla(<Perfil />);
+    await escribirEn(raiz, 'Llave Bre-B (opcional)', 'llave inválida');
+    await guardar(raiz);
+    const mensajes = textosDe(raiz).filter((t) => t === MENSAJES_ERROR.LLAVE_BREB_INVALIDA);
+    expect(mensajes).toHaveLength(1);
+    expect(textosDe(raiz)).not.toContain('Cambios guardados.');
+
+    await escribirEn(raiz, 'Llave Bre-B (opcional)', '@marta.rios');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenLastCalledWith('/arrendadores/perfil', {
+      llave_breb: '@marta.rios',
+    });
+    expect(textosDe(raiz)).not.toContain(MENSAJES_ERROR.LLAVE_BREB_INVALIDA);
   });
 });

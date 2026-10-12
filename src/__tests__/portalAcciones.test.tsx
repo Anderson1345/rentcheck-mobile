@@ -143,6 +143,7 @@ const detalle = (extra: Partial<ContratoInquilinoDetalle> = {}): ContratoInquili
   forma_pago: 'Transferencia',
   deposito_centavos: null,
   datos_recaudo: 'Bancolombia ahorros 123-456',
+  arrendador: { nombre: 'Marta Ríos', telefono: '3001112233', llave_breb: null },
   fecha_inicio: '2026-01-01T00:00:00.000Z',
   fecha_fin: '2026-12-31T00:00:00.000Z',
   pdf_contrato_url: null,

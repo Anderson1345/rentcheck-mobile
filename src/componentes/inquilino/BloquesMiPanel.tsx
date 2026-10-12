@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { PeriodoCuenta } from '../../api/contratos';
-import type { PanelContratoActivo } from '../../api/inquilino';
+import type { ArrendadorContrato, PanelContratoActivo } from '../../api/inquilino';
 import type { SolicitudInquilino } from '../../api/mantenimiento';
 import { avanceContrato } from '../../contratos/lectura';
 import { claveCachePortada } from '../../inmuebles/claveImagen';
@@ -33,6 +33,8 @@ import { ESTADOS_CONTRATO, ESTADOS_MANTENIMIENTO } from '../estados';
 import { LineaTiempoPeriodos } from '../graficas/LineaTiempoPeriodos';
 import { type Acceso, GrillaAccesos } from '../GrillaAccesos';
 import { Icono } from '../iconos/Icono';
+import { LlaveArrendador } from '../pagos/LlaveArrendador';
+import { ReferenciaPago } from '../pagos/ReferenciaPago';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 
@@ -55,7 +57,8 @@ export type PeriodoProtagonista = NonNullable<PanelContratoActivo['proximo_perio
  * el servidor: si hay vencidos, es el más antiguo), su plazo, el monto, la fecha límite y la acción; si
  * hay vencidos, una línea de alerta con la cantidad y el total pendiente del servidor. Con el comprobante
  * EN_REVISION no hay plazo: "Tu comprobante está en revisión" y "Reemplazar comprobante" (R4-A). Sin
- * período pendiente: "Estás al día".
+ * período pendiente: "Estás al día". Cada período por pagar lleva su referencia de pago con "Copiar"
+ * (P1-A1).
  */
 export function TarjetaPeriodo({
   periodo: proximo,
@@ -111,6 +114,10 @@ export function TarjetaPeriodo({
         <Texto variante="cuerpo" color={colores.textoFuerte}>
           {textoFechaLimite(proximo.fecha_limite)}
         </Texto>
+        {/* P1-A1: lo que se escribe en la transferencia; con el comprobante en revisión ya no hace falta. */}
+        {proximo.estado !== 'EN_REVISION' ? (
+          <ReferenciaPago referencia={proximo.referencia} />
+        ) : null}
         {mostrarEstado ? (
           <View style={estilos.estado}>
             <ChipEstado tipo="periodo" estado={proximo.estado} />
@@ -209,10 +216,42 @@ export function LineaRecaudo({ datos }: { datos: string }) {
 }
 
 /**
- * "Cómo pagar": el texto libre que dejó el arrendador (cuenta, banco…) con "Copiar". No se guarda ni se
- * registra. Sin datos de recaudo la sección no existe (la llave Bre-B y la referencia llegan en P1).
+ * "Cómo pagar" en Pagos (P1-A1): a quién pagarle (nombre y llave Bre-B con "Copiar") y, debajo, los datos
+ * de recaudo del arrendador en una línea con "Copiar". Solo existe cuando el servidor manda datos de
+ * recaudo (regla 11 ampliada); sin `arrendador` queda solo la línea de los datos. Nada se guarda.
  */
-export function ComoPagar({ datos }: { datos: string }) {
+export function BloqueComoPagar({
+  datos,
+  arrendador,
+}: {
+  datos: string;
+  arrendador?: Pick<ArrendadorContrato, 'nombre' | 'llave_breb'>;
+}) {
+  return (
+    <View testID="como-pagar-pagos" style={estilos.seccion}>
+      <EncabezadoSeccion titulo="Cómo pagar" />
+      {arrendador ? (
+        <Superficie>
+          <LlaveArrendador arrendador={arrendador} />
+        </Superficie>
+      ) : null}
+      <LineaRecaudo datos={datos} />
+    </View>
+  );
+}
+
+/**
+ * "Cómo pagar": el texto libre que dejó el arrendador (cuenta, banco…) con "Copiar" y, si llega, a quién
+ * pagarle con su llave Bre-B (P1-A1). No se guarda ni se registra. Sin datos de recaudo la sección no
+ * existe.
+ */
+export function ComoPagar({
+  datos,
+  arrendador,
+}: {
+  datos: string;
+  arrendador?: Pick<ArrendadorContrato, 'nombre' | 'llave_breb'>;
+}) {
   const [copia, setCopia] = useState<'copiado' | 'error' | null>(null);
 
   async function copiar() {
@@ -228,6 +267,7 @@ export function ComoPagar({ datos }: { datos: string }) {
     <View testID="como-pagar" style={estilos.seccion}>
       <EncabezadoSeccion titulo="Cómo pagar" />
       <Superficie style={estilos.tarjeta}>
+        {arrendador ? <LlaveArrendador arrendador={arrendador} /> : null}
         <View style={estilos.cajaDatos}>
           <Texto variante="secundario" color={colores.textoSecundario}>
             Datos de pago de tu arrendador
