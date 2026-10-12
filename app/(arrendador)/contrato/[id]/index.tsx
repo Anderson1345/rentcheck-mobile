@@ -12,6 +12,7 @@ import { Aviso } from '@/componentes/Aviso';
 import { Boton } from '@/componentes/Boton';
 import { BotonIcono } from '@/componentes/BotonIcono';
 import { CabeceraTinta } from '@/componentes/CabeceraTinta';
+import { BotonRecordatorio, NotaRecordatorio } from '@/componentes/cobro/BotonRecordatorio';
 import { GestionarContrato } from '@/componentes/contratos/GestionarContrato';
 import { AvisosContrato, FilaPeriodo } from '@/componentes/contratos/LecturaContrato';
 import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
@@ -31,6 +32,7 @@ import {
   textoChipContrato,
   textoDiasRestantes,
 } from '@/contratos/lectura';
+import { deudaDeEstadoCuenta } from '@/cobro/recordatorio';
 import { ETIQUETA_PLANTILLA, esPlantillaVivienda } from '@/contratos/plantilla';
 import { blancoAlfa, colores, espaciado, fuentes, radios, tintaAlfa } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -126,6 +128,7 @@ export default function DetalleContrato() {
             terminacion={contrato.terminacion_anticipada}
           />
           <TarjetaInquilino contrato={contrato} />
+          <RecordatorioCobro contrato={contrato} />
           <GrillaAccesos
             accesos={[
               {
@@ -280,6 +283,32 @@ function TarjetaInquilino({ contrato: c }: { contrato: ContratoDetalle }) {
         />
       ) : null}
     </Superficie>
+  );
+}
+
+/**
+ * "Recordar por WhatsApp" (P1-A2) cuando el contrato tiene períodos en mora (VENCIDO o PARCIAL en el
+ * estado de cuenta, de la misma consulta que usa "Estado de cuenta"). Si el estado de cuenta no carga, no
+ * hay botón: no se inventan montos ni fechas.
+ */
+function RecordatorioCobro({ contrato: c }: { contrato: ContratoDetalle }) {
+  const cuenta = useEstadoCuenta(c.id);
+  const direccion = useDireccionEnCache(c.unidad.inmueble_id);
+  const deuda = cuenta.data ? deudaDeEstadoCuenta(cuenta.data.periodos) : null;
+  if (!deuda) return null;
+  return (
+    <View testID="recordatorio-cobro" style={estilos.seccion}>
+      <BotonRecordatorio
+        contratoId={c.id}
+        telefono={c.inquilino.telefono}
+        datos={{
+          nombreInquilino: c.inquilino.nombre,
+          lugar: direccion ? `${c.unidad.nombre}, ${direccion}` : c.unidad.nombre,
+          ...deuda,
+        }}
+      />
+      <NotaRecordatorio />
+    </View>
   );
 }
 

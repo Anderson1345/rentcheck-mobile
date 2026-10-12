@@ -79,6 +79,8 @@ export const MENSAJES_ERROR: Record<string, string> = {
     'El incremento solo se puede aplicar cuando pasen 12 meses desde el inicio o desde el último incremento.',
   INCREMENTO_YA_APLICADO: 'El incremento ya se aplicó.',
   IPC_NO_CONFIGURADO: 'No hay un IPC configurado para el año que se necesita.',
+  LLAVE_BREB_INVALIDA:
+    'La llave Bre-B debe tener entre 3 y 60 caracteres, sin espacios. Puede ser tu celular, correo, documento o una llave alfanumérica.',
   PORCENTAJE_SUPERIOR_AL_IPC: 'En vivienda el incremento no puede superar el IPC del año anterior.',
   PRORROGA_FUERA_DE_VENTANA:
     'La prórroga solo se puede hacer dentro de los 90 días anteriores al vencimiento.',

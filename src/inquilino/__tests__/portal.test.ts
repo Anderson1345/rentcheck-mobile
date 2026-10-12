@@ -190,7 +190,7 @@ describe('variantePanel: mapeo de las tres formas de GET /:id/panel', () => {
     canon_vigente_centavos: 100_000_000,
     estado_pago: 'al_dia',
     proximo_periodo: null,
-    periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0 },
+    periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0, periodos: [] },
   };
   it('ACTIVO: trae proximo_periodo y no trae contratoFinalizado', () => {
     expect(variantePanel(activo)).toBe('activo');
@@ -206,11 +206,39 @@ describe('variantePanel: mapeo de las tres formas de GET /:id/panel', () => {
       }),
     ).toBe('programado');
   });
+  it('finalizado con deuda (P1-B1): sigue siendo "finalizado" aunque traiga periodos_vencidos con lista', () => {
+    expect(
+      variantePanel({
+        contratoFinalizado: true,
+        estado: 'VENCIDO',
+        periodos_vencidos: {
+          cantidad: 1,
+          total_pendiente_centavos: 150_000_000,
+          periodos: [
+            {
+              periodo: '2026-10-01T00:00:00.000Z',
+              fecha_limite: '2026-10-05T00:00:00.000Z',
+              monto_centavos: 150_000_000,
+              estado: 'VENCIDO',
+              referencia: 'REF-7K3QX-M9R2P',
+            },
+          ],
+        },
+      }),
+    ).toBe('finalizado');
+  });
   it('finalizado: { contratoFinalizado: true, estado }', () => {
-    expect(variantePanel({ contratoFinalizado: true, estado: 'VENCIDO' })).toBe('finalizado');
-    expect(variantePanel({ contratoFinalizado: true, estado: 'TERMINADO_ANTICIPADAMENTE' })).toBe(
-      'finalizado',
-    );
+    const sinDeuda = { cantidad: 0, total_pendiente_centavos: 0, periodos: [] };
+    expect(
+      variantePanel({ contratoFinalizado: true, estado: 'VENCIDO', periodos_vencidos: sinDeuda }),
+    ).toBe('finalizado');
+    expect(
+      variantePanel({
+        contratoFinalizado: true,
+        estado: 'TERMINADO_ANTICIPADAMENTE',
+        periodos_vencidos: sinDeuda,
+      }),
+    ).toBe('finalizado');
   });
 });
 

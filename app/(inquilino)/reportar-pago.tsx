@@ -11,6 +11,7 @@ import { confirmarAccion, OpcionesRadio } from '@/componentes/contratos/Acciones
 import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { ContratoNoEncontrado, ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { NOTA_REFERENCIA_COMPROBANTE, ReferenciaPago } from '@/componentes/pagos/ReferenciaPago';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
 import { PantallaPila } from '@/componentes/PantallaPila';
 import { Texto } from '@/componentes/Texto';
@@ -295,8 +296,9 @@ function Campos({
 }
 
 /**
- * Resumen del período arriba (maqueta Formulario, sin la referencia: llega en P1): el mes, "Cambiar" (si
- * hay otro período reportable) y, en dos columnas, el canon del período y su fecha límite, del servidor.
+ * Resumen del período arriba (maqueta Formulario): el mes, "Cambiar" (si hay otro período reportable),
+ * en dos columnas el canon del período y su fecha límite, y la referencia de pago del período que se
+ * reporta (P1-A1: debe verse en el comprobante). Todo del servidor.
  */
 function ResumenPeriodo({
   periodo,
@@ -352,6 +354,11 @@ function ResumenPeriodo({
           </Texto>
         </View>
       </View>
+      <ReferenciaPago
+        referencia={periodo.referencia}
+        nota={NOTA_REFERENCIA_COMPROBANTE}
+        sobreTinta
+      />
     </View>
   );
 }

@@ -3,7 +3,7 @@
 // miPanelInquilino.test), Mi contrato, estado de cuenta, Mis contratos y Más (rediseño R4-B),
 // aislamiento (404) y sin conexión.
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import MiPanel from '../../app/(inquilino)/(pestanas)/mi-panel';
@@ -117,8 +117,9 @@ const PANEL_ACTIVO: PanelContratoInquilino = {
     fecha_limite: '2026-11-05T00:00:00.000Z',
     monto_centavos: 150_000_000,
     estado: 'PENDIENTE',
+    referencia: 'REF-AAAAA-BBBBB',
   },
-  periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0 },
+  periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0, periodos: [] },
 };
 const PANEL_PROGRAMADO: PanelContratoInquilino = {
   contratoFinalizado: false,
@@ -147,6 +148,7 @@ const DETALLE: ContratoInquilinoDetalle = {
   forma_pago: 'Transferencia',
   deposito_centavos: 300_000_000,
   datos_recaudo: 'Bancolombia ahorros 123-456',
+  arrendador: { nombre: 'Marta Ríos', telefono: '3001112233', llave_breb: null },
   fecha_inicio: '2026-01-01T00:00:00.000Z',
   fecha_fin: '2026-12-31T00:00:00.000Z',
   pdf_contrato_url: 'https://obsoleto.test/viejo.pdf?token=VIEJO',
@@ -499,7 +501,19 @@ describe('Mi panel ACTIVO', () => {
     const { raiz } = await montar(<MiPanel />);
     expect(todo(raiz)).toContain('Cómo pagar');
     expect(todo(raiz)).toContain('Bancolombia ahorros 123-456');
-    await pulsar(raiz, 'Copiar');
+    // El período por pagar ahora trae su propio "Copiar" (la referencia): se pulsa el de los datos.
+    const copiarDatos = raiz.root
+      .findAll((n) => typeof n.type === 'string' && n.props.testID === 'como-pagar')
+      .flatMap((bloque) =>
+        bloque.findAll(
+          (n) =>
+            n.props.accessibilityRole === 'button' &&
+            n.props.accessibilityLabel === undefined &&
+            typeof n.props.onPress === 'function',
+        ),
+      );
+    await act(async () => copiarDatos[0].props.onPress());
+    await esperar();
     expect(mockCopiar).toHaveBeenCalledWith('Bancolombia ahorros 123-456');
   });
 
@@ -507,7 +521,9 @@ describe('Mi panel ACTIVO', () => {
     montarContrato('c1', { panel: PANEL_ACTIVO, detalle: { ...DETALLE, datos_recaudo: null } });
     const { raiz } = await montar(<MiPanel />);
     expect(todo(raiz)).not.toContain('Cómo pagar');
-    expect(hayBoton(raiz, 'Copiar')).toBe(false);
+    expect(
+      raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'como-pagar'),
+    ).toHaveLength(0);
   });
 
   it('"Reportar pago" (E7 ya existe) lleva al reporte con el contrato', async () => {
@@ -1162,5 +1178,54 @@ describe('contrato seleccionado: Provider', () => {
     let valor!: ReturnType<typeof useContratoSeleccionado>;
     await montar(<Sonda alLeer={(v) => (valor = v)} />);
     expect(valor.contratoId).toBeNull();
+  });
+});
+
+describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
+  beforeEach(() => {
+    mockParams = { id: 'c1' };
+    fijarReloj();
+  });
+  afterEach(() => restaurarReloj());
+
+  it('nombre del arrendador y "Llamar" abre tel: con su teléfono', async () => {
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    montarContrato('c1', {
+      detalle: {
+        ...DETALLE,
+        arrendador: { nombre: 'Marta Ríos', telefono: '3001112233', llave_breb: null },
+      },
+    });
+    const { raiz } = await montar(<MiContrato />);
+    expect(todo(raiz)).toContain('Tu arrendador');
+    expect(todo(raiz)).toContain('Marta Ríos');
+    await pulsar(raiz, 'Llamar');
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(abrir).toHaveBeenCalledWith('tel:3001112233');
+  });
+
+  it('el número se limpia de espacios y guiones y conserva el +', async () => {
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    montarContrato('c1', {
+      detalle: {
+        ...DETALLE,
+        arrendador: { nombre: 'Marta Ríos', telefono: '+57 300 111-2233', llave_breb: null },
+      },
+    });
+    const { raiz } = await montar(<MiContrato />);
+    await pulsar(raiz, 'Llamar');
+    expect(abrir).toHaveBeenCalledWith('tel:+573001112233');
+  });
+
+  it('sin teléfono no hay botón "Llamar", pero sí el nombre', async () => {
+    montarContrato('c1', {
+      detalle: {
+        ...DETALLE,
+        arrendador: { nombre: 'Marta Ríos', telefono: '', llave_breb: null },
+      },
+    });
+    const { raiz } = await montar(<MiContrato />);
+    expect(todo(raiz)).toContain('Marta Ríos');
+    expect(hayBoton(raiz, 'Llamar')).toBe(false);
   });
 });

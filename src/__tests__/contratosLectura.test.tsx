@@ -1,5 +1,6 @@
 // Contratos del arrendador (E5-A, R2-B): lista compacta con búsqueda y filtros, detalle con cabecera,
 // accesos y "Gestionar contrato", y las pantallas de documentos y de código de acceso.
+import * as SecureStore from 'expo-secure-store';
 import { Alert, Linking, RefreshControl, ScrollView, Share, StyleSheet } from 'react-native';
 import { act } from 'react-test-renderer';
 
@@ -15,6 +16,8 @@ import type {
   EstadoCuenta,
   PeriodoCuenta,
 } from '../api/contratos';
+import { TEXTO_FUERA_DE_HORARIO } from '../cobro/horario';
+import { reiniciarRegistroEnMemoria } from '../cobro/registro';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
@@ -56,6 +59,16 @@ jest.mock('react-native-qrcode-svg', () => {
   return {
     __esModule: true,
     default: (props: Record<string, unknown>) => <View testID="codigo-qr" {...props} />,
+  };
+});
+jest.mock('expo-secure-store', () => {
+  const datosLlavero = new Map<string, string>();
+  return {
+    __datos: datosLlavero,
+    getItemAsync: async (clave: string) => datosLlavero.get(clave) ?? null,
+    setItemAsync: async (clave: string, valor: string) => {
+      datosLlavero.set(clave, valor);
+    },
   };
 });
 jest.mock('expo-clipboard', () => ({ setStringAsync: (...a: unknown[]) => mockCopiar(...a) }));
@@ -944,5 +957,108 @@ describe('Código de acceso (pantalla)', () => {
       'No encontrado. Puede que ya no exista o que no tengas acceso.',
     );
     expect(textosDe(raiz)).toContain('RC-AB3D-9KPX');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// P1-A2: recordatorio de cobro por WhatsApp en el detalle de un contrato con mora.
+
+describe('P1-A2: recordatorio por WhatsApp en el detalle del contrato', () => {
+  const NOTA = 'Recordatorio de cortesía; no sustituye asesoría legal.';
+  const montar = async () => {
+    const r = await renderizarPantalla(<Detalle />);
+    await esperar();
+    return r;
+  };
+  const textoDeUrl = (url: string) => decodeURIComponent(url.split('?text=')[1]);
+  let abrir: jest.SpyInstance;
+
+  beforeEach(() => {
+    fijarReloj(); // viernes 2 de octubre de 2026, 12:00 en Bogotá
+    (SecureStore as unknown as { __datos: Map<string, string> }).__datos.clear();
+    reiniciarRegistroEnMemoria();
+    // Linking.openURL ya es un doble de jest-expo: se vacía para no arrastrar llamadas de otras pruebas.
+    abrir = jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(true);
+  });
+  afterEach(() => restaurarReloj());
+
+  it('con un período vencido: botón habilitado y mensaje de un solo período', async () => {
+    datos.cuenta = {
+      estadoPago: 'en_mora',
+      periodos: [periodo('2026-09-01', 'VENCIDO'), periodo('2026-10-01', 'PENDIENTE')],
+    };
+    const { raiz } = await montar();
+    expect(botonDe(raiz, 'Recordar por WhatsApp').props.accessibilityState.disabled).toBe(false);
+    await pulsar(raiz, 'Recordar por WhatsApp');
+    expect(abrir).toHaveBeenCalledTimes(1);
+    const url = abrir.mock.calls[0][0] as string;
+    expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true);
+    expect(textoDeUrl(url)).toBe(
+      'Hola Camilo, te escribo por el arriendo de Apto 302. Según mis registros, el período de septiembre de 2026 ($ 2.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!',
+    );
+  });
+
+  it('con varios períodos (vencido y parcial): cantidad y total pendiente (canon menos aprobado)', async () => {
+    datos.cuenta = {
+      estadoPago: 'en_mora',
+      periodos: [periodo('2026-08-01', 'PARCIAL'), periodo('2026-09-01', 'VENCIDO')],
+    };
+    const { raiz } = await montar();
+    await pulsar(raiz, 'Recordar por WhatsApp');
+    expect(textoDeUrl(abrir.mock.calls[0][0] as string)).toContain(
+      'tienes 2 períodos vencidos por un total de $ 4.000.000; el más antiguo es el de agosto de 2026, que venció el 5 de agosto de 2026.',
+    );
+  });
+
+  it('sin mora no hay botón ni nota', async () => {
+    datos.cuenta = {
+      estadoPago: 'al_dia',
+      periodos: [periodo('2026-09-01', 'PAGADO'), periodo('2026-10-01', 'PENDIENTE')],
+    };
+    const { raiz } = await montar();
+    expect(hayBoton(raiz, 'Recordar por WhatsApp')).toBe(false);
+    expect(textosDe(raiz)).not.toContain(NOTA);
+  });
+
+  it('si el estado de cuenta no carga, no hay botón (no se inventan montos)', async () => {
+    datos.cuenta = null;
+    const { raiz } = await montar();
+    expect(hayBoton(raiz, 'Recordar por WhatsApp')).toBe(false);
+  });
+
+  it('un período EN_REVISION no es mora', async () => {
+    datos.cuenta = { estadoPago: 'al_dia', periodos: [periodo('2026-09-01', 'EN_REVISION')] };
+    const { raiz } = await montar();
+    expect(hayBoton(raiz, 'Recordar por WhatsApp')).toBe(false);
+  });
+
+  it('fuera de horario: deshabilitado, con el texto de la ley debajo, y la nota una sola vez', async () => {
+    restaurarReloj();
+    fijarReloj('2026-10-04T17:00:00Z'); // domingo
+    datos.cuenta = { estadoPago: 'en_mora', periodos: [periodo('2026-09-01', 'VENCIDO')] };
+    const { raiz } = await montar();
+    expect(botonDe(raiz, 'Recordar por WhatsApp').props.accessibilityState.disabled).toBe(true);
+    expect(textosDe(raiz)).toContain(TEXTO_FUERA_DE_HORARIO);
+    expect(textosDe(raiz).filter((t) => t === NOTA)).toHaveLength(1);
+    await pulsar(raiz, 'Recordar por WhatsApp');
+    expect(abrir).not.toHaveBeenCalled();
+  });
+
+  it('sin teléfono válido: deshabilitado con el motivo', async () => {
+    datos.detalle = { ...DETALLE, inquilino: { ...DETALLE.inquilino, telefono: '' } };
+    datos.cuenta = { estadoPago: 'en_mora', periodos: [periodo('2026-09-01', 'VENCIDO')] };
+    const { raiz } = await montar();
+    expect(botonDe(raiz, 'Recordar por WhatsApp').props.accessibilityState.disabled).toBe(true);
+    expect(textosDe(raiz)).toContain('Sin teléfono válido');
+  });
+
+  it('después de enviar, el botón queda deshabilitado el resto del día', async () => {
+    datos.cuenta = { estadoPago: 'en_mora', periodos: [periodo('2026-09-01', 'VENCIDO')] };
+    const { raiz } = await montar();
+    await pulsar(raiz, 'Recordar por WhatsApp');
+    expect(botonDe(raiz, 'Recordar por WhatsApp').props.accessibilityState.disabled).toBe(true);
+    expect(textosDe(raiz)).toContain('Hoy ya le enviaste un recordatorio a este inquilino');
+    await pulsar(raiz, 'Recordar por WhatsApp');
+    expect(abrir).toHaveBeenCalledTimes(1);
   });
 });

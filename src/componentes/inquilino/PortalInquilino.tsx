@@ -11,9 +11,12 @@ import type { PeriodoCuenta } from '../../api/contratos';
 import type { FotoInventario } from '../../api/inventario';
 import type { SolicitudInquilino } from '../../api/mantenimiento';
 import type {
+  ArrendadorContrato,
   ContratoInquilinoResumen,
+  DeudaVencidaPanel,
   PanelContratoActivo,
   PanelContratoProgramado,
+  PuntualidadPanel,
 } from '../../api/inquilino';
 import { mensajeDeError } from '../../api/errores';
 import { useRefrescarAlEnfocar } from '../../consultas/enfoque';
@@ -28,6 +31,7 @@ import { useMisSolicitudes } from '../../consultas/mantenimiento';
 import { claveCachePortada } from '../../inmuebles/claveImagen';
 import { useContratoSeleccionado } from '../../inquilino/ContratoSeleccionado';
 import { mensajeFinalizado, variantePanel } from '../../inquilino/seleccion';
+import { diaDePeriodo } from '../../pagos/reglas';
 import { useVincularPendiente } from '../../sesion/useVincularPendiente';
 import { blancoAlfa, colores, espaciado, radios, tintaAlfa } from '../../tema';
 import { formatearFechaAbreviada, formatearFechaLarga } from '../../utilidades/fechas';
@@ -44,6 +48,7 @@ import {
   AccesosPanel,
   ComoPagar,
   ProximoPago,
+  TarjetaPeriodo,
   TuContrato,
   TusPagos,
   UltimaSolicitud,
@@ -167,12 +172,14 @@ function PanelActivo({
   panel,
   contrato,
   datosRecaudo,
+  arrendador,
   periodos,
   ultimaSolicitud,
 }: {
   panel: PanelContratoActivo;
   contrato: ContratoInquilinoResumen;
   datosRecaudo: string | null | undefined;
+  arrendador: ArrendadorContrato | undefined;
   periodos: PeriodoCuenta[] | undefined;
   ultimaSolicitud: SolicitudInquilino | undefined;
 }) {
@@ -184,12 +191,12 @@ function PanelActivo({
         panel={panel}
         onReportar={() => router.push({ pathname: '/reportar-pago', params: { contratoId: id } })}
       />
-      {datosRecaudo ? <ComoPagar datos={datosRecaudo} /> : null}
+      {datosRecaudo ? <ComoPagar datos={datosRecaudo} arrendador={arrendador} /> : null}
       <AccesosPanel
         contratoId={id}
         tipos={['contrato', 'estadoCuenta', 'documentos', 'nuevaSolicitud']}
       />
-      {periodos ? <TusPagos periodos={periodos} /> : null}
+      <TusPagos periodos={periodos ?? []} puntualidad={panel.puntualidad} />
       <TuContrato
         estado={panel.estado}
         diasRestantes={panel.dias_restantes}
@@ -224,14 +231,32 @@ function PanelProgramado({ id, panel }: { id: string; panel: PanelContratoProgra
   );
 }
 
-/** Contrato que ya terminó: su estado y los accesos de consulta (sin pago ni solicitudes nuevas). */
+/**
+ * Contrato que ya terminó: su estado y los accesos de consulta (sin solicitudes nuevas). Si quedó debiendo
+ * (B-88), el panel trae `periodos_vencidos`: se muestra el más antiguo con la cantidad y el total
+ * pendiente, se puede reportar y aparece "Cómo pagar" si el servidor mandó el recaudo. Sin deuda se ve
+ * como antes.
+ */
 function PanelFinalizado({
   id,
   estado,
+  deuda,
+  puntualidad,
+  datosRecaudo,
+  arrendador,
 }: {
   id: string;
   estado: ContratoInquilinoResumen['estado'];
+  deuda: DeudaVencidaPanel | undefined;
+  puntualidad: PuntualidadPanel | undefined;
+  datosRecaudo: string | null | undefined;
+  arrendador: ArrendadorContrato | undefined;
 }) {
+  const router = useRouter();
+  const masAntiguo = [...(deuda?.periodos ?? [])].sort((a, b) =>
+    a.periodo.localeCompare(b.periodo),
+  )[0];
+  const conDeuda = !!deuda && deuda.cantidad > 0 && !!masAntiguo;
   return (
     <>
       <Superficie style={estilos.tarjeta}>
@@ -245,6 +270,20 @@ function PanelFinalizado({
           Puedes consultar tu contrato, tu estado de cuenta y tus documentos.
         </Texto>
       </Superficie>
+      {conDeuda ? (
+        <TarjetaPeriodo
+          periodo={masAntiguo}
+          vencidos={deuda}
+          onReportar={() =>
+            router.push({
+              pathname: '/reportar-pago',
+              params: { contratoId: id, periodo: diaDePeriodo(masAntiguo.periodo) },
+            })
+          }
+        />
+      ) : null}
+      {conDeuda && datosRecaudo ? <ComoPagar datos={datosRecaudo} arrendador={arrendador} /> : null}
+      <TusPagos periodos={[]} puntualidad={puntualidad} />
       <AccesosPanel contratoId={id} tipos={['contrato', 'estadoCuenta', 'documentos']} />
     </>
   );
@@ -260,7 +299,13 @@ export function PanelDelContrato({ contrato }: { contrato: ContratoInquilinoResu
   useRefrescarAlEnfocar(panel);
   const noEncontrado = useRefrescarSiNoEncontrado(panel.error);
   const datos = panel.data;
-  const detalle = useContratoInquilino(contratoId, activo && !noEncontrado);
+  // Cerrado (B-88): el recaudo y la llave llegan solo si quedó deuda; el detalle se pide únicamente
+  // entonces, con lo que dice el panel.
+  const cerradoConDeuda =
+    datos !== undefined &&
+    variantePanel(datos) === 'finalizado' &&
+    ((datos as { periodos_vencidos?: DeudaVencidaPanel }).periodos_vencidos?.cantidad ?? 0) > 0;
+  const detalle = useContratoInquilino(contratoId, (activo || cerradoConDeuda) && !noEncontrado);
   const cuenta = useEstadoCuentaInquilino(contratoId, activo && !noEncontrado);
   const solicitudes = useMisSolicitudes(activo && !noEncontrado ? contratoId : null);
   useRefrescarAlEnfocar(cuenta);
@@ -290,6 +335,7 @@ export function PanelDelContrato({ contrato }: { contrato: ContratoInquilinoResu
           panel={datos as PanelContratoActivo}
           contrato={contrato}
           datosRecaudo={detalle.data?.datos_recaudo}
+          arrendador={detalle.data?.arrendador}
           periodos={cuenta.data?.periodos}
           ultimaSolicitud={solicitudes.data?.[0]}
         />
@@ -297,7 +343,16 @@ export function PanelDelContrato({ contrato }: { contrato: ContratoInquilinoResu
     case 'programado':
       return <PanelProgramado id={contratoId} panel={datos as PanelContratoProgramado} />;
     default:
-      return <PanelFinalizado id={contratoId} estado={datos.estado} />;
+      return (
+        <PanelFinalizado
+          id={contratoId}
+          estado={datos.estado}
+          deuda={(datos as { periodos_vencidos?: DeudaVencidaPanel }).periodos_vencidos}
+          puntualidad={(datos as { puntualidad?: PuntualidadPanel }).puntualidad}
+          datosRecaudo={detalle.data?.datos_recaudo}
+          arrendador={detalle.data?.arrendador}
+        />
+      );
   }
 }
 

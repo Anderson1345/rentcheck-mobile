@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useRef, useState } from 'react';
-import { Controller, type Resolver, useForm } from 'react-hook-form';
+import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { StyleSheet, type TextInput, View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
@@ -65,21 +65,26 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
   const enviando = useRef(false);
   const telefono = useRef<TextInput>(null);
   const cedula = useRef<TextInput>(null);
+  const llave = useRef<TextInput>(null);
   const original: ValoresPerfil = {
     nombre: perfil.nombre,
     telefono: perfil.telefono,
     cedula: perfil.cedula ?? '',
+    llave_breb: perfil.llave_breb ?? '',
   };
   const esquema = useMemo(() => esquemaPerfil(original.cedula), [original.cedula]);
 
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ValoresPerfil>({
     resolver: zodResolver(esquema) as unknown as Resolver<ValoresPerfil>,
     defaultValues: original,
   });
+
+  const llaveEscrita = useWatch({ control, name: 'llave_breb' });
 
   const alEnviar = handleSubmit(async (valores) => {
     setErrorServidor(null);
@@ -94,6 +99,11 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
       await actualizar.mutateAsync(cambios);
       setGuardado(true);
     } catch (falla) {
+      // La llave inválida se explica en su campo (una sola vez); lo demás, sobre el botón.
+      if (falla instanceof ErrorApi && falla.codigo === 'LLAVE_BREB_INVALIDA') {
+        setError('llave_breb', { message: mensajeDeError(falla) });
+        return;
+      }
       setErrorServidor({ mensaje: mensajeDeError(falla), detalle: detalleTecnico(falla) });
     }
   });
@@ -194,11 +204,37 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
               inputRef={cedula}
               keyboardType="number-pad"
               maxLength={16}
+              returnKeyType="next"
+              onSubmitEditing={() => llave.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="llave_breb"
+          render={({ field }) => (
+            <CampoTexto
+              etiqueta="Llave Bre-B (opcional)"
+              valor={field.value ?? ''}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.llave_breb?.message}
+              ayuda="Celular, correo, documento o llave alfanumérica; sin espacios."
+              inputRef={llave}
+              keyboardType="default"
+              autoCapitalize="none"
+              maxLength={60}
               returnKeyType="done"
               onSubmitEditing={() => void enviar()}
             />
           )}
         />
+        {(llaveEscrita ?? '').trim() === '' ? (
+          <Aviso
+            tono="informacion"
+            mensaje="Si no registras tu llave, tu inquilino solo verá los datos de recaudo."
+          />
+        ) : null}
       </View>
       <FotoCedula perfil={perfil} />
     </PantallaPila>

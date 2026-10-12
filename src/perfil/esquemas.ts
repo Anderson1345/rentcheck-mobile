@@ -26,6 +26,8 @@ export function esquemaPerfil(cedulaOriginal: string) {
         (valor) => (valor === '' ? cedulaOriginal === '' : /^\d{5,12}$/.test(valor)),
         MENSAJE_CEDULA,
       ),
+    // Opcional. Su formato lo valida el servidor (LLAVE_BREB_INVALIDA): la app no lo decide.
+    llave_breb: z.string().optional(),
   });
 }
 
@@ -33,9 +35,14 @@ export interface ValoresPerfil {
   nombre: string;
   telefono: string;
   cedula: string;
+  /** La llave Bre-B (P1-A1); vacía = sin llave. */
+  llave_breb?: string;
 }
 
-/** Solo lo que cambió: nombre y teléfono recortados, cédula normalizada. */
+/**
+ * Solo lo que cambió: nombre y teléfono recortados, cédula normalizada y la llave Bre-B recortada (vacía
+ * o solo espacios = `null`, que la borra en el servidor).
+ */
 export function camposCambiadosPerfil(
   original: ValoresPerfil,
   nuevos: ValoresPerfil,
@@ -47,6 +54,9 @@ export function camposCambiadosPerfil(
   if (nombre !== original.nombre.trim()) cambios.nombre = nombre;
   if (telefono !== original.telefono.trim()) cambios.telefono = telefono;
   if (cedula !== '' && cedula !== normalizarCedula(original.cedula)) cambios.cedula = cedula;
+  const llave = (nuevos.llave_breb ?? '').trim();
+  if (llave !== (original.llave_breb ?? '').trim())
+    cambios.llave_breb = llave === '' ? null : llave;
   return cambios;
 }
 

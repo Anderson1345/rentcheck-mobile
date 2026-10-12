@@ -15,6 +15,7 @@ import type {
   ResumenTerminacionContrato,
 } from './contratos';
 import type { FotoInventario } from './inventario';
+import type { components } from './tipos.gen';
 
 export type EstadoPagoPortal = 'al_dia' | 'en_mora' | 'pendiente';
 
@@ -31,11 +32,35 @@ export interface ContratoInquilinoResumen {
   estado_pago: EstadoPagoPortal | null;
 }
 
-export interface ProximoPeriodoPanel {
+/** Un período del panel (P1-B1). `referencia` es "REF-XXXXX-XXXXX": la misma del estado de cuenta. */
+export interface PeriodoPanel {
   periodo: string;
   fecha_limite: string;
   monto_centavos: number;
   estado: EstadoPeriodoApi;
+  referencia: string;
+}
+
+/** Nombre anterior de `PeriodoPanel` (el período protagonista de Mi panel). */
+export type ProximoPeriodoPanel = PeriodoPanel;
+
+/**
+ * Lo que debe el contrato (períodos VENCIDO o PARCIAL): cantidad, total pendiente y el detalle, del
+ * más antiguo al más reciente. El servidor lo manda en el panel ACTIVO y en el de un contrato cerrado.
+ */
+export interface DeudaVencidaPanel {
+  cantidad: number;
+  total_pendiente_centavos: number;
+  periodos: PeriodoPanel[];
+}
+
+/**
+ * Puntualidad (B-87, P1-B2): de los períodos con fecha límite ya pasada, cuántos se pagaron a tiempo. La
+ * calcula el servidor; la app solo la muestra (y no la muestra con `total` 0).
+ */
+export interface PuntualidadPanel {
+  a_tiempo: number;
+  total: number;
 }
 
 /** GET /:id/panel con el contrato ACTIVO. */
@@ -46,8 +71,10 @@ export interface PanelContratoActivo {
   dias_restantes: number;
   canon_vigente_centavos: number;
   estado_pago: EstadoPagoPortal;
-  proximo_periodo: ProximoPeriodoPanel | null;
-  periodos_vencidos: { cantidad: number; total_pendiente_centavos: number };
+  proximo_periodo: PeriodoPanel | null;
+  periodos_vencidos: DeudaVencidaPanel;
+  /** Opcional por compatibilidad: si falta, no se muestra. */
+  puntualidad?: PuntualidadPanel;
 }
 
 /** GET /:id/panel con el contrato PROGRAMADO: aún no empieza ni muestra datos de recaudo. */
@@ -59,18 +86,27 @@ export interface PanelContratoProgramado {
   fecha_fin: string;
 }
 
-/** GET /:id/panel con cualquier otro estado (VENCIDO, TERMINADO_ANTICIPADAMENTE). */
+/**
+ * GET /:id/panel con cualquier otro estado (VENCIDO, TERMINADO_ANTICIPADAMENTE). Desde P1-B1 trae lo que
+ * quedó debiendo (hasta la fecha efectiva de una terminación); NO trae `proximo_periodo`.
+ */
 export interface PanelContratoFinalizado {
   contratoFinalizado: true;
   estado: EstadoContratoApi;
+  periodos_vencidos: DeudaVencidaPanel;
+  /** Opcional por compatibilidad: si falta, no se muestra. */
+  puntualidad?: PuntualidadPanel;
 }
+
+/** `arrendador` del detalle: nombre, teléfono y llave Bre-B (esquema generado). */
+export type ArrendadorContrato = components['schemas']['ArrendadorDeContratoDto'];
 
 export type PanelContratoInquilino =
   PanelContratoActivo | PanelContratoProgramado | PanelContratoFinalizado;
 
 /**
- * GET /:id. OJO: `contratoId` va en camelCase. `datos_recaudo` solo llega con el contrato ACTIVO
- * (regla 11). `pdf_contrato_url` es OBSOLETO (se usa `documentos`) y `fotos_devolucion` no se usa
+ * GET /:id. OJO: `contratoId` va en camelCase. `datos_recaudo` solo llega con el contrato ACTIVO o,
+ * cerrado, mientras quede deuda vencida (regla 11 ampliada, P1-B1); si no, null. `pdf_contrato_url` es OBSOLETO (se usa `documentos`) y `fotos_devolucion` no se usa
  * en esta entrega. Toda URL firmada (documentos, fotos) puede ser null y caduca: nunca se guarda.
  */
 export interface ContratoInquilinoDetalle {
@@ -84,6 +120,8 @@ export interface ContratoInquilinoDetalle {
   forma_pago: string;
   deposito_centavos: number | null;
   datos_recaudo: string | null;
+  /** Con quién tiene el contrato (B-89). `llave_breb` solo llega si el recaudo es visible. */
+  arrendador: ArrendadorContrato;
   fecha_inicio: string;
   fecha_fin: string;
   /** OBSOLETO: no se usa. */

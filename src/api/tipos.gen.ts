@@ -221,7 +221,7 @@ export interface paths {
         head?: never;
         /**
          * Actualizar el perfil del arrendador autenticado
-         * @description Actualiza solo los campos recibidos (nombre, telefono, cedula). No permite cambiar el correo ni la contraseña.
+         * @description Actualiza solo los campos recibidos (nombre, telefono, cedula, llave_breb). `llave_breb` se recorta; null o vacío la borra; con valor debe tener de 3 a 60 caracteres sin espacios ni caracteres de control (400 LLAVE_BREB_INVALIDA). No permite cambiar el correo ni la contraseña.
          */
         patch: operations["ArrendadorController_actualizarPerfil"];
         trace?: never;
@@ -702,6 +702,46 @@ export interface paths {
          * @description Corrige nombre, teléfono y/o cédula tal como los escribió el arrendador (nombre y teléfono sin espacios sobrantes y no vacíos; cédula normalizada de 5 a 20 caracteres). Nunca modifica el perfil global de la persona. Si cambia la cédula, el contrato se reasigna a la identidad de esa cédula (se crea si no existe, se reutiliza sin tocarla si existe; la respuesta es idéntica en los dos casos) y el código de acceso se regenera: el anterior deja de servir y el nuevo (formato RC-AB3D-9KPX) viaja en `codigo_acceso`. Cambiar solo nombre o teléfono no regenera el código. Mismas condiciones de edición y misma generación de PDF (nueva versión de CONTRATO_ORIGINAL si cambia el nombre o la cédula) que PATCH /contratos/:id.
          */
         patch: operations["ContratoController_corregirInquilino"];
+        trace?: never;
+    };
+    "/contratos/{id}/incremento/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vista previa del incremento anual (solo lectura)
+         * @description Cómo quedaría el canon si el incremento se aplicara hoy: canon actual y nuevo, porcentaje y fecha efectiva (hoy en Bogotá). Mismas reglas, mismos errores y mismos códigos que POST /contratos/:id/aplicar-incremento; no escribe nada (ni contrato, ni documento, ni otrosí, ni alerta).
+         */
+        get: operations["ContratoController_vistaPreviaIncremento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/prorroga/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vista previa de la prórroga (solo lectura)
+         * @description La nueva fecha de fin si el contrato se prorrogara hoy (por defecto, por el término inicial). Mismas reglas, mismos errores y mismos códigos que POST /contratos/:id/prorrogar; no escribe nada (ni contrato, ni prórroga, ni documento, ni otrosí, ni alerta).
+         */
+        get: operations["ContratoController_vistaPreviaProrroga"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/contratos/{id}/aplicar-incremento": {
@@ -1193,7 +1233,7 @@ export interface paths {
         };
         /**
          * Condiciones de un contrato del inquilino
-         * @description Condiciones económicas, incrementos IPC, terminación, aviso de no renovación, fotos de entrega y devolución y `documentos` (original y otrosíes con URL firmada). `pdf_contrato_url` se conserva pero es obsoleto: usa `documentos`. Toda URL firmada (`pdf_contrato_url`, fotos, documentos) es null si el archivo no está disponible.
+         * @description Condiciones económicas, incrementos IPC, terminación, aviso de no renovación, fotos de entrega y devolución y `documentos` (original y otrosíes con URL firmada). `pdf_contrato_url` se conserva pero es obsoleto: usa `documentos`. Toda URL firmada (`pdf_contrato_url`, fotos, documentos) es null si el archivo no está disponible. `arrendador` trae su nombre, su teléfono y su llave Bre-B. `datos_recaudo` y `arrendador.llave_breb` solo se ven con el contrato ACTIVO o, ya cerrado (VENCIDO o TERMINADO_ANTICIPADAMENTE), mientras quede al menos un período vencido sin pagar; en cualquier otro caso son null.
          */
         get: operations["InquilinoPanelController_obtenerContrato"];
         put?: never;
@@ -1213,7 +1253,7 @@ export interface paths {
         };
         /**
          * Panel de un contrato del inquilino
-         * @description Con el contrato ACTIVO: canon vigente, estado de pago, próximo período por pagar (el primero no pagado) y períodos vencidos. PROGRAMADO y no activos conservan su respuesta simple.
+         * @description Con el contrato ACTIVO: canon vigente, estado de pago, próximo período por pagar (el primero no pagado) y períodos vencidos. Cada período trae su `referencia` de pago, y `periodos_vencidos` trae además el detalle (`periodos`). Con el contrato VENCIDO o TERMINADO_ANTICIPADAMENTE responde `contratoFinalizado: true`, `estado` y `periodos_vencidos` (lo que quedó debiendo, hasta la fecha de terminación efectiva). PROGRAMADO conserva su respuesta simple.
          */
         get: operations["InquilinoPanelController_obtenerPanel"];
         put?: never;
@@ -1231,7 +1271,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Estado de cuenta de un contrato del inquilino */
+        /**
+         * Estado de cuenta de un contrato del inquilino
+         * @description Cada período trae su `referencia` de pago ("REF-XXXXX-XXXXX"): la misma para el mismo contrato y período.
+         */
         get: operations["InquilinoPanelController_obtenerEstadoCuenta"];
         put?: never;
         post?: never;
@@ -1660,6 +1703,13 @@ export interface components {
             nombre?: string;
             telefono?: string;
             cedula?: string;
+            /**
+             * @description Llave Bre-B para que el inquilino le pague (P1-B1). Se recorta; `null` o texto vacío la borra; con
+             *     valor: de 3 a 60 caracteres, sin espacios ni caracteres de control (400 `LLAVE_BREB_INVALIDA`).
+             *     Se valida en el servicio (no aquí) para responder con ese código y sin repetir el valor.
+             * @example 3001234567
+             */
+            llave_breb?: string | null;
         };
         RecaudoPanelDto: {
             /**
@@ -2193,6 +2243,42 @@ export interface components {
             telefono?: string;
             cedula?: string;
         };
+        VistaPreviaIncrementoDto: {
+            /**
+             * @description Canon vigente hoy.
+             * @example 1000000
+             */
+            canon_actual_centavos: number;
+            /**
+             * @description Canon que quedaría tras el incremento (redondeo al centavo, igual que el POST).
+             * @example 1051000
+             */
+            canon_nuevo_centavos: number;
+            /**
+             * @description Porcentaje que se aplicaría: el pedido o, sin pedido, el IPC del año anterior.
+             * @example 5.1
+             */
+            porcentaje: number;
+            /**
+             * Format: date-time
+             * @description Día en que regiría: hoy en Bogotá (el incremento es inmediato; medianoche UTC del día).
+             */
+            fecha_efectiva: string;
+        };
+        VistaPreviaProrrogaDto: {
+            /** Format: date-time */
+            fecha_fin_actual: string;
+            /**
+             * Format: date-time
+             * @description Fecha de fin tras prorrogar `meses` meses desde la fecha de fin actual.
+             */
+            fecha_fin_nueva: string;
+            /**
+             * @description Meses pedidos o, sin pedido, los del término inicial del contrato.
+             * @example 12
+             */
+            meses: number;
+        };
         AplicarIncrementoDto: {
             /**
              * @description Porcentaje del incremento (hasta 2 decimales, mayor que 0 y máximo 100).
@@ -2349,6 +2435,12 @@ export interface components {
              */
             periodo: string;
             estado: components["schemas"]["EstadoPago"];
+            /**
+             * @description Referencia de pago del período que cubre (P1-B1): "REF-XXXXX-XXXXX", la que el inquilino escribe en
+             *     su transferencia. La misma para el mismo contrato y período.
+             * @example REF-7K3QX-M9R2P
+             */
+            referencia: string;
             /** @description Solo los pagos RECHAZADO traen valor; los rechazos anteriores a B-59 quedan en null. */
             motivo_rechazo: components["schemas"]["MotivoRechazoPago"] | null;
             mensaje_rechazo: string | null;
@@ -2390,6 +2482,12 @@ export interface components {
              */
             periodo: string;
             estado: components["schemas"]["EstadoPago"];
+            /**
+             * @description Referencia de pago del período que cubre (P1-B1): "REF-XXXXX-XXXXX", la que el inquilino escribe en
+             *     su transferencia. La misma para el mismo contrato y período.
+             * @example REF-7K3QX-M9R2P
+             */
+            referencia: string;
             /** @description Solo los pagos RECHAZADO traen valor; los rechazos anteriores a B-59 quedan en null. */
             motivo_rechazo: components["schemas"]["MotivoRechazoPago"] | null;
             mensaje_rechazo: string | null;
@@ -2516,6 +2614,122 @@ export interface components {
              * @example RC-AB3D-9KPX
              */
             codigo: string;
+        };
+        UnidadDeContratoDto: {
+            id: string;
+        };
+        ArrendadorDeContratoDto: {
+            /** @example Marta Ríos */
+            nombre: string;
+            /** @example 3001234567 */
+            telefono: string;
+            /**
+             * @description Llave Bre-B para pagarle. Solo cuando el recaudo es visible (contrato ACTIVO o cerrado con deuda
+             *     vencida); si no, null. También es null si el arrendador no la ha guardado.
+             * @example 3001234567
+             */
+            llave_breb: string | null;
+        };
+        /** @enum {string} */
+        TipoDocumentoContrato: "CONTRATO_ORIGINAL" | "OTROSI_INCREMENTO" | "OTROSI_PRORROGA";
+        DocumentoDeContratoDto: {
+            id: string;
+            tipo: components["schemas"]["TipoDocumentoContrato"];
+            version: number;
+            /** @description Nulo solo en documentos heredados (anteriores a B0.3-B). */
+            hash_sha256: string | null;
+            /** Format: date-time */
+            generado_en: string;
+            /** @description URL firmada (caduca), o null si el archivo no está disponible. */
+            url_firmada: string | null;
+        };
+        IncrementoDeContratoDto: {
+            id: string;
+            contrato_id: string;
+            /** Format: date-time */
+            fecha_aplicacion: string;
+            canon_anterior_centavos: number;
+            canon_nuevo_centavos: number;
+            /**
+             * @description Decimal: llega como texto.
+             * @example 5.1
+             */
+            porcentaje_ipc_aplicado: string;
+            ipc_referencia_anio: number | null;
+            /** @description Decimal: llega como texto. */
+            ipc_referencia_porcentaje: string | null;
+            /** Format: date-time */
+            creado_en: string;
+        };
+        TerminacionDeContratoDto: {
+            /** @enum {string} */
+            estado: "NINGUNA" | "SOLICITADA" | "CONFIRMADA";
+            solicitada_por: components["schemas"]["RolSolicitante"] | null;
+            /** Format: date-time */
+            solicitada_en: string | null;
+            motivo: string | null;
+            /** Format: date-time */
+            fecha_efectiva: string | null;
+            confirmada_por: components["schemas"]["RolSolicitante"] | null;
+            /** Format: date-time */
+            confirmada_en: string | null;
+            /** @description El servidor decide: la app no lo deduce. */
+            puede_confirmar: boolean;
+            puede_cancelar: boolean;
+        };
+        AvisoNoRenovacionDeContratoDto: {
+            /** @enum {string} */
+            estado: "NINGUNO" | "DADO";
+            dado_por: components["schemas"]["RolSolicitante"] | null;
+            /** Format: date-time */
+            dado_en: string | null;
+            motivo: string | null;
+            puede_dar: boolean;
+            puede_cancelar: boolean;
+        };
+        /** @enum {string} */
+        Momento: "ENTREGA" | "DEVOLUCION";
+        FotoInventarioDeContratoDto: {
+            id: string;
+            contrato_id: string;
+            unidad_id: string;
+            momento: components["schemas"]["Momento"];
+            zona: string;
+            /** Format: date-time */
+            creado_en: string;
+            /** @description URL firmada (caduca), o null si el archivo no está disponible. Nunca la ruta interna. */
+            foto_url: string | null;
+        };
+        ContratoInquilinoRespuestaDto: {
+            contratoId: string;
+            /** @description Solo el id de la unidad (para crear solicitudes de mantenimiento). */
+            unidad: components["schemas"]["UnidadDeContratoDto"];
+            estado: components["schemas"]["EstadoContrato"];
+            programado: boolean;
+            canon_centavos: number;
+            dia_pago: number;
+            forma_pago: string;
+            deposito_centavos: number | null;
+            /**
+             * @description Datos de recaudo (texto libre del arrendador). Regla 11 ampliada en P1-B1: solo con el contrato
+             *     ACTIVO o, ya cerrado (VENCIDO o TERMINADO_ANTICIPADAMENTE), mientras quede al menos un período
+             *     vencido sin pagar; en cualquier otro caso, null.
+             */
+            datos_recaudo: string | null;
+            /** @description Con quién tiene el contrato: nombre, teléfono y, si el recaudo es visible, su llave Bre-B. */
+            arrendador: components["schemas"]["ArrendadorDeContratoDto"];
+            /** Format: date-time */
+            fecha_inicio: string;
+            /** Format: date-time */
+            fecha_fin: string;
+            /** @description OBSOLETO: usa `documentos`. URL firmada o null si el archivo no está disponible. */
+            pdf_contrato_url: string | null;
+            documentos: components["schemas"]["DocumentoDeContratoDto"][];
+            incrementos_ipc: components["schemas"]["IncrementoDeContratoDto"][];
+            terminacion_anticipada: components["schemas"]["TerminacionDeContratoDto"];
+            aviso_no_renovacion: components["schemas"]["AvisoNoRenovacionDeContratoDto"];
+            fotos_entrega: components["schemas"]["FotoInventarioDeContratoDto"][];
+            fotos_devolucion: components["schemas"]["FotoInventarioDeContratoDto"][];
         };
         ActualizarPerfilInquilinoDto: {
             nombre?: string;
@@ -2902,7 +3116,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Datos del arrendador: nombre, correo, telefono, cedula y foto de cedula/NIT. */
+            /** @description Datos del arrendador: nombre, correo, telefono, cedula, foto de cedula/NIT y llave_breb (null si no la tiene). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3976,6 +4190,99 @@ export interface operations {
             };
         };
     };
+    ContratoController_vistaPreviaIncremento: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Porcentaje del incremento (hasta 2 decimales, mayor que 0 y máximo 100). Sin él se usa el IPC del
+                 *     año calendario anterior; en vivienda no puede superarlo.
+                 */
+                porcentaje?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaIncrementoDto"];
+                };
+            };
+            /** @description PORCENTAJE_SUPERIOR_AL_IPC (vivienda) o parámetro inválido (VALIDACION). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Contrato no encontrado o no pertenece al arrendador. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRATO_NO_ACTIVO, INCREMENTO_ANTES_DE_12_MESES o IPC_NO_CONFIGURADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContratoController_vistaPreviaProrroga: {
+        parameters: {
+            query?: {
+                /** @description Meses de la prórroga (1 a 60). Sin ellos, el término inicial del contrato. */
+                meses?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaProrrogaDto"];
+                };
+            };
+            /** @description Parámetro inválido (VALIDACION). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Contrato no encontrado o no pertenece al arrendador. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRATO_NO_ACTIVO o PRORROGA_FUERA_DE_VENTANA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ContratoController_aplicarIncremento: {
         parameters: {
             query?: never;
@@ -5026,12 +5333,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Detalle del contrato con sus documentos y `unidad: { id }` (el id de la unidad, para crear solicitudes de mantenimiento). */
+            /** @description Detalle del contrato con sus documentos, `arrendador` y `unidad: { id }` (el id de la unidad, para crear solicitudes de mantenimiento). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ContratoInquilinoRespuestaDto"];
+                };
             };
             /** @description El contrato no existe, es de otro inquilino, no está vinculado o está cancelado. */
             404: {
@@ -5340,7 +5649,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ContratoInquilinoRespuestaDto"];
+                };
             };
             /** @description El inquilino autenticado no tiene ningún contrato. */
             404: {

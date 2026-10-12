@@ -3,6 +3,7 @@
 // cuántos días faltan para la fecha límite (día de Bogotá) y se elige qué parte de la lista mostrar.
 
 import type { PeriodoCuenta } from '../api/contratos';
+import type { PuntualidadPanel } from '../api/inquilino';
 import type { UrgenciaSolicitud } from '../api/mantenimiento';
 import type { PeriodoLinea } from '../componentes/graficas/LineaTiempoPeriodos';
 import { URGENCIAS } from '../componentes/estados';
@@ -70,6 +71,15 @@ export function textoFechaLimite(fechaLimite: string): string {
 export function textoVencidosPanel(cantidad: number, totalPendienteCentavos: number): string {
   const periodos = cantidad === 1 ? 'período vencido' : 'períodos vencidos';
   return `${cantidad} ${periodos} · Total pendiente ${centavosAPesosTexto(totalPendienteCentavos)}`;
+}
+
+/**
+ * "8 de 9 pagos a tiempo" (B-87). Sale tal cual de la puntualidad que calcula el servidor; sin ella o con
+ * `total` en 0 no hay línea (no se inventa un "0 de 0").
+ */
+export function textoPuntualidad(puntualidad: PuntualidadPanel | undefined | null): string | null {
+  if (!puntualidad || !(puntualidad.total > 0)) return null;
+  return `${puntualidad.a_tiempo} de ${puntualidad.total} pagos a tiempo`;
 }
 
 /**
