@@ -18,6 +18,7 @@ export default function LayoutInquilino() {
           name="mi-contrato/[id]/estado-cuenta"
           options={{ title: 'Estado de cuenta' }}
         />
+        <Stack.Screen name="mi-contrato/[id]/recibos" options={{ title: 'Mis recibos' }} />
         <Stack.Screen
           name="mi-contrato/[id]/terminacion"
           options={{ title: 'Terminación anticipada' }}

@@ -108,6 +108,10 @@ export const MENSAJES_ERROR: Record<string, string> = {
   MOTIVO_REQUERIDO: 'Elige el motivo del rechazo.',
   MENSAJE_REQUERIDO: 'Escribe un mensaje que explique el rechazo.',
 
+  // Recibos y paz y salvo (N1-A). El detalle por motivo del segundo vive en pagos/pazYSalvo.ts.
+  PAGO_NO_APROBADO: 'Solo los pagos aprobados tienen recibo.',
+  PAZ_Y_SALVO_NO_PROCEDE: 'No se puede emitir el paz y salvo por ahora.',
+
   // Solicitudes y envíos repetidos
   SOLICITUD_EN_PROCESO: 'Ya hay una solicitud en proceso.',
   IDEMPOTENCY_KEY_INVALIDA: 'No se pudo identificar el envío. Inténtalo de nuevo.',

@@ -34,6 +34,7 @@ import { ChipEstado } from '../ChipEstado';
 import { confirmarAccion, MensajeAccion, OpcionesRadio } from '../contratos/AccionesContrato';
 import { EncabezadoSeccion } from '../EncabezadoSeccion';
 import { PantallaPila } from '../PantallaPila';
+import { BloqueRecibo } from '../recibos/Recibos';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 import { ComprobantePago } from './ComprobantePago';
@@ -333,6 +334,10 @@ export function DetallePago({ pago, refrescar, alVolver }: Props) {
       <Protagonista pago={pago} />
       {contenido}
       <Comparacion pago={pago} />
+      {/* El recibo solo existe con el pago APROBADO; un 409 PAGO_NO_APROBADO refresca el pago. */}
+      {pago.estado === 'APROBADO' ? (
+        <BloqueRecibo pagoId={pago.id} alNoAprobado={() => void refrescar()} />
+      ) : null}
       <View style={estilos.seccion}>
         <EncabezadoSeccion titulo="Comprobante" />
         <Superficie style={estilos.tarjeta}>

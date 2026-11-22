@@ -217,6 +217,12 @@ export interface OpcionesSubida {
   senal?: AbortSignal;
 }
 
+/** Una respuesta 2xx con su estado HTTP (p. ej. 201 "se creó" frente a 200 "ya existía"). */
+export interface RespuestaConEstado<T> {
+  status: number;
+  cuerpo: T;
+}
+
 export interface ClienteApi {
   solicitar<T = unknown>(
     metodo: Metodo,
@@ -224,6 +230,13 @@ export interface ClienteApi {
     cuerpo?: unknown,
     opciones?: OpcionesPeticion,
   ): Promise<T>;
+  /** Igual que `solicitar`, pero devuelve también el estado HTTP (el cuerpo no cambia). */
+  solicitarConEstado<T = unknown>(
+    metodo: Metodo,
+    ruta: string,
+    cuerpo?: unknown,
+    opciones?: OpcionesPeticion,
+  ): Promise<RespuestaConEstado<T>>;
   /**
    * POST multipart/form-data con un archivo en `campo` (más campos de texto opcionales). Con
    * `archivo` null envía solo los campos de texto (adjunto opcional).
@@ -237,6 +250,11 @@ export interface ClienteApi {
   ): Promise<T>;
   get<T = unknown>(ruta: string): Promise<T>;
   post<T = unknown>(ruta: string, cuerpo?: unknown, opciones?: OpcionesPeticion): Promise<T>;
+  postConEstado<T = unknown>(
+    ruta: string,
+    cuerpo?: unknown,
+    opciones?: OpcionesPeticion,
+  ): Promise<RespuestaConEstado<T>>;
   put<T = unknown>(ruta: string, cuerpo?: unknown): Promise<T>;
   patch<T = unknown>(ruta: string, cuerpo?: unknown): Promise<T>;
   delete<T = unknown>(ruta: string): Promise<T>;
@@ -307,7 +325,11 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     senal?: AbortSignal;
   }
 
-  async function ejecutar<T>(metodo: Metodo, ruta: string, envio: Contenido): Promise<T> {
+  async function ejecutarConEstado<T>(
+    metodo: Metodo,
+    ruta: string,
+    envio: Contenido,
+  ): Promise<RespuestaConEstado<T>> {
     const url = `${urlBase()}${ruta}`;
     if (envio.senal?.aborted) throw new ErrorCancelado();
     const controlador = new AbortController();
@@ -355,11 +377,29 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       // Un 401 con token fuera de los endpoints de acceso es una sesión vencida o revocada.
       if (status === 401 && token && !esRutaDeAcceso(ruta)) alRecibir401(token);
       if (status < 200 || status >= 300) throw aErrorApi(status, contenido);
-      return contenido as T;
+      return { status, cuerpo: contenido as T };
     } finally {
       clearTimeout(temporizador);
       envio.senal?.removeEventListener('abort', alCancelar);
     }
+  }
+
+  async function ejecutar<T>(metodo: Metodo, ruta: string, envio: Contenido): Promise<T> {
+    return (await ejecutarConEstado<T>(metodo, ruta, envio)).cuerpo;
+  }
+
+  function solicitarConEstado<T>(
+    metodo: Metodo,
+    ruta: string,
+    cuerpo?: unknown,
+    opciones?: OpcionesPeticion,
+  ): Promise<RespuestaConEstado<T>> {
+    return ejecutarConEstado<T>(metodo, ruta, {
+      ...(cuerpo === undefined
+        ? {}
+        : { cuerpo: JSON.stringify(cuerpo), tipoContenido: 'application/json' }),
+      tiempo: opciones?.tiempo,
+    });
   }
 
   function solicitar<T>(
@@ -481,9 +521,12 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
 
   return {
     solicitar,
+    solicitarConEstado,
     subirArchivo,
     get: (ruta) => solicitar('GET', ruta),
     post: (ruta, cuerpo, opciones) => solicitar('POST', ruta, cuerpo, opciones),
+    postConEstado: (ruta, cuerpo, opciones) =>
+      solicitarConEstado('POST', ruta, cuerpo, opciones),
     put: (ruta, cuerpo) => solicitar('PUT', ruta, cuerpo),
     patch: (ruta, cuerpo) => solicitar('PATCH', ruta, cuerpo),
     delete: (ruta) => solicitar('DELETE', ruta),

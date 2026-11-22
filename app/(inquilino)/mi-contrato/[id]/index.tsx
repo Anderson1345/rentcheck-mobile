@@ -24,6 +24,7 @@ import {
   ErrorConReintento,
   FotosEntrega,
 } from '@/componentes/inquilino/PortalInquilino';
+import { PazYSalvoInquilino } from '@/componentes/recibos/PazYSalvo';
 import { Superficie } from '@/componentes/Superficie';
 import { Texto } from '@/componentes/Texto';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
@@ -168,6 +169,17 @@ export default function MiContrato() {
         pedirLista={listarDocumentosInquilino}
         enFilas
       />
+      {/* N1-A: los recibos de mis pagos aprobados y el paz y salvo (solo lectura: el inquilino no emite). */}
+      <Superficie relleno="ninguno">
+        <FilaLista
+          icono="comprobante"
+          titulo="Mis recibos"
+          subtitulo="Recibos de tus pagos aprobados"
+          conChevron
+          onPress={() => router.push({ pathname: '/mi-contrato/[id]/recibos', params: { id } })}
+        />
+      </Superficie>
+      <PazYSalvoInquilino contratoId={id} />
     </Seccion>
   );
   const condiciones = (

@@ -40,6 +40,7 @@ import {
   TarjetaPeriodo,
 } from '../inquilino/BloquesMiPanel';
 import { ContratoNoEncontrado, ErrorConReintento } from '../inquilino/PortalInquilino';
+import { HojaRecibo } from '../recibos/Recibos';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 import { ComprobantePago, type ComprobanteFresco } from './ComprobantePago';
@@ -52,10 +53,12 @@ type ObtenerFresco = () => Promise<ComprobanteFresco | null | undefined>;
  */
 function FilaPago({
   pago,
+  contratoId,
   separador,
   obtenerFresco,
 }: {
   pago: PagoRespuesta;
+  contratoId: string;
   separador: boolean;
   /** Vuelve a pedir MIS pagos (la URL firmada del comprobante caduca) y entrega este pago. */
   obtenerFresco: ObtenerFresco;
@@ -63,6 +66,7 @@ function FilaPago({
   // Si el pago traía comprobante, el bloque se queda aunque al refrescar ya no haya URL (dirá
   // "Comprobante no disponible" en vez de desaparecer).
   const [conComprobante] = useState(() => pago.comprobante_url !== null);
+  const [reciboAbierto, setReciboAbierto] = useState(false);
   const rechazo =
     pago.estado === 'RECHAZADO'
       ? textoMotivoRechazo(pago.motivo_rechazo, pago.mensaje_rechazo)
@@ -88,6 +92,26 @@ function FilaPago({
               obtenerFresco={obtenerFresco}
             />
           ) : null}
+          {/* N1-A: un pago aprobado tiene recibo; la hoja lo pide de nuevo al abrirse. */}
+          {pago.estado === 'APROBADO' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Ver recibo de ${mesDePeriodo(pago.periodo)}`}
+              onPress={() => setReciboAbierto(true)}
+              style={estilos.verRecibo}
+            >
+              <Texto variante="etiqueta" color={colores.tintaCapa}>
+                Ver recibo
+              </Texto>
+            </Pressable>
+          ) : null}
+          {reciboAbierto ? (
+            <HojaRecibo
+              contratoId={contratoId}
+              pagoId={pago.id}
+              alCerrar={() => setReciboAbierto(false)}
+            />
+          ) : null}
         </View>
       }
     />
@@ -97,10 +121,12 @@ function FilaPago({
 /** "N comprobantes reemplazados": plegados por defecto; al tocar se despliegan sus filas. */
 function GrupoReemplazados({
   pagos,
+  contratoId,
   separador,
   obtenerFresco,
 }: {
   pagos: PagoRespuesta[];
+  contratoId: string;
   separador: boolean;
   obtenerFresco: (id: string) => ObtenerFresco;
 }) {
@@ -125,7 +151,13 @@ function GrupoReemplazados({
       </Pressable>
       {abierto
         ? pagos.map((p) => (
-            <FilaPago key={p.id} pago={p} separador obtenerFresco={obtenerFresco(p.id)} />
+            <FilaPago
+              key={p.id}
+              pago={p}
+              contratoId={contratoId}
+              separador
+              obtenerFresco={obtenerFresco(p.id)}
+            />
           ))
         : null}
     </View>
@@ -210,6 +242,7 @@ export function PagosContrato({ contrato }: { contrato: ContratoInquilinoResumen
                 <FilaPago
                   key={elemento.pago.id}
                   pago={elemento.pago}
+                  contratoId={id}
                   separador={indice > 0}
                   obtenerFresco={fresco(elemento.pago.id)}
                 />
@@ -217,6 +250,7 @@ export function PagosContrato({ contrato }: { contrato: ContratoInquilinoResumen
                 <GrupoReemplazados
                   key={`reemplazados-${elemento.periodo}`}
                   pagos={elemento.pagos}
+                  contratoId={id}
                   separador={indice > 0}
                   obtenerFresco={fresco}
                 />
@@ -292,6 +326,7 @@ function Protagonista({
 const estilos = StyleSheet.create({
   grupo: { gap: espaciado.xs },
   detalle: { gap: 4, flexShrink: 1 },
+  verRecibo: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   flex: { flex: 1 },
   separador: { height: 1, marginLeft: espaciado.md, backgroundColor: tintaAlfa(0.07) },
   filaGrupo: {

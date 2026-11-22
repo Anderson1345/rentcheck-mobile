@@ -187,6 +187,8 @@ beforeEach(() => {
     if (ruta === '/contratos') return datos.lista;
     if (ruta === '/contratos/c1') return datos.detalle;
     if (ruta === '/contratos/c1/documentos') return datos.docs;
+    // N1-A: Documentos del contrato ahora trae también la lista de paz y salvo.
+    if (ruta === '/contratos/c1/paz-y-salvo') return [];
     if (ruta === '/contratos/c1/estado-cuenta') {
       if (!datos.cuenta) throw new ErrorSinConexion();
       return datos.cuenta;

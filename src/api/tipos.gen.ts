@@ -1053,6 +1053,150 @@ export interface paths {
         patch: operations["PagoController_rechazar"];
         trace?: never;
     };
+    "/pagos/{id}/recibo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recibo en PDF de un pago aprobado (arrendador)
+         * @description Devuelve el recibo del pago con su número consecutivo (R-000123), la huella SHA-256 del PDF, la URL firmada y temporal para descargarlo y el enlace público de verificación (el del código QR). Si el pago está aprobado y todavía no tiene recibo (aprobado antes de los recibos, o la generación falló), se crea en este momento; pedirlo de nuevo devuelve el mismo.
+         */
+        get: operations["ReciboController_obtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/recibos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pagos aprobados de un contrato con su recibo (inquilino)
+         * @description Solo los pagos APROBADOS del contrato, del más reciente al más antiguo. `recibo` es null mientras no se haya emitido; se emite con GET /inquilino/contratos/:id/pagos/:pagoId/recibo.
+         */
+        get: operations["ReciboInquilinoController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/pagos/{pagoId}/recibo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recibo en PDF de un pago aprobado (inquilino)
+         * @description Devuelve el recibo del pago (número, huella SHA-256, URL firmada y temporal, enlace de verificación). Si todavía no existe, lo crea; pedirlo de nuevo devuelve el mismo.
+         */
+        get: operations["ReciboInquilinoController_obtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/paz-y-salvo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paz y salvo emitidos de un contrato (arrendador)
+         * @description Del más reciente al más antiguo, cada uno con su URL firmada y temporal.
+         */
+        get: operations["PazYSalvoController_listar"];
+        put?: never;
+        /**
+         * Emitir el paz y salvo de cánones de un contrato (arrendador)
+         * @description Emite el PDF de paz y salvo con corte en el día de hoy en Bogotá (la fecha la calcula el servidor): número consecutivo propio (PS-000045), huella SHA-256 y QR a la página pública de verificación. Procede con el contrato ACTIVO, VENCIDO o TERMINADO_ANTICIPADAMENTE y sin períodos VENCIDO o PARCIAL (ni PENDIENTE con fecha límite pasada) ni EN_REVISION. Si ya hay uno vigente del mismo contrato con la misma fecha de corte, devuelve ese con 200 y no consume número; si lo crea, responde 201.
+         */
+        post: operations["PazYSalvoController_emitir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/paz-y-salvo/{documentoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar un paz y salvo de un contrato (arrendador)
+         * @description Devuelve el documento con una URL firmada y temporal nueva para descargar el PDF.
+         */
+        get: operations["PazYSalvoController_obtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/paz-y-salvo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paz y salvo emitidos de un contrato (inquilino)
+         * @description Del más reciente al más antiguo, cada uno con su URL firmada y temporal.
+         */
+        get: operations["PazYSalvoInquilinoController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/paz-y-salvo/{documentoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar un paz y salvo de un contrato (inquilino)
+         * @description Devuelve el documento con una URL firmada y temporal nueva para descargar el PDF.
+         */
+        get: operations["PazYSalvoInquilinoController_obtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contratos/{contratoId}/fotos-inventario": {
         parameters: {
             query?: never;
@@ -2501,6 +2645,93 @@ export interface components {
             comprobante_tipo: components["schemas"]["ComprobanteTipo"] | null;
             /** @description null solo si el cálculo del estado de cuenta no genera el período del pago. */
             periodo_cuenta: components["schemas"]["PeriodoCuentaDto"] | null;
+        };
+        ReciboRespuestaDto: {
+            /**
+             * @description Número consecutivo del recibo dentro de la serie del arrendador.
+             * @example 123
+             */
+            numero: number;
+            /**
+             * @description Etiqueta visible del recibo.
+             * @example R-000123
+             */
+            etiqueta: string;
+            /** Format: date-time */
+            emitido_en: string;
+            /** @description URL firmada y temporal del PDF. Es null si el archivo no está disponible; nunca se guarda: se vuelve a pedir. */
+            url_firmada: string | null;
+            /**
+             * @description SHA-256 del PDF emitido, en hexadecimal.
+             * @example e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+             */
+            hash_sha256: string;
+            /**
+             * @description Enlace público (el del código QR) que dice si el recibo es auténtico.
+             * @example https://rentcheck-backend-9zb6.onrender.com/verificar/recibo/ABCDEFGHJKLMNPQRSTUV
+             */
+            url_verificacion: string;
+        };
+        ReciboEnListaDto: {
+            /** @example 123 */
+            numero: number;
+            /** @example R-000123 */
+            etiqueta: string;
+            /** Format: date-time */
+            emitido_en: string;
+            /** @description URL firmada y temporal del PDF; null si el archivo no está disponible. */
+            url_firmada: string | null;
+        };
+        PagoConReciboDto: {
+            pago_id: string;
+            /**
+             * Format: date-time
+             * @description Primer día del mes que cubre el pago.
+             */
+            periodo: string;
+            /** @example 150000000 */
+            monto_centavos: number;
+            /** @description Null mientras no se haya emitido (un pago aprobado antes de los recibos se emite al pedirlo con GET .../pagos/:pagoId/recibo). */
+            recibo: components["schemas"]["ReciboEnListaDto"] | null;
+        };
+        PazYSalvoRespuestaDto: {
+            id: string;
+            /**
+             * @description Número consecutivo dentro de la serie de paz y salvo del arrendador (independiente de la de recibos).
+             * @example 45
+             */
+            numero: number;
+            /**
+             * @description Etiqueta visible del documento.
+             * @example PS-000045
+             */
+            etiqueta: string;
+            /**
+             * Format: date-time
+             * @description Día (Bogotá) hasta el que se certifica: el de la emisión, calculado en el servidor (medianoche UTC de ese día).
+             */
+            fecha_corte: string;
+            /** Format: date-time */
+            emitido_en: string;
+            /**
+             * @description Código de verificación (20 símbolos): es el último tramo del enlace del código QR.
+             * @example ABCDEFGHJKLMNPQRSTUV
+             */
+            codigo_verificacion: string;
+            /** @description URL firmada y temporal del PDF. Es null si el archivo no está disponible; nunca se guarda: se vuelve a pedir. */
+            url_firmada: string | null;
+            /**
+             * @description SHA-256 del PDF emitido, en hexadecimal.
+             * @example e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+             */
+            hash_sha256: string;
+            /**
+             * @description Enlace público (el del código QR) que dice si el paz y salvo es auténtico.
+             * @example https://rentcheck-backend-9zb6.onrender.com/verificar/paz-y-salvo/ABCDEFGHJKLMNPQRSTUV
+             */
+            url_verificacion: string;
+            /** @description True si el documento fue anulado. */
+            anulado: boolean;
         };
         /** @enum {string} */
         UrgenciaMantenimiento: "BAJO" | "MEDIO" | "ALTO";
@@ -4911,6 +5142,323 @@ export interface operations {
             };
             /** @description El pago ya fue procesado y no puede aprobarse ni rechazarse. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReciboController_obtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El recibo del pago. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReciboRespuestaDto"];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El pago no existe o no pertenece al arrendador autenticado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAGO_NO_APROBADO: solo los pagos aprobados tienen recibo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReciboInquilinoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagos aprobados y su recibo (o null). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoConReciboDto"][];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe, es de otro inquilino, no está vinculado o está cancelado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReciboInquilinoController_obtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pagoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El recibo del pago. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReciboRespuestaDto"];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el pago no existen, o no son del inquilino autenticado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAGO_NO_APROBADO: solo los pagos aprobados tienen recibo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"][];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no pertenece al arrendador autenticado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoController_emitir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ya existía el de hoy para este contrato: se devuelve el mismo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description Se emitió un paz y salvo nuevo. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no pertenece al arrendador autenticado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAZ_Y_SALVO_NO_PROCEDE. `detalles.motivo` es DEUDA_VENCIDA (con `cantidad` y `total_pendiente_centavos`), PAGO_EN_REVISION o ESTADO_CONTRATO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoController_obtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                documentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el documento no existen, o no son del arrendador autenticado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoInquilinoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"][];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe, es de otro inquilino, no está vinculado o está cancelado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoInquilinoController_obtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                documentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el documento no existen, o no son del inquilino autenticado. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
