@@ -3,7 +3,7 @@
 // perdía el foco por ese cambio de layout y lo daba al primer campo enfocable. El TextInput debe
 // conservar SIEMPRE el mismo lugar y estilo, esté vacío, enfocado o con texto.
 import { type ReactElement, useState } from 'react';
-import { StyleSheet, TextInput, type ViewStyle } from 'react-native';
+import { StyleSheet, TextInput, type TextInputInstance, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { CampoDinero } from '../CampoDinero';
@@ -107,7 +107,7 @@ function crearRefContador() {
     set current(valor: unknown) {
       if (valor !== null) montajes.push(valor);
     },
-  } as React.RefObject<TextInput | null>;
+  } as React.RefObject<TextInputInstance | null>;
   return { ref, montajes };
 }
 

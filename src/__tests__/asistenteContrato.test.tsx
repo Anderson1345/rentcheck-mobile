@@ -28,17 +28,13 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockDispatch = jest.fn();
 const mockCopiar = jest.fn();
-const mockListeners: ((e: unknown) => void)[] = [];
 let mockParams: Record<string, string> = {};
-const mockNavegacion = {
-  addListener: (_: string, cb: (e: unknown) => void) => {
-    mockListeners.push(cb);
-    return () => {
-      mockListeners.splice(mockListeners.indexOf(cb), 1);
-    };
-  },
-  dispatch: (...a: unknown[]) => mockDispatch(...a),
-};
+// SDK 58: la pantalla protege la salida con usePreventRemove(prevenir, callback) (antes, beforeRemove).
+const mockPrevencion: {
+  prevenir: boolean;
+  callback?: (opciones: { data: { action: unknown }; repeat: () => void }) => void;
+} = { prevenir: false };
+const mockDesactivar = jest.fn();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -48,7 +44,11 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => mockParams,
-  useNavigation: () => mockNavegacion,
+  usePreventRemove: (prevenir: boolean, callback: typeof mockPrevencion.callback) => {
+    mockPrevencion.prevenir = prevenir;
+    mockPrevencion.callback = callback;
+    return mockDesactivar;
+  },
   useFocusEffect: () => undefined,
 }));
 jest.mock(
@@ -257,7 +257,9 @@ beforeEach(() => {
   for (const m of [mockGet, mockPost, mockPush, mockReplace, mockDispatch, mockCopiar])
     m.mockReset();
   mockCopiar.mockResolvedValue(true);
-  mockListeners.length = 0;
+  mockPrevencion.prevenir = false;
+  mockPrevencion.callback = undefined;
+  mockDesactivar.mockReset();
   mockParams = {};
   Object.assign(datos, {
     perfil: PERFIL,
@@ -626,15 +628,26 @@ describe('Asistente: pasos 2 a 6', () => {
   });
 });
 
+/**
+ * Simula que el sistema intenta quitar la pantalla (Atrás del encabezado o botón físico). Si la app no
+ * la protege en ese momento, sale (false); si la protege, se le avisa con la acción bloqueada (true).
+ * `repeat` es lo que continúa la acción bloqueada: aquí, el dispatch.
+ */
+async function atras(accion: unknown = { type: 'GO_BACK' }): Promise<boolean> {
+  if (!mockPrevencion.prevenir) return false;
+  await act(async () => {
+    mockPrevencion.callback?.({ data: { action: accion }, repeat: () => mockDispatch(accion) });
+  });
+  return true;
+}
+
 describe('Asistente: navegación hacia atrás', () => {
   it('Atrás (botón del encabezado o físico) vuelve al paso anterior', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
     await pulsar(raiz, 'Siguiente');
     expect(titulo(raiz)).toBe('Paso 2 de 6 · Inquilino');
-    const evento = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
-    await act(async () => mockListeners[mockListeners.length - 1](evento));
-    expect(evento.preventDefault).toHaveBeenCalled();
+    expect(await atras()).toBe(true);
     expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
   });
 
@@ -642,9 +655,7 @@ describe('Asistente: navegación hacia atrás', () => {
     const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    const evento = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
-    await act(async () => mockListeners[mockListeners.length - 1](evento));
-    expect(evento.preventDefault).toHaveBeenCalled();
+    expect(await atras()).toBe(true);
     expect(alerta.mock.calls[0][0]).toBe('¿Salir sin crear el contrato?');
     expect(alerta.mock.calls[0][1]).toBe('Se perderá lo que escribiste.');
     await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
@@ -654,9 +665,7 @@ describe('Asistente: navegación hacia atrás', () => {
   it('en el primer paso sin escribir nada sale sin preguntar', async () => {
     const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await montar();
-    const evento = { preventDefault: jest.fn(), data: { action: {} } };
-    await act(async () => mockListeners[mockListeners.length - 1](evento));
-    expect(evento.preventDefault).not.toHaveBeenCalled();
+    expect(await atras({})).toBe(false);
     expect(alerta).not.toHaveBeenCalled();
   });
 });
@@ -754,9 +763,7 @@ describe('Asistente: correcciones de E4-A', () => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Confirmar y crear contrato');
-    const evento = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
-    await act(async () => mockListeners[mockListeners.length - 1](evento));
-    expect(evento.preventDefault).toHaveBeenCalled();
+    expect(await atras()).toBe(true);
     expect(titulo(raiz)).toBe('Paso 6 de 6 · Resumen');
     expect(alerta).not.toHaveBeenCalled();
   });
@@ -781,8 +788,7 @@ describe('Asistente: correcciones de E4-A', () => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Confirmar y crear contrato');
-    const evento = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
-    await act(async () => mockListeners[mockListeners.length - 1](evento));
+    await atras();
     expect(textosDe(raiz).join('|')).not.toContain('Revisa los datos');
   });
 });
@@ -796,9 +802,9 @@ describe('Asistente: envío', () => {
       pathname: '/contrato/[id]/creado',
       params: { id: 'nuevo1' },
     });
-    const evento = { preventDefault: jest.fn(), data: { action: {} } };
-    await act(async () => mockListeners[mockListeners.length - 1](evento));
-    expect(evento.preventDefault).not.toHaveBeenCalled();
+    // La protección se quita antes del replace y, ya en la pantalla de éxito, Atrás sale sin preguntar.
+    expect(mockDesactivar).toHaveBeenCalled();
+    expect(await atras({})).toBe(false);
   });
 
   it('doble toque en "Confirmar": UNA sola llamada a crearContrato y el botón dice "Creando contrato…"', async () => {
@@ -1060,7 +1066,7 @@ describe('Contrato creado', () => {
 
   it('"Compartir código" abre el menú nativo con el mensaje de invitación', async () => {
     datos.detalle = DETALLE;
-    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { raiz } = await montarCreado();
     await pulsar(raiz, 'Compartir código');
     expect(compartir).toHaveBeenCalledWith({
@@ -1153,7 +1159,7 @@ describe('Contrato creado: QR, copiar código e inventario (E4-B)', () => {
   });
 
   it('compartir sigue funcionando junto al QR', async () => {
-    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { raiz } = await montarCreado();
     await pulsar(raiz, 'Compartir código');
     expect(compartir).toHaveBeenCalledTimes(1);

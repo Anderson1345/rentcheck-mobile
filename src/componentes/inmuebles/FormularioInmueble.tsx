@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, type TextInput, View } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import type { ArchivoFoto, DatosActualizarInmueble, UsoPermitido } from '../../api/inmuebles';
 import { mensajeDeErrorInmueble } from '../../api/errores';
@@ -56,8 +56,8 @@ export function FormularioInmueble(props: Props) {
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [avisoSinCambios, setAvisoSinCambios] = useState(false);
   const [foto, setFoto] = useState<ArchivoFoto | null>(null);
-  const ciudad = useRef<TextInput>(null);
-  const matricula = useRef<TextInput>(null);
+  const ciudad = useRef<TextInputInstance>(null);
+  const matricula = useRef<TextInputInstance>(null);
   // handleSubmit no impide un segundo envío mientras el primero espera al servidor.
   const enviando = useRef(false);
 

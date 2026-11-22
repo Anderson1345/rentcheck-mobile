@@ -42,7 +42,7 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 // ---------- Datos de ejemplo (hoja de componentes y pantallas del diseño) ----------
 
 /** Imagen local del proyecto (sin red) para probar el visor. */
-const IMAGEN_EJEMPLO = Image.resolveAssetSource(require('../../assets/images/icon.png')).uri;
+const IMAGEN_EJEMPLO = Image.resolveAssetSource(require('../../assets/images/icon.png'))?.uri ?? '';
 
 const MESES_INGRESOS = [
   { etiqueta: 'mar', centavos: 1_680_000_000 },

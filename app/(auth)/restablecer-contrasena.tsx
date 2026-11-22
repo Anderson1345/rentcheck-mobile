@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, type TextInput } from 'react-native';
+import { StyleSheet, type TextInputInstance } from 'react-native';
 
 import { restablecerContrasena } from '@/api/auth';
 import { mensajeDeError } from '@/api/errores';
@@ -22,9 +22,9 @@ export default function RestablecerContrasena() {
   const esInquilino = rol === 'inquilino';
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [correoActualizado, setCorreoActualizado] = useState<string | null>(null);
-  const codigo = useRef<TextInput>(null);
-  const nueva = useRef<TextInput>(null);
-  const confirmacion = useRef<TextInput>(null);
+  const codigo = useRef<TextInputInstance>(null);
+  const nueva = useRef<TextInputInstance>(null);
+  const confirmacion = useRef<TextInputInstance>(null);
 
   const {
     control,

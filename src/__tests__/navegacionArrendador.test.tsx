@@ -137,9 +137,10 @@ jest.mock('expo-router', () => {
         {tabBar({
           state: {
             index: nombres.indexOf(mockRuta[nivel]),
-            routes: nombres.map((name) => ({ name })),
+            routes: nombres.map((name) => ({ key: `clave-${name}`, name })),
           },
-          navigation: { navigate: mockNavegar },
+          // SDK 58: la barra recibe navigateToTab(route.key); la clave NO es el nombre de la ruta.
+          navigateToTab: (clave: string) => mockNavegar(clave.replace('clave-', '')),
           descriptors: {},
           insets: { top: 0, bottom: 0, left: 0, right: 0 },
         })}
@@ -159,7 +160,7 @@ jest.mock('expo-router', () => {
       canGoBack: () => true,
     }),
     useLocalSearchParams: () => ({ id: 'i1', unidadId: 'u1' }),
-    useNavigation: () => ({ addListener: () => () => undefined, dispatch: jest.fn() }),
+    usePreventRemove: () => () => undefined,
     useFocusEffect: () => undefined,
   };
 });

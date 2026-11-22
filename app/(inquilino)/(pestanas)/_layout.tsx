@@ -14,7 +14,11 @@ export default function LayoutPestanas() {
         <NavInferior
           pestanas={PESTANAS_INQUILINO}
           activa={props.state.routes[props.state.index].name}
-          onSeleccionar={(clave) => props.navigation.navigate(clave)}
+          onSeleccionar={(clave) => {
+            // SDK 58: la barra recibe navigateToTab(route.key) en lugar de navigation.navigate(nombre).
+            const ruta = props.state.routes.find((r) => r.name === clave);
+            if (ruta) props.navigateToTab(ruta.key);
+          }}
         />
       )}
     >

@@ -1189,7 +1189,7 @@ describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
   afterEach(() => restaurarReloj());
 
   it('nombre del arrendador y "Llamar" abre tel: con su teléfono', async () => {
-    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     montarContrato('c1', {
       detalle: {
         ...DETALLE,
@@ -1205,7 +1205,7 @@ describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
   });
 
   it('el número se limpia de espacios y guiones y conserva el +', async () => {
-    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     montarContrato('c1', {
       detalle: {
         ...DETALLE,

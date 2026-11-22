@@ -21,7 +21,7 @@ export function useRefrescarAlVolverAPrimerPlano(consulta: ConsultaRefrescable):
   });
 
   useEffect(() => {
-    let anterior: AppStateStatus = AppState.currentState;
+    let anterior = (AppState.currentState ?? 'unknown') as AppStateStatus;
     const suscripcion = AppState.addEventListener('change', (estado) => {
       const volvio = anterior !== 'active' && estado === 'active';
       anterior = estado;

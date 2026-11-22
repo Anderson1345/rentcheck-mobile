@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { TextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 
 import { CampoTexto } from './CampoTexto';
 
@@ -11,7 +11,7 @@ interface Props {
   ayuda?: string;
   returnKeyType?: 'next' | 'go' | 'done';
   onSubmitEditing?: () => void;
-  inputRef?: RefObject<TextInput | null>;
+  inputRef?: RefObject<TextInputInstance | null>;
 }
 
 /** Código de 6 dígitos (verificación o restablecimiento): teclado numérico y autofill del SMS/correo. */

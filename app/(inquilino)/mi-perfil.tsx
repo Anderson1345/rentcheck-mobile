@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState } from 'react';
 import { Controller, type Resolver, useForm } from 'react-hook-form';
-import { StyleSheet, type TextInput, View } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import { detalleTecnico, mensajeDeError } from '@/api/errores';
@@ -73,7 +73,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
     detalle: string | null;
   } | null>(null);
   const enviando = useRef(false);
-  const telefono = useRef<TextInput>(null);
+  const telefono = useRef<TextInputInstance>(null);
   const original: ValoresPerfilInquilino = { nombre: perfil.nombre, telefono: perfil.telefono };
 
   const {
