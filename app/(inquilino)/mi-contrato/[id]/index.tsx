@@ -1,7 +1,15 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -60,7 +68,7 @@ export default function MiContrato() {
   const { lista } = useContratoSeleccionado();
   const resumen = lista.data?.find((c) => c.id === id) ?? null;
   const [refrescando, setRefrescando] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const posiciones = useRef<{ cuerpo: number } & Partial<Record<Destino, number>>>({ cuerpo: 0 });
 
   function volver() {

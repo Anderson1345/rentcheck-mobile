@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, type TextInput } from 'react-native';
+import { Pressable, type TextInputInstance } from 'react-native';
 
 import type { RespuestaAutenticacion } from '../api/auth';
 import { ErrorApi } from '../api/cliente';
@@ -33,7 +33,7 @@ export function FormularioLogin({ rol, enviar, correoInicial = '' }: Props) {
   const { recuperacion_contrasena: hayRecuperacion } = useCapacidades();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [correoSinVerificar, setCorreoSinVerificar] = useState(false);
-  const contrasena = useRef<TextInput>(null);
+  const contrasena = useRef<TextInputInstance>(null);
   const {
     control,
     handleSubmit,

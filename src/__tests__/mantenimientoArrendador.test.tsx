@@ -563,7 +563,7 @@ describe('detalle de la solicitud (arrendador)', () => {
   });
 
   it('R4-C (a8): "Llamar" abre tel: con el teléfono del inquilino', async () => {
-    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { raiz } = await montar(<DetalleMantenimiento />);
     await pulsar(raiz, 'Llamar');
     expect(abrir).toHaveBeenCalledWith('tel:3001234567');

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import type { TextInput } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 
 import { registrarArrendador, requiereVerificacion } from '@/api/auth';
 import { mensajeDeErrorRegistro } from '@/api/errores';
@@ -17,9 +17,9 @@ export default function RegistroArrendador() {
   const router = useRouter();
   const { iniciarSesion } = useSesion();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
-  const correo = useRef<TextInput>(null);
-  const telefono = useRef<TextInput>(null);
-  const contrasena = useRef<TextInput>(null);
+  const correo = useRef<TextInputInstance>(null);
+  const telefono = useRef<TextInputInstance>(null);
+  const contrasena = useRef<TextInputInstance>(null);
   const {
     control,
     handleSubmit,

@@ -488,7 +488,7 @@ describe('Detalle del contrato (R2-B)', () => {
   });
 
   it('tarjeta del inquilino: iniciales, nombre, cédula, vínculo y "Llamar" (tel:) solo con teléfono', async () => {
-    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { raiz } = await montar();
     const textos = textosDe(raiz);
     expect(textos).toEqual(
@@ -874,7 +874,7 @@ describe('Código de acceso (pantalla)', () => {
   };
 
   it('sin vincular y vigente: texto, QR solo con el código, copiar y compartir', async () => {
-    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('RC-AB3D-9KPX');
     expect(qr(raiz).props.value).toBe('RC-AB3D-9KPX');
@@ -980,7 +980,7 @@ describe('P1-A2: recordatorio por WhatsApp en el detalle del contrato', () => {
     (SecureStore as unknown as { __datos: Map<string, string> }).__datos.clear();
     reiniciarRegistroEnMemoria();
     // Linking.openURL ya es un doble de jest-expo: se vacía para no arrastrar llamadas de otras pruebas.
-    abrir = jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(true);
+    abrir = jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(undefined);
   });
   afterEach(() => restaurarReloj());
 

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type ReactNode, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, Switch, type TextInput, View } from 'react-native';
+import { StyleSheet, Switch, type TextInputInstance, View } from 'react-native';
 
 import { detalleTecnico, mensajeDeErrorInmueble } from '../../api/errores';
 import type {
@@ -75,10 +75,10 @@ export function FormularioUnidad(props: Props) {
   } | null>(null);
   const [sinCambios, setSinCambios] = useState(false);
   const enviando = useRef(false);
-  const area = useRef<TextInput>(null);
-  const habitaciones = useRef<TextInput>(null);
-  const banos = useRef<TextInput>(null);
-  const ocupantes = useRef<TextInput>(null);
+  const area = useRef<TextInputInstance>(null);
+  const habitaciones = useRef<TextInputInstance>(null);
+  const banos = useRef<TextInputInstance>(null);
+  const ocupantes = useRef<TextInputInstance>(null);
 
   const {
     control,

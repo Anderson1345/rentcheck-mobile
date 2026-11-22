@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, type TextInput, View } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import {
   completarRegistroInquilino,
@@ -170,8 +170,8 @@ function PasoCuenta({
   const router = useRouter();
   const { iniciarSesion } = useSesion();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
-  const contrasena = useRef<TextInput>(null);
-  const confirmacion = useRef<TextInput>(null);
+  const contrasena = useRef<TextInputInstance>(null);
+  const confirmacion = useRef<TextInputInstance>(null);
   const {
     control,
     handleSubmit,

@@ -122,7 +122,7 @@ beforeEach(() => {
   reiniciarRegistroEnMemoria();
   fijarReloj();
   // Linking.openURL ya es un doble de jest-expo: se vacía para no arrastrar llamadas de otras pruebas.
-  abrir = jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(true);
+  abrir = jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(undefined);
 });
 afterEach(restaurarReloj);
 

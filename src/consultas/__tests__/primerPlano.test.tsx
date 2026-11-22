@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { act, create } from 'react-test-renderer';
 
 import { useRefrescarAlVolverAPrimerPlano } from '../primerPlano';
@@ -5,16 +6,6 @@ import { useRefrescarAlVolverAPrimerPlano } from '../primerPlano';
 type Escucha = (estado: string) => void;
 const mockEscuchas: Escucha[] = [];
 const mockQuitar = jest.fn();
-jest.mock('react-native/Libraries/AppState/AppState', () => ({
-  __esModule: true,
-  default: {
-    currentState: 'active',
-    addEventListener: (_evento: string, escucha: Escucha) => {
-      mockEscuchas.push(escucha);
-      return { remove: mockQuitar };
-    },
-  },
-}));
 
 type Consulta = { isStale: boolean; isError: boolean; refetch: () => unknown };
 
@@ -28,9 +19,22 @@ const emitir = (estado: string) =>
     mockEscuchas.forEach((e) => e(estado));
   });
 
+// SDK 58: ya no se importa nada de react-native/Libraries/*; se intercepta el AppState público.
 beforeEach(() => {
   mockEscuchas.length = 0;
   mockQuitar.mockReset();
+  (AppState as { currentState: string }).currentState = 'active';
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+    _evento: string,
+    escucha: Escucha,
+  ) => {
+    mockEscuchas.push(escucha);
+    return { remove: mockQuitar };
+  }) as unknown as typeof AppState.addEventListener);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 describe('useRefrescarAlVolverAPrimerPlano', () => {

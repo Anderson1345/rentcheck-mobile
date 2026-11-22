@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldErrors, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -64,7 +64,6 @@ interface ErrorVisible {
 
 export default function NuevoContrato() {
   const router = useRouter();
-  const navigation = useNavigation();
   const params = useLocalSearchParams<{ inmuebleId?: string; unidadId?: string }>();
   const perfil = usePerfil();
   const inmuebles = useInmuebles();
@@ -82,7 +81,7 @@ export default function NuevoContrato() {
   const [incierto, setIncierto] = useState(false);
   const enCurso = useRef(false);
   const huboIntentoSinRespuesta = useRef(false);
-  const salidaPermitida = useRef(false);
+  const [salidaLibre, setSalidaLibre] = useState(false);
   const preseleccionHecha = useRef(false);
   // El inicio sugerido por una unidad ocupada se retira si luego se elige una libre, salvo que la
   // persona haya escogido la fecha a mano.
@@ -202,38 +201,38 @@ export default function NuevoContrato() {
   }, [inmuebles.data, contratos.data, params.unidadId, params.inmuebleId, elegirUnidad, cambiar]);
 
   // Atrás (botón del encabezado y botón físico de Android): paso anterior; en el primer paso, con
-  // datos escritos, pide confirmación.
-  useEffect(() => {
-    return navigation.addListener('beforeRemove', (evento) => {
-      if (salidaPermitida.current) return;
-      // Con el contrato enviándose, Atrás no hace nada (no se puede salir ni cambiar de paso).
-      if (enCurso.current) {
-        evento.preventDefault();
-        return;
-      }
-      if (pasoRef.current > 0) {
-        evento.preventDefault();
-        retroceder();
-        return;
-      }
-      if (!dirtyRef.current) return;
-      evento.preventDefault();
-      Alert.alert('¿Salir sin crear el contrato?', 'Se perderá lo que escribiste.', [
-        { text: 'Seguir aquí', style: 'cancel' },
-        {
-          text: 'Salir',
-          style: 'destructive',
-          onPress: () => {
-            salidaPermitida.current = true;
-            navigation.dispatch(evento.data.action);
-          },
+  // datos escritos, pide confirmación. SDK 58: el evento `beforeRemove` ya no existe; la salida se
+  // bloquea con `usePreventRemove` mientras haya algo que proteger (envío en curso, paso > 1 o datos).
+  const prevenirSalida = !salidaLibre && (enviando || paso > 0 || isDirty);
+  const permitirSalida = usePreventRemove(prevenirSalida, ({ repeat }) => {
+    // Con el contrato enviándose, Atrás no hace nada (no se puede salir ni cambiar de paso).
+    if (enCurso.current) return;
+    if (pasoRef.current > 0) {
+      retroceder();
+      return;
+    }
+    if (!dirtyRef.current) {
+      setSalidaLibre(true);
+      repeat();
+      return;
+    }
+    Alert.alert('¿Salir sin crear el contrato?', 'Se perderá lo que escribiste.', [
+      { text: 'Seguir aquí', style: 'cancel' },
+      {
+        text: 'Salir',
+        style: 'destructive',
+        onPress: () => {
+          setSalidaLibre(true);
+          repeat();
         },
-      ]);
-    });
-  }, [navigation, retroceder]);
+      },
+    ]);
+  });
 
   function irAlExito(id: string) {
-    salidaPermitida.current = true;
+    // Se quita la protección ANTES de salir: el replace quita esta pantalla de la pila.
+    setSalidaLibre(true);
+    permitirSalida();
     router.replace({ pathname: '/contrato/[id]/creado', params: { id } });
   }
 

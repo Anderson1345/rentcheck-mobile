@@ -1,11 +1,12 @@
 import { type ReactNode, type RefObject, useState } from 'react';
 import {
   Pressable,
+  type StyleProp,
   StyleSheet,
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
   View,
-  type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
@@ -41,7 +42,7 @@ interface Props extends Pick<
   /** A la derecha de la etiqueta, en su misma fila ("¿La olvidaste?"). */
   etiquetaDerecha?: ReactNode;
   /** Referencia para pasar el foco al siguiente campo. */
-  inputRef?: RefObject<TextInput | null>;
+  inputRef?: RefObject<TextInputInstance | null>;
   style?: StyleProp<ViewStyle>;
 }
 
