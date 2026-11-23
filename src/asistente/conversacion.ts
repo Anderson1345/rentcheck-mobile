@@ -1,0 +1,53 @@
+import type { MensajeAsistente, RolAsistente, TurnoHistorial } from '../api/asistente';
+import type { RolSesion } from '../sesion/tipos';
+import type { AccionPreparada } from './acciones';
+
+// Reglas del cuerpo que se manda al asistente (las del servidor: mensaje de 1 a 1000 caracteres,
+// historial de hasta 10 turnos de 1 a 1500 caracteres, rol solo con ambos roles).
+export const LARGO_MAXIMO_MENSAJE = 1000;
+export const LARGO_MAXIMO_TURNO = 1500;
+export const MAXIMO_TURNOS = 10;
+
+/** Un mensaje de la conversación, solo en memoria (nunca se guarda en disco ni se registra). */
+export interface MensajeChat {
+  id: number;
+  autor: TurnoHistorial['autor'];
+  texto: string;
+  /** Botones de la respuesta del asistente (ya filtrados para este rol); vacío en los de la persona. */
+  acciones: AccionPreparada[];
+}
+
+/**
+ * Cuerpo de POST /asistente/mensaje: el mensaje (recortado a 1000), los últimos 10 turnos anteriores con
+ * cada texto cortado a 1500 (los vacíos no se mandan: el servidor los rechazaría) y, solo si la sesión
+ * tiene ambos roles, el rol activo. Sin historial ni rol, esas claves no van.
+ */
+export function armarCuerpo(
+  mensaje: string,
+  anteriores: readonly MensajeChat[],
+  rol: RolAsistente | undefined,
+): MensajeAsistente {
+  const historial: TurnoHistorial[] = anteriores
+    .filter((turno) => turno.texto.trim() !== '')
+    .slice(-MAXIMO_TURNOS)
+    .map((turno) => ({ autor: turno.autor, texto: turno.texto.slice(0, LARGO_MAXIMO_TURNO) }));
+
+  return {
+    mensaje: mensaje.slice(0, LARGO_MAXIMO_MENSAJE),
+    ...(historial.length > 0 ? { historial } : {}),
+    ...(rol ? { rol } : {}),
+  };
+}
+
+/**
+ * El rol se manda SOLO si la sesión tiene los dos (el servidor lo exige entonces y lo rechaza si no
+ * coincide con el token). Con un solo rol, el servidor lo toma del token y no se manda nada.
+ */
+export function rolParaEnviar(
+  rolActivo: RolSesion,
+  rolesDeLaSesion: readonly RolSesion[],
+): RolAsistente | undefined {
+  const tieneAmbos = rolesDeLaSesion.includes('arrendador') && rolesDeLaSesion.includes('inquilino');
+  if (!tieneAmbos) return undefined;
+  return rolActivo === 'arrendador' ? 'ARRENDADOR' : 'INQUILINO';
+}

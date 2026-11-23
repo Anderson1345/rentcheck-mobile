@@ -51,6 +51,7 @@
     "android": "expo start --android",
     "lint": "expo lint",
     "test": "jest",
+    "api:descargar": "node scripts/descargar-openapi.js",
     "api:tipos": "openapi-typescript docs/api/openapi.json -o src/api/tipos.gen.ts"
   },
   "jest": {
