@@ -31,6 +31,14 @@ curl -o docs/api/openapi.json https://rentcheck-backend-9zb6.onrender.com/api-js
 npm run api:tipos
 ```
 
+Si el cambio todavía no está desplegado, usa el backend local (rama `main`, `npm run start` en `rentcheck-backend`) con la variable `OPENAPI_URL` (no tiene valor por defecto, para no apuntar a producción por accidente):
+
+```powershell
+$env:OPENAPI_URL = "http://localhost:3000/api-json"
+npm run api:descargar
+npm run api:tipos
+```
+
 ## Verificación
 
 ```bash

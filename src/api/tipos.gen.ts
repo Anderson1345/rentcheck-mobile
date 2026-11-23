@@ -113,8 +113,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Qué funciones dependen del proveedor de correo
-         * @description Ambas son true solo si hay un proveedor configurado (CORREO_PROVEEDOR distinto de desactivado). La recuperación de contraseña se implementa en B0.4-D2; aquí solo se reporta el mismo valor.
+         * Qué funciones dependen de proveedores externos (correo, IA)
+         * @description verificacion_correo y recuperacion_contrasena son true solo si hay un proveedor de correo configurado (CORREO_PROVEEDOR distinto de desactivado). ia.activa es true solo si hay un proveedor de IA configurado (IA_PROVEEDOR); sin él, ninguna función de IA se ofrece.
          */
         get: operations["VerificacionCorreoController_capacidades"];
         put?: never;
@@ -638,7 +638,10 @@ export interface paths {
         /** Listar contratos del arrendador autenticado */
         get: operations["ContratoController_listar"];
         put?: never;
-        /** Crear un contrato */
+        /**
+         * Crear un contrato
+         * @description Cuerpo opcional `confirmar_supera_tope` (boolean): en vivienda, si el canon supera el tope legal calculado con el avalúo del inmueble, el contrato se rechaza con 409 CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true`. Sin avalúo no hay tope y nada cambia.
+         */
         post: operations["ContratoController_crear"];
         delete?: never;
         options?: never;
@@ -713,7 +716,7 @@ export interface paths {
         };
         /**
          * Vista previa del incremento anual (solo lectura)
-         * @description Cómo quedaría el canon si el incremento se aplicara hoy: canon actual y nuevo, porcentaje y fecha efectiva (hoy en Bogotá). Mismas reglas, mismos errores y mismos códigos que POST /contratos/:id/aplicar-incremento; no escribe nada (ni contrato, ni documento, ni otrosí, ni alerta).
+         * @description Cómo quedaría el canon si el incremento se aplicara hoy: canon actual y nuevo, porcentaje y fecha efectiva (hoy en Bogotá), más el tope legal del canon de la vivienda (tope_canon_centavos, supera_tope_legal y advertencias_tope, calculados con el canon nuevo; null/false/[] si no hay tope). Mismas reglas, mismos errores y mismos códigos que POST /contratos/:id/aplicar-incremento; no escribe nada (ni contrato, ni documento, ni otrosí, ni alerta).
          */
         get: operations["ContratoController_vistaPreviaIncremento"];
         put?: never;
@@ -755,7 +758,7 @@ export interface paths {
         put?: never;
         /**
          * Aplicar el incremento anual del canon
-         * @description Solo si pasaron 12 meses desde el último incremento (o desde el inicio). Usa el IPC del año calendario anterior; en vivienda el porcentaje no puede superarlo. No cambia la fecha de fin. Genera el otrosí de incremento (documento nuevo; el contrato original no se toca).
+         * @description Solo si pasaron 12 meses desde el último incremento (o desde el inicio). Usa el IPC del año calendario anterior; en vivienda el porcentaje no puede superarlo. No cambia la fecha de fin. Genera el otrosí de incremento (documento nuevo; el contrato original no se toca). Cuerpo opcional `confirmar_supera_tope` (boolean): si el canon nuevo supera el tope legal de la vivienda, se rechaza con 409 CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true`.
          */
         post: operations["ContratoController_aplicarIncremento"];
         delete?: never;
@@ -955,6 +958,26 @@ export interface paths {
          * @description Solo quien solicitó, y solo mientras no esté confirmada (una vez confirmada es irreversible).
          */
         post: operations["ContratoController_cancelarTerminacionAnticipada"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/unidades/{id}/tope-canon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tope legal del canon mensual de una unidad (solo arrendador)
+         * @description Calcula el tope de la Ley 820 (1 % de 2 × avalúo catastral, o del valor comercial declarado si es menor) con los datos del inmueble. Solo se calcula si la unidad es un apartamento o una casa residencial y es la única unidad del inmueble. Motivos sin tope: NO_APLICA (local, parqueadero o uso comercial), SIN_AVALUO (faltan avalúo y valor comercial) y PARTE_DEL_INMUEBLE (habitación o inmueble con varias unidades: no hay fórmula oficial de reparto). Si el canon de un contrato supera el tope se advierte y se pide confirmación explícita; no se bloquea. El inquilino no ve este dato.
+         */
+        get: operations["TopeCanonController_obtener"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1748,6 +1771,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/asistente/mensaje": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar un mensaje al asistente
+         * @description El asistente consulta las herramientas de SOLO LECTURA de tu rol (el rol y tus ids salen del token) y redacta una respuesta breve. Las cifras de dinero las calcula el servidor; el modelo solo las copia. Devuelve además botones (acciones) que la persona ejecuta en la app con los endpoints de siempre: el asistente nunca aprueba pagos ni cambia nada. Cada paso gasta cuota de IA (hasta 4 llamadas por mensaje). No guarda la conversación: la app reenvía el historial (hasta 10 turnos).
+         */
+        post: operations["AsistenteController_mensaje"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2233,8 +2276,48 @@ export interface components {
             /** @description `null` quita el estrato (solo si ninguna unidad es residencial). */
             estrato?: number | null;
             matricula_inmobiliaria?: string;
+            /**
+             * @description Avalúo catastral del inmueble. En centavos, entero positivo múltiplo de 100 (pesos enteros). null borra el valor.
+             * @example 4000000000
+             */
+            avaluo_catastral_centavos?: number | null;
+            /**
+             * @description Año del avalúo catastral (2000 hasta el año actual en America/Bogota). null borra el valor. Un avalúo sin año se acepta, pero el tope advierte AVALUO_SIN_ANIO.
+             * @example 2025
+             */
+            avaluo_anio?: number | null;
+            /**
+             * @description Valor comercial del inmueble declarado por el arrendador. En centavos, entero positivo múltiplo de 100 (pesos enteros). null borra el valor.
+             * @example 4000000000
+             */
+            valor_comercial_centavos?: number | null;
+            /**
+             * @description Barrio del inmueble. null (o texto vacío) borra el valor.
+             * @example Chapinero
+             */
+            barrio?: string | null;
         };
         CrearInmuebleDto: {
+            /**
+             * @description Avalúo catastral del inmueble. En centavos, entero positivo múltiplo de 100 (pesos enteros). null borra el valor.
+             * @example 4000000000
+             */
+            avaluo_catastral_centavos?: number | null;
+            /**
+             * @description Año del avalúo catastral (2000 hasta el año actual en America/Bogota). null borra el valor. Un avalúo sin año se acepta, pero el tope advierte AVALUO_SIN_ANIO.
+             * @example 2025
+             */
+            avaluo_anio?: number | null;
+            /**
+             * @description Valor comercial del inmueble declarado por el arrendador. En centavos, entero positivo múltiplo de 100 (pesos enteros). null borra el valor.
+             * @example 4000000000
+             */
+            valor_comercial_centavos?: number | null;
+            /**
+             * @description Barrio del inmueble. null (o texto vacío) borra el valor.
+             * @example Chapinero
+             */
+            barrio?: string | null;
             direccion: string;
             ciudad: string;
             /** @description Obligatorio si la unidad principal es residencial (regla 6). */
@@ -2408,6 +2491,22 @@ export interface components {
              * @description Día en que regiría: hoy en Bogotá (el incremento es inmediato; medianoche UTC del día).
              */
             fecha_efectiva: string;
+            /**
+             * @description Tope legal del canon de la unidad (RP06-A), en centavos; null si no hay (sin avalúo, no es vivienda
+             *     o es parte de un inmueble). Solo lo ve el arrendador.
+             * @example 80000000
+             */
+            tope_canon_centavos: number | null;
+            /**
+             * @description `true` si `canon_nuevo_centavos` supera el tope: aplicar el incremento pedirá `confirmar_supera_tope`.
+             * @example false
+             */
+            supera_tope_legal: boolean;
+            /**
+             * @description Advertencias del cálculo del tope (p. ej. AVALUO_DE_ANIO_ANTERIOR); vacío si no hay tope.
+             * @example []
+             */
+            advertencias_tope: string[];
         };
         VistaPreviaProrrogaDto: {
             /** Format: date-time */
@@ -2430,6 +2529,12 @@ export interface components {
              *     puede superarlo.
              */
             porcentaje?: number;
+            /**
+             * @description Si el canon nuevo supera el tope legal de la vivienda, el incremento se rechaza con 409
+             *     CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true` (D-23: se advierte y se pide confirmación
+             *     explícita; no se bloquea).
+             */
+            confirmar_supera_tope?: boolean;
         };
         ProrrogarContratoDto: {
             /**
@@ -2472,6 +2577,12 @@ export interface components {
             fecha_inicio: string;
             /** Format: date-time */
             fecha_fin: string;
+            /**
+             * @description Solo vivienda (VIVIENDA_URBANA_LEY_820). Si el canon supera el tope legal calculado con el avalúo
+             *     del inmueble, el contrato se rechaza con 409 CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true`
+             *     (D-23: se advierte y se pide confirmación explícita; no se bloquea).
+             */
+            confirmar_supera_tope?: boolean;
         };
         SolicitarTerminacionAnticipadaDto: {
             motivo: string;
@@ -2481,6 +2592,49 @@ export interface components {
              *     contrato, y no anterior a su fecha de inicio.
              */
             fecha_efectiva: string;
+        };
+        TopeCanonUnidadDto: {
+            /**
+             * @description `false` si el tope legal no corresponde a esta unidad (local, parqueadero o uso comercial);
+             *     `true` si corresponde (con o sin cifra: ver `motivo_sin_tope`).
+             * @example true
+             */
+            aplica: boolean;
+            /**
+             * @description Canon mensual máximo en centavos (pesos enteros); null si no se puede calcular.
+             * @example 80000000
+             */
+            tope_centavos: number | null;
+            /**
+             * @description De dónde sale el tope; null si no hay tope.
+             * @example DOS_VECES_AVALUO
+             * @enum {string|null}
+             */
+            base: "DOS_VECES_AVALUO" | "VALOR_COMERCIAL_DECLARADO" | null;
+            /**
+             * @description Por qué no hay `tope_centavos` (null si lo hay):
+             *     - `NO_APLICA`: local, parqueadero o uso comercial (`aplica` es false).
+             *     - `SIN_AVALUO`: vivienda sin avalúo catastral ni valor comercial guardados en el inmueble.
+             *     - `PARTE_DEL_INMUEBLE`: habitación o inmueble con varias unidades; no existe fórmula oficial
+             *       para repartir el tope entre ellas (ver `advertencias`).
+             * @example null
+             * @enum {string|null}
+             */
+            motivo_sin_tope: "NO_APLICA" | "SIN_AVALUO" | "PARTE_DEL_INMUEBLE" | null;
+            /**
+             * @description Año del avalúo catastral usado; null si no hay avalúo o no se usó.
+             * @example 2026
+             */
+            avaluo_anio: number | null;
+            /**
+             * @description Avisos que el arrendador debe conocer. Códigos posibles: `AVALUO_SIN_ANIO`,
+             *     `AVALUO_DE_ANIO_ANTERIOR`, `SIN_RESPALDO_CATASTRAL` (solo valor comercial, sin avalúo),
+             *     `NO_HAY_FORMULA_OFICIAL_DE_REPARTO` y `DATOS_DE_AVALUO_INVALIDOS`.
+             * @example [
+             *       "AVALUO_DE_ANIO_ANTERIOR"
+             *     ]
+             */
+            advertencias: string[];
         };
         /** @enum {string} */
         EstadoPago: "PENDIENTE" | "APROBADO" | "RECHAZADO" | "REEMPLAZADO";
@@ -2966,6 +3120,45 @@ export interface components {
             nombre?: string;
             telefono?: string;
         };
+        TurnoHistorialDto: {
+            /** @enum {string} */
+            autor: "USUARIO" | "ASISTENTE";
+            texto: string;
+        };
+        MensajeAsistenteDto: {
+            /**
+             * @description Lo que escribe la persona (se recortan los espacios).
+             * @example ¿Quién me debe?
+             */
+            mensaje: string;
+            /** @description Turnos anteriores de la conversación (hasta 10). El servidor no guarda nada: la app los reenvía. */
+            historial?: components["schemas"]["TurnoHistorialDto"][];
+            /**
+             * @description Solo para una sesión que tenga ambos roles. Debe ser un rol que el token tenga.
+             * @enum {string}
+             */
+            rol?: "ARRENDADOR" | "INQUILINO";
+        };
+        DestinoAccionDto: {
+            /** @enum {string} */
+            objeto: "CONTRATO" | "PAGO" | "ESTADO_CUENTA" | "RECIBO" | "PAZ_Y_SALVO" | "DOCUMENTO_CONTRATO";
+            contratoId?: string;
+            pagoId?: string;
+            documentoId?: string;
+        };
+        AccionAsistenteDto: {
+            /** @enum {string} */
+            tipo: "ABRIR_PANTALLA" | "ABRIR_DOCUMENTO";
+            etiqueta: string;
+            destino: components["schemas"]["DestinoAccionDto"];
+        };
+        RespuestaAsistenteDto: {
+            /** @description Texto para la persona (sin enlaces). */
+            respuesta: string;
+            /** @description Botones que la persona puede tocar en la app (máximo 5, sin duplicados). Los arma el servidor. */
+            acciones: components["schemas"]["AccionAsistenteDto"][];
+            herramientas_usadas: string[];
+        };
     };
     responses: never;
     parameters: never;
@@ -3185,7 +3378,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description { verificacion_correo: boolean, recuperacion_contrasena: boolean } */
+            /** @description { verificacion_correo: boolean, recuperacion_contrasena: boolean, ia: { activa: boolean } } */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4268,7 +4461,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description La unidad ya tiene un contrato activo. */
+            /** @description La unidad ya tiene un contrato activo, o CANON_SUPERA_TOPE_LEGAL (vivienda cuyo canon supera el tope legal calculado con el avalúo del inmueble; `detalles` trae `tope_centavos` y `canon_centavos`; se repite con `confirmar_supera_tope: true`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4550,7 +4743,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description CONTRATO_NO_ACTIVO, INCREMENTO_ANTES_DE_12_MESES, IPC_NO_CONFIGURADO o INCREMENTO_YA_APLICADO. */
+            /** @description CONTRATO_NO_ACTIVO, INCREMENTO_ANTES_DE_12_MESES, IPC_NO_CONFIGURADO, INCREMENTO_YA_APLICADO o CANON_SUPERA_TOPE_LEGAL (el canon nuevo supera el tope legal de la vivienda; `detalles` trae `tope_centavos` y `canon_centavos`; se repite con `confirmar_supera_tope: true`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4897,6 +5090,34 @@ export interface operations {
             };
             /** @description CONTRATO_NO_ACTIVO, TERMINACION_NO_SOLICITADA o TERMINACION_YA_CONFIRMADA. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TopeCanonController_obtener: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopeCanonUnidadDto"];
+                };
+            };
+            /** @description La unidad no existe o no es de este arrendador. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6485,6 +6706,64 @@ export interface operations {
             };
             /** @description El tipo de archivo de la foto no está permitido. */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AsistenteController_mensaje: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MensajeAsistenteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaAsistenteDto"];
+                };
+            };
+            /** @description VALIDACION (cuerpo inválido, campos de más, historial de más de 10) o ROL_REQUERIDO (sesión con dos roles sin `rol`, o un `rol` que el token no tiene). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falta el token o está vencido. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La sesión no tiene un rol que pueda usar el asistente. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IA_CUOTA_AGOTADA (cuota diaria de IA) o demasiadas solicitudes (20 por minuto). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IA_NO_DISPONIBLE: la IA está apagada (IA_PROVEEDOR sin definir) o el proveedor falló. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
