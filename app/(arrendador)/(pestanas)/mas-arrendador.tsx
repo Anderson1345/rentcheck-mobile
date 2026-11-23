@@ -6,15 +6,19 @@ import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
 import { FilaLista } from '@/componentes/FilaLista';
 import { Superficie } from '@/componentes/Superficie';
 import { VersionApp } from '@/componentes/VersionApp';
+import { useIaActiva } from '@/consultas/capacidades';
 import { useSesion } from '@/sesion/SesionProvider';
 import { colores, espaciado } from '@/tema';
 
 // "Más" del arrendador (rediseño R4-C, como el del inquilino en R4-B): filas agrupadas con icono (tu
 // trabajo: Mantenimiento; tu cuenta: Mi perfil) y "Cerrar sesión" al final, en su propio grupo. Cerrar
-// sesión no pide confirmación (hoy no la pide).
+// sesión no pide confirmación (hoy no la pide). El Asistente (ASIS-A1) va en "Tu trabajo" y solo se
+// muestra si el servidor tiene la IA activa; vive en "Más" para no tocar la barra inferior (ya tiene 5
+// pestañas).
 export default function MasArrendador() {
   const router = useRouter();
   const { cerrarSesion } = useSesion();
+  const iaActiva = useIaActiva();
 
   return (
     <View style={estilos.pantalla}>
@@ -32,6 +36,16 @@ export default function MasArrendador() {
               conChevron
               onPress={() => router.push('/mantenimiento')}
             />
+            {iaActiva ? (
+              <FilaLista
+                icono="buscar"
+                titulo="Asistente"
+                subtitulo="Pregunta por tus pagos y contratos"
+                separador
+                conChevron
+                onPress={() => router.push('/asistente-arrendador')}
+              />
+            ) : null}
           </Superficie>
         </View>
         <View testID="grupo-cuenta" style={estilos.grupo}>

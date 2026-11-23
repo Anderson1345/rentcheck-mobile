@@ -1,3 +1,4 @@
+import { enviarMensajeAsistente, TIEMPO_ASISTENTE_MS } from '../asistente';
 import { crearClienteApi } from '../cliente';
 
 // El servicio usa el cliente `api` compartido; aquí se prueba con un cliente propio y un fetch falso
@@ -7,8 +8,6 @@ jest.mock('../cliente', () => ({
   ...jest.requireActual('../cliente'),
   api: { post: (...a: unknown[]) => mockSolicitar(...a) },
 }));
-
-import { enviarMensajeAsistente, TIEMPO_ASISTENTE_MS } from '../asistente';
 
 const RESPUESTA = {
   respuesta: 'Te deben $1.500.000.',

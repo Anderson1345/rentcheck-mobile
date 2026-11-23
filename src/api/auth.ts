@@ -75,6 +75,8 @@ export function iniciarSesionInquilino(correo: string, contrasena: string) {
 export interface Capacidades {
   verificacion_correo: boolean;
   recuperacion_contrasena: boolean;
+  /** ia.activa: hay un proveedor de IA configurado en el servidor (sin él, no se ofrece el asistente). */
+  ia?: { activa: boolean };
 }
 
 export interface RespuestaValidarCodigo {

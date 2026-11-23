@@ -29,12 +29,13 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 export default function MisRecibos() {
   const router = useRouter();
   const cliente = useQueryClient();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `pagoId` (opcional): el asistente (ASIS-A1) lleva directo al recibo de ese pago.
+  const { id, pagoId } = useLocalSearchParams<{ id: string; pagoId?: string }>();
   const consulta = useRecibosInquilino(id);
   const { data, isPending, error, refetch } = consulta;
   useRefrescarAlEnfocar(consulta);
   const noEncontrado = useRefrescarSiNoEncontrado(error);
-  const [abierto, setAbierto] = useState<string | null>(null);
+  const [abierto, setAbierto] = useState<string | null>(pagoId ? pagoId : null);
   const [generando, setGenerando] = useState<string | null>(null);
   const descarga = useDescarga();
 
