@@ -25,6 +25,7 @@ import { colores, espaciado, radios, sombras, tintaAlfa } from '../../tema';
 import { ErrorDescarga } from '../../utilidades/documentos';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
+import { BotonReintentar } from './BotonReintentar';
 import { CampoTexto } from '../CampoTexto';
 import { Indicador } from '../Indicador';
 import { Texto } from '../Texto';
@@ -46,7 +47,8 @@ interface Props {
  */
 export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
   const router = useRouter();
-  const { mensajes, enviando, error, enviar, nuevaConversacion } = useConversacion({
+  const { mensajes, enviando, error, reintento, textoFallido, enviar, reintentar, nuevaConversacion } =
+    useConversacion({
     rol,
     rolesDeLaSesion,
   });
@@ -67,6 +69,17 @@ export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
     setAvisoAccion(null);
     const respondio = await enviar(limpio);
     if (!respondio) setTexto((actual) => (actual === '' ? limpio : actual));
+  }
+
+  /** "Reintentar": reenvía el último mensaje fallido sin que la persona lo reescriba. */
+  async function reintentarUltimo() {
+    const texto = textoFallido;
+    if (texto === null || enviando) return;
+    setAvisoAccion(null);
+    // El campo tenía el texto devuelto por el fallo: se vacía para que no quede repetido.
+    setTexto((actual) => (actual === texto ? '' : actual));
+    const respondio = await reintentar();
+    if (!respondio) setTexto((actual) => (actual === '' ? texto : actual));
   }
 
   async function ejecutar(accion: AccionPreparada) {
@@ -181,6 +194,14 @@ export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
         ) : null}
 
         {error ? <Aviso mensaje={error} /> : null}
+        {error && reintento ? (
+          <BotonReintentar
+            key={reintento.fallo}
+            segundos={reintento.segundos}
+            ocupado={enviando}
+            onReintentar={() => void reintentarUltimo()}
+          />
+        ) : null}
         {avisoAccion ? <Aviso mensaje={avisoAccion} /> : null}
       </ScrollView>
 

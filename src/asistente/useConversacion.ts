@@ -9,7 +9,7 @@ import {
   type MensajeChat,
   rolParaEnviar,
 } from './conversacion';
-import { mensajeDeErrorAsistente } from './errores';
+import { describirErrorAsistente } from './errores';
 
 interface Opciones {
   /** El rol activo: el del grupo de rutas desde el que se abrió el asistente. */
@@ -27,6 +27,11 @@ export function useConversacion({ rol, rolesDeLaSesion }: Opciones) {
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Si el último fallo se puede reintentar: segundos de espera y un número que cambia con cada fallo. */
+  const [reintento, setReintento] = useState<{ segundos: number; fallo: number } | null>(null);
+  /** El último mensaje que no se pudo enviar (para "Reintentar" sin que la persona lo reescriba). */
+  const [textoFallido, setTextoFallido] = useState<string | null>(null);
+  const contadorFallos = useRef(0);
 
   // La lista "de verdad" va en una referencia para armar el historial con lo último, sin esperar al render.
   const lista = useRef<MensajeChat[]>([]);
@@ -68,6 +73,8 @@ export function useConversacion({ rol, rolesDeLaSesion }: Opciones) {
       ]);
       setEnviando(true);
       setError(null);
+      setReintento(null);
+      setTextoFallido(null);
 
       try {
         const respuesta = await enviarMensajeAsistente(cuerpo);
@@ -85,7 +92,15 @@ export function useConversacion({ rol, rolesDeLaSesion }: Opciones) {
       } catch (falla) {
         if (generacion.current !== mia || !montado.current) return false;
         actualizar((anterior) => anterior.filter((mensaje) => mensaje.id !== idPersona));
-        setError(mensajeDeErrorAsistente(falla));
+        const descrito = describirErrorAsistente(falla);
+        setError(descrito.mensaje);
+        setTextoFallido(texto);
+        contadorFallos.current += 1;
+        setReintento(
+          descrito.reintentoSegundos === null
+            ? null
+            : { segundos: descrito.reintentoSegundos, fallo: contadorFallos.current },
+        );
         return false;
       } finally {
         if (generacion.current === mia) {
@@ -104,7 +119,15 @@ export function useConversacion({ rol, rolesDeLaSesion }: Opciones) {
     setMensajes([]);
     setEnviando(false);
     setError(null);
+    setReintento(null);
+    setTextoFallido(null);
   }, []);
 
-  return { mensajes, enviando, error, enviar, nuevaConversacion };
+  /** Reenvía el último mensaje que falló (el servidor lo recibe igual que la primera vez). */
+  const reintentar = useCallback(async (): Promise<boolean> => {
+    if (textoFallido === null) return false;
+    return enviar(textoFallido);
+  }, [enviar, textoFallido]);
+
+  return { mensajes, enviando, error, reintento, textoFallido, enviar, reintentar, nuevaConversacion };
 }

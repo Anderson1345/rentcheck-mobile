@@ -1,5 +1,5 @@
 import { enviarMensajeAsistente, TIEMPO_ASISTENTE_MS } from '../asistente';
-import { crearClienteApi } from '../cliente';
+import { crearClienteApi, ErrorTimeout, TIMEOUT_PETICION_MS } from '../cliente';
 
 // El servicio usa el cliente `api` compartido; aquí se prueba con un cliente propio y un fetch falso
 // para ver qué se pide (ruta, método, cuerpo, token) y qué errores llegan.
@@ -33,8 +33,9 @@ describe('enviarMensajeAsistente', () => {
     });
   });
 
-  it('da más tiempo que una petición normal: un mensaje puede gastar hasta 4 llamadas al modelo', () => {
-    expect(TIEMPO_ASISTENTE_MS).toBeGreaterThanOrEqual(60_000);
+  it('la espera máxima del asistente es de 45 s (más que una petición normal de 20 s: un mensaje puede gastar hasta 4 llamadas al modelo y esperar al proveedor)', () => {
+    expect(TIEMPO_ASISTENTE_MS).toBe(45_000);
+    expect(TIEMPO_ASISTENTE_MS).toBeGreaterThan(TIMEOUT_PETICION_MS);
   });
 
   it('un error del cliente llega tal cual (la pantalla lo traduce)', async () => {
@@ -74,5 +75,55 @@ describe('contrato real del cliente con el servidor', () => {
       status: 503,
       codigo: 'IA_NO_DISPONIBLE',
     });
+  });
+});
+
+describe('el plazo de 45 s es solo de esta llamada', () => {
+  /** fetch que nunca responde y se cancela con la señal, como el real. */
+  const colgado = () =>
+    jest.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolver, rechazar) => {
+          init?.signal?.addEventListener('abort', () => rechazar(new Error('abortado')));
+        }),
+    );
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('POST /asistente/mensaje con tiempo = 45 s: sigue esperando a los 44,9 s y se corta a los 45 s con ErrorTimeout', async () => {
+    const cliente = crearClienteApi({
+      baseUrl: 'http://servidor.prueba',
+      fetchImpl: colgado(),
+      obtenerToken: () => 't',
+    });
+    let resultado: unknown = 'pendiente';
+    const promesa = cliente
+      .post('/asistente/mensaje', { mensaje: 'hola' }, { tiempo: TIEMPO_ASISTENTE_MS })
+      .catch((e: unknown) => {
+        resultado = e;
+      });
+    await jest.advanceTimersByTimeAsync(44_999);
+    expect(resultado).toBe('pendiente');
+    await jest.advanceTimersByTimeAsync(1);
+    await promesa;
+    expect(resultado).toBeInstanceOf(ErrorTimeout);
+  });
+
+  it('el tiempo global NO cambia: otra llamada sin `tiempo` sigue usando el plazo normal de 60 s la primera vez', async () => {
+    const cliente = crearClienteApi({
+      baseUrl: 'http://servidor.prueba',
+      fetchImpl: colgado(),
+      obtenerToken: () => 't',
+    });
+    let resultado: unknown = 'pendiente';
+    const promesa = cliente.get('/auth/capacidades').catch((e: unknown) => {
+      resultado = e;
+    });
+    await jest.advanceTimersByTimeAsync(45_000);
+    expect(resultado).toBe('pendiente'); // no se cortó a los 45 s
+    await jest.advanceTimersByTimeAsync(15_000);
+    await promesa;
+    expect(resultado).toBeInstanceOf(ErrorTimeout);
   });
 });
