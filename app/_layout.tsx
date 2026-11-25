@@ -5,17 +5,16 @@ import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { establecerManejador401, establecerProveedorToken } from '@/api/cliente';
+import { GruposPorSesion } from '@/componentes/navegacion/GruposPorSesion';
 import { crearClienteDeConsultas } from '@/consultas/cliente-consultas';
 import { almacenSeguro } from '@/sesion/almacen';
 import { crearControladorSesion } from '@/sesion/controlador';
 import { SesionProvider, useSesion } from '@/sesion/SesionProvider';
-import { colores } from '@/tema';
 
 // El splash se mantiene hasta que Manrope esté lista y la sesión termine de cargar: así nunca se
 // ve la fuente del sistema ni un parpadeo de la pantalla de acceso con una sesión guardada.
@@ -41,20 +40,8 @@ function Navegacion({ fuentesListas }: { fuentesListas: boolean }) {
 
   if (!listo) return null;
 
-  return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
-      {/* Cada grupo solo existe para su rol: al cambiar la sesión, Expo Router redirige solo. */}
-      <Stack.Protected guard={estado === 'anonimo'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={estado === 'arrendador'}>
-        <Stack.Screen name="(arrendador)" />
-      </Stack.Protected>
-      <Stack.Protected guard={estado === 'inquilino'}>
-        <Stack.Screen name="(inquilino)" />
-      </Stack.Protected>
-    </Stack>
-  );
+  // Cada grupo solo existe para su rol y, al cambiar la sesión, lleva al inicio del rol (GruposPorSesion).
+  return <GruposPorSesion estado={estado} />;
 }
 
 export default function LayoutRaiz() {

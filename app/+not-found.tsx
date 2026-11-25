@@ -6,19 +6,20 @@ import { Boton } from '@/componentes/Boton';
 import { CabeceraTinta, ContenidoBajoCabecera } from '@/componentes/CabeceraTinta';
 import { Marca } from '@/componentes/Marca';
 import { Texto } from '@/componentes/Texto';
+import { rutaInicioPorRol } from '@/sesion/rutaInicio';
 import { useSesion } from '@/sesion/SesionProvider';
 import { colores, espaciado } from '@/tema';
 
-// Lo que ve alguien con la sesión abierta que toca un enlace de activación: las rutas de acceso no
-// existen para quien ya inició sesión (el caso "agregar contrato" llega en E6).
+// Lo que ve quien abre un enlace que de verdad no existe. (Antes también aparecía aquí al iniciar sesión y
+// al abrir un enlace de acceso con la sesión abierta; desde RP13-A eso lleva directo al inicio del rol.)
 export default function NoEncontrada() {
   const router = useRouter();
   const { estado } = useSesion();
   const { bottom } = useSafeAreaInsets();
 
   function irAlInicio() {
-    // Cada rol tiene su propio inicio: la bienvenida solo existe sin sesión.
-    router.replace(estado === 'arrendador' ? '/panel' : estado === 'inquilino' ? '/mi-panel' : '/');
+    // Cada rol tiene su propio inicio: la bienvenida solo existe sin sesión (una sola fuente: rutaInicioPorRol).
+    router.replace(rutaInicioPorRol(estado));
   }
 
   return (

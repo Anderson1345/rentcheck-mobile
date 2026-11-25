@@ -51,7 +51,7 @@ export function FormularioLogin({ rol, enviar, correoInicial = '' }: Props) {
     setCorreoSinVerificar(false);
     try {
       await iniciarSesion(await enviar(datos));
-      // Al iniciar sesión, las rutas protegidas llevan solas a la pantalla del rol.
+      // Al iniciar sesión, GruposPorSesion (redirectTo + rutaInicioPorRol) lleva solo al inicio del rol.
     } catch (error) {
       setCorreoSinVerificar(error instanceof ErrorApi && error.codigo === 'CORREO_NO_VERIFICADO');
       setErrorServidor(mensajeDeError(error));
