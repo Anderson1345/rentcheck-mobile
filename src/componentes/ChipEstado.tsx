@@ -1,7 +1,6 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
-import { colores, coloresEstado, conAlfa, fuentes, type TonoEstado } from '../tema';
+import { colores, conAlfa, fuentes, type TonoEstado, v2 } from '../tema';
 import {
   type DefinicionEstado,
   type EstadoContrato,
@@ -19,6 +18,7 @@ import {
   URGENCIAS,
 } from './estados';
 import { Texto } from './Texto';
+import { TextoV2 } from './v2/TextoV2';
 
 type Fondo = 'claro' | 'tinta';
 
@@ -35,8 +35,21 @@ export type PropsChipEstado = { sobre?: Fondo } & (
   | { tipo: 'venceEn'; dias: number }
 );
 
+/**
+ * Un color = un significado (RD3-4): el ámbar es solo «al día / aprobado» (éxito), el ladrillo solo «mora /
+ * peligro»; el resto de los estados va en tinta sobria, sin color propio.
+ */
+const COLOR_V2: Record<TonoEstado, { senal: string; texto: string }> = {
+  exito: { senal: v2.colores.ambar, texto: v2.colores.ambarTexto },
+  peligro: { senal: v2.colores.ladrillo, texto: v2.colores.ladrilloTexto },
+  advertencia: { senal: v2.colores.textoSec, texto: v2.colores.textoSec },
+  informacion: { senal: v2.colores.textoSec, texto: v2.colores.textoSec },
+  programado: { senal: v2.colores.textoSec, texto: v2.colores.textoSec },
+  neutro: { senal: v2.colores.contornoSuave, texto: v2.colores.textoTer },
+  tinta: { senal: v2.colores.tinta, texto: v2.colores.tinta },
+};
+
 function Senal({ forma, color, sobre }: { forma: FormaSenal; color: string; sobre: Fondo }) {
-  const brillo = `0 0 0 3px ${conAlfa(color, 0.14)}, 0 0 12px ${conAlfa(color, 0.55)}`;
   if (forma === 'hueca') {
     return (
       <View
@@ -48,16 +61,17 @@ function Senal({ forma, color, sobre }: { forma: FormaSenal; color: string; sobr
     );
   }
   if (forma === 'media') {
-    // "Parcial" enciende media luz: la mitad de abajo llena, la de arriba tenue.
+    // "Parcial": la mitad de abajo llena, la de arriba tenue.
     return (
-      <View style={[estilos.senal, { backgroundColor: conAlfa(color, 0.28), boxShadow: brillo }]}>
+      <View style={[estilos.senal, { backgroundColor: conAlfa(color, 0.28) }]}>
         <View style={[estilos.mitad, { backgroundColor: color }]} />
       </View>
     );
   }
-  return <View style={[estilos.senal, { backgroundColor: color, boxShadow: brillo }]} />;
+  return <View style={[estilos.senal, { backgroundColor: color }]} />;
 }
 
+/** Estado en una línea (sin fondo ni degradado): la señal y su nombre en mono, mayúsculas. */
 function Cuerpo({
   definicion,
   sobre,
@@ -67,10 +81,9 @@ function Cuerpo({
   sobre: Fondo;
   punteado?: boolean;
 }) {
-  const tono = coloresEstado[definicion.tono];
-  // Sobre tinta, el éxito brilla en lima (la marca) y el texto va en blanco.
-  const senal = sobre === 'tinta' && definicion.tono === 'exito' ? colores.lima : tono.senal;
-  const alfa = sobre === 'tinta' ? 0.22 : 0.13;
+  const tono = COLOR_V2[definicion.tono];
+  // Sobre tinta, el éxito brilla en ámbar y el texto va en yeso.
+  const senal = sobre === 'tinta' && definicion.tono === 'exito' ? v2.colores.ambar : tono.senal;
 
   return (
     <View
@@ -80,39 +93,33 @@ function Cuerpo({
           borderWidth: 1.5,
           borderStyle: 'dashed',
           borderColor: conAlfa(tono.senal, 0.7),
+          paddingHorizontal: 8,
         },
       ]}
       accessibilityRole="text"
       accessibilityLabel={definicion.etiqueta}
     >
-      <LinearGradient
-        colors={[conAlfa(senal, alfa), conAlfa(senal, alfa * 0.35), conAlfa(senal, 0)]}
-        locations={[0, 0.6, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={[StyleSheet.absoluteFill, estilos.fondo]}
-      />
       <Senal forma={definicion.senal} color={senal} sobre={sobre} />
-      <Texto
-        variante="etiqueta"
-        color={sobre === 'tinta' ? colores.sobreTinta : tono.texto}
-        style={estilos.texto}
+      <TextoV2
+        variante="etiquetaGrupo"
+        mayusculas
+        color={sobre === 'tinta' ? v2.colores.yeso : tono.texto}
         numberOfLines={1}
       >
         {definicion.etiqueta}
-      </Texto>
+      </TextoV2>
     </View>
   );
 }
 
 const TONO_URGENCIA: Record<TonoEstado, string> = {
-  neutro: coloresEstado.neutro.texto,
-  advertencia: coloresEstado.advertencia.texto,
-  peligro: coloresEstado.peligro.texto,
-  exito: coloresEstado.exito.texto,
-  informacion: coloresEstado.informacion.texto,
-  programado: coloresEstado.programado.texto,
-  tinta: coloresEstado.tinta.texto,
+  neutro: COLOR_V2.neutro.texto,
+  advertencia: COLOR_V2.advertencia.texto,
+  peligro: COLOR_V2.peligro.texto,
+  exito: COLOR_V2.exito.texto,
+  informacion: COLOR_V2.informacion.texto,
+  programado: COLOR_V2.programado.texto,
+  tinta: COLOR_V2.tinta.texto,
 };
 
 /**
@@ -162,16 +169,12 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 9,
-    height: 30,
-    paddingLeft: 10,
-    paddingRight: 14,
-    borderRadius: 10,
+    gap: 8,
+    minHeight: 24,
+    borderRadius: 6,
   },
-  fondo: { borderRadius: 10 },
   senal: { width: 4, height: 14, borderRadius: 2, justifyContent: 'flex-end' },
   mitad: { height: 7, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
-  texto: { letterSpacing: -0.1 },
   urgencia: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30 },
   palabraUrgencia: { fontFamily: fuentes.extranegrita },
 });
