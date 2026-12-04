@@ -326,8 +326,8 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     for (const etiqueta of ['Panel', 'Inmuebles', 'Contratos', 'Pagos', 'Más']) {
       expect(m.textos()).toContain(etiqueta);
     }
-    // La pantalla de inicio sigue siendo el saludo provisional.
-    expect(m.textos()).toContain('Hola, Camila Ruiz');
+    // RD2: el Panel v2 ya no saluda; el encabezado trae las iniciales de la sesión (el círculo del perfil).
+    expect(m.textos()).toContain('CR');
   });
 
   it('las pestañas navegan por el nombre de ruta que declara el layout (sin rutas huérfanas)', async () => {
@@ -417,7 +417,7 @@ describe('guardias reales: quién entra a las rutas del arrendador', () => {
   it('un inquilino tampoco entra por la raíz del arrendador (/panel)', async () => {
     const m = await montar(INQUILINO(), ['(arrendador)', '(pestanas)', 'panel']);
     expect(m.etiquetasTabs()).toEqual([]);
-    expect(m.textos()).not.toContain('Hola, Camila Ruiz');
+    expect(m.textos()).not.toContain('CR');
   });
 
   it('sin sesión tampoco', async () => {

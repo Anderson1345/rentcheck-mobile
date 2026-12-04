@@ -4,7 +4,8 @@ import { fuentes, v2 } from '../../tema';
 import { TextoV2 } from './TextoV2';
 
 interface Props {
-  pestanas: readonly { clave: string; etiqueta: string }[];
+  /** `etiquetaAccesible` (opcional) es lo que lee el lector de pantalla si difiere del texto visible. */
+  pestanas: readonly { clave: string; etiqueta: string; etiquetaAccesible?: string }[];
   activa: string;
   onCambio: (clave: string) => void;
 }
@@ -20,6 +21,7 @@ export function PestanasTexto({ pestanas, activa, onCambio }: Props) {
             key={pestana.clave}
             accessibilityRole="tab"
             accessibilityState={{ selected: esActiva }}
+            accessibilityLabel={pestana.etiquetaAccesible}
             onPress={() => onCambio(pestana.clave)}
             style={[estilos.pestana, esActiva && estilos.pestanaActiva]}
           >

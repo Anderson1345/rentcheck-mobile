@@ -167,6 +167,9 @@ export const v2 = {
     ambar: '#F6C453',
     ambarTexto: '#6B5208', // «Aprobado / Al día» sobre yeso
     ambarSuave: '#F6E7C0', // fondo claro del rayado de la fachada
+    ambarApagado: '#E9C976', // barras de gráfica no seleccionadas (el ámbar, atenuado)
+    lineaGuia: '#CFC6B6', // líneas guía de las gráficas
+    textoMes: '#6B6458', // etiquetas de ejes y meses
     contornoSuave: '#8E968F', // ventana de la barra inferior sin actividad
     ladrillo: '#B3441D', // relleno (mora)
     ladrilloTexto: '#9C3A17', // texto y borde de acciones con efecto legal

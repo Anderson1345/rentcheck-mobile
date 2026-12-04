@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { TEXTO_FUERA_DE_HORARIO } from '../../cobro/horario';
 import { motivoBloqueo } from '../../cobro/recordatorio';
@@ -10,11 +10,12 @@ import {
   numeroWhatsApp,
   urlWhatsApp,
 } from '../../cobro/whatsapp';
-import { colores, espaciado } from '../../tema';
+import { colores, espaciado, v2 } from '../../tema';
 import { hoyBogota } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { Texto } from '../Texto';
+import { TextoV2 } from '../v2/TextoV2';
 
 export const TEXTO_SIN_TELEFONO = 'Sin teléfono válido';
 export const TEXTO_YA_ENVIADO = 'Hoy ya le enviaste un recordatorio a este inquilino';
@@ -61,6 +62,8 @@ interface Props {
    * pantalla (Quién te debe) lo dice la pantalla una sola vez y aquí se apaga.
    */
   explicarHorario?: boolean;
+  /** `v2`: acción de texto («Recordar por WhatsApp →») del rediseño «Ventanas encendidas». */
+  variante?: 'boton' | 'v2';
 }
 
 /**
@@ -69,7 +72,13 @@ interface Props {
  * dispositivo) y con un teléfono válido; si no, queda deshabilitado y dice por qué. No envía nada por sí
  * mismo: la persona termina el envío en WhatsApp.
  */
-export function BotonRecordatorio({ contratoId, telefono, datos, explicarHorario = true }: Props) {
+export function BotonRecordatorio({
+  contratoId,
+  telefono,
+  datos,
+  explicarHorario = true,
+  variante = 'boton',
+}: Props) {
   const ahora = useAhora();
   // undefined: todavía leyendo el registro; null: nunca se ha enviado.
   const [ultimo, setUltimo] = useState<string | null | undefined>(undefined);
@@ -114,12 +123,26 @@ export function BotonRecordatorio({ contratoId, telefono, datos, explicarHorario
 
   return (
     <View testID="recordatorio-whatsapp" style={estilos.contenedor}>
-      <Boton
-        titulo="Recordar por WhatsApp"
-        variante="secundario"
-        deshabilitado={motivo !== null || ultimo === undefined}
-        onPress={() => void recordar()}
-      />
+      {variante === 'v2' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: motivo !== null || ultimo === undefined }}
+          disabled={motivo !== null || ultimo === undefined}
+          onPress={() => void recordar()}
+          hitSlop={6}
+          style={[estilos.accionV2, (motivo !== null || ultimo === undefined) && estilos.apagada]}
+        >
+          <TextoV2 variante="accionFila">Recordar por WhatsApp</TextoV2>
+          <TextoV2 variante="accionFila">→</TextoV2>
+        </Pressable>
+      ) : (
+        <Boton
+          titulo="Recordar por WhatsApp"
+          variante="secundario"
+          deshabilitado={motivo !== null || ultimo === undefined}
+          onPress={() => void recordar()}
+        />
+      )}
       {motivo === 'sin_telefono' ? (
         <Texto variante="secundario" color={colores.textoSecundario}>
           {TEXTO_SIN_TELEFONO}
@@ -138,4 +161,11 @@ export function BotonRecordatorio({ contratoId, telefono, datos, explicarHorario
 
 const estilos = StyleSheet.create({
   contenedor: { gap: espaciado.xs, alignItems: 'flex-start' },
+  accionV2: {
+    minHeight: v2.medidas.areaTactilMinima,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  apagada: { opacity: 0.45 },
 });

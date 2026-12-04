@@ -23,6 +23,7 @@ import { PantallaPila } from '../PantallaPila';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 import { FilaAlerta } from './FilaAlerta';
+import { PantallaAlertasV2 } from './PantallaAlertasV2';
 
 type Filtro = 'sinLeer' | 'todas';
 
@@ -62,7 +63,13 @@ function MarcarTodas({
  * informativa (sin destino) solo se marca leída. El servidor decide qué alertas son del usuario y oculta
  * las leídas a los 7 días (D-13): la app solo lo informa.
  */
-export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
+export function PantallaAlertas({ rol, diseno }: { rol: RolAlertas; diseno?: 'v2' }) {
+  // `v2`: rediseño «Ventanas encendidas» (arrendador, RD2). Sin esta propiedad, la pantalla de siempre.
+  if (diseno === 'v2') return <PantallaAlertasV2 rol={rol} />;
+  return <PantallaAlertasClasica rol={rol} />;
+}
+
+function PantallaAlertasClasica({ rol }: { rol: RolAlertas }) {
   const router = useRouter();
   const feed = useFeedAlertas(rol);
   const marcarUna = useMarcarAlertaLeida(rol);

@@ -1,18 +1,22 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorApi } from '@/api/cliente';
-import { Boton } from '@/componentes/Boton';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
 import { DetallePago } from '@/componentes/pagos/DetallePago';
-import { PantallaPila } from '@/componentes/PantallaPila';
+import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { VolverV2 } from '@/componentes/v2/VolverV2';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePago } from '@/consultas/pagos';
+import { v2 } from '@/tema';
 
-// Detalle de un pago del arrendador. El nombre es propio: dos grupos de rutas no pueden compartir URL.
+// Revisar un pago del arrendador (RD2). El nombre es propio: dos grupos de rutas no pueden compartir URL.
 export default function PagoDetalle() {
   const router = useRouter();
+  const { top, bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const consulta = usePago(id);
   const { data: pago, isPending, error, refetch } = consulta;
@@ -23,31 +27,45 @@ export default function PagoDetalle() {
     else router.replace('/pagos-arrendador');
   }
 
-  if (error instanceof ErrorApi && error.status === 404) {
-    return (
-      <PantallaPila>
-        <EstadoMensaje
-          titulo="Pago no encontrado"
-          mensaje="Este pago no existe o no tienes acceso a él."
-        >
-          <Boton titulo="Volver" variante="acento" ancho="completo" onPress={volver} />
-        </EstadoMensaje>
-      </PantallaPila>
-    );
-  }
+  // Sin el pago todavía (cargando, error o no existe): el mismo marco con el enlace de volver.
   if (pago === undefined) {
+    const noExiste = error instanceof ErrorApi && error.status === 404;
     return (
-      <PantallaPila>
-        {isPending ? (
-          <EsqueletoCarga filas={4} />
-        ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
-        )}
-      </PantallaPila>
+      <View style={estilos.pantalla}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            estilos.contenido,
+            { paddingTop: top + 8, paddingBottom: bottom + 32 },
+          ]}
+        >
+          <VolverV2 titulo="Pagos" onPress={volver} />
+          {noExiste ? (
+            <View style={estilos.bloque}>
+              <TextoV2 variante="tituloFila" accessibilityRole="header">
+                Pago no encontrado
+              </TextoV2>
+              <TextoV2 variante="cuerpo" color={v2.colores.textoSec}>
+                Este pago no existe o no tienes acceso a él.
+              </TextoV2>
+              <AccionPrincipal titulo="Volver" onPress={volver} />
+            </View>
+          ) : isPending ? (
+            <EsqueletoV2 filas={4} />
+          ) : (
+            <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          )}
+        </ScrollView>
+      </View>
     );
   }
-  // El detalle pone su propia PantallaPila: con barra fija para aprobar y rechazar (R4-C).
   return (
     <DetallePago pago={pago} refrescar={async () => (await refetch()).data} alVolver={volver} />
   );
 }
+
+const estilos = StyleSheet.create({
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  contenido: { paddingHorizontal: 22, gap: 18 },
+  bloque: { gap: 12, paddingTop: 12 },
+});

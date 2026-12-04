@@ -2,26 +2,28 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ContenidoBajoCabecera } from '@/componentes/CabeceraTinta';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { CabeceraPanel } from '@/componentes/panel/CabeceraPanel';
-import { ComoVaElAnio } from '@/componentes/panel/ComoVaElAnio';
-import { OcupacionUnidades } from '@/componentes/panel/OcupacionUnidades';
-import { ParaHoy } from '@/componentes/panel/ParaHoy';
-import { QuienTeDebe } from '@/componentes/panel/QuienTeDebe';
+import { EncabezadoPanel } from '@/componentes/panel/EncabezadoPanel';
+import { EntradaAsistente } from '@/componentes/panel/EntradaAsistente';
+import { RecaudoMes } from '@/componentes/panel/RecaudoMes';
+import { RequiereAccion } from '@/componentes/panel/RequiereAccion';
+import { TusFachadas } from '@/componentes/panel/TusFachadas';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { useIaActiva } from '@/consultas/capacidades';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
-import { colores, espaciado } from '@/tema';
+import { v2 } from '@/tema';
 
-// Panel del arrendador v2 (R3-A): responde las cuatro preguntas (D-14) — qué hacer hoy, quién debe, cómo
-// va el año y la ocupación — con lo que calcula el servidor, sin recalcular nada en la app. La campana de
-// alertas va en la cabecera; "Cerrar sesión" vive en Más. Se refresca al enfocar (si los datos ya están
+// Panel del arrendador v2 «Ventanas encendidas» (RD2): el recaudo del mes como cifra protagonista, lo que
+// pide acción hoy (comprobantes, mora, vencimientos…) y las fachadas de sus inmuebles, con lo que calcula
+// el servidor, sin recalcular nada en la app. El año, los ingresos por inmueble y la ocupación por unidad
+// viven en Ingresos y cartera. "Cerrar sesión" vive en Más. Se refresca al enfocar (si los datos ya están
 // viejos) y al arrastrar; no hay intervalo.
 export default function PanelArrendador() {
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const consulta = usePanelArrendador();
   const { data: panel } = consulta;
+  const iaActiva = useIaActiva();
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(consulta);
 
@@ -39,46 +41,46 @@ export default function PanelArrendador() {
       showsVerticalScrollIndicator={false}
       style={estilos.pantalla}
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={{ paddingBottom: bottom + espaciado.xl }}
+      contentContainerStyle={[estilos.contenido, { paddingTop: top + 22, paddingBottom: bottom + 32 }]}
     >
-      <CabeceraPanel panel={panel} />
-      <ContenidoBajoCabecera style={estilos.cuerpo}>
-        {panel === undefined ? (
-          consulta.isPending ? (
-            <EsqueletoPanel />
-          ) : (
+      <EncabezadoPanel panel={panel} />
+      {iaActiva ? <EntradaAsistente /> : null}
+      {panel === undefined ? (
+        consulta.isPending ? (
+          <EsqueletoPanel />
+        ) : (
+          <View style={estilos.error}>
             <ErrorConReintento
               error={consulta.error}
               onReintentar={() => void consulta.refetch()}
             />
-          )
-        ) : (
-          <>
-            <ParaHoy pendientes={panel.pendientes} />
-            <QuienTeDebe mora={panel.mora} morosos={panel.morosos} />
-            <ComoVaElAnio panel={panel} />
-            <OcupacionUnidades ocupacion={panel.ocupacion} />
-          </>
-        )}
-      </ContenidoBajoCabecera>
+          </View>
+        )
+      ) : (
+        <>
+          <RecaudoMes panel={panel} />
+          <RequiereAccion panel={panel} />
+          <TusFachadas ocupacion={panel.ocupacion} />
+        </>
+      )}
     </ScrollView>
   );
 }
 
-/** Mientras carga: un bloque por sección, con su forma (mosaicos, filas, gráfica y cuadros). */
+/** Mientras carga: un bloque por sección (cifra, filas y fachadas). */
 function EsqueletoPanel() {
   return (
     <View style={estilos.esqueleto}>
-      <EsqueletoCarga filas={1} />
-      <EsqueletoCarga filas={2} />
-      <EsqueletoCarga filas={3} />
-      <EsqueletoCarga filas={1} />
+      <EsqueletoV2 filas={1} />
+      <EsqueletoV2 filas={3} />
+      <EsqueletoV2 filas={1} />
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cuerpo: { paddingTop: espaciado.xl, gap: espaciado.lg },
-  esqueleto: { gap: espaciado.lg },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  contenido: { paddingHorizontal: 22 },
+  error: { marginTop: 20 },
+  esqueleto: { marginTop: 20, gap: 20 },
 });

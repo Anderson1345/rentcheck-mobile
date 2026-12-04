@@ -7,10 +7,11 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { descargarYCompartir } from '../../utilidades/documentos';
-import { colores, espaciado, radios, tintaAlfa } from '../../tema';
+import { colores, espaciado, radios, tintaAlfa, v2 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { Texto } from '../Texto';
+import { TextoV2 } from '../v2/TextoV2';
 import { VisorImagen } from '../VisorImagen';
 
 export type TipoComprobante = 'IMAGEN' | 'PDF' | null;
@@ -31,11 +32,56 @@ interface Props {
    * "Abrir comprobante". Inquilino (lista de pagos): todo empieza con el botón "Ver comprobante".
    */
   vistaPrevia?: boolean;
+  /**
+   * `v2`: bloque de tinta del rediseño «Ventanas encendidas» (la imagen sobre fondo oscuro y las acciones
+   * como texto). Misma lógica, mismos textos de acción.
+   */
+  variante?: 'v2';
 }
 
 const MENSAJE_NO_SE_PUDO = 'No pudimos abrir el comprobante. Inténtalo de nuevo.';
 
-export function ComprobantePago({ pagoId, tipo, url, obtenerFresco, vistaPrevia = false }: Props) {
+/** Acción de texto sobre el bloque de tinta (v2): «Ampliar», «Ver comprobante», «Abrir comprobante». */
+function AccionSobreTinta({
+  titulo,
+  tituloCargando,
+  cargando = false,
+  deshabilitado = false,
+  onPress,
+}: {
+  titulo: string;
+  tituloCargando?: string;
+  cargando?: boolean;
+  deshabilitado?: boolean;
+  onPress: () => void;
+}) {
+  const inactiva = cargando || deshabilitado;
+  const texto = cargando && tituloCargando ? tituloCargando : titulo;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: inactiva, busy: cargando }}
+      disabled={inactiva}
+      onPress={onPress}
+      hitSlop={6}
+      style={[estilos.accionTinta, inactiva && estilos.accionApagada]}
+    >
+      <TextoV2 variante="enlace" color={v2.colores.yeso}>
+        {texto}
+      </TextoV2>
+    </Pressable>
+  );
+}
+
+export function ComprobantePago({
+  pagoId,
+  tipo,
+  url,
+  obtenerFresco,
+  vistaPrevia = false,
+  variante,
+}: Props) {
+  const conTinta = variante === 'v2';
   const [tipoActual, setTipoActual] = useState(tipo);
   const [urlImagen, setUrlImagen] = useState<string | null>(
     vistaPrevia && tipo === 'IMAGEN' ? url : null,
@@ -114,7 +160,13 @@ export function ComprobantePago({ pagoId, tipo, url, obtenerFresco, vistaPrevia 
   }
 
   if (!hayComprobante) {
-    return (
+    return conTinta ? (
+      <View style={estilos.bloqueTinta}>
+        <TextoV2 variante="cuerpo" color={v2.acceso.textoSec}>
+          Comprobante no disponible
+        </TextoV2>
+      </View>
+    ) : (
       <Texto variante="cuerpo" color={colores.textoSecundario}>
         Comprobante no disponible
       </Texto>
@@ -122,6 +174,60 @@ export function ComprobantePago({ pagoId, tipo, url, obtenerFresco, vistaPrevia 
   }
 
   const esImagen = tipoActual === 'IMAGEN';
+  if (conTinta) {
+    return (
+      <View style={estilos.bloqueTinta}>
+        {error ? <Aviso mensaje={error} /> : null}
+        {esImagen && urlImagen ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ampliar comprobante"
+              disabled={trabajando}
+              onPress={() => void verImagen(true)}
+            >
+              <Image
+                source={{ uri: urlImagen }}
+                contentFit="cover"
+                cachePolicy="memory"
+                accessibilityLabel="Comprobante del pago"
+                accessible
+                onError={() => void alFallarImagen()}
+                style={estilos.vistaPreviaTinta}
+              />
+            </Pressable>
+            <AccionSobreTinta
+              titulo="Ampliar"
+              deshabilitado={trabajando}
+              onPress={() => void verImagen(true)}
+            />
+          </>
+        ) : esImagen ? (
+          <AccionSobreTinta
+            titulo="Ver comprobante"
+            tituloCargando="Abriendo…"
+            cargando={trabajando}
+            onPress={() => void verImagen(false)}
+          />
+        ) : (
+          <AccionSobreTinta
+            titulo={vistaPrevia ? 'Abrir comprobante' : 'Ver comprobante'}
+            tituloCargando="Abriendo…"
+            cargando={trabajando}
+            onPress={() => void abrirArchivo()}
+          />
+        )}
+        <VisorImagen
+          visible={ampliada}
+          uri={urlImagen}
+          descripcion="Comprobante del pago"
+          cachePolicy="memory"
+          onCerrar={() => setAmpliada(false)}
+          onError={() => void alFallarImagen()}
+        />
+      </View>
+    );
+  }
   return (
     <View style={estilos.grupo}>
       {error ? <Aviso mensaje={error} /> : null}
@@ -187,6 +293,15 @@ export function ComprobantePago({ pagoId, tipo, url, obtenerFresco, vistaPrevia 
 
 const estilos = StyleSheet.create({
   grupo: { gap: espaciado.xs },
+  bloqueTinta: {
+    backgroundColor: v2.colores.tinta,
+    borderRadius: 14,
+    padding: 14,
+    gap: 8,
+  },
+  vistaPreviaTinta: { width: '100%', height: 220, borderRadius: 8, backgroundColor: '#1B2A25' },
+  accionTinta: { minHeight: v2.medidas.areaTactilMinima, justifyContent: 'center' },
+  accionApagada: { opacity: 0.5 },
   vistaPrevia: {
     width: '100%',
     height: 220,

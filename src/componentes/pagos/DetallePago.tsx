@@ -1,10 +1,13 @@
-// Detalle de un pago para el arrendador: quién, qué período, esperado vs. reportado, comprobante y, si
-// el pago está PENDIENTE, aprobar o rechazar con motivo. Todo valor (estado del período, saldo, motivo
-// del rechazo) lo manda el servidor; la app solo lo presenta y avisa. R4-C: protagonista arriba (lo
-// reportado frente a lo esperado) y "Aprobar" / "Rechazar" en la barra fija; ya resuelto, sin barra.
+// Revisar un pago (arrendador), rediseño v2 (RD2): quién, qué período, el comprobante sobre un bloque de
+// tinta, esperado frente a reportado y, si el pago está PENDIENTE, aprobar deslizando la llave o rechazar
+// con un motivo en una hoja inferior. La lógica no cambió: todo valor (estado del período, saldo, motivo
+// del rechazo) lo manda el servidor; las mismas mutaciones, validaciones y mensajes (409, «sin respuesta»).
+// El diseño también muestra «lo que paga cada mes» y un historial del inquilino: el servidor no los
+// entrega, así que no existen aquí.
 
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   aprobarPago,
@@ -24,19 +27,22 @@ import {
   textoMotivoRechazo,
   validarRechazo,
 } from '../../pagos/reglas';
-import { colores, espaciado, tintaAlfa } from '../../tema';
+import { v2 } from '../../tema';
 import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { formatearFechaCorta } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
 import { CampoTexto } from '../CampoTexto';
-import { ChipEstado } from '../ChipEstado';
 import { confirmarAccion, MensajeAccion, OpcionesRadio } from '../contratos/AccionesContrato';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
-import { PantallaPila } from '../PantallaPila';
+import { ESTADOS_PAGO, ESTADOS_PERIODO } from '../estados';
 import { BloqueRecibo } from '../recibos/Recibos';
-import { Superficie } from '../Superficie';
-import { Texto } from '../Texto';
+import { AccionPrincipal } from '../v2/AccionPrincipal';
+import { AccionTexto } from '../v2/AccionTexto';
+import { DeslizarParaConfirmar } from '../v2/DeslizarParaConfirmar';
+import { Fachada } from '../v2/Fachada';
+import { HojaInferior } from '../v2/HojaInferior';
+import { TextoV2 } from '../v2/TextoV2';
+import { Ventana, type EstadoVentana } from '../v2/Ventana';
+import { VolverV2 } from '../v2/VolverV2';
 import { ComprobantePago } from './ComprobantePago';
 
 interface Props {
@@ -48,9 +54,13 @@ interface Props {
 
 const ocupado = (fase: string) => fase === 'enviando' || fase === 'verificando';
 
-function Linea({ texto, fuerte = false }: { texto: string; fuerte?: boolean }) {
-  return <Texto variante={fuerte ? 'cuerpoFuerte' : 'cuerpo'}>{texto}</Texto>;
-}
+/** El glifo con que se dice el estado del pago (siempre símbolo y texto). */
+const GLIFO_ESTADO: Record<string, EstadoVentana> = {
+  PENDIENTE: 'revision',
+  APROBADO: 'pagado',
+  RECHAZADO: 'sinReportar',
+  REEMPLAZADO: 'libre',
+};
 
 function signo(centavos: number): string {
   return centavos > 0 ? `+${centavosAPesosTexto(centavos)}` : centavosAPesosTexto(centavos);
@@ -65,132 +75,211 @@ function textoEsperado(saldo: number, diferencia: number): string {
 }
 
 /**
- * Protagonista: el estado, el monto reportado en grande frente a lo esperado del período (solo en
- * revisión: ya resuelto, el saldo de hoy no dice nada de ese pago), quién, qué unidad, qué mes y cuándo
- * lo reportó, la referencia que el comprobante debe mostrar (P1-A1, solo informativa), el estado del
- * período y, si se rechazó, el motivo.
+ * Cabecera: el estado, el monto reportado en grande frente a lo esperado del período (solo en revisión: ya
+ * resuelto, el saldo de hoy no dice nada de ese pago), quién, qué unidad, qué mes y cuándo lo reportó, la
+ * referencia que el comprobante debe mostrar (P1-A1, solo informativa), el estado del período y, si se
+ * rechazó, el motivo.
  */
-function Protagonista({ pago }: { pago: PagoRespuesta }) {
+function Cabecera({ pago }: { pago: PagoRespuesta }) {
   const { inquilino, unidad } = pago.contrato;
   const comparacion = pago.estado === 'PENDIENTE' ? comparacionDePago(pago) : null;
   const rechazo =
     pago.estado === 'RECHAZADO'
       ? textoMotivoRechazo(pago.motivo_rechazo, pago.mensaje_rechazo)
       : null;
+  const estado = ESTADOS_PAGO[pago.estado as keyof typeof ESTADOS_PAGO];
+  const periodo = pago.periodo_cuenta
+    ? ESTADOS_PERIODO[pago.periodo_cuenta.estado as keyof typeof ESTADOS_PERIODO]
+    : undefined;
   return (
-    <View testID="protagonista-pago">
-      <Superficie style={estilos.protagonista}>
-        <View style={estilos.fila}>
-          <ChipEstado tipo="pago" estado={pago.estado} />
+    <View testID="protagonista-pago" style={estilos.cabecera}>
+      <View style={estilos.estado}>
+        <Ventana estado={GLIFO_ESTADO[pago.estado] ?? 'libre'} tamano="encabezado" />
+        <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
+          {estado?.etiqueta ?? pago.estado}
+        </TextoV2>
+      </View>
+      <TextoV2 variante="tituloFila" numberOfLines={2} accessibilityRole="header">
+        {inquilino.nombre}
+      </TextoV2>
+      <TextoV2 variante="filaSubtitulo" color={v2.colores.textoSec}>
+        {`${unidad.nombre} · ${unidad.inmueble.direccion}`}
+      </TextoV2>
+      <TextoV2 variante="filaSubtitulo" color={v2.colores.textoSec} selectable>
+        {`Teléfono ${inquilino.telefono}`}
+      </TextoV2>
+      <TextoV2 variante="filaSubtitulo" color={v2.colores.textoSec}>
+        {`${mesDePeriodo(pago.periodo)} · reportado el ${formatearFechaCorta(pago.fecha_reportada)}`}
+      </TextoV2>
+
+      <View style={estilos.monto}>
+        <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
+          Monto reportado
+        </TextoV2>
+        <TextoV2
+          variante="cifra"
+          cifras
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          accessibilityLabel={`Monto reportado ${centavosAPesosTexto(pago.monto_centavos)}`}
+        >
+          {centavosAPesosTexto(pago.monto_centavos)}
+        </TextoV2>
+        {comparacion ? (
+          <TextoV2 variante="enlace" color={v2.colores.textoSec}>
+            {textoEsperado(comparacion.saldo, comparacion.diferencia)}
+          </TextoV2>
+        ) : null}
+      </View>
+
+      {pago.referencia ? (
+        <View style={estilos.bloqueChico}>
+          <TextoV2 variante="enlace" cifras selectable>{`Referencia: ${pago.referencia}`}</TextoV2>
+          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
+            Debe aparecer en el comprobante.
+          </TextoV2>
         </View>
-        <View>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            Monto reportado
-          </Texto>
-          <Texto variante="cifraProtagonista" cifras numberOfLines={1} adjustsFontSizeToFit>
-            {centavosAPesosTexto(pago.monto_centavos)}
-          </Texto>
-          {comparacion ? (
-            <Texto variante="cuerpoFuerte" color={colores.textoFuerte}>
-              {textoEsperado(comparacion.saldo, comparacion.diferencia)}
-            </Texto>
-          ) : null}
-        </View>
-        <View style={estilos.separador} />
-        <View style={estilos.datos}>
-          <Texto variante="cuerpoFuerte">{inquilino.nombre}</Texto>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            {`Teléfono ${inquilino.telefono}`}
-          </Texto>
-          <Texto variante="cuerpo">{`${unidad.nombre} · ${unidad.inmueble.direccion}`}</Texto>
-          <Texto variante="cuerpo">
-            {`${mesDePeriodo(pago.periodo)} · reportado el ${formatearFechaCorta(pago.fecha_reportada)}`}
-          </Texto>
-          {pago.referencia ? (
-            <>
-              <Texto
-                variante="cuerpoFuerte"
-                cifras
-                selectable
-              >{`Referencia: ${pago.referencia}`}</Texto>
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                Debe aparecer en el comprobante.
-              </Texto>
-            </>
-          ) : null}
-        </View>
-        {pago.periodo_cuenta ? (
-          <View style={estilos.fila}>
-            <Texto variante="secundario" color={colores.textoSecundario}>
-              Estado del período
-            </Texto>
-            <ChipEstado tipo="periodo" estado={pago.periodo_cuenta.estado} />
-          </View>
-        ) : (
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            No hay datos del período
-          </Texto>
-        )}
-        {rechazo?.motivo ? <Linea texto={rechazo.motivo} fuerte /> : null}
-        {rechazo?.mensaje ? <Linea texto={rechazo.mensaje} /> : null}
-      </Superficie>
+      ) : null}
+      {pago.periodo_cuenta ? (
+        <TextoV2 variante="filaSubtitulo" color={v2.colores.textoSec}>
+          {`Estado del período: ${periodo?.etiqueta ?? pago.periodo_cuenta.estado}`}
+        </TextoV2>
+      ) : (
+        <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
+          No hay datos del período
+        </TextoV2>
+      )}
+      {rechazo?.motivo ? <TextoV2 variante="enlace">{rechazo.motivo}</TextoV2> : null}
+      {rechazo?.mensaje ? <TextoV2 variante="cuerpo">{rechazo.mensaje}</TextoV2> : null}
     </View>
   );
 }
 
-/** Esperado vs. reportado. Completo con el pago PENDIENTE; ya procesado no tiene sentido hablar de saldo. */
-function Comparacion({ pago }: { pago: PagoRespuesta }) {
-  const c = comparacionDePago(pago);
-  if (!c) return null;
-  const pendiente = pago.estado === 'PENDIENTE';
+function FilaCifra({
+  etiqueta,
+  valor,
+  fuerte = false,
+}: {
+  etiqueta: string;
+  valor: string;
+  fuerte?: boolean;
+}) {
   return (
-    <View style={estilos.seccion}>
-      <EncabezadoSeccion titulo="Esperado vs. reportado" />
-      <Superficie style={estilos.tarjeta}>
-        <Linea texto={`Canon del período: ${centavosAPesosTexto(c.canon)}`} />
-        <Linea texto={`Ya aprobado: ${centavosAPesosTexto(c.aprobado)}`} />
-        {pendiente ? <Linea texto={`Saldo esperado: ${centavosAPesosTexto(c.saldo)}`} /> : null}
-        <Linea texto={`Monto reportado: ${centavosAPesosTexto(c.reportado)}`} fuerte />
-        {pendiente ? <Linea texto={`Diferencia: ${signo(c.diferencia)}`} /> : null}
-        {pendiente && c.aviso === 'parcial' ? (
-          <Aviso tono="advertencia" mensaje={AVISO_APROBAR_PARCIAL} />
-        ) : null}
-        {pendiente && c.aviso === 'mayor' ? (
-          <Aviso tono="informacion" mensaje={AVISO_APROBAR_MAYOR} />
-        ) : null}
-      </Superficie>
+    <View style={estilos.filaCifra} accessible accessibilityLabel={`${etiqueta}: ${valor}`}>
+      <TextoV2 variante={fuerte ? 'enlace' : 'filaSubtitulo'} color={v2.colores.textoSec}>
+        {etiqueta}
+      </TextoV2>
+      <TextoV2 variante={fuerte ? 'accionFila' : 'filaSubtitulo'} cifras>
+        {valor}
+      </TextoV2>
     </View>
   );
 }
 
 /**
- * Aprobar y rechazar. Lo que se toca va en la barra fija: "Aprobar pago" (principal) y "Rechazar pago";
- * con el formulario de rechazo abierto, "Confirmar rechazo" y "Cancelar". El formulario va en el
- * contenido. Ya resuelto no hay barra; un 409 o un "sin respuesta" sigue a la vista en el contenido.
+ * Esperado vs. reportado, bajo la línea gruesa de tinta (el bloque que decide). Completo con el pago
+ * PENDIENTE; ya procesado no tiene sentido hablar de saldo. Con un monto distinto, dice qué pasará al
+ * aprobar (avisos del servidor, solo informativos).
  */
-function useAcciones(pago: PagoRespuesta, alVolver: () => void) {
+function Comparacion({ pago }: { pago: PagoRespuesta }) {
+  const c = comparacionDePago(pago);
+  if (!c) return null;
+  const pendiente = pago.estado === 'PENDIENTE';
+  const efecto = pendiente ? efectoDeAprobar(pago) : null;
+  return (
+    <View style={estilos.comparacion}>
+      <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer} accessibilityRole="header">
+        Esperado vs. reportado
+      </TextoV2>
+      <FilaCifra etiqueta="Canon del período" valor={centavosAPesosTexto(c.canon)} />
+      <FilaCifra etiqueta="Ya aprobado" valor={centavosAPesosTexto(c.aprobado)} />
+      {pendiente ? (
+        <FilaCifra etiqueta="Saldo esperado" valor={centavosAPesosTexto(c.saldo)} />
+      ) : null}
+      <FilaCifra etiqueta="Monto reportado" valor={centavosAPesosTexto(c.reportado)} fuerte />
+      {pendiente ? <FilaCifra etiqueta="Diferencia" valor={signo(c.diferencia)} /> : null}
+      {pendiente && c.aviso === 'parcial' ? (
+        <TextoV2 variante="filaSubtitulo" color={v2.colores.ladrilloTexto}>
+          {AVISO_APROBAR_PARCIAL}
+        </TextoV2>
+      ) : null}
+      {pendiente && c.aviso === 'mayor' ? (
+        <TextoV2 variante="filaSubtitulo" color={v2.colores.textoSec}>
+          {AVISO_APROBAR_MAYOR}
+        </TextoV2>
+      ) : null}
+      {efecto ? (
+        <TextoV2 variante="filaSubtitulo" color={v2.colores.textoSec}>
+          {`Al aprobar, el período queda ${efecto === 'PAGADO' ? 'Pagado' : 'Parcial'}.`}
+        </TextoV2>
+      ) : null}
+    </View>
+  );
+}
+
+/** Pago resuelto en esta sesión: la fachada con sus ventanas encendidas (aprobado) o la nota (rechazado). */
+function Resultado({
+  aprobado,
+  nombre,
+  alVolver,
+}: {
+  aprobado: boolean;
+  nombre: string;
+  alVolver: () => void;
+}) {
+  return (
+    <View style={estilos.resultado} testID="resultado-pago">
+      {aprobado ? (
+        <Fachada
+          ancho={110}
+          alto={128}
+          columnas={2}
+          ventanas={['pagado', 'pagado', 'pagado', 'pagado']}
+          accessibilityLabel="Ventanas encendidas"
+        />
+      ) : null}
+      <TextoV2 variante="tituloFila" accessibilityRole="header" style={estilos.centrado}>
+        {aprobado ? 'Pago aprobado.' : 'Pago rechazado.'}
+      </TextoV2>
+      <TextoV2 variante="cuerpo" color={v2.colores.textoSec} style={estilos.centrado}>
+        {aprobado
+          ? `El recibo de ${nombre} quedó emitido.`
+          : `${nombre} verá el motivo del rechazo.`}
+      </TextoV2>
+      <View style={estilos.ancho}>
+        <AccionPrincipal titulo="Volver a pagos" onPress={alVolver} />
+      </View>
+    </View>
+  );
+}
+
+export function DetallePago({ pago, refrescar, alVolver }: Props) {
+  const { top, bottom } = useSafeAreaInsets();
   const aprobar = useAccionPago(pago.id, 'aprobarPago');
   const rechazar = useAccionPago(pago.id, 'rechazarPago');
   const [formulario, setFormulario] = useState(false);
   const [motivo, setMotivo] = useState<MotivoRechazoPago | null>(null);
   const [mensaje, setMensaje] = useState('');
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  // La llave vuelve al inicio si el servidor no aplicó la aprobación (estado derivado al pintar).
+  const [faseVista, setFaseVista] = useState(aprobar.fase);
+  const [reinicio, setReinicio] = useState(0);
+  if (faseVista !== aprobar.fase) {
+    setFaseVista(aprobar.fase);
+    if (aprobar.fase === 'inactivo') setReinicio((n) => n + 1);
+  }
+
   const pendiente = pago.estado === 'PENDIENTE';
   const trabajando = ocupado(aprobar.fase) || ocupado(rechazar.fase);
   const terminado = aprobar.fase === 'exito' || rechazar.fase === 'exito';
+  const bloqueada = trabajando || aprobar.fase === 'incierto' || rechazar.fase === 'incierto';
   const inquilino = pago.contrato.inquilino.nombre;
   const resumen = `${inquilino}. Período: ${mesDePeriodo(pago.periodo)}. Monto: ${centavosAPesosTexto(pago.monto_centavos)}.`;
 
-  function pedirAprobar() {
-    const efecto = efectoDeAprobar(pago);
-    confirmarAccion(
-      'Aprobar pago',
-      efecto
-        ? `${resumen} El período quedará ${efecto === 'PAGADO' ? 'Pagado' : 'Parcial'}.`
-        : resumen,
-      'Aprobar',
-      () => void aprobar.iniciar(() => aprobarPago(pago.id)),
-    );
+  function aprobarPagoDeslizado() {
+    // Un solo envío: la llave se dispara una vez, pero la acción se protege también aquí.
+    if (bloqueada || terminado) return;
+    void aprobar.iniciar(() => aprobarPago(pago.id));
   }
 
   function pedirRechazar() {
@@ -227,139 +316,170 @@ function useAcciones(pago: PagoRespuesta, alVolver: () => void) {
     </>
   );
 
-  let barra: ReactNode = null;
-  if (terminado) {
-    barra = (
-      <View style={estilos.grupo}>
-        {aprobar.fase === 'exito' ? <Aviso tono="exito" mensaje="Pago aprobado." /> : null}
-        {rechazar.fase === 'exito' ? <Aviso tono="exito" mensaje="Pago rechazado." /> : null}
-        <Boton titulo="Volver a la lista" ancho="completo" onPress={alVolver} />
-      </View>
-    );
-  } else if (pendiente && formulario) {
-    barra = (
-      <View style={estilos.grupo}>
+  const conPie = pendiente && !terminado;
+  let pie: ReactNode = null;
+  if (conPie) {
+    pie = (
+      <View testID="pie-aprobar" style={[estilos.pie, { paddingBottom: Math.max(bottom, 16) + 8 }]}>
         {mensajes}
-        <Boton
-          titulo="Confirmar rechazo"
-          tituloCargando="Rechazando…"
-          cargando={ocupado(rechazar.fase)}
-          deshabilitado={trabajando && !ocupado(rechazar.fase)}
-          variante="destructivo"
-          ancho="completo"
-          onPress={pedirRechazar}
+        <DeslizarParaConfirmar
+          texto="Desliza para aprobar y emitir recibo"
+          accessibilityLabel={`Aprobar pago de ${inquilino}`}
+          deshabilitado={bloqueada}
+          reinicio={reinicio}
+          onConfirmar={aprobarPagoDeslizado}
         />
-        <Boton
-          titulo="Cancelar"
-          variante="secundario"
-          ancho="completo"
-          deshabilitado={trabajando}
-          onPress={() => setFormulario(false)}
-        />
-      </View>
-    );
-  } else if (pendiente) {
-    barra = (
-      <View style={estilos.grupo}>
-        {mensajes}
-        <Boton
-          titulo="Aprobar pago"
-          tituloCargando="Aprobando…"
-          cargando={ocupado(aprobar.fase)}
-          deshabilitado={trabajando && !ocupado(aprobar.fase)}
-          variante="acento"
-          ancho="completo"
-          onPress={pedirAprobar}
-        />
-        <Boton
-          titulo="Rechazar pago"
-          variante="secundario"
-          ancho="completo"
-          deshabilitado={trabajando}
-          onPress={() => setFormulario(true)}
+        <AccionTexto
+          titulo="Rechazar con un motivo"
+          variante="subrayado"
+          alineacion="centro"
+          color={v2.colores.ladrilloTexto}
+          testID="rechazar-con-motivo"
+          accessibilityRole="button"
+          accessibilityLabel="Rechazar con un motivo"
+          onPress={() => {
+            if (!bloqueada) setFormulario(true);
+          }}
         />
       </View>
     );
   }
 
-  const contenido = (
-    <>
-      {pendiente && !terminado && formulario ? (
-        <View style={estilos.seccion}>
-          <EncabezadoSeccion titulo="Rechazar pago" />
-          <Superficie style={estilos.tarjeta}>
-            <Texto variante="etiqueta" color={colores.textoFuerte}>
-              Motivo del rechazo
-            </Texto>
-            <OpcionesRadio
-              opciones={MOTIVOS_RECHAZO}
-              valor={motivo ?? ('' as MotivoRechazoPago)}
-              onCambio={(valor) => {
-                setMotivo(valor);
-                setErrorFormulario(null);
-              }}
-            />
-            <CampoTexto
-              etiqueta="Mensaje"
-              valor={mensaje}
-              onCambio={(texto) => {
-                setMensaje(texto);
-                setErrorFormulario(null);
-              }}
-              ayuda={motivo === 'OTRO' ? 'Obligatorio con "Otro".' : 'Opcional.'}
-              keyboardType="default"
-              autoCapitalize="sentences"
-              maxLength={MAXIMO_MENSAJE_RECHAZO}
-              returnKeyType="done"
-            />
-            <Texto variante="secundario" color={colores.textoSecundario}>
-              {`${mensaje.length} / ${MAXIMO_MENSAJE_RECHAZO}`}
-            </Texto>
-            {errorFormulario ? <Aviso mensaje={errorFormulario} /> : null}
-          </Superficie>
-        </View>
-      ) : null}
-      {/* Sin barra (pago ya resuelto tras un 409, por ejemplo), lo que pasó va aquí. */}
-      {barra === null ? mensajes : null}
-    </>
-  );
-
-  return { barra, contenido };
-}
-
-export function DetallePago({ pago, refrescar, alVolver }: Props) {
-  const { barra, contenido } = useAcciones(pago, alVolver);
   return (
-    <PantallaPila accionFija={barra}>
-      <Protagonista pago={pago} />
-      {contenido}
-      <Comparacion pago={pago} />
-      {/* El recibo solo existe con el pago APROBADO; un 409 PAGO_NO_APROBADO refresca el pago. */}
-      {pago.estado === 'APROBADO' ? (
-        <BloqueRecibo pagoId={pago.id} alNoAprobado={() => void refrescar()} />
-      ) : null}
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo="Comprobante" />
-        <Superficie style={estilos.tarjeta}>
-          <ComprobantePago
-            pagoId={pago.id}
-            tipo={pago.comprobante_tipo}
-            url={pago.comprobante_url}
-            obtenerFresco={refrescar}
-            vistaPrevia
+    <View style={estilos.pantalla}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          estilos.contenido,
+          { paddingTop: top + 8, paddingBottom: conPie ? 24 : bottom + 32 },
+        ]}
+      >
+        <VolverV2 titulo="Pagos" onPress={alVolver} />
+        {terminado ? (
+          <Resultado aprobado={aprobar.fase === 'exito'} nombre={inquilino} alVolver={alVolver} />
+        ) : (
+          <>
+            <Cabecera pago={pago} />
+            <View style={estilos.bloqueComprobante}>
+              <ComprobantePago
+                pagoId={pago.id}
+                tipo={pago.comprobante_tipo}
+                url={pago.comprobante_url}
+                obtenerFresco={refrescar}
+                vistaPrevia
+                variante="v2"
+              />
+            </View>
+            <Comparacion pago={pago} />
+            {/* El recibo solo existe con el pago APROBADO; un 409 PAGO_NO_APROBADO refresca el pago. */}
+            {pago.estado === 'APROBADO' ? (
+              <BloqueRecibo pagoId={pago.id} alNoAprobado={() => void refrescar()} />
+            ) : null}
+            {/* Sin pie (pago ya resuelto tras un 409, por ejemplo), lo que pasó va aquí. */}
+            {pie === null ? mensajes : null}
+          </>
+        )}
+      </ScrollView>
+      {pie}
+      <HojaInferior
+        visible={conPie && formulario}
+        onCerrar={() => setFormulario(false)}
+        accessibilityLabel="Rechazar comprobante"
+      >
+        <View style={estilos.hoja}>
+          <TextoV2 variante="tituloFila" accessibilityRole="header">
+            Rechazar comprobante
+          </TextoV2>
+          <TextoV2 variante="enlace">Motivo del rechazo</TextoV2>
+          <OpcionesRadio
+            opciones={MOTIVOS_RECHAZO}
+            valor={motivo ?? ('' as MotivoRechazoPago)}
+            onCambio={(valor) => {
+              setMotivo(valor);
+              setErrorFormulario(null);
+            }}
           />
-        </Superficie>
-      </View>
-    </PantallaPila>
+          <CampoTexto
+            etiqueta="Mensaje"
+            valor={mensaje}
+            onCambio={(texto) => {
+              setMensaje(texto);
+              setErrorFormulario(null);
+            }}
+            ayuda={motivo === 'OTRO' ? 'Obligatorio con "Otro".' : 'Opcional.'}
+            keyboardType="default"
+            autoCapitalize="sentences"
+            maxLength={MAXIMO_MENSAJE_RECHAZO}
+            returnKeyType="done"
+          />
+          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer} cifras>
+            {`${mensaje.length} / ${MAXIMO_MENSAJE_RECHAZO}`}
+          </TextoV2>
+          {errorFormulario ? <Aviso mensaje={errorFormulario} /> : null}
+          {mensajes}
+          <Pressable
+            testID="confirmar-rechazo"
+            accessibilityRole="button"
+            accessibilityLabel="Rechazar comprobante"
+            accessibilityState={{ disabled: bloqueada, busy: ocupado(rechazar.fase) }}
+            disabled={bloqueada}
+            onPress={pedirRechazar}
+            style={[estilos.rechazar, bloqueada && estilos.apagada]}
+          >
+            <TextoV2 variante="accionFila" color={v2.colores.yeso}>
+              {ocupado(rechazar.fase) ? 'Rechazando…' : 'Rechazar comprobante'}
+            </TextoV2>
+          </Pressable>
+          <AccionTexto
+            titulo="Cancelar"
+            variante="subrayado"
+            accessibilityRole="button"
+            alineacion="centro"
+            onPress={() => {
+              if (!bloqueada) setFormulario(false);
+            }}
+          />
+        </View>
+      </HojaInferior>
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
-  tarjeta: { gap: espaciado.xs },
-  protagonista: { gap: espaciado.sm },
-  datos: { gap: 2 },
-  seccion: { gap: espaciado.xs },
-  separador: { height: 1, backgroundColor: tintaAlfa(0.07) },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  contenido: { paddingHorizontal: 22, gap: 18 },
+  cabecera: { gap: 3 },
+  estado: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  monto: { marginTop: 14, gap: 2 },
+  bloqueChico: { marginTop: 8, gap: 1 },
+  bloqueComprobante: { marginTop: 2 },
+  comparacion: {
+    gap: 8,
+    paddingTop: 14,
+    borderTopWidth: 1.5,
+    borderTopColor: v2.colores.tinta,
+  },
+  filaCifra: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
+  pie: {
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    gap: 6,
+    borderTopWidth: 1,
+    borderTopColor: v2.colores.linea,
+    backgroundColor: v2.colores.yeso,
+  },
+  resultado: { alignItems: 'center', gap: 14, paddingTop: 24 },
+  centrado: { textAlign: 'center' },
+  ancho: { alignSelf: 'stretch' },
+  hoja: { gap: 12 },
+  rechazar: {
+    minHeight: 58,
+    borderRadius: 14,
+    backgroundColor: v2.colores.ladrillo,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  apagada: { opacity: 0.5 },
 });
