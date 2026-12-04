@@ -12,6 +12,7 @@ import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { ContratoNoEncontrado, ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
 import { NOTA_REFERENCIA_COMPROBANTE, ReferenciaPago } from '@/componentes/pagos/ReferenciaPago';
+import { RevisionComprobanteIa } from '@/componentes/pagos/RevisionComprobanteIa';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
 import { PantallaPila } from '@/componentes/PantallaPila';
 import { Texto } from '@/componentes/Texto';
@@ -22,6 +23,7 @@ import {
 } from '@/consultas/inquilino';
 import { mesDePeriodo } from '@/contratos/acciones';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
+import { datosLeidosAplicables, esFotoParaIa } from '@/pagos/lecturaComprobante';
 import {
   AVISO_MAYOR,
   AVISO_PARCIAL,
@@ -33,6 +35,7 @@ import {
   periodosReportables,
 } from '@/pagos/reglas';
 import { useReportarPago } from '@/pagos/useReportarPago';
+import { useRevisionComprobante } from '@/pagos/useRevisionComprobante';
 import { blancoAlfa, colores, espaciado, radios } from '@/tema';
 import type { Comprobante } from '@/utilidades/comprobante';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -162,16 +165,61 @@ function Campos({
   );
   // La lista de períodos que ya existía se abre con "Cambiar" (maqueta Formulario).
   const [cambiando, setCambiando] = useState(false);
+  // RP20-B: "Usar datos leídos" solo llena lo que la persona no ha escrito (vacío o valor automático).
+  const [montoEscrito, setMontoEscrito] = useState(false);
+  const [fechaEscrita, setFechaEscrita] = useState(false);
 
   const periodo = periodos.find((p) => p.periodo === periodoElegido) ?? inicial;
   const aviso = avisoDeMonto(monto, periodo);
   const minimo = diaDePeriodo(contrato.fecha_inicio);
+  const revision = useRevisionComprobante({
+    comprobante,
+    periodo: diaDePeriodo(periodo.periodo),
+  });
+  const datosLeidos = revision.resultado
+    ? datosLeidosAplicables({
+        lectura: revision.resultado.lectura,
+        monto,
+        montoEscrito,
+        fecha,
+        fechaEscrita,
+        minimo,
+        hoy,
+      })
+    : null;
 
   function cambiarPeriodo(clave: string) {
     const nuevo = periodos.find((p) => p.periodo === clave);
     if (!nuevo) return;
     setPeriodoElegido(clave);
     setMonto(montoSugerido(nuevo));
+    setMontoEscrito(false);
+    // Lo esperado cambia con el período: la revisión anterior ya no aplica.
+    revision.reiniciar();
+  }
+
+  function revisarConIa() {
+    if (!esFotoParaIa(comprobante)) return;
+    revision.revisar({
+      contratoId: contrato.id,
+      comprobante,
+      periodo: diaDePeriodo(periodo.periodo),
+      montoCentavos: monto,
+      fechaReportada: fecha,
+    });
+  }
+
+  // Nunca envía el reporte: solo llena los campos, que la persona puede editar.
+  function usarDatosLeidos() {
+    if (!datosLeidos) return;
+    if (datosLeidos.monto !== undefined) {
+      setMonto(datosLeidos.monto);
+      setErrores((e) => ({ ...e, monto: undefined }));
+    }
+    if (datosLeidos.fecha !== undefined) {
+      setFecha(datosLeidos.fecha);
+      setErrores((e) => ({ ...e, fecha: undefined }));
+    }
   }
 
   function enviar() {
@@ -255,6 +303,7 @@ function Campos({
           valorCentavos={monto}
           onCambio={(valor) => {
             setMonto(valor);
+            setMontoEscrito(true);
             setErrores((e) => ({ ...e, monto: undefined }));
           }}
           error={errores.monto}
@@ -272,6 +321,7 @@ function Campos({
           error={errores.fecha}
           onCambio={(f) => {
             setFecha(f);
+            setFechaEscrita(true);
             setErrores((e) => ({ ...e, fecha: undefined }));
           }}
         />
@@ -285,10 +335,23 @@ function Campos({
             onCambio={(c) => {
               setComprobante(c);
               setErrores((e) => ({ ...e, comprobante: undefined }));
+              // Otra foto (o ninguna): el resultado anterior de la IA se borra.
+              revision.reiniciar();
             }}
             deshabilitado={enviando}
             error={errores.comprobante}
           />
+          {esFotoParaIa(comprobante) ? (
+            <RevisionComprobanteIa
+              revisando={revision.revisando}
+              resultado={revision.resultado}
+              error={revision.error}
+              deshabilitado={enviando}
+              onRevisar={revisarConIa}
+              puedeUsarDatos={datosLeidos !== null}
+              onUsarDatos={usarDatosLeidos}
+            />
+          ) : null}
         </View>
       </View>
     </PantallaPila>
