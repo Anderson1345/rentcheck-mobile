@@ -113,13 +113,13 @@ describe('GrillaAccesos', () => {
 });
 
 describe('EncabezadoSeccion', () => {
-  it('título de sección como encabezado accesible (18 sp extranegrita)', () => {
+  it('título de sección como encabezado accesible (etiqueta mono de 11 sp, v2)', () => {
     const raiz = renderizar(<EncabezadoSeccion titulo="Solicitudes" />);
     const titulo = raiz.root.findByType(Text);
     expect(titulo.props.children).toBe('Solicitudes');
     expect(titulo.props.accessibilityRole).toBe('header');
-    expect(estilo(titulo).fontSize).toBe(18);
-    expect(estilo(titulo).fontFamily).toMatch(/800|ExtraBold/i);
+    expect(estilo(titulo).fontSize).toBe(11);
+    expect(estilo(titulo).fontFamily).toMatch(/Mono/i);
   });
 
   it('sin enlace no hay botón', () => {

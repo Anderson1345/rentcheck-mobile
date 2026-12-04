@@ -2,7 +2,7 @@ import { type ReactElement, type ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colores, espaciado, sombras } from '../tema';
+import { espaciado, v2 } from '../tema';
 
 /** Alto que se reserva abajo mientras no se mide la barra (botón de 54 dp con su relleno). */
 const ALTURA_ESTIMADA_BARRA = 120;
@@ -81,17 +81,18 @@ export function PantallaPila({ children, refreshControl, accionFija }: Props) {
 }
 
 const estilos = StyleSheet.create({
-  marco: { flex: 1, backgroundColor: colores.fondo },
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  contenido: { gap: espaciado.md, padding: espaciado.md },
+  marco: { flex: 1, backgroundColor: v2.colores.yeso },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  contenido: { gap: espaciado.md, paddingHorizontal: 22, paddingVertical: espaciado.md },
   barra: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colores.superficie,
-    paddingHorizontal: espaciado.xl,
-    paddingTop: 14,
-    boxShadow: sombras.barraAccion,
+    backgroundColor: v2.colores.yeso,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: v2.colores.lineaFuerte,
   },
 });

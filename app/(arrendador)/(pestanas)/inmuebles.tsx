@@ -5,31 +5,37 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
-import { CabeceraTinta } from '@/componentes/CabeceraTinta';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { Icono } from '@/componentes/iconos/Icono';
-import { TarjetaInmueble } from '@/componentes/inmuebles/TarjetaInmueble';
-import { Texto } from '@/componentes/Texto';
+import { FilaInmueble } from '@/componentes/inmuebles/FilaInmueble';
+import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
+import { AccionTexto } from '@/componentes/v2/AccionTexto';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { PestanasTexto } from '@/componentes/v2/PestanasTexto';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { Ventana } from '@/componentes/v2/Ventana';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
-import { resumenDeInmueble } from '@/inmuebles/cobro';
-import { blancoAlfa, colores, espaciado, fuentes, radios, tintaAlfa } from '@/tema';
+import {
+  conteosDeFiltros,
+  filtrarInmuebles,
+  type FiltroInmuebles,
+  resumenDeLista,
+  unidadesConEstado,
+} from '@/inmuebles/presentacion';
+import { v2 } from '@/tema';
 
-/** Radio inferior de la cabecera (maqueta Inmuebles). */
-const RADIO_CABECERA = 32;
-
+// Inmuebles v2 (RD3-1): título con «+ Agregar», un resumen («3 inmuebles · 8 unidades · 1 libre»), pestañas de
+// texto (todos, con pendientes, libres) y una fila por inmueble con su fachada. El estado de cada unidad
+// sale del Panel; sin Panel (cargando o con error) la lista se ve igual, sin estados ni pestañas.
 export default function Inmuebles() {
   const router = useRouter();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const consulta = useInmuebles();
-  // El Panel solo añade el estado de cobro, la ocupación y los ingresos: si carga tarde o falla, la lista
-  // se ve igual sin esos datos.
   const panel = usePanelArrendador();
   const { data, isPending, isError, error, refetch } = consulta;
   const [refrescando, setRefrescando] = useState(false);
+  const [filtro, setFiltro] = useState<FiltroInmuebles>('TODOS');
   useRefrescarAlEnfocar(consulta);
 
   async function arrastrar() {
@@ -43,179 +49,144 @@ export default function Inmuebles() {
 
   const agregar = () => router.push('/inmueble/nuevo');
   const inmuebles = data ?? [];
-  const hayInmuebles = inmuebles.length > 0;
-  const unidades = inmuebles.reduce((suma, i) => suma + i.unidades.length, 0);
-  const porcentaje = panel.data?.ocupacion.porcentaje ?? null;
-  // Varias imágenes pueden fallar a la vez: sin cancelar, todas comparten un solo refresco.
-  const refrescarImagenes = () => void refetch({ cancelRefetch: false });
+  const datosPanel = panel.data;
+  const conteos = conteosDeFiltros(inmuebles, datosPanel);
+  const visibles = filtrarInmuebles(inmuebles, datosPanel, filtro);
+  const conPestanas = datosPanel !== undefined && inmuebles.length > 0;
 
   return (
-    <View style={estilos.pantalla}>
-      <CabeceraTinta style={estilos.cabecera}>
-        <View style={estilos.filaTitulo}>
-          <Texto variante="titulo" color={colores.sobreTinta} accessibilityRole="header">
-            Inmuebles
-          </Texto>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Agregar inmueble"
-            onPress={agregar}
-            style={({ pressed }) => [estilos.botonMas, pressed && estilos.presionado]}
-          >
-            <Icono nombre="anadir" tamano={22} color={colores.tinta} grosor={2} />
-          </Pressable>
-        </View>
-        <View style={estilos.datos}>
-          <DatoCabecera valor={data ? String(inmuebles.length) : '—'} etiqueta="inmuebles" />
-          <DatoCabecera valor={data ? String(unidades) : '—'} etiqueta="unidades" />
-          <DatoCabecera
-            valor={porcentaje === null ? '—' : `${porcentaje}%`}
-            etiqueta="ocupación"
-            destacado
-          />
-        </View>
-      </CabeceraTinta>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={estilos.pantalla}
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
+      contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
+    >
+      <View style={estilos.titulo}>
+        <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.textoTitulo}>
+          Inmuebles
+        </TextoV2>
+        <Pressable
+          testID="agregar-inmueble"
+          accessibilityRole="button"
+          accessibilityLabel="Agregar inmueble"
+          onPress={agregar}
+          style={estilos.agregar}
+        >
+          <TextoV2 variante="enlace" style={estilos.textoAgregar}>
+            + Agregar
+          </TextoV2>
+        </Pressable>
+      </View>
+      {data ? (
+        <TextoV2 variante="cuerpoMedio" color={v2.colores.textoSec} cifras testID="resumen-inmuebles">
+          {resumenDeLista(inmuebles, datosPanel)}
+        </TextoV2>
+      ) : null}
 
-      <ScrollView
-        style={estilos.cuerpo}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-        contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
-      >
-        {data === undefined && isPending ? (
-          <EsqueletoCarga filas={4} />
-        ) : data === undefined && isError ? (
-          <View style={estilos.estado}>
-            <Aviso mensaje={mensajeDeError(error)} />
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => void refetch()}
-            />
-          </View>
-        ) : hayInmuebles ? (
-          <>
-            {inmuebles.map((inmueble) => (
-              <TarjetaInmueble
-                key={inmueble.id}
-                inmueble={inmueble}
-                resumen={resumenDeInmueble(panel.data, inmueble.id)}
-                alFallarImagen={refrescarImagenes}
-                onPress={() =>
-                  router.push({ pathname: '/inmueble/[id]', params: { id: inmueble.id } })
-                }
-              />
-            ))}
-            <Pressable
-              testID="agregar-inmueble"
-              accessibilityRole="button"
-              accessibilityLabel="Agregar inmueble: casa, edificio, local o parqueadero"
-              onPress={agregar}
-              style={({ pressed }) => [estilos.agregar, pressed && estilos.presionado]}
-            >
-              <View style={estilos.iconoAgregar}>
-                <Icono nombre="anadir" tamano={22} color={colores.tinta} grosor={2} />
-              </View>
-              <View style={estilos.textosAgregar}>
-                <Texto variante="cuerpoFuerte">Agregar inmueble</Texto>
-                <Texto variante="secundario" color={colores.textoSecundario}>
-                  Casa, edificio, local o parqueadero
-                </Texto>
-              </View>
-            </Pressable>
-          </>
-        ) : (
+      {data === undefined && isPending ? (
+        <View style={estilos.bloque}>
+          <EsqueletoV2 filas={4} />
+        </View>
+      ) : data === undefined && isError ? (
+        <View style={[estilos.bloque, estilos.grupo]}>
+          <Aviso mensaje={mensajeDeError(error)} />
+          <AccionTexto titulo="Reintentar" onPress={() => void refetch()} />
+        </View>
+      ) : inmuebles.length === 0 ? (
+        <View style={estilos.bloque}>
           <EstadoMensaje
             titulo="Aún no tienes inmuebles"
             mensaje="Agrega el primero para empezar a crear contratos. Su unidad principal se crea sola."
           >
-            <Boton titulo="Agregar inmueble" variante="acento" ancho="completo" onPress={agregar} />
+            <AccionPrincipal titulo="Agregar inmueble" onPress={agregar} />
           </EstadoMensaje>
-        )}
-      </ScrollView>
-    </View>
+        </View>
+      ) : (
+        <>
+          {conPestanas ? (
+            <View style={estilos.pestanas}>
+              <PestanasTexto
+                activa={filtro}
+                onCambio={(clave) => setFiltro(clave as FiltroInmuebles)}
+                pestanas={[
+                  { clave: 'TODOS', etiqueta: 'Todos' },
+                  {
+                    clave: 'PENDIENTES',
+                    etiqueta: `Con pendientes · ${conteos.PENDIENTES}`,
+                    etiquetaAccesible: `Con pendientes, ${conteos.PENDIENTES}`,
+                  },
+                  {
+                    clave: 'LIBRES',
+                    etiqueta: `Libres · ${conteos.LIBRES}`,
+                    etiquetaAccesible: `Libres, ${conteos.LIBRES}`,
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
+          {visibles.length === 0 ? (
+            <TextoV2 variante="cuerpo" color={v2.colores.textoTer} style={estilos.vacio}>
+              {filtro === 'PENDIENTES'
+                ? 'Ningún inmueble tiene unidades en mora.'
+                : 'Ningún inmueble tiene unidades libres.'}
+            </TextoV2>
+          ) : (
+            <View testID="lista-inmuebles">
+              {visibles.map((inmueble, indice) => (
+                <FilaInmueble
+                  key={inmueble.id}
+                  inmueble={inmueble}
+                  unidades={unidadesConEstado(inmueble, datosPanel)}
+                  indice={indice}
+                  onPress={() =>
+                    router.push({ pathname: '/inmueble/[id]', params: { id: inmueble.id } })
+                  }
+                />
+              ))}
+            </View>
+          )}
+          {datosPanel ? <Leyenda /> : null}
+        </>
+      )}
+    </ScrollView>
   );
 }
 
-function DatoCabecera({
-  valor,
-  etiqueta,
-  destacado = false,
-}: {
-  valor: string;
-  etiqueta: string;
-  destacado?: boolean;
-}) {
+/** Qué significa cada ventana (solo los estados que el Panel entrega por unidad). */
+function Leyenda() {
   return (
-    <View testID="dato-cabecera" style={estilos.dato}>
-      <Texto
-        variante="titulo"
-        cifras
-        color={destacado ? colores.lima : colores.sobreTinta}
-        style={estilos.valorDato}
-      >
-        {valor}
-      </Texto>
-      <Texto variante="secundario" color={blancoAlfa(0.65)}>
-        {etiqueta}
-      </Texto>
+    <View testID="leyenda-ventanas" style={estilos.leyenda} accessibilityLabel="Al día, en mora, libre">
+      {(
+        [
+          ['pagado', 'al día'],
+          ['mora', 'en mora'],
+          ['libre', 'libre'],
+        ] as const
+      ).map(([estado, texto]) => (
+        <View key={estado} style={estilos.item}>
+          <Ventana estado={estado} tamano="lista" />
+          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer} style={estilos.textoLeyenda}>
+            {texto}
+          </TextoV2>
+        </View>
+      ))}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cabecera: {
-    borderBottomLeftRadius: RADIO_CABECERA,
-    borderBottomRightRadius: RADIO_CABECERA,
-    paddingBottom: espaciado.lg,
-  },
-  filaTitulo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  botonMas: {
-    width: 48,
-    height: 48,
-    borderRadius: radios.medio,
-    backgroundColor: colores.lima,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  presionado: { opacity: 0.85 },
-  datos: { flexDirection: 'row', gap: espaciado.xs, marginTop: espaciado.md },
-  dato: {
-    flex: 1,
-    backgroundColor: blancoAlfa(0.07),
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  valorDato: { fontFamily: fuentes.extranegrita },
-  cuerpo: { flex: 1 },
-  contenido: {
-    gap: espaciado.md,
-    flexGrow: 1,
-    paddingHorizontal: espaciado.md,
-    paddingTop: espaciado.lg,
-  },
-  estado: { gap: espaciado.sm },
-  agregar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: tintaAlfa(0.25),
-    borderRadius: 22,
-    padding: espaciado.md,
-  },
-  iconoAgregar: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: 'rgba(197,240,106,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textosAgregar: { flex: 1, gap: 2 },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  contenido: { paddingHorizontal: 22, flexGrow: 1 },
+  titulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  textoTitulo: { fontSize: 34, letterSpacing: -1.3 },
+  agregar: { minHeight: v2.medidas.areaTactilMinima, justifyContent: 'center' },
+  textoAgregar: { fontSize: 15 },
+  bloque: { marginTop: 20 },
+  grupo: { gap: 8 },
+  pestanas: { marginTop: 14 },
+  vacio: { marginTop: 24 },
+  leyenda: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6, marginTop: 16 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  textoLeyenda: { fontSize: 13 },
 });

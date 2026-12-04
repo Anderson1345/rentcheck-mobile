@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colores, espaciado, radios, sombras } from '../tema';
+import { v2 } from '../tema';
 
 interface Props {
   children: ReactNode;
@@ -10,7 +10,10 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Tarjeta clara con sombra teñida de tinta. */
+/**
+ * Bloque de contenido del sistema v2 (RD3): sin tarjeta, sin sombra ni fondo; solo líneas finas arriba y
+ * abajo que lo separan del resto (principio «sin tarjetas»).
+ */
 export function Superficie({ children, relleno = 'normal', style }: Props) {
   return (
     <View style={[estilos.base, relleno === 'normal' && estilos.relleno, style]}>{children}</View>
@@ -19,9 +22,9 @@ export function Superficie({ children, relleno = 'normal', style }: Props) {
 
 const estilos = StyleSheet.create({
   base: {
-    backgroundColor: colores.superficie,
-    borderRadius: radios.grande,
-    boxShadow: sombras.tarjeta,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: v2.colores.linea,
   },
-  relleno: { padding: espaciado.lg },
+  relleno: { paddingVertical: 14 },
 });

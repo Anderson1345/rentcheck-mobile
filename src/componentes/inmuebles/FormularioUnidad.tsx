@@ -19,7 +19,7 @@ import {
   valoresDeUnidad,
   VALORES_UNIDAD_VACIOS,
 } from '../../unidades/esquemas';
-import { colores, espaciado } from '../../tema';
+import { espaciado, v2 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { PantallaPila } from '../PantallaPila';
@@ -29,6 +29,7 @@ import { ControlSegmentado } from '../ControlSegmentado';
 import { DetalleTecnico } from '../DetalleTecnico';
 import { EncabezadoSeccion } from '../EncabezadoSeccion';
 import { Texto } from '../Texto';
+import { TextoV2 } from '../v2/TextoV2';
 import { SelectorTipoUnidad } from './SelectorTipoUnidad';
 
 const OPCIONES_USO = [
@@ -187,9 +188,9 @@ export function FormularioUnidad(props: Props) {
         />
 
         <View style={estilos.grupo}>
-          <Texto variante="etiqueta" color={colores.textoFuerte}>
+          <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
             Uso
-          </Texto>
+          </TextoV2>
           <Controller
             control={control}
             name="uso"
@@ -313,7 +314,7 @@ export function FormularioUnidad(props: Props) {
                     accessibilityLabel="Acepta mascotas"
                     value={field.value}
                     onValueChange={field.onChange}
-                    trackColor={{ true: colores.tinta }}
+                    trackColor={{ true: v2.colores.tinta }}
                   />
                 </View>
               )}

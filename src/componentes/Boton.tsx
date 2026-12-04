@@ -1,119 +1,42 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { alturas, blancoAlfa, colores, espaciado, radios, sombras, tintaAlfa } from '../tema';
+import { v2 } from '../tema';
 import { Icono, type NombreIcono } from './iconos/Icono';
 import { Indicador } from './Indicador';
-import { Texto } from './Texto';
+import { Flecha } from './v2/Flecha';
+import { TextoV2 } from './v2/TextoV2';
 
 export type VarianteBoton =
   'primario' | 'acento' | 'secundario' | 'destructivo' | 'confirmarDestructivo' | 'sobreTinta';
 
 interface Apariencia {
-  /** Degradado vertical [arriba, abajo] o color plano. */
-  fondo: readonly [string, string] | string;
+  fondo: string;
   texto: string;
-  icono: string;
-  sombra?: string;
-  brillo?: number;
-  /** Borde fino (variante secundaria). */
   borde?: string;
+  /** Con flecha a la derecha (acción principal). */
+  flecha: boolean;
+  subrayado?: boolean;
 }
 
-/** Normal y presionado de cada variante, tomados de la hoja de componentes. */
-const APARIENCIAS: Record<VarianteBoton, { normal: Apariencia; presionado: Apariencia }> = {
-  primario: {
-    normal: {
-      fondo: [colores.tintaElevada, colores.tinta],
-      texto: colores.sobreTinta,
-      icono: colores.lima,
-      sombra: sombras.botonPrimario,
-      brillo: 0.14,
-    },
-    presionado: {
-      fondo: [colores.tintaPresionada, colores.tintaPresionadaBase],
-      texto: colores.sobreTinta,
-      icono: colores.lima,
-      brillo: 0.06,
-    },
-  },
-  acento: {
-    normal: {
-      fondo: [colores.limaClara, colores.limaBase],
-      texto: colores.tinta,
-      icono: colores.tinta,
-      sombra: sombras.botonAcento,
-      brillo: 0.6,
-    },
-    presionado: {
-      fondo: [colores.limaPresionada, colores.limaPresionadaBase],
-      texto: colores.tinta,
-      icono: colores.tinta,
-      brillo: 0.3,
-    },
-  },
-  // R1: botón con borde fino y fondo superficie (antes, una píldora gris). Texto en tinta: contraste AA.
-  secundario: {
-    normal: {
-      fondo: colores.superficie,
-      texto: colores.tinta,
-      icono: colores.tinta,
-      borde: tintaAlfa(0.14),
-    },
-    presionado: {
-      fondo: colores.fondo,
-      texto: colores.tinta,
-      icono: colores.tinta,
-      borde: tintaAlfa(0.24),
-    },
-  },
-  destructivo: {
-    normal: {
-      fondo: 'rgba(180,35,42,0.09)',
-      texto: colores.peligroTexto,
-      icono: colores.peligroTexto,
-    },
-    presionado: {
-      fondo: 'rgba(180,35,42,0.16)',
-      texto: colores.peligroTexto,
-      icono: colores.peligroTexto,
-    },
-  },
-  confirmarDestructivo: {
-    normal: {
-      fondo: [colores.peligro, colores.peligroBase],
-      texto: colores.sobreTinta,
-      icono: colores.sobreTinta,
-      sombra: sombras.botonPeligro,
-      brillo: 0.18,
-    },
-    presionado: {
-      fondo: [colores.peligroBase, colores.peligroTexto],
-      texto: colores.sobreTinta,
-      icono: colores.sobreTinta,
-      brillo: 0.08,
-    },
-  },
-  sobreTinta: {
-    normal: {
-      fondo: blancoAlfa(0.1),
-      texto: colores.sobreTinta,
-      icono: colores.sobreTinta,
-      brillo: 0.06,
-    },
-    presionado: {
-      fondo: blancoAlfa(0.16),
-      texto: colores.sobreTinta,
-      icono: colores.sobreTinta,
-      brillo: 0.06,
-    },
-  },
+const c = v2.colores;
+
+/**
+ * Apariencias v2 (RD3): la acción principal es la barra de tinta con texto yeso y flecha; la secundaria es
+ * texto subrayado; lo destructivo, texto con borde de ladrillo; confirmar lo destructivo, barra de ladrillo.
+ */
+const APARIENCIAS: Record<VarianteBoton, Apariencia> = {
+  primario: { fondo: c.tinta, texto: c.yeso, flecha: true },
+  acento: { fondo: c.tinta, texto: c.yeso, flecha: true },
+  secundario: { fondo: 'transparent', texto: c.tinta, flecha: false, subrayado: true },
+  destructivo: { fondo: 'transparent', texto: c.ladrilloTexto, borde: c.ladrilloTexto, flecha: false },
+  confirmarDestructivo: { fondo: c.ladrillo, texto: c.yeso, flecha: true },
+  sobreTinta: { fondo: c.yeso, texto: c.tinta, flecha: true },
 };
 
 const DESHABILITADO: Apariencia = {
-  fondo: colores.deshabilitado,
-  texto: colores.textoDeshabilitado,
-  icono: colores.textoDeshabilitado,
+  fondo: c.lineaFuerte,
+  texto: c.textoTer,
+  flecha: false,
 };
 
 interface Props {
@@ -124,18 +47,11 @@ interface Props {
   icono?: NombreIcono;
   deshabilitado?: boolean;
   cargando?: boolean;
-  /** Texto mientras carga ("Aprobando…"); por defecto, el título. */
+  /** Texto mientras carga («Aprobando…»); por defecto, el título. */
   tituloCargando?: string;
   /** Ocupa todo el ancho disponible (o el flex que se pase en `style`). */
   ancho?: 'contenido' | 'completo';
   style?: StyleProp<ViewStyle>;
-}
-
-function Fondo({ apariencia }: { apariencia: Apariencia }) {
-  if (typeof apariencia.fondo === 'string') {
-    return <View style={[StyleSheet.absoluteFill, { backgroundColor: apariencia.fondo }]} />;
-  }
-  return <LinearGradient colors={apariencia.fondo} style={StyleSheet.absoluteFill} />;
 }
 
 export function Boton({
@@ -150,74 +66,57 @@ export function Boton({
   style,
 }: Props) {
   const inactivo = deshabilitado || cargando;
-
+  const apariencia = deshabilitado ? DESHABILITADO : APARIENCIAS[variante];
+  const barra = apariencia.flecha || deshabilitado;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       disabled={inactivo}
       onPress={onPress}
-      style={({ pressed }) => {
-        const apariencia = deshabilitado
-          ? DESHABILITADO
-          : APARIENCIAS[variante][pressed ? 'presionado' : 'normal'];
-        return [
-          estilos.base,
-          ancho === 'completo' && estilos.completo,
-          apariencia.sombra ? { boxShadow: apariencia.sombra } : null,
-          apariencia.borde ? { borderWidth: 1, borderColor: apariencia.borde } : null,
-          pressed && !inactivo && estilos.presionado,
-          style,
-        ];
-      }}
+      style={({ pressed }) => [
+        estilos.base,
+        barra ? estilos.barra : estilos.texto,
+        { backgroundColor: apariencia.fondo },
+        apariencia.borde ? { borderWidth: v2.medidas.lineaGruesa, borderColor: apariencia.borde } : null,
+        ancho === 'completo' && estilos.completo,
+        pressed && !inactivo && estilos.presionado,
+        style,
+      ]}
     >
-      {({ pressed }) => {
-        const apariencia = deshabilitado
-          ? DESHABILITADO
-          : APARIENCIAS[variante][pressed ? 'presionado' : 'normal'];
-        return (
-          <>
-            <View style={estilos.recorte}>
-              <Fondo apariencia={apariencia} />
-            </View>
-            {cargando ? (
-              <Indicador
-                color={apariencia.icono}
-                colorPista={
-                  apariencia.texto === colores.sobreTinta ? blancoAlfa(0.22) : tintaAlfa(0.15)
-                }
-              />
-            ) : icono ? (
-              <Icono nombre={icono} tamano={20} color={apariencia.icono} grosor={2} />
-            ) : null}
-            <Texto variante="cuerpoFuerte" color={apariencia.texto} numberOfLines={1}>
-              {cargando ? (tituloCargando ?? titulo) : titulo}
-            </Texto>
-            {apariencia.brillo ? (
-              <View
-                pointerEvents="none"
-                style={[estilos.recorte, { boxShadow: sombras.brillo(apariencia.brillo) }]}
-              />
-            ) : null}
-          </>
-        );
-      }}
+      {cargando ? <Indicador color={apariencia.texto} colorPista={c.lineaFuerte} /> : null}
+      {!cargando && icono ? <Icono nombre={icono} tamano={20} color={apariencia.texto} grosor={2} /> : null}
+      <TextoV2
+        variante={barra ? 'accion' : 'enlace'}
+        color={apariencia.texto}
+        numberOfLines={1}
+        style={[barra && ancho === 'completo' && estilos.tituloBarra, apariencia.subrayado && estilos.subrayado]}
+      >
+        {cargando ? (tituloCargando ?? titulo) : titulo}
+      </TextoV2>
+      {apariencia.flecha && !cargando && !deshabilitado ? (
+        <Flecha color={apariencia.texto} />
+      ) : null}
     </Pressable>
   );
 }
 
 const estilos = StyleSheet.create({
   base: {
-    minHeight: alturas.boton,
-    borderRadius: radios.medio,
-    paddingHorizontal: espaciado.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     alignSelf: 'flex-start',
   },
+  barra: {
+    minHeight: v2.medidas.accionPrincipal,
+    borderRadius: v2.medidas.radioAccion,
+    paddingHorizontal: 20,
+  },
+  texto: { minHeight: v2.medidas.areaTactilMinima, paddingHorizontal: 4, borderRadius: 12 },
   completo: { alignSelf: 'stretch' },
-  recorte: { ...StyleSheet.absoluteFill, borderRadius: radios.medio, overflow: 'hidden' },
-  presionado: { transform: [{ scale: 0.98 }] },
+  tituloBarra: { flex: 1 },
+  subrayado: { textDecorationLine: 'underline' },
+  presionado: { opacity: 0.8 },
 });

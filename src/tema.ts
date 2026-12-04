@@ -19,7 +19,7 @@ export const colores = {
   limaPresionadaBase: '#ADD84E',
 
   // Superficies
-  fondo: '#F3F1EC',
+  fondo: '#F4EEE4', // v2: yeso (RD3)
   superficie: '#FFFFFF',
   deshabilitado: '#DEDBD4',
 

@@ -1,9 +1,9 @@
-// Botones (R1): la variante secundaria pasa de píldora gris a botón con borde fino y fondo superficie;
-// la primaria (tinta) y la de acento (lima) se mantienen. El texto conserva contraste AA.
-import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+// Botones v2 (RD3): la acción principal es la barra de tinta con texto yeso; la secundaria es texto
+// subrayado sin fondo ni borde. El texto conserva contraste AA.
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { colores } from '../../tema';
+import { v2 } from '../../tema';
 import { Boton } from '../Boton';
 
 jest.mock('../Indicador', () => {
@@ -26,14 +26,6 @@ function estiloDeBoton(raiz: ReactTestRenderer, presionado = false): ViewStyle {
   return StyleSheet.flatten(estilo({ pressed: presionado }) as ViewStyle) ?? {};
 }
 
-/** Fondo plano del botón: la primera vista absoluta del recorte. */
-function fondoPlano(raiz: ReactTestRenderer): string | undefined {
-  const vistas = raiz.root.findAll(
-    (n) => n.type === View && StyleSheet.flatten(n.props.style)?.backgroundColor !== undefined,
-  );
-  return StyleSheet.flatten(vistas[0]?.props.style)?.backgroundColor as string | undefined;
-}
-
 function luminancia(hex: string): number {
   const n = parseInt(hex.slice(1), 16);
   const canal = (v: number) => {
@@ -47,34 +39,33 @@ const contraste = (a: string, b: string) => {
   return (claro + 0.05) / (oscuro + 0.05);
 };
 
-describe('Boton secundario (R1)', () => {
-  it('tiene borde fino y fondo superficie, ya no es una píldora gris', () => {
+describe('Boton secundario (v2)', () => {
+  it('es texto subrayado: sin borde ni fondo', () => {
     const raiz = renderizar(
       <Boton titulo="Cómo pagar" variante="secundario" onPress={() => undefined} />,
     );
     const e = estiloDeBoton(raiz);
-    expect(e.borderWidth).toBe(1);
-    expect(e.borderColor).toBeDefined();
-    expect(fondoPlano(raiz)).toBe(colores.superficie);
+    expect(e.borderWidth).toBeUndefined();
+    expect(e.backgroundColor).toBe('transparent');
+    const texto = raiz.root.findAllByType(Text)[0];
+    expect(StyleSheet.flatten(texto.props.style).textDecorationLine).toBe('underline');
   });
 
-  it('presionado se oscurece un poco sin perder el borde', () => {
+  it('presionado baja un poco la opacidad, sin fondo nuevo', () => {
     const raiz = renderizar(
       <Boton titulo="Cambiar" variante="secundario" onPress={() => undefined} />,
     );
-    const normal = fondoPlano(raiz);
-    const e = estiloDeBoton(raiz, true);
-    expect(e.borderWidth).toBe(1);
-    expect(normal).toBe(colores.superficie);
+    expect(estiloDeBoton(raiz, true).opacity).toBe(0.8);
+    expect(estiloDeBoton(raiz, true).backgroundColor).toBe('transparent');
   });
 
-  it('el texto en tinta sobre superficie cumple contraste AA (4,5:1)', () => {
-    expect(contraste(colores.tinta, colores.superficie)).toBeGreaterThanOrEqual(4.5);
+  it('el texto en tinta sobre yeso cumple contraste AA (4,5:1)', () => {
+    expect(contraste(v2.colores.tinta, v2.colores.yeso)).toBeGreaterThanOrEqual(4.5);
     const raiz = renderizar(
       <Boton titulo="Cómo pagar" variante="secundario" onPress={() => undefined} />,
     );
     const texto = raiz.root.findAllByType(Text)[0];
-    expect(StyleSheet.flatten(texto.props.style).color).toBe(colores.tinta);
+    expect(StyleSheet.flatten(texto.props.style).color).toBe(v2.colores.tinta);
   });
 
   it('sigue llamando a onPress y respeta cargando y deshabilitado', () => {
@@ -99,18 +90,28 @@ describe('Boton secundario (R1)', () => {
   });
 });
 
-describe('las demás variantes no cambian', () => {
-  it('primario: degradado de tinta, texto blanco; sin borde propio', () => {
+describe('las demás variantes (v2)', () => {
+  it('primario: barra de tinta con texto yeso; sin borde propio', () => {
     const raiz = renderizar(<Boton titulo="Entrar" onPress={() => undefined} />);
     expect(estiloDeBoton(raiz).borderWidth).toBeUndefined();
-    expect(contraste(colores.sobreTinta, colores.tinta)).toBeGreaterThanOrEqual(4.5);
+    expect(estiloDeBoton(raiz).backgroundColor).toBe(v2.colores.tinta);
+    expect(contraste(v2.colores.yeso, v2.colores.tinta)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('acento: lima con texto de tinta (AA)', () => {
+  it('acento: la misma barra de tinta (el ámbar es solo para «pagado»)', () => {
     const raiz = renderizar(
       <Boton titulo="Reportar" variante="acento" onPress={() => undefined} />,
     );
     expect(estiloDeBoton(raiz).borderWidth).toBeUndefined();
-    expect(contraste(colores.tinta, colores.limaBase)).toBeGreaterThanOrEqual(4.5);
+    expect(estiloDeBoton(raiz).backgroundColor).toBe(v2.colores.tinta);
+  });
+
+  it('destructivo: texto de ladrillo con borde de ladrillo, sin relleno', () => {
+    const raiz = renderizar(
+      <Boton titulo="Eliminar" variante="destructivo" onPress={() => undefined} />,
+    );
+    const e = estiloDeBoton(raiz);
+    expect(e.borderColor).toBe(v2.colores.ladrilloTexto);
+    expect(e.backgroundColor).toBe('transparent');
   });
 });

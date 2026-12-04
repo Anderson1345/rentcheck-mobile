@@ -9,7 +9,8 @@ export default function LayoutArrendador() {
     <Stack screenOptions={OPCIONES_STACK}>
       <Stack.Screen name="(pestanas)" options={{ headerShown: false }} />
       <Stack.Screen name="inmueble/nuevo" options={{ title: 'Nuevo inmueble' }} />
-      <Stack.Screen name="inmueble/[id]/index" options={{ title: 'Inmueble' }} />
+      {/* RD3: el detalle del inmueble dibuja su propia cabecera de tinta (con «← Inmuebles»). */}
+      <Stack.Screen name="inmueble/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="inmueble/[id]/editar" options={{ title: 'Editar inmueble' }} />
       <Stack.Screen name="inmueble/[id]/unidad/nueva" options={{ title: 'Nueva unidad' }} />
       <Stack.Screen name="inmueble/[id]/unidad/[unidadId]" options={{ title: 'Editar unidad' }} />

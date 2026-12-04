@@ -1,32 +1,30 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { blancoAlfa, colores, espaciado, radios } from '../tema';
-import { MotivoCurvas } from './motivo/MotivoCurvas';
-import { Texto } from './Texto';
+import { v2 } from '../tema';
+import { TextoV2 } from './v2/TextoV2';
 
 interface Props {
   titulo: string;
   mensaje?: string;
-  /** Botones debajo del texto. */
+  /** Acciones debajo del texto. */
   children?: ReactNode;
 }
 
 /**
- * Estado de pantalla completa (lista vacía, no encontrado, "Próximamente"): bloque de tinta con el
- * motivo de curvas de la marca, título, mensaje y, si hace falta, las acciones.
+ * Estado de pantalla completa (lista vacía, no encontrado, «Próximamente») en el sistema v2: una línea
+ * gruesa de tinta, el título, el mensaje y, si hace falta, las acciones. Sin bloque de color ni tarjeta.
  */
 export function EstadoMensaje({ titulo, mensaje, children }: Props) {
   return (
     <View style={estilos.bloque}>
-      <MotivoCurvas />
-      <Texto variante="tituloSeccion" color={colores.sobreTinta} accessibilityRole="header">
+      <TextoV2 variante="tituloFila" accessibilityRole="header">
         {titulo}
-      </Texto>
+      </TextoV2>
       {mensaje ? (
-        <Texto variante="cuerpo" color={blancoAlfa(0.72)}>
+        <TextoV2 variante="cuerpo" color={v2.colores.textoSec}>
           {mensaje}
-        </Texto>
+        </TextoV2>
       ) : null}
       {children ? <View style={estilos.acciones}>{children}</View> : null}
     </View>
@@ -35,11 +33,10 @@ export function EstadoMensaje({ titulo, mensaje, children }: Props) {
 
 const estilos = StyleSheet.create({
   bloque: {
-    backgroundColor: colores.tinta,
-    borderRadius: radios.grande,
-    overflow: 'hidden',
-    padding: espaciado.lg,
-    gap: espaciado.xs,
+    gap: 8,
+    paddingTop: 16,
+    borderTopWidth: v2.medidas.lineaGruesa,
+    borderTopColor: v2.colores.tinta,
   },
-  acciones: { marginTop: espaciado.sm, gap: espaciado.xs },
+  acciones: { marginTop: 8, gap: 8 },
 });

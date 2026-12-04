@@ -1,16 +1,17 @@
-// Detalle del inmueble: datos, unidades en solo lectura ("Por completar"), 404, portada expirada
-// y cambio de foto (picker simulado).
+// Detalle del inmueble v2 (RD3-1): la fachada con una ventana tocable por unidad, el detalle de la unidad
+// elegida ("Por completar", canon, quién la ocupa), la lista de unidades, 404, portada expirada y cambio
+// de foto (picker simulado).
 import { Image } from 'expo-image';
-import { Alert, Linking, StyleSheet } from 'react-native';
+import { Alert, Linking, StyleSheet, Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import Detalle from '../../app/(arrendador)/inmueble/[id]/index';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
-import { Icono } from '../componentes/iconos/Icono';
+import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
-import { coloresEstado } from '../tema';
+import { v2 } from '../tema';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -44,6 +45,12 @@ jest.mock('../api/inmuebles', () => ({
   obtenerInmueble: (...a: unknown[]) => mockObtener(...a),
   subirFotoPortada: (...a: unknown[]) => mockSubirFoto(...a),
   eliminarInmueble: (...a: unknown[]) => mockEliminar(...a),
+}));
+// RD3-1: y la lista de contratos (quién ocupa cada unidad). Por defecto, sin contratos.
+const mockContratos = jest.fn();
+jest.mock('../api/contratos', () => ({
+  ...jest.requireActual('../api/contratos'),
+  listarContratos: (...a: unknown[]) => mockContratos(...a),
 }));
 // R2-A: el detalle lee el Panel (estado de cada unidad). Por defecto, un Panel sin unidades.
 const mockPanel = jest.fn();
@@ -86,7 +93,19 @@ beforeEach(() => {
   mockObtener.mockResolvedValue(inmuebleEjemplo());
   mockPanel.mockReset();
   mockPanel.mockResolvedValue(panelEjemplo());
+  mockContratos.mockReset();
+  mockContratos.mockResolvedValue([]);
 });
+
+/** La ventana tocable de una unidad en la fachada. */
+const ventana = (raiz: Raiz, unidadId: string) =>
+  raiz.root.find((n) => n.props.testID === `ventana-unidad-${unidadId}` && !!n.props.onPress);
+/** Texto del bloque «unidad seleccionada». */
+const textosSeleccion = (raiz: Raiz) =>
+  raiz.root
+    .find((n) => n.props.testID === 'unidad-seleccionada' && typeof n.type !== 'string')
+    .findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string')
+    .map((n) => n.props.children as string);
 
 describe('Detalle del inmueble', () => {
   it('muestra dirección, ciudad, estrato y matrícula, con "Editar" y "Cambiar foto"', async () => {
@@ -102,6 +121,7 @@ describe('Detalle del inmueble', () => {
     );
     expect(hayBoton(raiz, 'Editar')).toBe(true);
     expect(hayBoton(raiz, 'Cambiar foto')).toBe(true);
+    expect(textos).toContain('← Inmuebles');
   });
 
   it('"Editar" abre el formulario de edición de ese inmueble', async () => {
@@ -123,8 +143,8 @@ describe('Detalle del inmueble', () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
     const textos = textosDe(raiz);
     expect(textos).toContain('Apto 302');
-    expect(textos).toContain('Apartamento · Residencial');
-    expect(textos).toContain('$ 1.800.000');
+    expect(textos).toContain('Apartamento · Residencial · canon base $ 1.800.000');
+    expect(textos).toContain('58.5 m² · 2 hab. · 2 baños');
     // Datos completos: ninguna etiqueta "Por completar".
     expect(textos).not.toContain('Por completar');
   });
@@ -134,9 +154,13 @@ describe('Detalle del inmueble', () => {
       inmuebleEjemplo({ unidades: [unidadPrincipalNueva(), unidadEjemplo()] }),
     );
     const { raiz } = await renderizarPantalla(<Detalle />);
-    const textos = textosDe(raiz);
-    expect(textos).toContain('Unidad principal');
-    expect(textos.filter((t) => t === 'Por completar')).toHaveLength(1);
+    // La principal es la primera: su detalle se ve de entrada y dice «Por completar».
+    expect(textosSeleccion(raiz)).toContain('Unidad principal');
+    expect(textosSeleccion(raiz)).toContain('Por completar');
+    // Al elegir la otra unidad (completa), la etiqueta desaparece.
+    await act(async () => ventana(raiz, 'u1').props.onPress());
+    expect(textosSeleccion(raiz)).toContain('Apto 302');
+    expect(textosSeleccion(raiz)).not.toContain('Por completar');
   });
 
   it('basta un solo dato en null para mostrar "Por completar"', async () => {
@@ -149,15 +173,10 @@ describe('Detalle del inmueble', () => {
 
   it('"Agregar" (unidad) del encabezado de la sección abre el formulario de nueva unidad', async () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
-    // R2-A: es el enlace "Agregar" del encabezado de la sección (se anuncia "Agregar unidad").
+    // RD3: es el enlace «+ Agregar unidad» bajo la lista de unidades.
     await act(async () =>
       raiz.root
-        .find(
-          (n) =>
-            n.props.accessibilityRole === 'link' &&
-            n.props.accessibilityLabel === 'Agregar unidad' &&
-            !!n.props.onPress,
-        )
+        .find((n) => n.props.accessibilityLabel === 'Agregar unidad' && !!n.props.onPress)
         .props.onPress(),
     );
     expect(mockPush).toHaveBeenCalledWith({
@@ -168,16 +187,16 @@ describe('Detalle del inmueble', () => {
 
   it('"Nuevo contrato" abre el asistente con el inmueble ya elegido', async () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
-    await pulsar(raiz, 'Nuevo contrato');
+    await pulsar(raiz, 'Nuevo contrato →');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/nuevo',
       params: { inmuebleId: 'i1' },
     });
   });
 
-  it('tocar una unidad abre su edición', async () => {
+  it('«Detalle de la unidad» abre su edición', async () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
-    await pulsar(raiz, 'Apto 302');
+    await pulsar(raiz, 'Detalle de la unidad');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/unidad/[unidadId]',
       params: { id: 'i1', unidadId: 'u1' },
@@ -187,8 +206,8 @@ describe('Detalle del inmueble', () => {
   it('el canon 0 de la unidad principal automática se muestra como "Sin definir"', async () => {
     mockObtener.mockResolvedValue(inmuebleEjemplo({ unidades: [unidadPrincipalNueva()] }));
     const { raiz } = await renderizarPantalla(<Detalle />);
-    expect(textosDe(raiz)).toContain('Sin definir');
-    expect(textosDe(raiz)).not.toContain('$ 0');
+    expect(textosDe(raiz).some((t) => t.endsWith('canon base Sin definir'))).toBe(true);
+    expect(textosDe(raiz).join('|')).not.toContain('$ 0');
   });
 
   it('una unidad comercial con campos en null NO aparece "Por completar"', async () => {
@@ -227,7 +246,7 @@ describe('Detalle del inmueble', () => {
     );
     expect(textosDe(raiz)).not.toContain('No encontrado');
 
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Reintentar →');
     await esperar();
     expect(textosDe(raiz)).toContain('Calle 45 # 12-30');
   });
@@ -246,71 +265,183 @@ describe('Detalle del inmueble', () => {
   });
 });
 
-describe('Detalle: unidades con foto y estado de ocupación (R2-A)', () => {
-  const conDos = () =>
+describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
+  const tres = () =>
     inmuebleEjemplo({
       unidades: [
-        unidadEjemplo({ id: 'u1', nombre: 'Apto 101', foto_principal_url: 'https://f/u1' }),
-        unidadEjemplo({ id: 'u2', nombre: 'Apto 102', foto_principal_url: null }),
+        unidadEjemplo({ id: 'u1', nombre: 'Apto 101', canon_base_centavos: 120_000_000 }),
+        unidadEjemplo({ id: 'u2', nombre: 'Apto 102', canon_base_centavos: 145_000_000 }),
+        unidadEjemplo({ id: 'u3', nombre: 'Apto 103', canon_base_centavos: 135_000_000 }),
       ],
     });
-  const fila = (raiz: Raiz, nombre: string) =>
-    raiz.root.find(
-      (n) =>
-        n.props.accessibilityRole === 'button' &&
-        !!n.props.onPress &&
-        n.findAll((h) => h.props.children === nombre).length > 0,
-    );
-
-  it('cada fila lleva la miniatura de la foto de la unidad o, sin foto, el icono', async () => {
-    mockObtener.mockResolvedValue(conDos());
-    const { raiz } = await renderizarPantalla(<Detalle />);
-    const conFoto = fila(raiz, 'Apto 101').findAllByType(Image);
-    expect(conFoto).toHaveLength(1);
-    expect(conFoto[0].props.source).toMatchObject({ uri: 'https://f/u1' });
-    expect(fila(raiz, 'Apto 102').findAllByType(Image)).toHaveLength(0);
-    expect(fila(raiz, 'Apto 102').findAllByType(Icono).length).toBeGreaterThan(0);
-  });
-
-  it('si la foto de la unidad no carga: queda el icono y se vuelve a pedir el inmueble', async () => {
-    mockObtener.mockResolvedValue(conDos());
-    const { raiz } = await renderizarPantalla(<Detalle />);
-    await act(async () => fila(raiz, 'Apto 101').findAllByType(Image)[0].props.onError({}));
-    await esperar();
-    expect(fila(raiz, 'Apto 101').findAllByType(Image)).toHaveLength(0);
-    expect(mockObtener).toHaveBeenCalledTimes(2);
-  });
-
-  it('el estado de ocupación de cada unidad sale del Panel, con su tono', async () => {
-    mockObtener.mockResolvedValue(conDos());
-    mockPanel.mockResolvedValue(
-      panelEjemplo({
-        ocupacion: {
-          ...panelEjemplo().ocupacion,
-          unidades_detalle: [
-            unidadOcupacion('u1', 'i1', 'EN_MORA'),
-            unidadOcupacion('u2', 'i1', 'PROGRAMADA'),
-          ],
+  const panelConTres = () =>
+    panelEjemplo({
+      ocupacion: {
+        ...panelEjemplo().ocupacion,
+        unidades_detalle: [
+          unidadOcupacion('u1', 'i1', 'EN_MORA'),
+          unidadOcupacion('u2', 'i1', 'LIBRE'),
+          unidadOcupacion('u3', 'i1', 'AL_DIA'),
+        ],
+      },
+      morosos: [
+        {
+          contrato_id: 'c1',
+          unidad: { id: 'u1', nombre: 'Apto 101' },
+          inmueble: { id: 'i1', direccion: 'Calle 45 # 12-30' },
+          inquilino: { nombre: 'Carlos Ruiz' },
+          periodos: 1,
+          monto_centavos: 125_000_000,
+          dias_mora: 28,
+          periodo_mas_antiguo: '2031-02-01',
         },
+      ],
+    });
+  const preparar = () => {
+    mockObtener.mockResolvedValue(tres());
+    mockPanel.mockResolvedValue(panelConTres());
+    mockContratos.mockResolvedValue([
+      contratoListaEjemplo({
+        id: 'c3',
+        unidad_id: 'u3',
+        unidad: { id: 'u3', nombre: 'Apto 103', tipo: 'APARTAMENTO' },
+        inquilino: { id: 'q3', nombre: 'Laura Gómez' },
+        canon_centavos: 135_000_000,
+        estado: 'ACTIVO',
       }),
-    );
+    ]);
+  };
+
+  it('una ventana tocable por unidad, que dice su nombre y su estado del Panel', async () => {
+    preparar();
     const { raiz } = await renderizarPantalla(<Detalle />);
-    const texto = (nombre: string, estado: string) =>
-      fila(raiz, nombre).findAll(
-        (n) => typeof n.type === 'string' && n.props.children === estado,
-      )[0];
-    expect(texto('Apto 101', 'En mora')).toBeDefined();
-    expect(texto('Apto 102', 'Programada')).toBeDefined();
-    expect(StyleSheet.flatten(texto('Apto 101', 'En mora').props.style).color).toBe(
-      coloresEstado.peligro.texto,
+    const etiquetas = ['u1', 'u2', 'u3'].map(
+      (id) => ventana(raiz, id).props.accessibilityLabel as string,
     );
+    expect(etiquetas).toEqual(['Apto 101, En mora', 'Apto 102, Libre', 'Apto 103, Al día']);
+  });
+
+  it('al abrir se elige la primera unidad en mora y se ve quién debe, cuánto y desde hace cuántos días', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    expect(ventana(raiz, 'u1').props.accessibilityState.selected).toBe(true);
+    expect(ventana(raiz, 'u3').props.accessibilityState.selected).toBe(false);
+    const t = textosSeleccion(raiz);
+    expect(t).toContain('Apto 101');
+    expect(t).toContain('En mora');
+    expect(t).toContain('Carlos Ruiz · debe $ 1.250.000 · 28 días');
+  });
+
+  it('tocar la ventana de una unidad libre muestra su detalle y ofrece crear el contrato', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await act(async () => ventana(raiz, 'u2').props.onPress());
+
+    expect(ventana(raiz, 'u2').props.accessibilityState.selected).toBe(true);
+    expect(ventana(raiz, 'u1').props.accessibilityState.selected).toBe(false);
+    const t = textosSeleccion(raiz);
+    expect(t).toContain('Apto 102');
+    expect(t).toContain('Libre');
+    expect(t).toContain('Libre · canon sugerido $ 1.450.000');
+
+    await pulsar(raiz, 'Crear contrato →');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/nuevo',
+      params: { inmuebleId: 'i1', unidadId: 'u2' },
+    });
+  });
+
+  it('una unidad al día muestra su inquilino y canon del contrato y lleva a él', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await act(async () => ventana(raiz, 'u3').props.onPress());
+    const t = textosSeleccion(raiz);
+    expect(t).toContain('Al día');
+    expect(t).toContain('Laura Gómez · $ 1.350.000');
+
+    await pulsar(raiz, 'Ver contrato →');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'c3' } });
+  });
+
+  it('la unidad en mora lleva al contrato del moroso', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await pulsar(raiz, 'Ver contrato →');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'c1' } });
+  });
+
+  it('desde la ventana se llega a la edición de esa unidad', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await act(async () => ventana(raiz, 'u3').props.onPress());
+    await pulsar(raiz, 'Detalle de la unidad');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/inmueble/[id]/unidad/[unidadId]',
+      params: { id: 'i1', unidadId: 'u3' },
+    });
+  });
+
+  it('la lista «Todas las unidades» también elige la unidad', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    const fila = (etiqueta: string) =>
+      raiz.root.findAll((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress)[0];
+    expect(fila('Ver Apto 101, En mora')).toBeDefined();
+    expect(fila('Ver Apto 103, Al día')).toBeDefined();
+    await act(async () => fila('Ver Apto 102, Libre').props.onPress());
+    expect(ventana(raiz, 'u2').props.accessibilityState.selected).toBe(true);
+    // La lista muestra quién ocupa cada unidad con contrato.
+    expect(textosDe(raiz)).toContain('Laura Gómez');
+  });
+
+  it('cada unidad se dibuja con el color de su estado: ámbar al día, brasa en mora, apagada libre', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    const fondo = (id: string) =>
+      StyleSheet.flatten(
+        ventana(raiz, id).findAll((n) => typeof n.type !== 'string' && !!n.props.style)[0].props
+          .style,
+      ).backgroundColor;
+    expect(fondo('u3')).toBe(v2.colores.ambar);
+    expect(fondo('u1')).toBe(v2.colores.brasa);
+    expect(fondo('u2')).toBe(v2.colores.ventanaApagada);
   });
 
   it('sin Panel (o sin la unidad en él) no se inventa un estado', async () => {
-    mockObtener.mockResolvedValue(conDos());
+    mockObtener.mockResolvedValue(tres());
     mockPanel.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await renderizarPantalla(<Detalle />);
     expect(textosDe(raiz).join(' ')).not.toMatch(/En mora|Al día|Programada|Libre/);
+    expect(ventana(raiz, 'u1').props.accessibilityLabel).toBe('Apto 101, Sin estado');
+  });
+
+  it('un inmueble con pocas unidades se dibuja como casa y sus ventanas siguen siendo tocables', async () => {
+    mockObtener.mockResolvedValue(
+      inmuebleEjemplo({
+        unidades: [unidadEjemplo({ id: 'u1', nombre: 'Apto 101' }), unidadEjemplo({ id: 'u2', nombre: 'Apto 102' })],
+      }),
+    );
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    expect(ventana(raiz, 'u2')).toBeDefined();
+    await act(async () => ventana(raiz, 'u2').props.onPress());
+    expect(textosSeleccion(raiz)).toContain('Apto 102');
+  });
+
+  it('sin contratos (error al pedirlos) el detalle se ve igual, solo sin el nombre del inquilino', async () => {
+    preparar();
+    mockContratos.mockRejectedValue(new ErrorSinConexion());
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await act(async () => ventana(raiz, 'u3').props.onPress());
+    expect(textosSeleccion(raiz)).toContain('Al día');
+    expect(textosSeleccion(raiz).join(' ')).not.toContain('Laura Gómez');
+  });
+
+  it('con unidades en mora la lista lo dice una vez', async () => {
+    preparar();
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    expect(raiz.root.findAllByType(Text).some((t) => t.props.children === '1 unidad en mora')).toBe(
+      true,
+    );
   });
 });
 
@@ -397,7 +528,7 @@ describe('Detalle: cambiar la foto de portada', () => {
 
     expect(textosDe(raiz)).toContain('Esa foto no es válida. Usa una imagen JPG o PNG.');
 
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Reintentar →');
     await esperar();
     expect(mockSubirFoto).toHaveBeenCalledTimes(2);
     expect(mockSubirFoto).toHaveBeenLastCalledWith('i1', FOTO);

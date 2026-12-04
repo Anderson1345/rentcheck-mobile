@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colores, espaciado } from '../tema';
+import { espaciado, v2 } from '../tema';
 import { CabeceraAcceso } from './CabeceraAcceso';
 import { BarraAccionFija, rellenoInferior } from './PantallaPila';
 
@@ -58,7 +58,7 @@ export function PantallaFormulario({ titulo, subtitulo, children, accionFija }: 
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
   scroll: { flex: 1 },
   // flexGrow: el pie de los logins ("¿No tienes cuenta?") se pega al fondo con marginTop 'auto'.
   contenido: {

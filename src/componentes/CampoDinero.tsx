@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { cifras, colores, fuentes } from '../tema';
+import { cifras, colores, fuentes, v2 } from '../tema';
 import { centavosAPesosTexto, pesosTextoACentavos } from '../utilidades/dinero';
 import { estilosCampo } from './CampoTexto';
 import { Texto } from './Texto';
+import { TextoV2 } from './v2/TextoV2';
 
 interface Props {
   etiqueta: string;
@@ -46,9 +47,9 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
   return (
     <View style={estilosCampo.contenedor}>
       <View style={estilosCampo.filaEtiqueta}>
-        <Texto variante="etiqueta" color={colores.textoFuerte}>
+        <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
           {etiqueta}
-        </Texto>
+        </TextoV2>
       </View>
       <View
         testID="campo-caja"
@@ -69,8 +70,8 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
           keyboardType="number-pad"
           inputMode="numeric"
           accessibilityLabel={etiqueta}
-          cursorColor={colores.tintaCapa}
-          selectionColor={colores.lima}
+          cursorColor={v2.colores.tinta}
+          selectionColor={v2.colores.ambar}
           style={[estilos.entrada, cifras]}
         />
       </View>
@@ -103,6 +104,6 @@ const estilos = StyleSheet.create({
     height: 52,
     fontFamily: fuentes.extranegrita,
     fontSize: 20,
-    color: colores.texto,
+    color: v2.colores.tinta,
   },
 });
