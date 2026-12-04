@@ -237,7 +237,7 @@ export function PanelDelContrato({ contrato }: { contrato: ContratoInquilinoResu
   }
 }
 
-export function CabeceraContrato({ contrato, nombre }: { contrato: ContratoInquilinoResumen | null; nombre?: string }) {
+export function CabeceraContrato({ contrato, nombre, mostrarCampana = false }: { contrato: ContratoInquilinoResumen | null; nombre?: string; mostrarCampana?: boolean }) {
   const router = useRouter();
   const texto = contrato ? contrato.inmueble.direccion + ' · ' + contrato.unidad.nombre : null;
   return (
@@ -248,7 +248,7 @@ export function CabeceraContrato({ contrato, nombre }: { contrato: ContratoInqui
         {nombre ? <Texto variante="secundario">{'Hola, ' + nombre}</Texto> : null}
       </View>
       {texto ? <AccionTexto titulo="Mis contratos" accessibilityLabel={'Cambiar de contrato. ' + texto} onPress={() => router.push('/mis-contratos')} /> : null}
-      {nombre ? <CampanaAlertas rol="inquilino" /> : null}
+      {mostrarCampana ? <CampanaAlertas rol="inquilino" /> : null}
     </View>
   );
 }

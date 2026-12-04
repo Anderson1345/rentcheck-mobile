@@ -42,7 +42,7 @@ export default function MiPanel() {
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.cabecera}>
-        <CabeceraContrato contrato={contrato} nombre={usuario?.nombre} />
+        <CabeceraContrato contrato={contrato} nombre={usuario?.nombre} mostrarCampana />
       </View>
       <View style={estilos.cuerpo}>
         <ScrollView
