@@ -35,7 +35,7 @@ import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado'
 import { crearToken } from '../pruebas/crearToken';
 import { crearControladorSesion } from '../sesion/controlador';
 import { SesionProvider } from '../sesion/SesionProvider';
-import { fuentes } from '../tema';
+import { fuentes, v2 } from '../tema';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }),
@@ -63,7 +63,9 @@ jest.mock('../componentes/Indicador', () => {
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
 });
 
-const FAMILIAS = new Set<string>(Object.values(fuentes));
+// Manrope y, en el sistema v2, Bricolage Grotesque (títulos y cifras) e IBM Plex Mono (etiquetas de grupo).
+const MONO = new Set<string>([v2.fuentes.mono, v2.fuentes.monoFuerte]);
+const FAMILIAS = new Set<string>([...Object.values(fuentes), ...Object.values(v2.fuentes)]);
 const clientes: QueryClient[] = [];
 
 afterEach(() => {
@@ -147,10 +149,10 @@ const hayEsperado = (raiz: ReactTestRenderer, esperado: Esperado) =>
     : raiz.root.findAll((n) => n.props.accessibilityLabel === esperado.etiqueta).length > 0;
 
 describe.each<[string, () => ReactElement, boolean, Esperado]>([
-  ['Bienvenida', () => <Bienvenida />, false, { texto: '¿Cómo vas a usar RentCheck?' }],
+  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Cada ventana encendida es un arriendo al día.' }],
   ['Diagnóstico', () => <Diagnostico />, false, { texto: 'Conectando con el servidor…' }],
   ['Galería', () => <Galeria />, false, { texto: 'Sistema visual Medianoche' }],
-  ['Login del arrendador', () => <LoginArrendador />, false, { texto: 'Iniciar sesión' }],
+  ['Login del arrendador', () => <LoginArrendador />, false, { texto: 'Entrar' }],
   ['Registro del arrendador', () => <RegistroArrendador />, false, { etiqueta: 'Teléfono' }],
   [
     'Login del inquilino',
@@ -270,6 +272,11 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     expect(raiz.toJSON()).not.toBeNull();
     for (const { estilo } of lista) {
       expect(FAMILIAS.has(String(estilo.fontFamily))).toBe(true);
+      // Etiquetas de grupo del sistema v2 (IBM Plex Mono, mayúsculas): 11 px, como en el diseño.
+      if (MONO.has(String(estilo.fontFamily))) {
+        expect(estilo.fontSize).toBe(11);
+        continue;
+      }
       expect(estilo.fontSize ?? 0).toBeGreaterThanOrEqual(12);
       // 12 sp solo para la barra inferior (variante "pestana", seminegrita o negrita).
       if ((estilo.fontSize ?? 0) < 14) {

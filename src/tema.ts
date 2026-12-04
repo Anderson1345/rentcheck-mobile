@@ -145,3 +145,101 @@ export const alturas = {
   segmentado: 48,
   barraInferior: 80,
 } as const;
+
+// ---------------------------------------------------------------------------------------------
+// Rediseño v2 «Ventanas encendidas» (..\_diseno\v2\LEEME-diseno.md, sección 2). Convive con los
+// tokens "Medianoche" de arriba: las pantallas viejas siguen usándolos hasta que se rediseñen.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Colores v2. Un color = un significado: el ámbar es SOLO pagado / al día / ocupado / pestaña activa;
+ * el ladrillo es SOLO mora y acciones con efecto legal; el rayado (en revisión) y el contorno (sin
+ * reportar) no son colores sino patrones.
+ */
+export const v2 = {
+  colores: {
+    yeso: '#F4EEE4', // fondo de pantallas operativas
+    tinta: '#0F1A17', // texto principal, acciones, línea gruesa; fondo de Acceso
+    textoSec: '#3E4A45',
+    textoTer: '#56625D', // etiquetas, metadatos
+    linea: '#E2D9CA', // separador de filas
+    lineaFuerte: '#D9D1C3', // separador de pestañas y barra inferior
+    ambar: '#F6C453',
+    ambarTexto: '#6B5208', // «Aprobado / Al día» sobre yeso
+    ambarSuave: '#F6E7C0', // fondo claro del rayado de la fachada
+    contornoSuave: '#8E968F', // ventana de la barra inferior sin actividad
+    ladrillo: '#B3441D', // relleno (mora)
+    ladrilloTexto: '#9C3A17', // texto y borde de acciones con efecto legal
+    exito: '#1D6A48', // «✓ coincide»
+    // Ilustraciones
+    fachada: '#B3441D',
+    fachadaHilada: '#9E3A17',
+    fachadaLateral: '#8A3212',
+    fachadaLateralHilada: '#7A2C10',
+    casa: '#C9A27A',
+    casaHilada: '#B88D63',
+    techo: '#7E2E10',
+    brasa: '#E8693F', // ventana en mora de la fachada
+    ventanaApagada: '#1E2D28',
+  },
+  /** Texto y superficies de las pantallas de Acceso (fondo tinta). */
+  acceso: {
+    texto: '#F4EEE4',
+    textoSec: '#B9C6C0',
+    textoTer: '#8FA19A',
+    borde: '#2E423A',
+    separador: '#24352E',
+    celdaVacia: '#13201C',
+    errorFondo: '#3A1B12',
+    errorBorde: '#F08A62',
+    enlace: '#F6C453',
+  },
+  /** Brillos (boxShadow) de las ventanas encendidas. */
+  brillos: {
+    ambar: '0 0 10px 2px rgba(246,196,83,0.7)',
+    ambarAcceso: '0 0 16px 3px rgba(246,196,83,0.55)',
+    ambarFachada: '0 0 16px 2px rgba(246,196,83,0.5)',
+    brasa: '0 0 12px 2px rgba(232,105,63,0.5)',
+  },
+  /** Medidas del sistema. */
+  medidas: {
+    barraInferior: 74,
+    areaTactilMinima: 44,
+    accionPrincipal: 58,
+    radioAccion: 18,
+    pistaLlave: 62,
+    umbralLlave: 0.85,
+    duracionMantener: 1500,
+    lineaGruesa: 1.5,
+  },
+  /** Fuentes v2 (el cuerpo sigue en Manrope, ver `fuentes`). */
+  fuentes: {
+    tituloMedio: 'BricolageGrotesque_500Medium',
+    titulo: 'BricolageGrotesque_700Bold',
+    tituloFuerte: 'BricolageGrotesque_800ExtraBold',
+    mono: 'IBMPlexMono_500Medium',
+    monoFuerte: 'IBMPlexMono_600SemiBold',
+  },
+} as const;
+
+/** Escala tipográfica v2. Bricolage para títulos y cifras, Plex Mono para etiquetas de grupo. */
+export const tipografiaV2 = {
+  /** Cifra protagonista: 46–56 px, cifras tabulares. */
+  cifra: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 52, letterSpacing: -2.4, lineHeight: 55 },
+  tituloPantalla: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 36, letterSpacing: -1.3, lineHeight: 37 },
+  tituloGrande: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 40, letterSpacing: -1.6, lineHeight: 40 },
+  tituloFila: { fontFamily: v2.fuentes.titulo, fontSize: 26, letterSpacing: -0.6 },
+  marca: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 20, letterSpacing: -0.5 },
+  /** Etiqueta de grupo: mono, 11 px, mayúsculas, espaciado 1,2 (las mayúsculas las pone el componente). */
+  etiquetaGrupo: { fontFamily: v2.fuentes.mono, fontSize: 11, letterSpacing: 1.2 },
+  cuerpo: { fontFamily: fuentes.regular, fontSize: 16, lineHeight: 23 },
+  cuerpoMedio: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 21 },
+  filaTitulo: { fontFamily: fuentes.negrita, fontSize: 15 },
+  filaSubtitulo: { fontFamily: fuentes.regular, fontSize: 14, lineHeight: 19 },
+  accion: { fontFamily: fuentes.extranegrita, fontSize: 17 },
+  accionFila: { fontFamily: fuentes.extranegrita, fontSize: 14 },
+  enlace: { fontFamily: fuentes.negrita, fontSize: 15 },
+  campo: { fontFamily: fuentes.seminegrita, fontSize: 20 },
+  pestana: { fontFamily: fuentes.seminegrita, fontSize: 15 },
+  barra: { fontFamily: fuentes.seminegrita, fontSize: 13 },
+} as const;

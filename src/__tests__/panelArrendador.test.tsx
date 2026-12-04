@@ -731,7 +731,7 @@ describe('insignia de la pestaña Pagos (misma fuente que el Panel)', () => {
   it('con 3 comprobantes por validar: "3"', async () => {
     const raiz = await montarBarra(PANEL_COMPLETO);
     expect(etiquetaDePagos(raiz)).toBe('Pagos, 3 pendientes');
-    expect(textosDe(raiz)).toContain('3');
+    expect(textosDe(raiz)).toContain('Pagos · 3');
   });
 
   it('con 0 no hay insignia', async () => {
@@ -745,7 +745,7 @@ describe('insignia de la pestaña Pagos (misma fuente que el Panel)', () => {
       pendientes: { ...PANEL_COMPLETO.pendientes, comprobantes_por_validar: 12 },
     });
     expect(etiquetaDePagos(raiz)).toBe('Pagos, 9+ pendientes');
-    expect(textosDe(raiz)).toContain('9+');
+    expect(textosDe(raiz)).toContain('Pagos · 9+');
   });
 
   it('con el Panel cargando o con error no hay insignia ni error en la barra', async () => {

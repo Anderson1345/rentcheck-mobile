@@ -60,9 +60,9 @@ jest.mock('../api/auth', () => ({
   vincularContrato: (...a: unknown[]) => mockVincular(...a),
 }));
 
-// R1-B: el enlace va a la derecha de la etiqueta Contraseña con el texto de la maqueta; su etiqueta
+// v2 (Acceso): «Olvidé mi contraseña» va debajo del campo Contraseña con el texto del diseño; su etiqueta
 // accesible sigue siendo "¿Olvidaste tu contraseña?".
-const ENLACE = '¿La olvidaste?';
+const ENLACE = 'Olvidé mi contraseña';
 const hayEnlace = (raiz: Parameters<typeof textosDe>[0], texto: string) =>
   raiz.root.findAll(
     (n) =>
@@ -180,14 +180,14 @@ describe('enlace "¿Olvidaste tu contraseña?" según las capacidades', () => {
     expect(hayEnlace(raiz, ENLACE)).toBe(false);
     await escribirEn(raiz, 'Correo', 'marta@ejemplo.com');
     await escribirEn(raiz, 'Contraseña', 'Clave2026');
-    await pulsar(raiz, 'Iniciar sesión');
+    await pulsar(raiz, 'Entrar');
     expect(controlador.obtener().estado).toBe('arrendador');
   });
 
   it('con GET /auth/capacidades colgado (Render dormido) el formulario ya se puede usar', async () => {
     mockCapacidades.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await renderizarPantalla(<LoginArrendador />);
-    expect(botonDe(raiz, 'Iniciar sesión').props.disabled).toBe(false);
+    expect(botonDe(raiz, 'Entrar').props.disabled).toBe(false);
   });
 });
 
@@ -203,7 +203,7 @@ describe('login: correo precargado y correo sin verificar', () => {
     const { raiz, controlador } = await renderizarPantalla(<LoginInquilino />);
     await escribirEn(raiz, 'Correo', 'camilo@ejemplo.com');
     await escribirEn(raiz, 'Contraseña', 'Clave2026');
-    await pulsar(raiz, 'Iniciar sesión');
+    await pulsar(raiz, 'Entrar');
     expect(controlador.obtener().estado).toBe('anonimo');
     expect(textosDe(raiz).join(' ')).toMatch(/verificar tu correo/);
     await pulsar(raiz, 'Verificar mi correo');
@@ -218,7 +218,7 @@ describe('login: correo precargado y correo sin verificar', () => {
     const { raiz } = await renderizarPantalla(<LoginArrendador />);
     await escribirEn(raiz, 'Correo', 'marta@ejemplo.com');
     await escribirEn(raiz, 'Contraseña', 'Clave2026');
-    await pulsar(raiz, 'Iniciar sesión');
+    await pulsar(raiz, 'Entrar');
     await pulsar(raiz, 'Verificar mi correo');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/verifica-correo',
@@ -231,7 +231,7 @@ describe('login: correo precargado y correo sin verificar', () => {
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
     await escribirEn(raiz, 'Correo', 'camilo@ejemplo.com');
     await escribirEn(raiz, 'Contraseña', 'Clave2026');
-    await pulsar(raiz, 'Iniciar sesión');
+    await pulsar(raiz, 'Entrar');
     expect(hayBoton(raiz, 'Verificar mi correo')).toBe(false);
   });
 });
@@ -280,7 +280,7 @@ describe('login del inquilino: activación y código pendiente', () => {
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
     await escribirEn(raiz, 'Correo', 'camilo@ejemplo.com');
     await escribirEn(raiz, 'Contraseña', 'Clave2026');
-    await pulsar(raiz, 'Iniciar sesión');
+    await pulsar(raiz, 'Entrar');
     act(() => raiz.unmount());
     expect(hayCodigoPendiente()).toBe(true);
   });

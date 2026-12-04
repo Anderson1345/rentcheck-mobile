@@ -191,7 +191,7 @@ describe('"ya tengo cuenta": del login a la vinculación, con el layout real', (
 
     await t.escribir('Correo', 'camilo@ejemplo.com');
     await t.escribir('Contraseña', 'Clave2026');
-    await t.pulsar('Iniciar sesión');
+    await t.pulsar('Entrar');
     await t.esperar();
     await t.esperar();
 
@@ -211,7 +211,7 @@ describe('"ya tengo cuenta": del login a la vinculación, con el layout real', (
     );
     await t.escribir('Correo', 'camilo@ejemplo.com');
     await t.escribir('Contraseña', 'Clave2026');
-    await t.pulsar('Iniciar sesión');
+    await t.pulsar('Entrar');
     await t.esperar();
     await t.esperar();
     const visibles = t.textos().join(' | ');
@@ -236,7 +236,7 @@ describe('"ya tengo cuenta": del login a la vinculación, con el layout real', (
     expect(t.m.pendiente.hayCodigoPendiente()).toBe(false);
     await t.escribir('Correo', 'camilo@ejemplo.com');
     await t.escribir('Contraseña', 'Clave2026');
-    await t.pulsar('Iniciar sesión');
+    await t.pulsar('Entrar');
     await t.esperar();
     expect(mockVincular).not.toHaveBeenCalled();
     expect(t.textos().join(' ')).not.toMatch(/Agregando|Contrato agregado/);

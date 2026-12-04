@@ -138,14 +138,14 @@ describe('formulario de login', () => {
 
   it('con campos vacíos o inválidos no llama al servidor y muestra los errores en español', async () => {
     const { raiz } = await renderizar(<LoginArrendador />);
-    await enviar(raiz, 'Iniciar sesión');
+    await enviar(raiz, 'Entrar');
     expect(mockIniciarArrendador).not.toHaveBeenCalled();
     expect(textos(raiz)).toEqual(
       expect.arrayContaining(['Escribe tu correo.', 'Escribe tu contraseña.']),
     );
     await escribir(raiz, 'Correo', 'no-es-correo');
     await escribir(raiz, 'Contraseña', 'x');
-    await enviar(raiz, 'Iniciar sesión');
+    await enviar(raiz, 'Entrar');
     expect(textos(raiz)).toContain('Escribe un correo válido.');
   });
 
@@ -154,7 +154,7 @@ describe('formulario de login', () => {
     const { raiz, controlador } = await renderizar(<LoginArrendador />);
     await escribir(raiz, 'Correo', '  Marta@Ejemplo.COM ');
     await escribir(raiz, 'Contraseña', 'Clave2026');
-    await enviar(raiz, 'Iniciar sesión');
+    await enviar(raiz, 'Entrar');
     expect(mockIniciarArrendador).toHaveBeenCalledWith('marta@ejemplo.com', 'Clave2026');
     expect(controlador.obtener().estado).toBe('arrendador');
   });
@@ -165,7 +165,7 @@ describe('formulario de login', () => {
     const { raiz } = await renderizar(<LoginArrendador />);
     await escribir(raiz, 'Correo', 'marta@ejemplo.com');
     await escribir(raiz, 'Contraseña', 'Clave2026');
-    await enviar(raiz, 'Iniciar sesión');
+    await enviar(raiz, 'Entrar');
 
     const bloqueado = boton(raiz, 'Entrando…');
     expect(bloqueado.props.disabled).toBe(true);
@@ -200,7 +200,7 @@ describe('formulario de login', () => {
       const { raiz } = await renderizar(<LoginArrendador />);
       await escribir(raiz, 'Correo', 'marta@ejemplo.com');
       await escribir(raiz, 'Contraseña', 'Clave2026');
-      await enviar(raiz, 'Iniciar sesión');
+      await enviar(raiz, 'Entrar');
       const visibles = textos(raiz).join(' | ');
       expect(visibles).toMatch(esperado);
       expect(visibles).not.toMatch(/Throttler|statusCode|NO_AUTENTICADO|token/i);
@@ -219,7 +219,7 @@ describe('formulario de login', () => {
     });
     await escribir(raiz, 'Correo', 'c@x.co');
     await escribir(raiz, 'Contraseña', 'Clave2026');
-    await enviar(raiz, 'Iniciar sesión');
+    await enviar(raiz, 'Entrar');
     expect(mockIniciarInquilino).toHaveBeenCalledWith('c@x.co', 'Clave2026');
   });
 });
