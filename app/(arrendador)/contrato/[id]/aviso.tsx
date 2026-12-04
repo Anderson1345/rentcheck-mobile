@@ -4,12 +4,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { darAvisoNoRenovacion } from '@/api/contratos';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
+import { AccionLegalMantener } from '@/componentes/contratos/AccionLegalMantener';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
   CargaContrato,
-  confirmarAccion,
   MensajeAccion,
   NoEncontradoContrato,
   ResumenCambio,
@@ -32,7 +32,6 @@ export default function AvisoNoRenovacion() {
   const accion = useAccionContrato(id, 'darAviso');
   // El motivo es dato del contrato: solo vive aquí, nunca se registra.
   const [motivo, setMotivo] = useState('');
-  const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
 
   return (
     <CargaContrato id={id} sinMarco noEncontrado={() => <NoEncontradoContrato />}>
@@ -40,7 +39,7 @@ export default function AvisoNoRenovacion() {
         if (accion.fase === 'exito') {
           return (
             <PantallaPila
-              accionFija={<Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />}
+              accionFija={<AccionPrincipal titulo="Listo" onPress={() => router.back()} />}
             >
               <Aviso tono="exito" mensaje="Aviso de no renovación dado." />
             </PantallaPila>
@@ -56,19 +55,14 @@ export default function AvisoNoRenovacion() {
           <PantallaPila
             accionFija={
               accion.fase === 'incierto' ? undefined : (
-                <Boton
-                  titulo="Dar aviso"
-                  tituloCargando="Enviando aviso…"
-                  cargando={ocupado}
-                  ancho="completo"
-                  onPress={() =>
-                    confirmarAccion(
-                      'Dar aviso de no renovación',
-                      'Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.',
-                      'Dar aviso',
-                      () => void accion.iniciar(() => darAvisoNoRenovacion(id, motivo)),
-                    )
+                <AccionLegalMantener
+                  titulo="Mantén para dar el aviso"
+                  accessibilityLabel="Mantén presionado para dar el aviso de no renovación"
+                  fase={accion.fase}
+                  onConfirmar={() =>
+                    void accion.iniciar(() => darAvisoNoRenovacion(id, motivo))
                   }
+                  testID="mantener-dar-aviso"
                 />
               )
             }
@@ -84,6 +78,9 @@ export default function AvisoNoRenovacion() {
             />
             <Texto variante="cuerpo">
               Sin aviso, el contrato se prorroga automáticamente por el mismo término.
+            </Texto>
+            <Texto variante="cuerpo" color={colores.textoSecundario}>
+              Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.
             </Texto>
             <View style={estilos.grupo}>
               <CampoTexto

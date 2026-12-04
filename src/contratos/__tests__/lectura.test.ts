@@ -12,6 +12,7 @@ import {
   estadoDeFila,
   ETIQUETA_DOCUMENTO,
   filtrarContratos,
+  filtroInicial,
   inicialesDe,
   nombreArchivoDocumento,
   subtituloDeFila,
@@ -34,22 +35,42 @@ const LISTA = [
 ];
 const ids = (l: ContratoResumen[]) => l.map((i) => i.id);
 
-describe('filtrarContratos y conteosFiltros (R2-B)', () => {
-  it('Todos conserva el orden del servidor', () => {
-    expect(ids(filtrarContratos(LISTA, 'TODOS'))).toEqual(['a', 'm', 's', 'p', 'v', 't', 'x']);
+describe('filtrarContratos y conteosFiltros (RD3-2)', () => {
+  it('Activos: ACTIVO ya vinculado (un programado no es activo)', () => {
+    expect(ids(filtrarContratos(LISTA, 'ACTIVOS'))).toEqual(['a', 'm']);
   });
-  it('Activos: solo ACTIVO (un programado no es activo)', () => {
-    expect(ids(filtrarContratos(LISTA, 'ACTIVOS'))).toEqual(['a', 'm', 's']);
+  it('Sin vincular: activo cuyo inquilino aún no se vincula', () => {
+    expect(ids(filtrarContratos(LISTA, 'SIN_VINCULAR'))).toEqual(['s']);
+  });
+  it('Programados: solo PROGRAMADO', () => {
+    expect(ids(filtrarContratos(LISTA, 'PROGRAMADOS'))).toEqual(['p']);
   });
   it('En mora: estado_pago EN_MORA, también un contrato cerrado con deuda', () => {
     expect(ids(filtrarContratos(LISTA, 'EN_MORA'))).toEqual(['m', 'v']);
   });
-  it('Cerrados: vencido, terminado anticipadamente y cancelado', () => {
-    expect(ids(filtrarContratos(LISTA, 'CERRADOS'))).toEqual(['v', 't', 'x']);
+  it('Finalizados: vencido, terminado anticipadamente y cancelado', () => {
+    expect(ids(filtrarContratos(LISTA, 'FINALIZADOS'))).toEqual(['v', 't', 'x']);
   });
   it('los conteos salen de la lista', () => {
-    expect(conteosFiltros(LISTA)).toEqual({ TODOS: 7, ACTIVOS: 3, EN_MORA: 2, CERRADOS: 3 });
-    expect(conteosFiltros([])).toEqual({ TODOS: 0, ACTIVOS: 0, EN_MORA: 0, CERRADOS: 0 });
+    expect(conteosFiltros(LISTA)).toEqual({
+      ACTIVOS: 2,
+      EN_MORA: 2,
+      SIN_VINCULAR: 1,
+      PROGRAMADOS: 1,
+      FINALIZADOS: 3,
+    });
+    expect(conteosFiltros([])).toEqual({
+      ACTIVOS: 0,
+      EN_MORA: 0,
+      SIN_VINCULAR: 0,
+      PROGRAMADOS: 0,
+      FINALIZADOS: 0,
+    });
+  });
+  it('el grupo inicial es Activos o, sin activos, el primero con contratos', () => {
+    expect(filtroInicial(conteosFiltros(LISTA))).toBe('ACTIVOS');
+    expect(filtroInicial(conteosFiltros([c('p', 'PROGRAMADO')]))).toBe('PROGRAMADOS');
+    expect(filtroInicial(conteosFiltros([]))).toBe('ACTIVOS');
   });
 });
 

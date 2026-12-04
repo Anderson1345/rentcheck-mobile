@@ -14,10 +14,12 @@ import type {
   ResumenTerminacionContrato,
 } from '../api/contratos';
 import {
+  activarMantener,
   botonDe,
   campoDe,
   escribirEn,
   hayBoton,
+  hayMantener,
   renderizarPantalla,
   textosDe,
 } from '../pruebas/pantallas';
@@ -168,6 +170,7 @@ const elegirFecha = async (raiz: Raiz, etiqueta: string, fecha: Date) => {
 };
 const api = (status: number, codigo: string, mensaje = 'texto técnico', detalles?: unknown) =>
   new ErrorApi({ status, codigo, mensaje, detalles });
+const ID_CONFIRMAR = 'mantener-confirmar-terminacion';
 const alertaFalsa = () => jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
 afterEach(restaurarReloj);
@@ -198,7 +201,11 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
     'Cancelar solicitud',
     'Confirmar terminación',
   ];
-  const visibles = (raiz: Raiz) => TITULOS.filter((t) => hayBoton(raiz, t));
+  // «Confirmar terminación» es un gesto de mantener presionado (RD3-2), no un botón de toque.
+  const visibles = (raiz: Raiz) => [
+    ...TITULOS.filter((t) => t !== 'Confirmar terminación' && hayBoton(raiz, t)),
+    ...(hayMantener(raiz, ID_CONFIRMAR) ? ['Confirmar terminación'] : []),
+  ];
 
   it('ACTIVO sin solicitud: "Solicitar terminación anticipada" lleva a su pantalla', async () => {
     const raiz = await montar(BASE);
@@ -267,6 +274,10 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
   });
 
   describe('confirmar (irreversible)', () => {
+    const mantener = async (raiz: Raiz) => {
+      await act(async () => activarMantener(raiz, ID_CONFIRMAR));
+      await esperar();
+    };
     const solicitada = conTerminacion({
       estado: 'SOLICITADA',
       solicitada_por: 'INQUILINO',
@@ -274,70 +285,62 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
       puede_confirmar: true,
     });
 
-    it('confirmación fuerte; llama una sola vez aunque se toque dos veces', async () => {
-      const alerta = alertaFalsa();
+    it('texto fuerte a la vista; mantener presionado llama una sola vez aunque se active dos veces', async () => {
       let terminar!: (v: unknown) => void;
       mockPost.mockReturnValue(new Promise((r) => (terminar = r)));
       const raiz = await montar(solicitada);
-      await pulsar(raiz, 'Confirmar terminación');
-      expect(alerta.mock.calls[0][0]).toBe('Confirmar terminación anticipada');
-      const mensaje = alerta.mock.calls[0][1] as string;
+      const mensaje = textosDe(raiz).join('|');
       expect(mensaje).toContain('irreversible');
       expect(mensaje).toContain('si la fecha efectiva es hoy, el contrato termina de inmediato');
       expect(mensaje).toContain('si es futura, sigue activo hasta esa fecha');
+      // Un toque suelto no confirma: no hay botón de toque, solo el gesto de mantener.
+      expect(hayBoton(raiz, 'Confirmar terminación')).toBe(false);
+      expect(hayMantener(raiz, ID_CONFIRMAR)).toBe(true);
       expect(mockPost).not.toHaveBeenCalled();
 
-      await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
-      await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
+      await mantener(raiz);
+      await mantener(raiz);
       expect(mockPost).toHaveBeenCalledTimes(1);
       expect(mockPost).toHaveBeenCalledWith('/contratos/c1/confirmar-terminacion-anticipada');
 
       datos.detalle = conTerminacion({ estado: 'CONFIRMADA', confirmada_por: 'ARRENDADOR' });
       await act(async () => terminar({}));
       await esperar();
-      expect(hayBoton(raiz, 'Confirmar terminación')).toBe(false);
+      expect(hayMantener(raiz, ID_CONFIRMAR)).toBe(false);
     });
 
     it('error del servidor y aviso de recargar si el estado cambió', async () => {
-      const alerta = alertaFalsa();
       mockPost.mockRejectedValue(api(409, 'TERMINACION_YA_CONFIRMADA'));
       const raiz = await montar(solicitada);
-      await pulsar(raiz, 'Confirmar terminación');
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(textosDe(raiz)).toContain('La terminación ya fue confirmada.');
       expect(textosDe(raiz).join('|')).toContain('recárgalo');
       expect(hayBoton(raiz, 'Recargar contrato')).toBe(true);
     });
 
     it('403 NO_PUEDE_CONFIRMAR_SU_PROPIA_SOLICITUD: mensaje claro', async () => {
-      const alerta = alertaFalsa();
       mockPost.mockRejectedValue(api(403, 'NO_PUEDE_CONFIRMAR_SU_PROPIA_SOLICITUD'));
       const raiz = await montar(solicitada);
-      await pulsar(raiz, 'Confirmar terminación');
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(textosDe(raiz)).toContain('La otra parte es quien debe confirmar la solicitud.');
     });
 
     it('sin respuesta: verifica; si ya está CONFIRMADA no la da por pendiente ni reintenta sola', async () => {
-      const alerta = alertaFalsa();
       mockPost.mockRejectedValue(new ErrorTimeout());
       const raiz = await montar(solicitada);
       datos.detalle = conTerminacion({ estado: 'CONFIRMADA', confirmada_por: 'ARRENDADOR' });
-      await pulsar(raiz, 'Confirmar terminación');
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(mockPost).toHaveBeenCalledTimes(1);
-      expect(hayBoton(raiz, 'Confirmar terminación')).toBe(false);
+      expect(hayMantener(raiz, ID_CONFIRMAR)).toBe(false);
       expect(textosDe(raiz)).toContain('Terminación confirmada.');
     });
 
     it('sin respuesta y nada cambió: permite reintentar', async () => {
-      const alerta = alertaFalsa();
       mockPost.mockRejectedValue(new ErrorSinConexion());
       const raiz = await montar(solicitada);
-      await pulsar(raiz, 'Confirmar terminación');
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(textosDe(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
-      expect(hayBoton(raiz, 'Confirmar terminación')).toBe(true);
+      expect(hayMantener(raiz, ID_CONFIRMAR)).toBe(true);
     });
   });
 
@@ -383,6 +386,10 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
 });
 
 describe('Solicitar terminación anticipada (pantalla)', () => {
+  const mantener = async (raiz: Raiz) => {
+    await act(async () => activarMantener(raiz, 'mantener-solicitar-terminacion'));
+    await esperar();
+  };
   const montar = async () => {
     const r = await renderizarPantalla(<Terminacion />);
     await esperar();
@@ -400,30 +407,25 @@ describe('Solicitar terminación anticipada (pantalla)', () => {
     expect(textosDe(raiz)).toContain('18 / 1000');
   });
 
-  it('el motivo es obligatorio: sin motivo no hay confirmación ni llamada', async () => {
-    const alerta = alertaFalsa();
+  it('el motivo es obligatorio: sin motivo no hay llamada y el botón vuelve al inicio', async () => {
     const { raiz } = await montar();
-    await pulsar(raiz, 'Solicitar terminación');
-    expect(alerta).not.toHaveBeenCalled();
+    await mantener(raiz);
     expect(mockPost).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('Escribe el motivo de la terminación.');
   });
 
-  it('confirmación con resumen (fecha y motivo) y llamada con motivo y fecha AAAA-MM-DD', async () => {
-    const alerta = alertaFalsa();
+  it('resumen a la vista (fecha y motivo) y, al mantener presionado, llamada con motivo y fecha AAAA-MM-DD', async () => {
     mockPost.mockResolvedValue({});
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'Venta del inmueble');
     await elegirFecha(raiz, 'Fecha efectiva', new Date(2027, 0, 15, 12));
-    await pulsar(raiz, 'Solicitar terminación');
-    expect(alerta.mock.calls[0][0]).toBe('Solicitar terminación anticipada');
-    const resumen = alerta.mock.calls[0][1] as string;
+    const resumen = textosDe(raiz).join('|');
     expect(resumen).toContain('15 de enero de 2027');
     expect(resumen).toContain('Venta del inmueble');
     expect(mockPost).not.toHaveBeenCalled();
 
     datos.detalle = conTerminacion({ estado: 'SOLICITADA', solicitada_por: 'ARRENDADOR' });
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/solicitar-terminacion-anticipada', {
       motivo: 'Venta del inmueble',
       fecha_efectiva: '2027-01-15',
@@ -432,23 +434,19 @@ describe('Solicitar terminación anticipada (pantalla)', () => {
   });
 
   it('por defecto la fecha efectiva es hoy', async () => {
-    const alerta = alertaFalsa();
     mockPost.mockResolvedValue({});
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'x');
-    await pulsar(raiz, 'Solicitar terminación');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(mockPost.mock.calls[0][1].fecha_efectiva).toBe(HOY);
   });
 
   it('doble toque: una sola llamada', async () => {
-    const alerta = alertaFalsa();
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'x');
-    await pulsar(raiz, 'Solicitar terminación');
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
+    await mantener(raiz);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -460,38 +458,32 @@ describe('Solicitar terminación anticipada (pantalla)', () => {
     [api(409, 'TERMINACION_YA_SOLICITADA'), 'Ya hay una solicitud de terminación pendiente.'],
     [api(409, 'CONTRATO_NO_ACTIVO'), 'El contrato no está activo.'],
   ])('error del servidor con sus datos y sin texto técnico', async (error, mensaje) => {
-    const alerta = alertaFalsa();
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'x');
-    await pulsar(raiz, 'Solicitar terminación');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(textosDe(raiz)).toContain(mensaje);
     expect(textosDe(raiz).join('|')).not.toContain('texto técnico');
   });
 
   it('sin respuesta: verifica el estado y, si ya quedó SOLICITADA, muestra el éxito', async () => {
-    const alerta = alertaFalsa();
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
     datos.detalle = conTerminacion({ estado: 'SOLICITADA', solicitada_por: 'ARRENDADOR' });
     await escribirEn(raiz, 'Motivo', 'x');
-    await pulsar(raiz, 'Solicitar terminación');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Solicitud enviada. La otra parte debe confirmarla.');
   });
 
   it('el motivo no se escribe en los logs', async () => {
-    const alerta = alertaFalsa();
     const espias = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
       jest.spyOn(console, m).mockImplementation(() => undefined),
     );
     mockPost.mockResolvedValue({});
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'motivo-secreto');
-    await pulsar(raiz, 'Solicitar terminación');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(JSON.stringify(espias.flatMap((e) => e.mock.calls))).not.toContain('motivo-secreto');
   });
 });

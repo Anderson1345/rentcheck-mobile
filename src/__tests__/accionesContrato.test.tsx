@@ -12,10 +12,12 @@ import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
 import type { ContratoDetalle, EstadoCuenta } from '../api/contratos';
 import { RETRASO_VISTA_PREVIA_MS } from '../contratos/vistaPrevia';
 import {
+  activarMantener,
   botonDe,
   campoDe,
   escribirEn,
   hayBoton,
+  hayMantener,
   renderizarPantalla,
   textosDe,
 } from '../pruebas/pantallas';
@@ -247,7 +249,6 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     'Prorrogar contrato',
     'Dar aviso de no renovación',
     'Cancelar aviso',
-    'Cancelar contrato programado',
     'Estado de cuenta',
   ];
   const visibles = (raiz: Raiz) => TITULOS.filter((t) => hayBoton(raiz, t));
@@ -292,11 +293,10 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     expect(textosDe(raiz).join('|')).toContain('Aviso de no renovación dado por el inquilino');
   });
 
-  it('PROGRAMADO: solo cancelar programado y ver estado de cuenta', async () => {
-    expect(visibles(await botones({ ...BASE, estado: 'PROGRAMADO' }))).toEqual([
-      'Cancelar contrato programado',
-      'Estado de cuenta',
-    ]);
+  it('PROGRAMADO: cancelar programado (mantener presionado) y ver estado de cuenta', async () => {
+    const raiz = await botones({ ...BASE, estado: 'PROGRAMADO' });
+    expect(visibles(raiz)).toEqual(['Estado de cuenta']);
+    expect(hayMantener(raiz, 'mantener-cancelar-programado')).toBe(true);
   });
 
   it.each(['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'CANCELADO'] as const)(
@@ -391,55 +391,50 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
 
   describe('cancelar contrato programado', () => {
     const programado: ContratoDetalle = { ...BASE, estado: 'PROGRAMADO' };
+    const mantener = async (raiz: Raiz) => {
+      await act(async () => activarMantener(raiz, 'mantener-cancelar-programado'));
+      await esperar();
+    };
     const aviso =
       'El contrato quedará Cancelado, no se borra nada, el código de acceso dejará de servir y las fechas quedan libres para otro contrato.';
 
-    it('confirma con el resumen y, al éxito, vuelve a la lista de contratos', async () => {
-      const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    it('muestra el texto legal y, al mantener presionado, cancela y vuelve a la lista de contratos', async () => {
       mockPost.mockResolvedValue({ ...BASE, estado: 'CANCELADO' });
       const raiz = await botones(programado);
-      await pulsar(raiz, 'Cancelar contrato programado');
-      expect(alerta.mock.calls[0][1]).toBe(aviso);
+      expect(textosDe(raiz)).toContain(aviso);
       expect(mockPost).not.toHaveBeenCalled();
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(mockPost).toHaveBeenCalledWith('/contratos/c1/cancelar-programado');
       expect(mockReplace).toHaveBeenCalledWith('/contratos-arrendador');
     });
 
-    it('doble toque en la confirmación: una sola llamada', async () => {
-      const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    it('doble activación: una sola llamada', async () => {
       mockPost.mockReturnValue(new Promise(() => undefined));
       const raiz = await botones(programado);
-      await pulsar(raiz, 'Cancelar contrato programado');
-      await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
-      await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
+      await mantener(raiz);
+      await mantener(raiz);
       expect(mockPost).toHaveBeenCalledTimes(1);
     });
 
     it('409 CONTRATO_NO_PROGRAMADO: mensaje claro', async () => {
-      const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       mockPost.mockRejectedValue(api(409, 'CONTRATO_NO_PROGRAMADO'));
       const raiz = await botones(programado);
-      await pulsar(raiz, 'Cancelar contrato programado');
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(textosDe(raiz)).toContain('El contrato no está programado.');
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('sin respuesta: verifica; si ya está CANCELADO lo da por hecho, si no deja reintentar', async () => {
-      const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       mockPost.mockRejectedValue(new ErrorSinConexion());
       const raiz = await botones(programado);
       datos.detalle = { ...BASE, estado: 'CANCELADO' };
-      await pulsar(raiz, 'Cancelar contrato programado');
-      await confirmar(alerta);
+      await mantener(raiz);
       expect(mockReplace).toHaveBeenCalledWith('/contratos-arrendador');
 
       mockReplace.mockReset();
       datos.detalle = programado;
       const raiz2 = await botones(programado);
-      await pulsar(raiz2, 'Cancelar contrato programado');
-      await confirmar(alerta, 1);
+      await mantener(raiz2);
       expect(mockReplace).not.toHaveBeenCalled();
       expect(textosDe(raiz2)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
     });
@@ -739,14 +734,17 @@ describe('Prórroga', () => {
 });
 
 describe('Aviso de no renovación (dar)', () => {
+  const mantener = async (raiz: Raiz) => {
+    await act(async () => activarMantener(raiz, 'mantener-dar-aviso'));
+    await esperar();
+  };
   const montar = async () => {
     const r = await renderizarPantalla(<Aviso />);
     await esperar();
     return r;
   };
 
-  it('texto de la prórroga automática, motivo opcional con contador y confirmación', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('texto de la prórroga automática, motivo opcional con contador y mantener presionado', async () => {
     mockPost.mockResolvedValue({ ...BASE });
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain(
@@ -757,14 +755,15 @@ describe('Aviso de no renovación (dar)', () => {
     expect(campoDe(raiz, 'Motivo (opcional)')?.props.maxLength).toBe(1000);
     expect(textosDe(raiz)).toContain('7 / 1000');
 
-    await pulsar(raiz, 'Dar aviso');
-    expect(alerta.mock.calls[0][0]).toBe('Dar aviso de no renovación');
+    expect(textosDe(raiz)).toContain(
+      'Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.',
+    );
     expect(mockPost).not.toHaveBeenCalled();
     datos.detalle = {
       ...BASE,
       aviso_no_renovacion: { ...BASE.aviso_no_renovacion!, estado: 'DADO', puede_dar: false },
     };
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aviso-no-renovacion', {
       motivo: 'Me mudo',
     });
@@ -772,21 +771,17 @@ describe('Aviso de no renovación (dar)', () => {
   });
 
   it('sin motivo no envía cuerpo', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockResolvedValue({ ...BASE });
     const { raiz } = await montar();
-    await pulsar(raiz, 'Dar aviso');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aviso-no-renovacion', undefined);
   });
 
   it('doble toque: una sola llamada', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
-    await pulsar(raiz, 'Dar aviso');
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
+    await mantener(raiz);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -798,38 +793,32 @@ describe('Aviso de no renovación (dar)', () => {
     [api(409, 'AVISO_YA_DADO'), 'Ya hay un aviso de no renovación para este contrato.'],
     [api(409, 'CONTRATO_NO_ACTIVO'), 'El contrato no está activo.'],
   ])('error del servidor', async (error, mensaje) => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
-    await pulsar(raiz, 'Dar aviso');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(textosDe(raiz)).toContain(mensaje);
   });
 
   it('sin respuesta: verifica el estado del aviso', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(new ErrorSinConexion());
     const { raiz } = await montar();
     datos.detalle = {
       ...BASE,
       aviso_no_renovacion: { ...BASE.aviso_no_renovacion!, estado: 'DADO', puede_dar: false },
     };
-    await pulsar(raiz, 'Dar aviso');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Aviso de no renovación dado.');
   });
 
   it('el motivo no se escribe en los logs', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const espias = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
       jest.spyOn(console, m).mockImplementation(() => undefined),
     );
     mockPost.mockResolvedValue({ ...BASE });
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo (opcional)', 'motivo-secreto');
-    await pulsar(raiz, 'Dar aviso');
-    await confirmar(alerta);
+    await mantener(raiz);
     expect(JSON.stringify(espias.flatMap((e) => e.mock.calls))).not.toContain('motivo-secreto');
   });
 });
