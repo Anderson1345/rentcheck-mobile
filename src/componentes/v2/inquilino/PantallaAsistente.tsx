@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensajeDeError } from '@/api/errores';
@@ -21,15 +22,25 @@ import type { MensajeChat } from '@/asistente/conversacion';
 import { SUGERENCIAS_ASISTENTE, TEXTO_FIJO_ASISTENTE } from '@/asistente/sugerencias';
 import { useConversacion } from '@/asistente/useConversacion';
 import type { RolSesion } from '@/sesion/tipos';
-import { colores, espaciado, radios, sombras, tintaAlfa, v2 } from '@/tema';
+import { fuentes, v2 } from '@/tema';
 import { ErrorDescarga } from '@/utilidades/documentos';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { BotonReintentar } from '@/componentes/asistente/BotonReintentar';
-import { CampoTexto } from '@/componentes/CampoTexto';
-import { Indicador } from '@/componentes/Indicador';
+import { AccionTexto } from '@/componentes/v2/AccionTexto';
+import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
+import { Flecha } from '@/componentes/v2/Flecha';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
 
-const LARGO_MAXIMO_CAMPO = 1000;
+export const LARGO_MAXIMO_CAMPO = 1000;
+/** Una línea del compositor, en px (tamaño de letra 16 con interlineado 22). */
+export const LINEA_COMPOSITOR = 22;
+/** El compositor crece hasta 4 líneas y, de ahí, se desplaza por dentro. */
+export const LINEAS_MAXIMAS_COMPOSITOR = 4;
+const RELLENO_VERTICAL_CAMPO = 11;
+export const ALTO_MAXIMO_CAMPO =
+  LINEA_COMPOSITOR * LINEAS_MAXIMAS_COMPOSITOR + RELLENO_VERTICAL_CAMPO * 2;
+const ALTO_MINIMO_CAMPO = LINEA_COMPOSITOR + RELLENO_VERTICAL_CAMPO * 2;
 
 interface Props {
   /** El rol activo: el del grupo de rutas desde el que se abrió (arrendador o inquilino). */
@@ -39,23 +50,28 @@ interface Props {
 }
 
 /**
- * Chat del asistente (ASIS-A1, D-35): consulta y orienta; NUNCA hace cambios ni aprueba pagos. Los botones
- * bajo cada respuesta los arma el servidor y la app solo los ejecuta con pantallas y endpoints que ya
- * existen. El texto del asistente se muestra tal cual, como texto plano: ningún enlace del texto se abre.
- * La conversación vive solo en memoria (ver useConversacion).
+ * Asistente v2 (RD3-3, Pregunta.html): la respuesta es una PÁGINA, no un chat. Cada pregunta es un título
+ * con una chispa y una línea gruesa; debajo, la respuesta en texto grande y los botones como filas con flecha.
+ * Consulta y orienta; NUNCA hace cambios ni aprueba pagos. Los botones bajo cada respuesta los arma el
+ * servidor y la app solo los ejecuta con pantallas y endpoints que ya existen. El texto del asistente se
+ * muestra tal cual, como texto plano: ningún enlace del texto se abre. La conversación vive solo en memoria
+ * (ver useConversacion). Sirve a los dos roles.
+ *
+ * El compositor va ABAJO, fuera del área desplazable y pegado encima del teclado (se mide cuánto lo tapa,
+ * ver useSolapamientoTeclado): una línea que crece hasta 4 y luego se desplaza por dentro; «Enviar» siempre a
+ * la vista, y la respuesta queda visible y desplazable arriba.
  */
 export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
   const router = useRouter();
   const { mensajes, enviando, error, reintento, textoFallido, enviar, reintentar, nuevaConversacion } =
-    useConversacion({
-    rol,
-    rolesDeLaSesion,
-  });
+    useConversacion({ rol, rolesDeLaSesion });
   const [texto, setTexto] = useState('');
   const { bottom } = useSafeAreaInsets();
+  const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [avisoAccion, setAvisoAccion] = useState<string | null>(null);
   const desplazamiento = useRef<ScrollViewInstance>(null);
+  const inicioUltimoTurno = useRef(0);
   const documentoEnCurso = useRef(false);
 
   const vacio = texto.trim() === '';
@@ -110,85 +126,101 @@ export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
   }
 
   const sinMensajes = mensajes.length === 0 && !enviando;
+  const ultimaPregunta = ultimoIndiceDePersona(mensajes);
 
   return (
-    <KeyboardAvoidingView style={estilos.marco} behavior="padding">
-      <View style={estilos.encabezado}>
-        <Texto variante="secundario" color={colores.textoSecundario} testID="texto-fijo-asistente">
-          {TEXTO_FIJO_ASISTENTE}
-        </Texto>
-        {mensajes.length > 0 ? (
-          <Boton
-            titulo="Nueva conversación"
-            variante="secundario"
-            onPress={reiniciar}
-            style={estilos.botonNueva}
-          />
-        ) : null}
-      </View>
-
+    // Sin KeyboardAvoidingView: el relleno inferior sale de lo que el teclado realmente tapa.
+    <View
+      ref={ref}
+      collapsable={false}
+      onLayout={alMedir}
+      testID="marco-asistente"
+      style={[estilos.marco, { paddingBottom: solapamiento }]}
+    >
       <ScrollView
         ref={desplazamiento}
         style={estilos.lista}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        onContentSizeChange={() => desplazamiento.current?.scrollToEnd({ animated: true })}
+        // La página nueva empieza en su pregunta (no al final): la respuesta se lee desde arriba.
+        onContentSizeChange={() =>
+          desplazamiento.current?.scrollTo({ y: inicioUltimoTurno.current, animated: true })
+        }
         contentContainerStyle={estilos.contenido}
         testID="conversacion"
       >
+        <View style={estilos.encabezado}>
+          <EtiquetaGrupo accessibilityRole="text">Solo consulta · no cambia nada</EtiquetaGrupo>
+          <TextoV2
+            variante="filaSubtitulo"
+            color={v2.colores.textoTer}
+            testID="texto-fijo-asistente"
+          >
+            {TEXTO_FIJO_ASISTENTE}
+          </TextoV2>
+          {mensajes.length > 0 ? (
+            <AccionTexto
+              titulo="Nueva conversación"
+              variante="subrayado"
+              accessibilityRole="button"
+              onPress={reiniciar}
+            />
+          ) : null}
+        </View>
+
         {sinMensajes ? (
           <View style={estilos.sugerencias} testID="sugerencias">
-            <Texto variante="etiqueta" color={colores.textoFuerte}>
-              Prueba preguntando
-            </Texto>
+            <EtiquetaGrupo>Prueba preguntando</EtiquetaGrupo>
             {SUGERENCIAS_ASISTENTE[rol].map((pregunta) => (
               <Pressable
                 key={pregunta}
                 accessibilityRole="button"
                 accessibilityLabel={pregunta}
                 onPress={() => void mandar(pregunta)}
-                style={({ pressed }) => [estilos.chip, pressed && estilos.chipPresionado]}
+                style={({ pressed }) => [estilos.sugerencia, pressed && estilos.presionada]}
               >
-                <Texto variante="cuerpoFuerte" color={colores.tinta}>
+                <TextoV2 variante="cuerpoMedio" style={estilos.textoSugerencia}>
                   {pregunta}
-                </Texto>
+                </TextoV2>
+                <TextoV2 variante="filaTitulo" color={v2.colores.textoTer} accessible={false}>
+                  →
+                </TextoV2>
               </Pressable>
             ))}
           </View>
         ) : null}
 
-        {mensajes.map((mensaje) => (
-          <Burbuja key={mensaje.id} mensaje={mensaje}>
-            {mensaje.acciones.length > 0 ? (
-              <View style={estilos.acciones} testID="acciones-asistente">
-                {mensaje.acciones.map((accion) => (
-                  <Boton
-                    key={accion.clave}
-                    titulo={accion.etiqueta}
-                    variante="secundario"
-                    ancho="completo"
-                    cargando={abriendo === accion.clave}
-                    onPress={() => void ejecutar(accion)}
-                  />
-                ))}
-              </View>
-            ) : null}
-          </Burbuja>
+        {mensajes.map((mensaje, indice) => (
+          <View
+            key={mensaje.id}
+            onLayout={
+              indice === ultimaPregunta
+                ? (e) => {
+                    inicioUltimoTurno.current = e.nativeEvent.layout.y;
+                  }
+                : undefined
+            }
+          >
+            <Turno
+              mensaje={mensaje}
+              actual={indice >= ultimaPregunta}
+              abriendo={abriendo}
+              onEjecutar={(accion) => void ejecutar(accion)}
+            />
+          </View>
         ))}
 
         {enviando ? (
           <View
-            style={[estilos.fila, estilos.filaAsistente]}
+            style={estilos.escribiendo}
             accessibilityLiveRegion="polite"
             accessibilityLabel="El asistente está escribiendo"
             testID="escribiendo"
           >
-            <View style={[estilos.burbuja, estilos.burbujaAsistente, estilos.escribiendo]}>
-              <Indicador tamano={14} color={colores.tintaCapa} colorPista={tintaAlfa(0.15)} />
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                Escribiendo…
-              </Texto>
-            </View>
+            <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
+              Escribiendo…
+            </TextoV2>
+            <View style={estilos.cursor} />
           </View>
         ) : null}
 
@@ -204,104 +236,223 @@ export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
         {avisoAccion ? <Aviso mensaje={avisoAccion} /> : null}
       </ScrollView>
 
-      {/* Barra del compositor al final de la columna (no flotante): al abrir el teclado, el
-          KeyboardAvoidingView sube la columna entera y la barra queda sobre el teclado. */}
+      {/* Compositor: fuera del desplazable, al final de la columna; sube con el teclado (marco). */}
       <View
         testID="compositor"
-        style={[estilos.barra, { paddingBottom: Math.max(bottom, espaciado.md) + espaciado.xs }]}
+        style={[
+          estilos.barra,
+          { paddingBottom: solapamiento > 0 ? 12 : Math.max(bottom, 12) + 4 },
+        ]}
       >
-        <View style={estilos.compositor}>
-          <CampoTexto
-            etiqueta="Escribe tu pregunta"
-            valor={texto}
-            onCambio={setTexto}
+        <View style={estilos.filaCompositor}>
+          <TextInput
+            accessibilityLabel="Escribe tu pregunta"
+            placeholder={mensajes.length > 0 ? 'Escribe otra pregunta…' : 'Escribe tu pregunta…'}
+            placeholderTextColor={v2.colores.textoTer}
+            value={texto}
+            onChangeText={setTexto}
             maxLength={LARGO_MAXIMO_CAMPO}
-            returnKeyType="send"
-            onSubmitEditing={() => void mandar(texto)}
+            multiline
             autoCapitalize="sentences"
+            textAlignVertical="top"
+            testID="campo-pregunta"
+            style={estilos.campo}
           />
-          <Boton
-            titulo="Enviar"
-            tituloCargando="Enviando…"
-            ancho="completo"
-            deshabilitado={vacio}
-            cargando={enviando}
+          <Pressable
+            testID="enviar-pregunta"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: vacio || enviando, busy: enviando }}
+            disabled={vacio || enviando}
             onPress={() => void mandar(texto)}
-          />
+            style={({ pressed }) => [estilos.enviar, pressed && estilos.presionada]}
+          >
+            <TextoV2
+              variante="accionFila"
+              color={vacio || enviando ? v2.colores.textoTer : v2.colores.tinta}
+            >
+              {enviando ? 'Enviando…' : 'Enviar'}
+            </TextoV2>
+            {!enviando ? (
+              <Flecha color={vacio ? v2.colores.textoTer : v2.colores.tinta} tamano={18} />
+            ) : null}
+          </Pressable>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/** Índice del último mensaje de la persona (donde empieza la página actual), o -1 sin mensajes. */
+function ultimoIndiceDePersona(mensajes: readonly MensajeChat[]): number {
+  for (let i = mensajes.length - 1; i >= 0; i--) if (mensajes[i].autor === 'USUARIO') return i;
+  return -1;
+}
+
+/** La chispa de la pregunta (ladrillo, 22 px). */
+function Chispa() {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 22 22" accessibilityElementsHidden style={estilos.chispa}>
+      <Path d="M11 2l2 6.5L19.5 11 13 13l-2 7-2-7-6.5-2L9 8.5z" fill={v2.colores.ladrillo} />
+    </Svg>
   );
 }
 
 /**
- * Una burbuja: la persona a la derecha, el asistente a la izquierda. El texto se pinta tal cual, como
- * texto plano (sin enlaces, sin formato): lo que llegue en él nunca se abre ni se interpreta.
+ * Un mensaje como página: la pregunta es un título con chispa y línea gruesa; la respuesta, texto grande
+ * con sus botones como filas. El texto se pinta tal cual, como texto plano (sin enlaces ni formato): lo que
+ * llegue en él nunca se abre ni se interpreta. Lo anterior a la última pregunta va en tamaño menor.
  */
-function Burbuja({
+function Turno({
   mensaje,
-  children,
+  actual,
+  abriendo,
+  onEjecutar,
 }: {
   mensaje: MensajeChat;
-  children?: React.ReactNode;
+  actual: boolean;
+  abriendo: string | null;
+  onEjecutar: (accion: AccionPreparada) => void;
 }) {
-  const mia = mensaje.autor === 'USUARIO';
-  return (
-    <View style={[estilos.fila, mia ? estilos.filaPersona : estilos.filaAsistente]}>
+  const pregunta = mensaje.autor === 'USUARIO';
+  if (pregunta) {
+    return (
       <View
-        testID={mia ? 'burbuja-persona' : 'burbuja-asistente'}
+        testID="burbuja-persona"
         accessible
-        accessibilityLabel={`${mia ? 'Tú' : 'Asistente'}: ${mensaje.texto}`}
-        style={[estilos.burbuja, mia ? estilos.burbujaPersona : estilos.burbujaAsistente]}
+        accessibilityRole="header"
+        accessibilityLabel={`Tú: ${mensaje.texto}`}
+        style={estilos.pregunta}
       >
-        <Texto variante="cuerpo" color={mia ? colores.sobreTinta : colores.texto}>
+        <Chispa />
+        <TextoV2
+          variante="tituloPantalla"
+          style={[estilos.textoPregunta, !actual && estilos.textoPreguntaAnterior]}
+        >
           {mensaje.texto}
-        </Texto>
+        </TextoV2>
       </View>
-      {children}
+    );
+  }
+  return (
+    <View style={estilos.respuesta}>
+      <EtiquetaGrupo accessibilityRole="text">Respuesta</EtiquetaGrupo>
+      <View
+        testID="burbuja-asistente"
+        accessible
+        accessibilityLabel={`Asistente: ${mensaje.texto}`}
+      >
+        <TextoV2
+          variante="cuerpo"
+          style={[estilos.textoRespuesta, !actual && estilos.textoRespuestaAnterior]}
+        >
+          {mensaje.texto}
+        </TextoV2>
+      </View>
+      {mensaje.acciones.length > 0 ? (
+        <View style={estilos.acciones} testID="acciones-asistente">
+          {mensaje.acciones.map((accion) => (
+            <Pressable
+              key={accion.clave}
+              accessibilityRole="button"
+              accessibilityState={{ busy: abriendo === accion.clave, disabled: abriendo === accion.clave }}
+              disabled={abriendo === accion.clave}
+              onPress={() => onEjecutar(accion)}
+              style={({ pressed }) => [estilos.accion, pressed && estilos.presionada]}
+            >
+              <TextoV2 variante="filaTitulo" style={estilos.textoAccion}>
+                {accion.etiqueta}
+              </TextoV2>
+              <TextoV2 variante="filaTitulo" color={v2.colores.textoTer} accessible={false}>
+                {abriendo === accion.clave ? '…' : '→'}
+              </TextoV2>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   marco: { flex: 1, backgroundColor: v2.colores.yeso },
-  encabezado: { gap: espaciado.sm, paddingHorizontal: espaciado.md, paddingTop: espaciado.xs },
-  botonNueva: { alignSelf: 'flex-start' },
   lista: { flex: 1 },
-  contenido: { gap: espaciado.sm, padding: espaciado.md },
-  sugerencias: { gap: espaciado.xs },
-  chip: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.xs,
-    borderRadius: radios.medio,
-    backgroundColor: v2.colores.yeso,
-    boxShadow: `0 0 0 1px ${tintaAlfa(0.14)}`,
+  contenido: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 24, gap: 6 },
+  encabezado: { gap: 4, marginBottom: 8 },
+  sugerencias: { marginTop: 12 },
+  sugerencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 52,
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: v2.colores.lineaFuerte,
   },
-  chipPresionado: { backgroundColor: colores.deshabilitado },
-  fila: { gap: espaciado.xs },
-  filaPersona: { alignItems: 'flex-end' },
-  filaAsistente: { alignItems: 'flex-start' },
-  burbuja: {
-    maxWidth: '88%',
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
-    borderRadius: radios.medio,
+  textoSugerencia: { flex: 1, fontFamily: fuentes.negrita, fontSize: 16 },
+  presionada: { opacity: 0.7 },
+  pregunta: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+    marginTop: 18,
+    paddingBottom: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: v2.colores.tinta,
   },
-  burbujaPersona: { backgroundColor: colores.tinta, borderBottomRightRadius: radios.pequeno },
-  burbujaAsistente: {
-    backgroundColor: v2.colores.yeso,
-    borderBottomLeftRadius: radios.pequeno,
-    boxShadow: sombras.tarjeta,
+  chispa: { marginBottom: 6 },
+  textoPregunta: { flex: 1, fontSize: 28, lineHeight: 30, letterSpacing: -0.9 },
+  textoPreguntaAnterior: { fontSize: 20, lineHeight: 23, letterSpacing: -0.5 },
+  respuesta: { gap: 8, marginTop: 10 },
+  textoRespuesta: { fontSize: 20, lineHeight: 27 },
+  textoRespuestaAnterior: { fontSize: 16, lineHeight: 23, color: v2.colores.textoSec },
+  acciones: { marginTop: 8, borderTopWidth: v2.medidas.lineaGruesa, borderTopColor: v2.colores.tinta },
+  accion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: v2.medidas.areaTactilMinima,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: v2.colores.linea,
   },
-  escribiendo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
-  acciones: { alignSelf: 'stretch', gap: espaciado.xs },
+  textoAccion: { flex: 1 },
+  escribiendo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
+  cursor: { width: 3, height: 22, backgroundColor: v2.colores.ladrillo },
   barra: {
+    paddingHorizontal: 22,
+    paddingTop: 8,
     backgroundColor: v2.colores.yeso,
-    paddingHorizontal: espaciado.xl,
-    paddingTop: 14,
-    boxShadow: sombras.barraAccion,
+    borderTopWidth: 1,
+    borderTopColor: v2.colores.linea,
   },
-  compositor: { gap: espaciado.sm },
+  filaCompositor: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: v2.colores.tinta,
+  },
+  campo: {
+    flex: 1,
+    minHeight: ALTO_MINIMO_CAMPO,
+    maxHeight: ALTO_MAXIMO_CAMPO,
+    paddingTop: RELLENO_VERTICAL_CAMPO,
+    paddingBottom: RELLENO_VERTICAL_CAMPO,
+    paddingHorizontal: 0,
+    fontFamily: fuentes.media,
+    fontSize: 16,
+    lineHeight: LINEA_COMPOSITOR,
+    color: v2.colores.tinta,
+  },
+  enviar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: v2.medidas.areaTactilMinima,
+    paddingHorizontal: 4,
+    paddingBottom: 0,
+    justifyContent: 'center',
+  },
 });
