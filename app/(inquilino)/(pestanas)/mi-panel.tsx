@@ -4,23 +4,19 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CampanaAlertas } from '@/componentes/alertas/CampanaAlertas';
-import { Boton } from '@/componentes/Boton';
-import { CabeceraTinta, ContenidoBajoCabecera } from '@/componentes/CabeceraTinta';
+import { CabeceraContrato, PanelDelContrato } from '@/componentes/v2/inquilino/PanelContrato';
+import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilino';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import {
   AvisoVinculacionPendiente,
   ErrorConReintento,
   EsqueletoMiPanel,
-  PanelDelContrato,
-  PildoraContrato,
 } from '@/componentes/inquilino/PortalInquilino';
-import { Texto } from '@/componentes/Texto';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { useSesion } from '@/sesion/SesionProvider';
-import { colores, espaciado } from '@/tema';
+import { espaciado, v2 } from '@/tema';
 
 // Entrada del inquilino (R3-B, maqueta PanelInquilino): saludo, el contrato elegido (píldora que abre
 // "Mis contratos") y la campana; debajo, el panel del contrato. Todo es de solo lectura.
@@ -45,22 +41,10 @@ export default function MiPanel() {
 
   return (
     <View style={estilos.pantalla}>
-      <CabeceraTinta conSolapa>
-        <View style={estilos.saludo}>
-          <Texto
-            variante="titulo"
-            color={colores.sobreTinta}
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={estilos.flex}
-          >
-            {`Hola, ${usuario?.nombre ?? ''}`}
-          </Texto>
-          <CampanaAlertas rol="inquilino" />
-        </View>
-        {contrato ? <PildoraContrato contrato={contrato} /> : null}
-      </CabeceraTinta>
-      <ContenidoBajoCabecera style={estilos.cuerpo}>
+      <View style={estilos.cabecera}>
+        <CabeceraContrato contrato={contrato} nombre={usuario?.nombre} />
+      </View>
+      <View style={estilos.cuerpo}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -88,15 +72,14 @@ export default function MiPanel() {
             <PanelDelContrato key={contratoId} contrato={contrato} />
           )}
         </ScrollView>
-      </ContenidoBajoCabecera>
+      </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  saludo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
-  flex: { flex: 1 },
-  cuerpo: { flex: 1, paddingTop: espaciado.xl },
+  cabecera: { paddingTop: 22, paddingHorizontal: 22, gap: 4 },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16 },
   contenido: { gap: espaciado.lg, flexGrow: 1 },
 });

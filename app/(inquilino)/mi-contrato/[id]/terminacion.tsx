@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { type ContratoInquilinoDetalle, solicitarTerminacionInquilino } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   CargaContrato,
@@ -15,8 +15,6 @@ import { AvisosContrato } from '@/componentes/contratos/LecturaContrato';
 import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
 import { BotonesTerminacion } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Texto } from '@/componentes/Texto';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
 import {
   accionesInquilino,

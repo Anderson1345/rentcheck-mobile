@@ -1,7 +1,7 @@
 // Mantenimiento del inquilino (E8-A): pestaña Solicitudes (lista por segmentos), detalle con foto o
 // video y formulario de nueva solicitud (adjunto, progreso, cancelación e idempotencia).
 import type { ReactNode } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, Text as TextoNativo } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import NuevaSolicitud from '../../app/(inquilino)/nueva-solicitud';
@@ -9,7 +9,6 @@ import SolicitudesInquilino from '../../app/(inquilino)/(pestanas)/solicitudes';
 import DetalleSolicitudInquilino from '../../app/(inquilino)/solicitud/[id]';
 import { ErrorApi, ErrorCancelado, ErrorSinConexion } from '../api/cliente';
 import type { SolicitudInquilino } from '../api/mantenimiento';
-import { Texto } from '../componentes/Texto';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import {
@@ -174,14 +173,15 @@ const esperar = () =>
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
   await act(async () => {
-    botonDe(raiz, titulo).props.onPress();
+    const porEtiqueta = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0];
+    (porEtiqueta ?? botonDe(raiz, titulo)).props.onPress();
   });
   await esperar();
 };
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
 const pestana = (raiz: Raiz, etiqueta: string) =>
   raiz.root.find(
-    (n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === etiqueta,
+    (n) => n.props.accessibilityRole === 'tab' && n.findAll((h) => h.props.children === etiqueta).length > 0,
   );
 const tocarPestana = async (raiz: Raiz, etiqueta: string) => {
   await act(async () => pestana(raiz, etiqueta).props.onPress());
@@ -263,8 +263,8 @@ describe('pestaña Solicitudes', () => {
     datos.lista = variasSolicitudes();
     const { raiz } = await montar(<SolicitudesInquilino />);
     expect(mockGet).toHaveBeenCalledWith('/inquilino/solicitudes?contratoId=c1');
-    expect(pestana(raiz, 'Abiertas, 2').props.accessibilityState.selected).toBe(true);
-    expect(pestana(raiz, 'Resueltas, 1').props.accessibilityState.selected).toBe(false);
+    expect(pestana(raiz, 'Abiertas · 2').props.accessibilityState.selected).toBe(true);
+    expect(pestana(raiz, 'Cerradas · 1').props.accessibilityState.selected).toBe(false);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
     expect(t).toContain('Se dañó la cerradura.');
@@ -303,7 +303,7 @@ describe('pestaña Solicitudes', () => {
       ).length,
     ).toBe(1);
     const descripcion = raiz.root
-      .findAllByType(Texto)
+      .findAllByType(TextoNativo)
       .find((n) => n.props.children === 'Se dañó la cerradura.');
     expect(descripcion?.props.numberOfLines).toBe(2);
   });
@@ -311,7 +311,7 @@ describe('pestaña Solicitudes', () => {
   it('un cambio de segmento muestra las resueltas', async () => {
     datos.lista = variasSolicitudes();
     const { raiz } = await montar(<SolicitudesInquilino />);
-    await tocarPestana(raiz, 'Resueltas, 1');
+    await tocarPestana(raiz, 'Cerradas · 1');
     expect(todo(raiz)).toContain('Cambio de bombillo.');
     expect(todo(raiz)).not.toContain('Se dañó la cerradura.');
   });
@@ -332,7 +332,8 @@ describe('pestaña Solicitudes', () => {
     datos.lista = [];
     const { raiz } = await montar(<SolicitudesInquilino />);
     expect(todo(raiz)).toContain('No tienes solicitudes abiertas');
-    await tocarPestana(raiz, 'Resueltas, 0');
+    expect(raiz.root.findAllByProps({ testID: 'solicitudes-vacias' })).not.toHaveLength(0);
+    await tocarPestana(raiz, 'Cerradas · 0');
     expect(todo(raiz)).toContain('No tienes solicitudes resueltas');
   });
 
@@ -389,7 +390,7 @@ describe('pestaña Solicitudes', () => {
     const { raiz } = await montar(<SolicitudesInquilino />);
     expect(hayBoton(raiz, 'Nueva solicitud')).toBe(false);
     expect(todo(raiz)).toContain(texto);
-    await tocarPestana(raiz, 'Resueltas, 1');
+    await tocarPestana(raiz, 'Cerradas · 1');
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
   });
 });
@@ -413,7 +414,7 @@ describe('detalle de la solicitud', () => {
     const [protagonista] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'protagonista-solicitud',
     );
-    const textos = protagonista.findAllByType(Texto).map((n) => n.props.children);
+    const textos = protagonista.findAllByType(TextoNativo).map((n) => n.props.children);
     expect(textos).toEqual(
       expect.arrayContaining(['El arrendador la está atendiendo', 'La llave del lavamanos gotea.']),
     );

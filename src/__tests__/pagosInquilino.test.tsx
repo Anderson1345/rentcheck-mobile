@@ -2,7 +2,7 @@
 // historial con reemplazados plegados) y formulario de reporte con comprobante (resumen del período,
 // idempotencia, avisos, errores por código).
 import type { ReactNode } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import PagosInquilino from '../../app/(inquilino)/(pestanas)/pagos';
@@ -11,7 +11,6 @@ import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import type { EstadoCuenta, PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta } from '../api/pagos';
 import { SelectorFecha } from '../componentes/contratos/PasoFechas';
-import { Texto } from '../componentes/Texto';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { FORMATO_CLAVE_IDEMPOTENCIA } from '../utilidades/idempotencia';
 import { crearToken } from '../pruebas/crearToken';
@@ -213,10 +212,24 @@ const esperar = () =>
     await new Promise<void>((r) => setTimeout(r, 10));
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
+  if (["Cámara", "Galería", "PDF"].includes(titulo) && hayBoton(raiz, "Adjuntar comprobante")) {
+    await act(async () => botonDe(raiz, "Adjuntar comprobante").props.onPress());
+  }
   await act(async () => {
-    botonDe(raiz, titulo).props.onPress();
+    const boton = titulo === "Enviar comprobante"
+      ? raiz.root.find((n) => typeof n.type === "string" && n.props.testID === "deslizar-para-confirmar-perilla")
+      : (raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo));
+    if (titulo === "Enviar comprobante") {
+      boton.props.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
+    } else {
+      boton.props.onPress();
+    }
   });
   await esperar();
+};
+const abrirPago = async (raiz: Raiz, id: string) => {
+  const fila = raiz.root.find((n) => typeof n.props.onPress === "function" && n.props.testID === "pago-historial-" + id);
+  await act(async () => fila.props.onPress());
 };
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
 const cuantos = (raiz: Raiz, texto: string) => textosDe(raiz).filter((t) => t === texto).length;
@@ -359,7 +372,7 @@ describe('pestaña Pagos del inquilino', () => {
   it('recaudo en UNA línea con "Copiar" (copia el texto completo)', async () => {
     const { raiz } = await montar(<PagosInquilino />);
     const linea = raiz.root
-      .findAllByType(Texto)
+      .findAllByType(Text)
       .find((n) => n.props.children === 'Bancolombia ahorros 123-456');
     expect(linea?.props.numberOfLines).toBe(1);
     await pulsar(raiz, 'Copiar');
@@ -420,8 +433,10 @@ describe('pestaña Pagos del inquilino', () => {
     expect(t).toContain('Reportado el 06/10/2026');
     expect(t).toContain('Rechazado');
     expect(t).toContain('El monto no coincide');
-    expect(t).toContain('Faltan 50.000');
-    expect(t).toContain('Foto borrosa');
+    await abrirPago(raiz, 'p1');
+    await abrirPago(raiz, 'p2');
+    expect(todo(raiz)).toContain('Faltan 50.000');
+    expect(todo(raiz)).toContain('Foto borrosa');
     expect(t).toContain('Aprobado');
     // El reemplazado está plegado: se ve al desplegar su grupo.
     expect(t).not.toContain('Reemplazado');
@@ -552,13 +567,13 @@ describe('formulario de reporte de pago', () => {
     expect(textosDe(raiz)).not.toContain('Reportar pago');
     // El botón principal vive en la barra fija, no dentro del contenido que se desplaza.
     const barra = raiz.root.findByProps({ testID: 'accion-fija' });
-    expect(barra.findAll((n) => n.props.children === 'Enviar comprobante').length).toBeGreaterThan(
+    expect(barra.findAll((n) => n.props.children === 'Desliza para enviar').length).toBeGreaterThan(
       0,
     );
     const desplazable = raiz.root.findAll(
       (n) => n.props.keyboardShouldPersistTaps === 'handled',
     )[0];
-    expect(desplazable.findAll((n) => n.props.children === 'Enviar comprobante').length).toBe(0);
+    expect(desplazable.findAll((n) => n.props.children === 'Desliza para enviar').length).toBe(0);
   });
 
   it('preselecciona el período del parámetro y precarga el monto con el saldo del período', async () => {
@@ -573,7 +588,7 @@ describe('formulario de reporte de pago', () => {
     const [resumen] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-periodo',
     );
-    const textos = resumen.findAllByType(Texto).map((n) => n.props.children);
+    const textos = resumen.findAllByType(Text).map((n) => n.props.children);
     expect(textos).toEqual(
       expect.arrayContaining([
         'Período',
@@ -600,6 +615,8 @@ describe('formulario de reporte de pago', () => {
     expect(raiz.root.findAllByType(SelectorFecha)[0].props.etiqueta).toBe('Fecha en que pagaste');
     const t = textosDe(raiz);
     expect(t).toEqual(expect.arrayContaining(['Monto pagado', 'Comprobante']));
+    expect(hayBoton(raiz, 'Adjuntar comprobante')).toBe(true);
+    await pulsar(raiz, 'Adjuntar comprobante');
     for (const opcion of ['Cámara', 'Galería', 'PDF']) expect(hayBoton(raiz, opcion)).toBe(true);
     // Sin campo de referencia (llega en P1).
     expect(todo(raiz)).not.toMatch(/Referencia/);
@@ -621,7 +638,7 @@ describe('formulario de reporte de pago', () => {
     const [resumen] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-periodo',
     );
-    expect(resumen.findAllByType(Texto).map((n) => n.props.children)).toContain(
+    expect(resumen.findAllByType(Text).map((n) => n.props.children)).toContain(
       'Diciembre de 2026',
     );
     await pulsar(raiz, 'Cambiar');
@@ -772,10 +789,15 @@ describe('formulario de reporte de pago', () => {
     });
   });
 
-  it('confirmación con el resumen y envío con cabecera, período, monto en centavos y fecha', async () => {
+  it('deslizamiento, confirmación con el resumen y envío con cabecera, período, monto en centavos y fecha', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
-    await pulsar(raiz, 'Enviar comprobante');
+    await act(async () => {
+      const perilla = raiz.root.find((n) => typeof n.type === "string" && n.props.testID === "deslizar-para-confirmar-perilla");
+      perilla.props.onResponderGrant({ nativeEvent: { pageX: 20 } });
+      perilla.props.onResponderMove({ nativeEvent: { pageX: 304 } });
+      perilla.props.onResponderRelease({ nativeEvent: { pageX: 304 } });
+    });
     expect(alerta).toHaveBeenCalledTimes(1);
     const mensaje = alerta.mock.calls[0][1] as string;
     expect(mensaje).toContain('Octubre de 2026');
@@ -920,14 +942,14 @@ describe('formulario de reporte de pago', () => {
     await confirmarAlerta();
     expect(todo(raiz)).toContain(mensaje);
     expect(todo(raiz)).not.toContain('técnico');
-    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
+    expect(raiz.root.findAllByProps({ testID: 'deslizar-para-confirmar-perilla' }).length > 0).toBe(true);
   });
 
   it('contrato PROGRAMADO: no hay períodos reportables', async () => {
     datos.estadoContrato = 'PROGRAMADO';
     const { raiz } = await montar(<ReportarPago />);
     expect(todo(raiz)).toContain('Este contrato no tiene períodos para reportar.');
-    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
+    expect(raiz.root.findAllByProps({ testID: 'deslizar-para-confirmar-perilla' }).length > 0).toBe(false);
   });
 
   it('contrato que no es del inquilino (404 del estado de cuenta): "No encontramos este contrato"', async () => {
@@ -949,6 +971,8 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
       pago('p2', { comprobante_url: null, comprobante_tipo: 'IMAGEN' }),
     ];
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirPago(raiz, 'p1');
+    await abrirPago(raiz, 'p2');
     expect(cuantos(raiz, 'Ver comprobante')).toBe(1);
   });
 
@@ -968,6 +992,8 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
         comprobante_tipo: 'IMAGEN',
       }),
     ];
+    const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
+    if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
     expect(llamadasA('/pagos/mios?contratoId=c1')).toBeGreaterThan(antes);
     const i = imagenes(raiz)[0];
@@ -990,6 +1016,8 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
         comprobante_tipo: 'PDF',
       }),
     ];
+    const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
+    if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
     expect(llamadasA('/pagos/mios?contratoId=c1')).toBeGreaterThan(antes);
     expect(mockDescargar.mock.calls[0][0]).toContain('NUEVA');
@@ -1005,6 +1033,8 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
     ];
     const { raiz } = await montar(<PagosInquilino />);
     datos.pagos = [pago('p1', { comprobante_url: null, comprobante_tipo: 'IMAGEN' })];
+    const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
+    if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
     expect(todo(raiz)).toContain('Comprobante no disponible');
   });

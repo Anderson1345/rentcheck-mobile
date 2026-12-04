@@ -5,14 +5,12 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { UrgenciaSolicitud } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { ControlSegmentado } from '@/componentes/ControlSegmentado';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
 import { SelectorAdjunto } from '@/componentes/mantenimiento/SelectorAdjunto';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Texto } from '@/componentes/Texto';
 import { descripcionContrato } from '@/inquilino/seleccion';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import {
@@ -24,7 +22,7 @@ import {
   validarDescripcion,
 } from '@/mantenimiento/reglas';
 import { useCrearSolicitud } from '@/mantenimiento/useCrearSolicitud';
-import { colores, espaciado, radios, tintaAlfa, tipografia } from '@/tema';
+import { colores, espaciado, tintaAlfa, tipografia, v2 } from '@/tema';
 import type { AdjuntoElegido } from '@/utilidades/adjuntoSolicitud';
 
 // Pantalla de pila propia (necesita todo el ancho y el teclado; dos grupos de rutas no pueden
@@ -141,9 +139,10 @@ function Formulario({
   );
 
   return (
-    <PantallaPila accionFija={accionFija}>
+    <PantallaPila hoja accionFija={accionFija}>
       <View style={estilos.formulario}>
-        <Texto variante="cuerpoFuerte">{descripcionContrato(contrato)}</Texto>
+        <Texto variante="tituloSeccion" accessibilityRole="header">Nueva solicitud</Texto>
+        <Texto variante="secundario">{descripcionContrato(contrato)}</Texto>
 
         <View style={estilos.campo}>
           <Texto variante="etiqueta" color={colores.textoFuerte}>
@@ -226,11 +225,9 @@ const estilos = StyleSheet.create({
   entrada: {
     minHeight: 120,
     padding: espaciado.md,
-    borderRadius: radios.medio,
-    borderWidth: 1,
-    borderColor: tintaAlfa(0.14),
-    backgroundColor: colores.superficie,
-    color: colores.texto,
+    borderBottomWidth: 1,
+    borderColor: v2.colores.lineaFuerte,
+    color: v2.colores.tinta,
   },
   conError: { boxShadow: `0 0 0 2px ${colores.peligroTexto}` },
   pista: { height: 8, borderRadius: 4, backgroundColor: tintaAlfa(0.1), overflow: 'hidden' },

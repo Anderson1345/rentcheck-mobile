@@ -1,10 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Boton } from '@/componentes/Boton';
+import { BotonInquilino as Boton, PantallaInquilino as PantallaPila } from '@/componentes/v2/inquilino/BaseInquilino';
 import { VistaEstadoCuenta } from '@/componentes/contratos/LecturaContrato';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { ContratoNoEncontrado, ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { PantallaPila } from '@/componentes/PantallaPila';
 import { useEstadoCuentaInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
 import { accionDePeriodo } from '@/inquilino/miPanel';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';

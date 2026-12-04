@@ -1,21 +1,23 @@
+import { Fila } from '@/componentes/v2/Fila';
+import { Ventana } from '@/componentes/v2/Ventana';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { DeslizarParaConfirmar } from '@/componentes/v2/DeslizarParaConfirmar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { PeriodoCuenta } from '@/api/contratos';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { CampoDinero } from '@/componentes/CampoDinero';
-import { confirmarAccion, OpcionesRadio } from '@/componentes/contratos/AccionesContrato';
+import { OpcionesRadio } from '@/componentes/contratos/AccionesContrato';
 import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { ContratoNoEncontrado, ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
 import { NOTA_REFERENCIA_COMPROBANTE, ReferenciaPago } from '@/componentes/pagos/ReferenciaPago';
 import { RevisionComprobanteIa } from '@/componentes/pagos/RevisionComprobanteIa';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Texto } from '@/componentes/Texto';
 import {
   useEstadoCuentaInquilino,
   usePanelInquilino,
@@ -36,7 +38,7 @@ import {
 } from '@/pagos/reglas';
 import { useReportarPago } from '@/pagos/useReportarPago';
 import { useRevisionComprobante } from '@/pagos/useRevisionComprobante';
-import { blancoAlfa, colores, espaciado, radios } from '@/tema';
+import { colores, espaciado, radios, v2 } from '@/tema';
 import type { Comprobante } from '@/utilidades/comprobante';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaCorta, formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
@@ -164,6 +166,8 @@ function Campos({
     {},
   );
   // La lista de períodos que ya existía se abre con "Cambiar" (maqueta Formulario).
+  const [reinicio, setReinicio] = useState(0);
+  const [opcionesAdjunto, setOpcionesAdjunto] = useState(false);
   const [cambiando, setCambiando] = useState(false);
   // RP20-B: "Usar datos leídos" solo llena lo que la persona no ha escrito (vacío o valor automático).
   const [montoEscrito, setMontoEscrito] = useState(false);
@@ -230,20 +234,26 @@ function Campos({
       nuevos.fecha = 'La fecha del pago debe estar entre el inicio del contrato y hoy.';
     }
     setErrores(nuevos);
-    if (!comprobante || monto === null || monto < 1 || nuevos.fecha) return;
+    if (!comprobante || monto === null || monto < 1 || nuevos.fecha) {
+      setReinicio((actual) => actual + 1);
+      return;
+    }
 
     const tipo = comprobante.type === 'application/pdf' ? 'PDF' : 'foto';
-    confirmarAccion(
+    Alert.alert(
       'Reportar pago',
       `Período: ${mesDePeriodo(periodo.periodo)}. Monto: ${centavosAPesosTexto(monto)}. Fecha del pago: ${formatearFechaLarga(fecha)}. Comprobante: ${tipo}.`,
-      'Enviar',
-      () =>
-        void reporte.enviar({
+      [
+        { text: 'Cancelar', style: 'cancel', onPress: () => setReinicio((actual) => actual + 1) },
+        { text: 'Enviar', onPress: () => {
+          void reporte.enviar({
           periodo: diaDePeriodo(periodo.periodo),
           montoCentavos: monto,
           fechaReportada: fecha,
           comprobante,
-        }),
+        }).finally(() => setReinicio((actual) => actual + 1));
+        } },
+      ],
     );
   }
 
@@ -251,6 +261,8 @@ function Campos({
     return (
       <PantallaPila>
         <View style={estilos.grupo}>
+          <Ventana estado="revision" tamano="seleccion" />
+          <TextoV2 variante="tituloPantalla" accessibilityRole="header">Listo. Tu pago quedó en revisión.</TextoV2>
           <Aviso tono="exito" mensaje="Pago reportado. Tu arrendador lo revisará." />
           <Boton titulo="Listo" ancho="completo" onPress={onListo} />
         </View>
@@ -263,18 +275,19 @@ function Campos({
   const accionFija = (
     <View style={estilos.grupo}>
       {reporte.error ? <Aviso mensaje={reporte.error} /> : null}
-      <Boton
-        titulo="Enviar comprobante"
-        tituloCargando="Enviando pago…"
-        cargando={enviando}
-        ancho="completo"
-        onPress={enviar}
+      <DeslizarParaConfirmar
+        texto={enviando ? "Enviando pago…" : "Desliza para enviar"}
+        accessibilityLabel="Enviar comprobante"
+        onConfirmar={enviar}
+        deshabilitado={enviando}
+        reinicio={reinicio}
       />
     </View>
   );
   return (
     <PantallaPila accionFija={accionFija}>
       <View style={estilos.formulario}>
+        <TextoV2 variante="tituloPantalla" accessibilityRole="header">Cuéntale a tu arrendador que ya pagaste.</TextoV2>
         <ResumenPeriodo
           periodo={periodo}
           puedeCambiar={periodos.length > 1}
@@ -298,6 +311,8 @@ function Campos({
           <Aviso tono="advertencia" mensaje={AVISO_REEMPLAZO} />
         ) : null}
 
+        <View style={estilos.columnas}>
+        <View style={estilos.flex}>
         <CampoDinero
           etiqueta="Monto pagado"
           valorCentavos={monto}
@@ -309,9 +324,8 @@ function Campos({
           error={errores.monto}
           ayuda={`Saldo del período: ${centavosAPesosTexto(montoSugerido(periodo))}`}
         />
-        {aviso === 'parcial' ? <Aviso tono="advertencia" mensaje={AVISO_PARCIAL} /> : null}
-        {aviso === 'mayor' ? <Aviso tono="informacion" mensaje={AVISO_MAYOR} /> : null}
-
+        </View>
+        <View style={estilos.flex}>
         <SelectorFecha
           etiqueta="Fecha en que pagaste"
           valor={fecha}
@@ -326,14 +340,23 @@ function Campos({
           }}
         />
 
+        </View>
+        </View>
+        {aviso === 'parcial' ? <Aviso tono="advertencia" mensaje={AVISO_PARCIAL} /> : null}
+        {aviso === 'mayor' ? <Aviso tono="informacion" mensaje={AVISO_MAYOR} /> : null}
+
         <View style={estilos.campo}>
           <Texto variante="etiqueta" color={colores.textoFuerte}>
             Comprobante
           </Texto>
+          {!opcionesAdjunto && !comprobante ? (
+            <Fila titulo="Adjuntar comprobante" derecha="+" onPress={() => setOpcionesAdjunto(true)} />
+          ) : (
           <SelectorComprobante
             valor={comprobante}
             onCambio={(c) => {
               setComprobante(c);
+              if (!c) setOpcionesAdjunto(false);
               setErrores((e) => ({ ...e, comprobante: undefined }));
               // Otra foto (o ninguna): el resultado anterior de la IA se borra.
               revision.reiniciar();
@@ -341,6 +364,8 @@ function Campos({
             deshabilitado={enviando}
             error={errores.comprobante}
           />
+          )}
+          {errores.comprobante && !opcionesAdjunto && !comprobante ? <Aviso mensaje={errores.comprobante} /> : null}
           {esFotoParaIa(comprobante) ? (
             <RevisionComprobanteIa
               revisando={revision.revisando}
@@ -378,10 +403,10 @@ function ResumenPeriodo({
     <View testID="resumen-periodo" style={estilos.resumen}>
       <View style={estilos.filaResumen}>
         <View style={estilos.flex}>
-          <Texto variante="secundario" color={blancoAlfa(0.65)}>
+          <Texto variante="secundario" color={v2.colores.textoTer}>
             Período
           </Texto>
-          <Texto variante="tituloSeccion" color={colores.sobreTinta} accessibilityRole="header">
+          <Texto variante="tituloSeccion" color={v2.colores.tinta} accessibilityRole="header">
             {mesDePeriodo(periodo.periodo)}
           </Texto>
         </View>
@@ -393,7 +418,7 @@ function ResumenPeriodo({
             onPress={onCambiar}
             style={estilos.cambiar}
           >
-            <Texto variante="etiqueta" color={colores.sobreTinta}>
+            <Texto variante="etiqueta" color={v2.colores.tinta}>
               Cambiar
             </Texto>
           </Pressable>
@@ -401,18 +426,18 @@ function ResumenPeriodo({
       </View>
       <View style={estilos.columnas}>
         <View style={estilos.flex}>
-          <Texto variante="secundario" color={blancoAlfa(0.65)}>
+          <Texto variante="secundario" color={v2.colores.textoTer}>
             Canon
           </Texto>
-          <Texto variante="valor" color={colores.sobreTinta} cifras>
+          <Texto variante="valor" color={v2.colores.tinta} cifras>
             {centavosAPesosTexto(periodo.canonVigenteCentavos)}
           </Texto>
         </View>
         <View style={estilos.flex}>
-          <Texto variante="secundario" color={blancoAlfa(0.65)}>
+          <Texto variante="secundario" color={v2.colores.textoTer}>
             Fecha límite
           </Texto>
-          <Texto variante="valor" color={colores.sobreTinta} cifras>
+          <Texto variante="valor" color={v2.colores.tinta} cifras>
             {formatearFechaCorta(periodo.fechaLimite)}
           </Texto>
         </View>
@@ -420,7 +445,6 @@ function ResumenPeriodo({
       <ReferenciaPago
         referencia={periodo.referencia}
         nota={NOTA_REFERENCIA_COMPROBANTE}
-        sobreTinta
       />
     </View>
   );
@@ -433,9 +457,11 @@ const estilos = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   resumen: {
     gap: 14,
-    padding: 18,
-    borderRadius: 20,
-    backgroundColor: colores.tinta,
+    paddingVertical: 14,
+    borderTopWidth: 1.5,
+    borderBottomWidth: 1,
+    borderTopColor: v2.colores.tinta,
+    borderBottomColor: v2.colores.linea,
   },
   filaResumen: { flexDirection: 'row', alignItems: 'flex-start', gap: espaciado.sm },
   cambiar: {
@@ -444,7 +470,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espaciado.sm,
     borderRadius: radios.pildora,
     borderWidth: 1,
-    borderColor: blancoAlfa(0.22),
+    borderColor: v2.colores.lineaFuerte,
   },
   columnas: { flexDirection: 'row', gap: espaciado.sm },
 });

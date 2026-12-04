@@ -1,15 +1,15 @@
+import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
+import { Fila } from '@/componentes/v2/Fila';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { CabeceraTinta, ContenidoBajoCabecera, TituloCabecera } from '@/componentes/CabeceraTinta';
-import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { FilaLista } from '@/componentes/FilaLista';
-import { Superficie } from '@/componentes/Superficie';
+import { SeccionInquilino as Superficie } from '@/componentes/v2/inquilino/BaseInquilino';
 import { VersionApp } from '@/componentes/VersionApp';
 import { useIaActiva } from '@/consultas/capacidades';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { useSesion } from '@/sesion/SesionProvider';
-import { colores, espaciado } from '@/tema';
+import { espaciado, v2 } from '@/tema';
 
 // "Más" del inquilino (rediseño R4-B): filas agrupadas con icono (tu cuenta: Mi perfil y Mis contratos)
 // y "Cerrar sesión" al final, en su propio grupo. Cerrar sesión no pide confirmación (hoy no la pide).
@@ -22,49 +22,40 @@ export default function MasInquilino() {
 
   return (
     <View style={estilos.pantalla}>
-      <CabeceraTinta conSolapa>
-        <TituloCabecera titulo="Más" />
-      </CabeceraTinta>
-      <ContenidoBajoCabecera style={estilos.cuerpo}>
+      <View style={estilos.cabecera}>
+        <TextoV2 variante="tituloPantalla" accessibilityRole="header">Más</TextoV2>
+      </View>
+      <View style={estilos.cuerpo}>
         {iaActiva ? (
           <View testID="grupo-asistente" style={estilos.grupo}>
-            <EncabezadoSeccion titulo="Ayuda" />
+            <EtiquetaGrupo>Ayuda</EtiquetaGrupo>
             <Superficie relleno="ninguno">
-              <FilaLista
-                icono="buscar"
+              <Fila
                 titulo="Asistente"
-                subtitulo="Pregunta por tus pagos y tu contrato"
-                conChevron
+                subtitulo="Pregunta por tus pagos y tu contrato" derecha="→"
                 onPress={() => router.push('/asistente')}
               />
             </Superficie>
           </View>
         ) : null}
         <View testID="grupo-cuenta" style={estilos.grupo}>
-          <EncabezadoSeccion titulo="Tu cuenta" />
+          <EtiquetaGrupo>Tu cuenta</EtiquetaGrupo>
           <Superficie relleno="ninguno">
-            <FilaLista
-              icono="perfil"
+            <Fila
               titulo="Mi perfil"
-              subtitulo="Nombre, teléfono y foto de tu cédula"
-              conChevron
+              subtitulo="Nombre, teléfono y foto de tu cédula" derecha="→"
               onPress={() => router.push('/mi-perfil')}
             />
-            <FilaLista
-              icono="contratos"
+            <Fila
               titulo="Mis contratos"
-              subtitulo="Cambia de contrato o agrega otro con su código"
-              separador
-              conChevron
+              subtitulo="Cambia de contrato o agrega otro con su código" derecha="→"
               onPress={() => router.push('/mis-contratos')}
             />
           </Superficie>
         </View>
         <View testID="grupo-sesion">
           <Superficie relleno="ninguno">
-            <FilaLista
-              icono="atras"
-              tonoIcono="peligro"
+            <Fila
               titulo="Cerrar sesión"
               onPress={() => {
                 // El contrato elegido es de esta cuenta: se olvida antes de salir.
@@ -75,13 +66,14 @@ export default function MasInquilino() {
           </Superficie>
         </View>
         <VersionApp />
-      </ContenidoBajoCabecera>
+      </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cuerpo: { flex: 1, paddingTop: espaciado.xl, gap: espaciado.lg },
+  cabecera: { paddingTop: 22, paddingHorizontal: 22, gap: 4 },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16, gap: espaciado.lg },
   grupo: { gap: espaciado.xs },
 });

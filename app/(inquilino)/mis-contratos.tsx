@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
-import { Boton } from '@/componentes/Boton';
+import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { ChipEstado } from '@/componentes/ChipEstado';
 import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
@@ -10,9 +10,6 @@ import { ESTADOS_PAGO_CONTRATO } from '@/componentes/estados';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { Icono } from '@/componentes/iconos/Icono';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Superficie } from '@/componentes/Superficie';
-import { Texto } from '@/componentes/Texto';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { colores, coloresEstado, espaciado, tintaAlfa } from '@/tema';
 import { formatearFechaCorta } from '@/utilidades/fechas';

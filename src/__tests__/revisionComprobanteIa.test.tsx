@@ -166,8 +166,18 @@ const esperar = () =>
     await new Promise<void>((r) => setTimeout(r, 10));
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
+  if (["Cámara", "Galería", "PDF"].includes(titulo) && hayBoton(raiz, "Adjuntar comprobante")) {
+    await act(async () => botonDe(raiz, "Adjuntar comprobante").props.onPress());
+  }
   await act(async () => {
-    botonDe(raiz, titulo).props.onPress();
+    const boton = titulo === "Enviar comprobante"
+      ? raiz.root.find((n) => typeof n.type === "string" && n.props.testID === "deslizar-para-confirmar-perilla")
+      : (raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo));
+    if (titulo === "Enviar comprobante") {
+      boton.props.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
+    } else {
+      boton.props.onPress();
+    }
   });
   await esperar();
 };
@@ -577,7 +587,7 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
     await elegirFoto(raiz);
     await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(MENSAJE_IA_NO_DISPONIBLE);
-    expect(botonDe(raiz, 'Enviar comprobante').props.accessibilityState?.disabled).not.toBe(true);
+    expect(raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === 'deslizar-para-confirmar-perilla').props.accessibilityState?.disabled).not.toBe(true);
   });
 
   it.each([
@@ -607,6 +617,6 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
     await elegirFoto(raiz);
     await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(mensaje);
-    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
+    expect(raiz.root.findAllByProps({ testID: 'deslizar-para-confirmar-perilla' }).length > 0).toBe(true);
   });
 });

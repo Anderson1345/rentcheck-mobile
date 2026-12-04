@@ -18,9 +18,8 @@ import {
   listarDocumentosInquilino,
 } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { BotonInquilino as Boton, SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { BotonIcono } from '@/componentes/BotonIcono';
-import { CabeceraTinta } from '@/componentes/CabeceraTinta';
 import { AvisosContrato, SeccionDocumentos } from '@/componentes/contratos/LecturaContrato';
 import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
@@ -33,14 +32,12 @@ import {
   FotosEntrega,
 } from '@/componentes/inquilino/PortalInquilino';
 import { PazYSalvoInquilino } from '@/componentes/recibos/PazYSalvo';
-import { Superficie } from '@/componentes/Superficie';
-import { Texto } from '@/componentes/Texto';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useContratoInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
 import { formatearPorcentaje } from '@/contratos/acciones';
 import { avanceContrato, textoChipContrato, textoDiasRestantes } from '@/contratos/lectura';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
-import { blancoAlfa, colores, espaciado, fuentes, radios } from '@/tema';
+import { blancoAlfa, colores, espaciado, fuentes, radios, v2 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaCorta, formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
@@ -96,15 +93,15 @@ export default function MiContrato() {
   if (noEncontrado || contrato === undefined) {
     return (
       <View style={estilos.pantalla}>
-        <CabeceraTinta style={estilos.cabecera}>
+        <View style={estilos.cabecera}>
           <BotonIcono
             icono="atras"
             etiqueta="Volver"
             tamano="compacto"
-            sobreTinta
+
             onPress={volver}
           />
-        </CabeceraTinta>
+        </View>
         <View style={estilos.cuerpo}>
           {noEncontrado ? (
             <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />
@@ -286,13 +283,13 @@ function Cabecera({
   const porcentaje = Math.round(avance.fraccion * 100);
   const pago = resumen?.estado_pago ? ESTADO_PAGO[resumen.estado_pago] : undefined;
   return (
-    <CabeceraTinta style={estilos.cabecera}>
+    <View style={estilos.cabecera}>
       <View style={estilos.filaArriba}>
         <BotonIcono
           icono="atras"
           etiqueta="Volver"
           tamano="compacto"
-          sobreTinta
+
           onPress={onVolver}
         />
         <View style={estilos.chip}>
@@ -301,17 +298,17 @@ function Cabecera({
           </Texto>
         </View>
       </View>
-      <Texto variante="secundario" color={blancoAlfa(0.65)} style={estilos.margenArriba}>
+      <Texto variante="secundario" color={v2.colores.textoTer} style={estilos.margenArriba}>
         Mi contrato
       </Texto>
-      <Texto variante="titulo" color={colores.sobreTinta} accessibilityRole="header">
+      <Texto variante="titulo" color={v2.colores.tinta} accessibilityRole="header">
         {resumen ? `${resumen.inmueble.direccion} · ${resumen.unidad.nombre}` : 'Mi contrato'}
       </Texto>
       <View style={estilos.filaCanon}>
-        <Texto variante="cifraMedia" color={colores.lima} cifras>
+        <Texto variante="cifraMedia" color={v2.colores.tinta} cifras>
           {centavosAPesosTexto(c.canon_centavos)}
         </Texto>
-        <Texto variante="secundario" color={blancoAlfa(0.65)}>
+        <Texto variante="secundario" color={v2.colores.textoTer}>
           {`/ mes · día ${c.dia_pago}`}
         </Texto>
       </View>
@@ -324,17 +321,17 @@ function Cabecera({
         <View style={[estilos.barraLlena, { width: `${porcentaje}%` }]} />
       </View>
       <View style={estilos.filaFechas}>
-        <Texto variante="secundario" color={blancoAlfa(0.65)} cifras>
+        <Texto variante="secundario" color={v2.colores.textoTer} cifras>
           {formatearFechaCorta(c.fecha_inicio)}
         </Texto>
-        <Texto variante="etiqueta" color={colores.sobreTinta}>
+        <Texto variante="etiqueta" color={v2.colores.tinta}>
           {activo ? textoDiasRestantes(avance.diasRestantes) : textoSinDias(c)}
         </Texto>
-        <Texto variante="secundario" color={blancoAlfa(0.65)} cifras>
+        <Texto variante="secundario" color={v2.colores.textoTer} cifras>
           {formatearFechaCorta(c.fecha_fin)}
         </Texto>
       </View>
-    </CabeceraTinta>
+    </View>
   );
 }
 
@@ -453,7 +450,7 @@ function Incrementos({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
   cabecera: {
     borderBottomLeftRadius: RADIO_CABECERA,
     borderBottomRightRadius: RADIO_CABECERA,
@@ -465,7 +462,7 @@ const estilos = StyleSheet.create({
     minHeight: 28,
     paddingHorizontal: 12,
     borderRadius: radios.pildora,
-    backgroundColor: colores.lima,
+    backgroundColor: v2.colores.linea,
     justifyContent: 'center',
   },
   textoChip: { fontFamily: fuentes.extranegrita },
@@ -478,7 +475,7 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
     marginTop: espaciado.md,
   },
-  barraLlena: { height: '100%', backgroundColor: colores.lima, borderRadius: 3 },
+  barraLlena: { height: '100%', backgroundColor: v2.colores.tinta, borderRadius: 3 },
   filaFechas: {
     flexDirection: 'row',
     justifyContent: 'space-between',

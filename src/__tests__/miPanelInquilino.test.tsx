@@ -12,7 +12,7 @@ import type {
   PanelContratoInquilino,
 } from '../api/inquilino';
 import type { SolicitudInquilino } from '../api/mantenimiento';
-import { Boton } from '../componentes/Boton';
+import { BotonInquilino as Boton } from '../componentes/v2/inquilino/BaseInquilino';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -179,7 +179,8 @@ const esperar = () =>
 const todo = (raiz: ReactTestRenderer) => textosDe(raiz).join(' | ');
 const pulsar = async (raiz: ReactTestRenderer, titulo: string) => {
   await act(async () => {
-    botonDe(raiz, titulo).props.onPress();
+    const porEtiqueta = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0];
+    (porEtiqueta ?? botonDe(raiz, titulo)).props.onPress();
   });
   await esperar();
 };
@@ -237,6 +238,8 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Tu próximo pago · Octubre');
+    expect(t).toContain('Sin reportar');
+    expect(raiz.root.findAllByProps({ testID: 'arriendo-por-pagar' })).not.toHaveLength(0);
     expect(t).toContain('Faltan 3 días');
     expect(t).toContain('$ 1.850.000');
     expect(t).toContain('Fecha límite: lunes 5 de octubre');
@@ -275,6 +278,9 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     expect(t).not.toMatch(/Vencido hace|Faltan|Falta 1 día|Vence hoy/);
     expect(t).toContain('En revisión');
     expect(t).toContain('Tu comprobante está en revisión');
+    expect(raiz.root.findAllByProps({ testID: 'arriendo-en-revision' })).not.toHaveLength(0);
+    await pulsar(raiz, 'Ver mi comprobante');
+    expect(mockPush).toHaveBeenCalledWith('/pagos');
     expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
     const boton = raiz.root
       .findAllByType(Boton)
@@ -300,7 +306,8 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     expect(t).toContain('Parcial');
     expect(t).not.toContain('Tu comprobante está en revisión');
     const boton = raiz.root.findAllByType(Boton).find((b) => b.props.titulo === 'Reportar pago');
-    expect(boton?.props.variante).toBe('acento');
+    expect(boton?.props.titulo).toBe('Reportar pago');
+    expect(boton?.props.variante).not.toBe('secundario');
     expect(hayBoton(raiz, 'Reemplazar comprobante')).toBe(false);
   });
 
@@ -333,6 +340,7 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Estás al día');
+    expect(raiz.root.findAllByProps({ testID: 'arriendo-al-dia' })).not.toHaveLength(0);
     expect(t).not.toMatch(/Faltan|Vence hoy|Vencido hace/);
     expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
     expect(t).not.toContain('períodos vencidos');

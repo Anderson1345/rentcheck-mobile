@@ -1,19 +1,20 @@
+import { CabeceraContrato } from '@/componentes/v2/inquilino/PanelContrato';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Boton } from '@/componentes/Boton';
-import { CabeceraTinta, ContenidoBajoCabecera, TituloCabecera } from '@/componentes/CabeceraTinta';
+import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilino';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento, PildoraContrato } from '@/componentes/inquilino/PortalInquilino';
-import { ListaSolicitudes } from '@/componentes/mantenimiento/ListaSolicitudes';
+import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ListaSolicitudes } from '@/componentes/v2/inquilino/ListaSolicitudes';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
-import { colores, espaciado } from '@/tema';
+import { espaciado, v2 } from '@/tema';
 
 // Solicitudes de mantenimiento del inquilino, del contrato seleccionado: lista por "Abiertas" y
 // "Resueltas", y "Nueva solicitud" solo con contrato ACTIVO. El cambio de estado avisa por la campana
@@ -37,11 +38,11 @@ export default function SolicitudesInquilino() {
 
   return (
     <View style={estilos.pantalla}>
-      <CabeceraTinta conSolapa>
-        <TituloCabecera titulo="Solicitudes" />
-        {contrato ? <PildoraContrato contrato={contrato} /> : null}
-      </CabeceraTinta>
-      <ContenidoBajoCabecera style={estilos.cuerpo}>
+      <View style={estilos.cabecera}>
+        <TextoV2 variante="tituloPantalla" accessibilityRole="header">Solicitudes</TextoV2>
+        {contrato ? <CabeceraContrato contrato={contrato} /> : null}
+      </View>
+      <View style={estilos.cuerpo}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -68,13 +69,14 @@ export default function SolicitudesInquilino() {
             <ListaSolicitudes key={contrato.id} contrato={contrato} />
           )}
         </ScrollView>
-      </ContenidoBajoCabecera>
+      </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cuerpo: { flex: 1, paddingTop: espaciado.xl },
+  cabecera: { paddingTop: 22, paddingHorizontal: 22, gap: 4 },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16 },
   contenido: { gap: espaciado.md, flexGrow: 1 },
 });

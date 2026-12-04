@@ -134,7 +134,8 @@ const esperar = () =>
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
   await act(async () => {
-    botonDe(raiz, titulo).props.onPress();
+    const porEtiqueta = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0];
+    (porEtiqueta ?? botonDe(raiz, titulo)).props.onPress();
   });
   await esperar();
 };
@@ -161,6 +162,11 @@ afterEach(() => restaurarReloj());
 describe('"Ver recibo" en el historial de Pagos del inquilino', () => {
   it('solo el pago APROBADO tiene la acción', async () => {
     const { raiz } = await montar();
+    await act(async () => {
+      for (const fila of raiz.root.findAll((n) => typeof n.props.onPress === "function" && String(n.props.testID ?? "").startsWith("pago-historial-"))) {
+        fila.props.onPress();
+      }
+    });
     const acciones = raiz.root.findAll(
       (n) =>
         typeof n.props.onPress === 'function' &&
@@ -171,6 +177,11 @@ describe('"Ver recibo" en el historial de Pagos del inquilino', () => {
 
   it('abre la hoja: pide el recibo del pago y ofrece descargar, verificar y copiar la huella', async () => {
     const { raiz } = await montar();
+    await act(async () => {
+      for (const fila of raiz.root.findAll((n) => typeof n.props.onPress === "function" && String(n.props.testID ?? "").startsWith("pago-historial-"))) {
+        fila.props.onPress();
+      }
+    });
     await act(async () => {
       raiz.root
         .find((n) => n.props.accessibilityLabel === 'Ver recibo de Septiembre de 2026')
