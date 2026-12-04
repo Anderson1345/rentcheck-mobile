@@ -10,8 +10,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { alturas, cifras, colores, fuentes, radios, sombras, tintaAlfa } from '../tema';
+import { alturas, cifras, colores, fuentes, v2 } from '../tema';
 import { Texto } from './Texto';
+import { TextoV2 } from './v2/TextoV2';
 
 interface Props extends Pick<
   TextInputProps,
@@ -78,9 +79,9 @@ export function CampoTexto({
   return (
     <View style={[estilos.contenedor, style]}>
       <View style={estilos.filaEtiqueta}>
-        <Texto variante="etiqueta" color={colores.textoFuerte}>
+        <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
           {etiqueta}
-        </Texto>
+        </TextoV2>
         {etiquetaDerecha}
       </View>
       <View
@@ -106,8 +107,8 @@ export function CampoTexto({
           autoCorrect={false}
           spellCheck={false}
           accessibilityLabel={etiqueta}
-          cursorColor={colores.tintaCapa}
-          selectionColor={colores.lima}
+          cursorColor={v2.colores.tinta}
+          selectionColor={v2.colores.ambar}
           style={[estilos.entrada, contrasena ? null : cifras]}
         />
         {contrasena ? (
@@ -118,7 +119,7 @@ export function CampoTexto({
             hitSlop={8}
             style={estilos.accion}
           >
-            <Texto variante="etiqueta" color={colores.tintaCapa}>
+            <Texto variante="etiqueta" color={v2.colores.tinta}>
               {visible ? 'Ocultar' : 'Mostrar'}
             </Texto>
           </Pressable>
@@ -147,20 +148,20 @@ export function CampoTexto({
 export const estilosCampo = StyleSheet.create({
   contenedor: { gap: 8 },
   filaEtiqueta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  // v2: campo subrayado, sin caja. El foco engrosa la línea; el error la pinta de ladrillo.
   caja: {
     minHeight: alturas.campo,
     height: alturas.campo,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
-    borderRadius: radios.medio,
-    backgroundColor: colores.superficie,
-    boxShadow: `0 0 0 1px ${tintaAlfa(0.14)}`,
+    paddingHorizontal: 0,
+    borderBottomWidth: v2.medidas.lineaGruesa,
+    borderBottomColor: v2.colores.lineaFuerte,
   },
-  enfocado: { boxShadow: sombras.campoEnfocado },
-  conError: { boxShadow: `0 0 0 2px ${colores.peligroTexto}` },
-  ayuda: { paddingLeft: 4 },
+  enfocado: { borderBottomWidth: 3, borderBottomColor: v2.colores.tinta },
+  conError: { borderBottomWidth: 3, borderBottomColor: v2.colores.ladrillo },
+  ayuda: { paddingLeft: 0 },
 });
 
 const estilos = StyleSheet.create({
@@ -175,14 +176,14 @@ const estilos = StyleSheet.create({
     height: alturas.campo - 4,
     fontFamily: fuentes.regular,
     fontSize: 16,
-    color: colores.texto,
+    color: v2.colores.tinta,
   },
   // Dentro de la caja, a la derecha del texto: el margen negativo compensa el relleno de la caja para
   // que el área táctil (44 dp) quede pegada al borde sin encimarse con lo escrito.
   accion: {
     minWidth: 76,
     minHeight: 44,
-    marginRight: -8,
+    marginRight: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

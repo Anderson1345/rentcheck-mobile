@@ -174,6 +174,19 @@ const enBarraFija = (raiz: Raiz, titulo: string) => {
   return tiene(barras[0]) && !tiene(desplazable);
 };
 
+/** El gesto «mantener presionado» con ese testID está en la barra fija (y no dentro del desplazable). */
+const mantenerEnBarraFija = (raiz: Raiz, id: string) => {
+  const barra = raiz.root.findAll((n) => n.props.testID === 'accion-fija')[0];
+  return (
+    barra !== undefined &&
+    barra.findAll(
+      (n) => n.props.testID === id && typeof n.props.onAccessibilityAction === 'function',
+    ).length > 0
+  );
+};
+const hayAccion = (raiz: Raiz, p: { accion: string; mantener?: string }) =>
+  p.mantener ? mantenerEnBarraFija(raiz, p.mantener) : enBarraFija(raiz, p.accion);
+
 /** Nodos nativos con ese testID (sin el componente que lo envuelve, que repite las props). */
 const porTestID = (raiz: Raiz, id: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id);
@@ -319,6 +332,8 @@ const PANTALLAS: {
   nombre: string;
   elemento: () => ReactElement;
   accion: string;
+  /** Pantallas con efecto legal (RD3-2): la acción es un «mantener presionado» con este testID, en la barra fija. */
+  mantener?: string;
   /** Un contrato con el que el servidor NO permite la acción (los mismos booleanos del detalle). */
   noPermitido: ContratoDetalle;
 }[] = [
@@ -338,6 +353,7 @@ const PANTALLAS: {
     nombre: 'Aviso de no renovación',
     elemento: () => <AvisoPantalla />,
     accion: 'Dar aviso',
+    mantener: 'mantener-dar-aviso',
     noPermitido: {
       ...BASE,
       aviso_no_renovacion: { ...BASE.aviso_no_renovacion!, puede_dar: false },
@@ -347,6 +363,7 @@ const PANTALLAS: {
     nombre: 'Terminación anticipada',
     elemento: () => <Terminacion />,
     accion: 'Solicitar terminación',
+    mantener: 'mantener-solicitar-terminacion',
     noPermitido: {
       ...BASE,
       terminacion_anticipada: { ...TERMINACION_NINGUNA, estado: 'SOLICITADA' },
@@ -369,7 +386,7 @@ const PANTALLAS: {
 describe.each(PANTALLAS)('$nombre: estados de la pantalla (R4-E)', (p) => {
   it('permitida: la acción principal va en la barra fija', async () => {
     const { raiz } = await montar(p.elemento());
-    expect(enBarraFija(raiz, p.accion)).toBe(true);
+    expect(hayAccion(raiz, p)).toBe(true);
   });
 
   it('no permitida por el servidor: lo explica, no ofrece la acción y no llama', async () => {
@@ -399,7 +416,7 @@ describe.each(PANTALLAS)('$nombre: estados de la pantalla (R4-E)', (p) => {
     expect(hayBoton(raiz, p.accion)).toBe(false);
     datos.detalle = BASE;
     await pulsar(raiz, 'Reintentar');
-    expect(enBarraFija(raiz, p.accion)).toBe(true);
+    expect(hayAccion(raiz, p)).toBe(true);
   });
 });
 

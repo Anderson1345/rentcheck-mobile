@@ -1,10 +1,13 @@
-import { colores, fuentes } from '../../tema';
+import { v2 } from '../../tema';
 
-/** Encabezado nativo de las pilas de Expo Router con la tipografía y los colores de Medianoche. */
+/**
+ * Encabezado nativo de las pilas de Expo Router con el sistema v2 «Ventanas encendidas» (RD3): fondo yeso,
+ * título en Bricolage Grotesque y la flecha de volver en tinta, sin sombra.
+ */
 export const OPCIONES_STACK = {
-  headerTintColor: colores.tinta,
-  headerStyle: { backgroundColor: colores.fondo },
-  headerTitleStyle: { fontFamily: fuentes.extranegrita, fontSize: 18, color: colores.texto },
+  headerTintColor: v2.colores.tinta,
+  headerStyle: { backgroundColor: v2.colores.yeso },
+  headerTitleStyle: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 19, color: v2.colores.tinta },
   headerShadowVisible: false,
-  contentStyle: { backgroundColor: colores.fondo },
+  contentStyle: { backgroundColor: v2.colores.yeso },
 } as const;

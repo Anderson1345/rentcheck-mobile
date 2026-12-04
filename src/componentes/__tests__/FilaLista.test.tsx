@@ -59,12 +59,12 @@ describe('FilaLista', () => {
     expect(envoltorio).toHaveLength(1);
   });
 
-  it('el separador usa margen 74 solo con avatar o icono; sin ellos, 16', () => {
+  it('el separador usa margen 58 solo con avatar o icono; sin ellos, 0 (v2: la fila no tiene relleno lateral)', () => {
     expect(
       margenSeparador(renderizar(<FilaLista titulo="A" separador avatar="Laura Mejía" />)),
-    ).toBe(74);
-    expect(margenSeparador(renderizar(<FilaLista titulo="A" separador icono="pagos" />))).toBe(74);
-    expect(margenSeparador(renderizar(<FilaLista titulo="A" separador />))).toBe(16);
+    ).toBe(58);
+    expect(margenSeparador(renderizar(<FilaLista titulo="A" separador icono="pagos" />))).toBe(58);
+    expect(margenSeparador(renderizar(<FilaLista titulo="A" separador />))).toBe(0);
   });
 });
 
@@ -95,10 +95,10 @@ describe('FilaLista con miniatura (inmuebles)', () => {
     expect(raiz.root.findAllByType(Text).some((t) => t.props.children === 'foto')).toBe(true);
   });
 
-  it('el separador deja pasar la miniatura de 56 dp (margen 86)', () => {
+  it('el separador deja pasar la miniatura de 56 dp (margen 70)', () => {
     expect(
       margenSeparador(renderizar(<FilaLista titulo="A" separador miniatura={<Text>foto</Text>} />)),
-    ).toBe(86);
+    ).toBe(70);
   });
 });
 
@@ -162,6 +162,6 @@ describe('FilaLista con texto de estado bajo el valor (R1)', () => {
     const raiz = renderizar(<FilaLista titulo="B" icono="pagos" separador />);
     const linea = raiz.root.findAll((n) => n.type === View && estiloDe(n).height === 1);
     expect(linea).toHaveLength(1);
-    expect(estiloDe(linea[0]).marginLeft).toBe(74);
+    expect(estiloDe(linea[0]).marginLeft).toBe(58);
   });
 });

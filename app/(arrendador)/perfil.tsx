@@ -15,11 +15,11 @@ import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
 import { PantallaPila } from '@/componentes/PantallaPila';
-import { Superficie } from '@/componentes/Superficie';
-import { Texto } from '@/componentes/Texto';
+import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useActualizarPerfil, usePerfil, useSubirFotoCedula } from '@/consultas/perfil';
 import { camposCambiadosPerfil, esquemaPerfil, type ValoresPerfil } from '@/perfil/esquemas';
-import { colores, espaciado } from '@/tema';
+import { espaciado, v2 } from '@/tema';
 
 // Mi perfil del arrendador (rediseño R4-C, como el del inquilino en R4-B): el correo es una fila de solo
 // lectura; nombre, teléfono y cédula se editan con sus validaciones de siempre; "Guardar cambios" (con
@@ -143,17 +143,13 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
     <PantallaPila accionFija={accionFija}>
       <View style={estilos.grupo}>
         <View style={estilos.soloLectura}>
-          <Superficie relleno="ninguno">
-            <View testID="dato-perfil" style={estilos.dato}>
-              <Texto variante="etiqueta" color={colores.textoFuerte}>
-                Correo
-              </Texto>
-              <Texto variante="cuerpoFuerte">{perfil.correo}</Texto>
-            </View>
-          </Superficie>
-          <Texto variante="secundario" color={colores.textoSecundario}>
+          <View testID="dato-perfil" style={estilos.dato}>
+            <EtiquetaGrupo>Correo</EtiquetaGrupo>
+            <TextoV2 variante="filaTitulo">{perfil.correo}</TextoV2>
+          </View>
+          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
             No se puede cambiar.
-          </Texto>
+          </TextoV2>
         </View>
 
         <Controller
@@ -272,11 +268,12 @@ const estilos = StyleSheet.create({
   barra: { gap: espaciado.sm },
   soloLectura: { gap: espaciado.xs },
   dato: {
-    minHeight: 64,
-    justifyContent: 'center',
     gap: 2,
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
+    paddingVertical: 10,
+    borderTopWidth: v2.medidas.lineaGruesa,
+    borderTopColor: v2.colores.tinta,
+    borderBottomWidth: 1,
+    borderBottomColor: v2.colores.linea,
   },
   foto: { marginTop: espaciado.lg },
 });

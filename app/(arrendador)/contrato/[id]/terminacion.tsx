@@ -4,12 +4,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { solicitarTerminacion } from '@/api/contratos';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
+import { AccionLegalMantener } from '@/componentes/contratos/AccionLegalMantener';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
   CargaContrato,
-  confirmarAccion,
   MensajeAccion,
   NoEncontradoContrato,
   ResumenCambio,
@@ -41,7 +41,8 @@ export default function TerminacionAnticipada() {
   const [motivo, setMotivo] = useState('');
   const [fecha, setFecha] = useState(hoy);
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
-  const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
+  // Sube cuando falta el motivo: devuelve el botón de mantener al inicio.
+  const [intentosSinMotivo, setIntentosSinMotivo] = useState(0);
 
   return (
     <CargaContrato id={id} sinMarco noEncontrado={() => <NoEncontradoContrato />}>
@@ -49,7 +50,7 @@ export default function TerminacionAnticipada() {
         if (accion.fase === 'exito') {
           return (
             <PantallaPila
-              accionFija={<Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />}
+              accionFija={<AccionPrincipal titulo="Listo" onPress={() => router.back()} />}
             >
               <Aviso tono="exito" mensaje="Solicitud enviada. La otra parte debe confirmarla." />
             </PantallaPila>
@@ -65,27 +66,24 @@ export default function TerminacionAnticipada() {
           const texto = motivo.trim();
           if (texto === '') {
             setErrorMotivo('Escribe el motivo de la terminación.');
+            setIntentosSinMotivo((n) => n + 1);
             return;
           }
           setErrorMotivo(null);
-          confirmarAccion(
-            'Solicitar terminación anticipada',
-            textoResumenSolicitud(fecha, texto),
-            'Solicitar',
-            () => void accion.iniciar(() => solicitarTerminacion(id, texto, fecha)),
-          );
+          void accion.iniciar(() => solicitarTerminacion(id, texto, fecha));
         }
 
         return (
           <PantallaPila
             accionFija={
               accion.fase === 'incierto' ? undefined : (
-                <Boton
-                  titulo="Solicitar terminación"
-                  tituloCargando="Enviando solicitud…"
-                  cargando={ocupado}
-                  ancho="completo"
-                  onPress={solicitar}
+                <AccionLegalMantener
+                  titulo="Mantén para solicitar la terminación"
+                  accessibilityLabel="Mantén presionado para solicitar la terminación anticipada"
+                  fase={accion.fase}
+                  reinicioExterno={intentosSinMotivo}
+                  onConfirmar={solicitar}
+                  testID="mantener-solicitar-terminacion"
                 />
               )
             }
@@ -98,6 +96,9 @@ export default function TerminacionAnticipada() {
               ]}
             />
             <Aviso tono="advertencia" mensaje={ADVERTENCIA_TERMINACION} />
+            <Texto variante="cuerpo" color={colores.textoSecundario} testID="resumen-solicitud">
+              {textoResumenSolicitud(fecha, motivo.trim() || '…')}
+            </Texto>
             <View style={estilos.grupo}>
               <CampoTexto
                 etiqueta="Motivo"

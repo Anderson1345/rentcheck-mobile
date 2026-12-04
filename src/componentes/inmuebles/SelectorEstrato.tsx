@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colores, espaciado, radios, tintaAlfa } from '../../tema';
+import { colores, espaciado, v2 } from '../../tema';
 import { Texto } from '../Texto';
+import { TextoV2 } from '../v2/TextoV2';
 
 const ESTRATOS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -18,9 +19,9 @@ interface Props {
 export function SelectorEstrato({ valor, onCambio, error }: Props) {
   return (
     <View style={estilos.contenedor}>
-      <Texto variante="etiqueta" color={colores.textoFuerte}>
+      <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
         Estrato
-      </Texto>
+      </TextoV2>
       <View accessibilityRole="radiogroup" style={estilos.fila}>
         {ESTRATOS.map((estrato) => {
           const activo = valor === estrato;
@@ -36,7 +37,7 @@ export function SelectorEstrato({ valor, onCambio, error }: Props) {
               <Texto
                 variante="cuerpoFuerte"
                 cifras
-                color={activo ? colores.sobreTinta : colores.texto}
+                color={activo ? v2.colores.yeso : v2.colores.tinta}
               >
                 {estrato}
               </Texto>
@@ -59,11 +60,12 @@ const estilos = StyleSheet.create({
   celda: {
     flex: 1,
     minHeight: 48,
-    borderRadius: radios.pequeno,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tintaAlfa(0.06),
+    borderWidth: v2.medidas.lineaGruesa,
+    borderColor: v2.colores.lineaFuerte,
   },
-  celdaActiva: { backgroundColor: colores.tinta },
+  celdaActiva: { backgroundColor: v2.colores.tinta, borderColor: v2.colores.tinta },
   error: { paddingLeft: 4 },
 });

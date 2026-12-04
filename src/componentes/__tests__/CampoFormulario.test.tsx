@@ -3,7 +3,7 @@
 import { StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import { alturas, colores, sombras } from '../../tema';
+import { alturas, colores, v2 } from '../../tema';
 import { CampoCodigoSeisDigitos } from '../CampoCodigoSeisDigitos';
 import { CampoDinero } from '../CampoDinero';
 import { CampoTexto } from '../CampoTexto';
@@ -56,13 +56,14 @@ describe.each([
     expect(textos(raiz.root)).toContain('Correo');
   });
 
-  it('la etiqueta es de 14 sp, negrita, color textoFuerte, y no es flotante (sin posición absoluta)', () => {
+  it('la etiqueta es mono de 11 sp, en mayúsculas, color textoTer, y no es flotante (sin posición absoluta)', () => {
     const raiz = renderizar(campo());
     const etiqueta = raiz.root.findAllByType(Text).find((t) => t.props.children === 'Correo');
     const e = estilo(etiqueta as ReactTestInstance);
-    expect(e.fontSize).toBe(14);
-    expect(e.fontFamily).toMatch(/Bold|negrita|Manrope_700/i);
-    expect(e.color).toBe(colores.textoFuerte);
+    expect(e.fontSize).toBe(11);
+    expect(e.fontFamily).toBe(v2.fuentes.mono);
+    expect(e.textTransform).toBe('uppercase');
+    expect(e.color).toBe(v2.colores.textoTer);
     expect(e.position).toBeUndefined();
   });
 
@@ -86,25 +87,24 @@ describe.each([
     expect(textos(raiz.root)).not.toContain('Ayuda');
   });
 
-  it('la caja mide lo que dice alturas.campo (56) con borde fino, fondo superficie y radio', () => {
+  it('la caja mide lo que dice alturas.campo (56) y es un campo subrayado: sin fondo ni radio', () => {
     const raiz = renderizar(campo());
     const c = estilo(caja(raiz));
     expect(alturas.campo).toBe(56);
     expect(c.minHeight ?? c.height).toBe(alturas.campo);
-    expect(c.backgroundColor).toBe(colores.superficie);
-    expect(c.borderRadius).toBeGreaterThan(0);
-    expect(String(c.boxShadow)).toContain('0 0 0 1px');
+    expect(c.backgroundColor).toBeUndefined();
+    expect(c.borderRadius).toBeUndefined();
+    expect(c.borderBottomWidth).toBe(v2.medidas.lineaGruesa);
   });
 
-  it('al enfocar solo cambia el borde: 2 dp de tintaCapa y el anillo lima; al salir vuelve', () => {
+  it('al enfocar solo cambia la línea de abajo: 3 dp de tinta; al salir vuelve', () => {
     const raiz = renderizar(campo());
-    expect(estilo(caja(raiz)).boxShadow).not.toBe(sombras.campoEnfocado);
+    expect(estilo(caja(raiz)).borderBottomWidth).toBe(v2.medidas.lineaGruesa);
     act(() => entrada(raiz).props.onFocus());
-    expect(estilo(caja(raiz)).boxShadow).toBe(sombras.campoEnfocado);
-    expect(sombras.campoEnfocado).toContain('#1C444B');
-    expect(sombras.campoEnfocado).toContain('rgba(197,240,106,0.5)');
+    expect(estilo(caja(raiz)).borderBottomWidth).toBe(3);
+    expect(estilo(caja(raiz)).borderBottomColor).toBe(v2.colores.tinta);
     act(() => entrada(raiz).props.onBlur());
-    expect(estilo(caja(raiz)).boxShadow).not.toBe(sombras.campoEnfocado);
+    expect(estilo(caja(raiz)).borderBottomWidth).toBe(v2.medidas.lineaGruesa);
   });
 
   it('el TextInput tiene la etiqueta como accessibilityLabel y no cambia de sitio al enfocar', () => {
@@ -115,12 +115,12 @@ describe.each([
     expect(JSON.stringify(estilo(entrada(raiz)))).toBe(antes);
   });
 
-  it('texto de 16 sp (20 en dinero) con relleno horizontal de 16 dentro de la caja', () => {
+  it('texto de 16 sp (20 en dinero) y sin relleno horizontal: el campo subrayado llega al borde', () => {
     const raiz = renderizar(campo());
     const e = estilo(entrada(raiz));
     expect([16, 20]).toContain(e.fontSize);
     const c = estilo(caja(raiz));
-    expect(c.paddingHorizontal).toBe(16);
+    expect(c.paddingHorizontal).toBe(0);
   });
 });
 

@@ -12,14 +12,14 @@ import { ErrorApi } from '../../api/cliente';
 import { mensajeDeError } from '../../api/errores';
 import { useContrato } from '../../consultas/contratos';
 import { type FaseAccion, MENSAJE_VERIFICANDO } from '../../contratos/useAccionContrato';
-import { colores, espaciado, radios, tintaAlfa } from '../../tema';
+import { colores, v2 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { EstadoMensaje } from '../EstadoMensaje';
 import { PantallaPila } from '../PantallaPila';
-import { Superficie } from '../Superficie';
+import { EtiquetaGrupo } from '../v2/EtiquetaGrupo';
+import { TextoV2 } from '../v2/TextoV2';
 import { Texto } from '../Texto';
 
 /** Confirmación final con el resumen de lo que se hará (Alert nativo). */
@@ -98,25 +98,25 @@ export function ResumenCambio({
 }) {
   return (
     <View style={estilos.grupo}>
-      <EncabezadoSeccion titulo={titulo} />
-      <Superficie relleno="ninguno">
-        {filas.map((fila, indice) => (
+      <EtiquetaGrupo>{titulo}</EtiquetaGrupo>
+      <View style={estilos.resumen}>
+        {filas.map((fila) => (
           <View
             key={fila.etiqueta}
             testID="fila-cambio"
             accessible
             accessibilityLabel={`${fila.etiqueta}: ${fila.valor}`}
-            style={[estilos.filaCambio, indice > 0 && estilos.conSeparador]}
+            style={estilos.filaCambio}
           >
-            <Texto variante="secundario" color={colores.textoSecundario} style={estilos.etiqueta}>
+            <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer} style={estilos.etiqueta}>
               {fila.etiqueta}
-            </Texto>
-            <Texto variante="cuerpoFuerte" style={estilos.valor}>
+            </TextoV2>
+            <TextoV2 variante="filaTitulo" cifras style={estilos.valor}>
               {conMayuscula(fila.valor)}
-            </Texto>
+            </TextoV2>
           </View>
         ))}
-      </Superficie>
+      </View>
     </View>
   );
 }
@@ -188,9 +188,9 @@ export function OpcionesRadio<T extends string>({
             onPress={() => onCambio(o.valor)}
             style={[estilos.opcion, activa && estilos.opcionActiva]}
           >
-            <Texto variante="etiqueta" color={activa ? colores.sobreTinta : colores.texto}>
+            <TextoV2 variante="accionFila" color={activa ? v2.colores.yeso : v2.colores.tinta}>
               {o.etiqueta}
-            </Texto>
+            </TextoV2>
           </Pressable>
         );
       })}
@@ -245,26 +245,28 @@ export function CargaContrato<D = ContratoDetalle>({
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
+  grupo: { gap: 6 },
+  resumen: { borderTopWidth: v2.medidas.lineaGruesa, borderTopColor: v2.colores.tinta },
   filaCambio: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: espaciado.sm,
-    minHeight: 52,
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
+    gap: 12,
+    minHeight: 48,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: v2.colores.linea,
   },
-  conSeparador: { borderTopWidth: 1, borderTopColor: tintaAlfa(0.07) },
   etiqueta: { flex: 1 },
   valor: { flex: 1, textAlign: 'right' },
-  opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.xs },
+  opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcion: {
     minHeight: 48,
-    paddingHorizontal: espaciado.md,
-    borderRadius: radios.pequeno,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderWidth: v2.medidas.lineaGruesa,
+    borderColor: v2.colores.tinta,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tintaAlfa(0.06),
   },
-  opcionActiva: { backgroundColor: colores.tinta },
+  opcionActiva: { backgroundColor: v2.colores.tinta },
 });

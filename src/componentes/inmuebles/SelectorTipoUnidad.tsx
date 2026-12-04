@@ -2,8 +2,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { TipoUnidad } from '../../api/inmuebles';
 import { ETIQUETA_TIPO_UNIDAD } from '../../inmuebles/etiquetas';
-import { colores, espaciado, radios, tintaAlfa } from '../../tema';
+import { espaciado, v2 } from '../../tema';
 import { Texto } from '../Texto';
+import { TextoV2 } from '../v2/TextoV2';
 
 const TIPOS: readonly TipoUnidad[] = ['APARTAMENTO', 'CASA', 'LOCAL', 'PARQUEADERO', 'HABITACION'];
 
@@ -16,9 +17,9 @@ interface Props {
 export function SelectorTipoUnidad({ valor, onCambio }: Props) {
   return (
     <View style={estilos.contenedor}>
-      <Texto variante="etiqueta" color={colores.textoFuerte}>
+      <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
         Tipo de unidad
-      </Texto>
+      </TextoV2>
       <View accessibilityRole="radiogroup" style={estilos.fila}>
         {TIPOS.map((tipo) => {
           const activo = tipo === valor;
@@ -31,7 +32,7 @@ export function SelectorTipoUnidad({ valor, onCambio }: Props) {
               onPress={() => onCambio(tipo)}
               style={[estilos.opcion, activo && estilos.activa]}
             >
-              <Texto variante="etiqueta" color={activo ? colores.sobreTinta : colores.texto}>
+              <Texto variante="etiqueta" color={activo ? v2.colores.yeso : v2.colores.tinta}>
                 {ETIQUETA_TIPO_UNIDAD[tipo]}
               </Texto>
             </Pressable>
@@ -48,10 +49,11 @@ const estilos = StyleSheet.create({
   opcion: {
     minHeight: 48,
     paddingHorizontal: espaciado.md,
-    borderRadius: radios.pequeno,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tintaAlfa(0.06),
+    borderWidth: v2.medidas.lineaGruesa,
+    borderColor: v2.colores.lineaFuerte,
   },
-  activa: { backgroundColor: colores.tinta },
+  activa: { backgroundColor: v2.colores.tinta, borderColor: v2.colores.tinta },
 });

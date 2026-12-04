@@ -12,14 +12,14 @@ import {
   esquemaCrearInmueble,
   esquemaEditarInmueble,
 } from '../../inmuebles/esquemas';
-import { colores, espaciado } from '../../tema';
+import { espaciado, v2 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { CampoTexto } from '../CampoTexto';
 import { ControlSegmentado } from '../ControlSegmentado';
 import { EncabezadoSeccion } from '../EncabezadoSeccion';
 import { PantallaPila } from '../PantallaPila';
-import { Texto } from '../Texto';
+import { TextoV2 } from '../v2/TextoV2';
 import { SeccionFoto } from './SeccionFoto';
 import { SelectorEstrato } from './SelectorEstrato';
 
@@ -187,9 +187,9 @@ export function FormularioInmueble(props: Props) {
         <EncabezadoSeccion titulo={crear ? 'Uso y estrato' : 'Estrato'} />
         {crear ? (
           <View style={estilos.grupo}>
-            <Texto variante="etiqueta" color={colores.textoFuerte}>
+            <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
               Uso de la unidad principal
-            </Texto>
+            </TextoV2>
             <Controller
               control={control}
               name="uso_unidad_principal"

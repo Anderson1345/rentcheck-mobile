@@ -1,83 +1,68 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CabeceraTinta, ContenidoBajoCabecera, TituloCabecera } from '@/componentes/CabeceraTinta';
-import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { FilaLista } from '@/componentes/FilaLista';
-import { Superficie } from '@/componentes/Superficie';
+import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
+import { Fila } from '@/componentes/v2/Fila';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { VersionApp } from '@/componentes/VersionApp';
 import { useIaActiva } from '@/consultas/capacidades';
 import { useSesion } from '@/sesion/SesionProvider';
-import { colores, espaciado } from '@/tema';
+import { v2 } from '@/tema';
 
-// "Más" del arrendador (rediseño R4-C, como el del inquilino en R4-B): filas agrupadas con icono (tu
-// trabajo: Mantenimiento; tu cuenta: Mi perfil) y "Cerrar sesión" al final, en su propio grupo. Cerrar
-// sesión no pide confirmación (hoy no la pide). El Asistente (ASIS-A1) va en "Tu trabajo" y solo se
-// muestra si el servidor tiene la IA activa; vive en "Más" para no tocar la barra inferior (ya tiene 5
-// pestañas).
+// "Más" del arrendador (RD3-4, como el del inquilino): título sobre el fondo yeso, grupos de filas finas con
+// flecha (tu trabajo: Mantenimiento y Asistente; tu cuenta: Mi perfil) y "Cerrar sesión" al final, en su
+// propio grupo. Cerrar sesión no pide confirmación (hoy no la pide). El Asistente (ASIS-A1) solo se muestra
+// si el servidor tiene la IA activa; vive en "Más" para no tocar la barra inferior.
 export default function MasArrendador() {
   const router = useRouter();
+  const { top } = useSafeAreaInsets();
   const { cerrarSesion } = useSesion();
   const iaActiva = useIaActiva();
 
   return (
-    <View style={estilos.pantalla}>
-      <CabeceraTinta conSolapa>
-        <TituloCabecera titulo="Más" />
-      </CabeceraTinta>
-      <ContenidoBajoCabecera style={estilos.cuerpo}>
-        <View testID="grupo-trabajo" style={estilos.grupo}>
-          <EncabezadoSeccion titulo="Tu trabajo" />
-          <Superficie relleno="ninguno">
-            <FilaLista
-              icono="mantenimiento"
-              titulo="Mantenimiento"
-              subtitulo="Solicitudes de tus inquilinos"
-              conChevron
-              onPress={() => router.push('/mantenimiento')}
+    <View style={[estilos.pantalla, { paddingTop: top + 24 }]}>
+      <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.titulo}>
+        Más
+      </TextoV2>
+      <View style={estilos.cuerpo}>
+        <View testID="grupo-trabajo">
+          <EtiquetaGrupo>Tu trabajo</EtiquetaGrupo>
+          <Fila
+            titulo="Mantenimiento"
+            subtitulo="Solicitudes de tus inquilinos"
+            derecha="→"
+            onPress={() => router.push('/mantenimiento')}
+          />
+          {iaActiva ? (
+            <Fila
+              titulo="Asistente"
+              subtitulo="Pregunta por tus pagos y contratos"
+              derecha="→"
+              onPress={() => router.push('/asistente-arrendador')}
             />
-            {iaActiva ? (
-              <FilaLista
-                icono="buscar"
-                titulo="Asistente"
-                subtitulo="Pregunta por tus pagos y contratos"
-                separador
-                conChevron
-                onPress={() => router.push('/asistente-arrendador')}
-              />
-            ) : null}
-          </Superficie>
+          ) : null}
         </View>
-        <View testID="grupo-cuenta" style={estilos.grupo}>
-          <EncabezadoSeccion titulo="Tu cuenta" />
-          <Superficie relleno="ninguno">
-            <FilaLista
-              icono="perfil"
-              titulo="Mi perfil"
-              subtitulo="Nombre, teléfono y cédula"
-              conChevron
-              onPress={() => router.push('/perfil')}
-            />
-          </Superficie>
+        <View testID="grupo-cuenta">
+          <EtiquetaGrupo>Tu cuenta</EtiquetaGrupo>
+          <Fila
+            titulo="Mi perfil"
+            subtitulo="Nombre, teléfono y cédula"
+            derecha="→"
+            onPress={() => router.push('/perfil')}
+          />
         </View>
         <View testID="grupo-sesion">
-          <Superficie relleno="ninguno">
-            <FilaLista
-              icono="atras"
-              tonoIcono="peligro"
-              titulo="Cerrar sesión"
-              onPress={() => void cerrarSesion()}
-            />
-          </Superficie>
+          <Fila titulo="Cerrar sesión" sinSeparador onPress={() => void cerrarSesion()} />
         </View>
         <VersionApp />
-      </ContenidoBajoCabecera>
+      </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cuerpo: { flex: 1, paddingTop: espaciado.xl, gap: espaciado.lg },
-  grupo: { gap: espaciado.xs },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso, paddingHorizontal: 22 },
+  titulo: { fontSize: 34, letterSpacing: -1.3 },
+  cuerpo: { flex: 1, paddingTop: 18, gap: 26 },
 });

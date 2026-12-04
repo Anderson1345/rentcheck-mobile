@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { alturas, colores, fuentes, radios, sombras, tintaAlfa } from '../tema';
-import { Texto } from './Texto';
+import { fuentes, v2 } from '../tema';
+import { TextoV2 } from './v2/TextoV2';
 
 export interface OpcionSegmento<T extends string> {
   valor: T;
@@ -18,7 +18,10 @@ interface Props<T extends string> {
   onCambio: (valor: T) => void;
 }
 
-/** Filtro en píldora: la opción activa es una píldora blanca con sombra. */
+/**
+ * Filtro v2 (RD3): pestañas de texto con la activa en negrita y un subrayado de tinta de 3 px; el contador
+ * va después del texto («Por validar · 3»).
+ */
 export function ControlSegmentado<T extends string>({ opciones, valor, onCambio }: Props<T>) {
   return (
     <View accessibilityRole="tablist" style={estilos.contenedor}>
@@ -37,34 +40,25 @@ export function ControlSegmentado<T extends string>({ opciones, valor, onCambio 
               .filter(Boolean)
               .join(', ')}
             onPress={() => onCambio(opcion.valor)}
-            // La opción mide 40 dp (48 menos el relleno): 2 dp más por arriba y por abajo llegan a 44.
-            hitSlop={{ top: 2, bottom: 2 }}
             style={[estilos.opcion, activa && estilos.activa]}
           >
-            <Texto
-              variante="etiqueta"
-              color={activa ? colores.tinta : colores.textoFuerte}
-              style={!activa && estilos.inactiva}
+            <TextoV2
+              variante="pestana"
+              color={activa ? v2.colores.tinta : v2.colores.textoTer}
+              style={activa ? estilos.textoActivo : undefined}
               numberOfLines={1}
             >
               {opcion.etiqueta}
-            </Texto>
+            </TextoV2>
             {opcion.contador !== undefined ? (
-              <View
-                style={[
-                  estilos.contador,
-                  activa ? estilos.contadorActivo : estilos.contadorInactivo,
-                ]}
+              <TextoV2
+                variante="pestana"
+                cifras
+                color={activa ? v2.colores.tinta : v2.colores.textoTer}
+                style={activa ? estilos.textoActivo : undefined}
               >
-                <Texto
-                  variante="etiqueta"
-                  cifras
-                  color={activa ? colores.lima : colores.textoFuerte}
-                  style={estilos.textoContador}
-                >
-                  {opcion.contador > 99 ? '99+' : opcion.contador}
-                </Texto>
-              </View>
+                {opcion.contador > 99 ? '99+' : opcion.contador}
+              </TextoV2>
             ) : null}
           </Pressable>
         );
@@ -75,33 +69,22 @@ export function ControlSegmentado<T extends string>({ opciones, valor, onCambio 
 
 const estilos = StyleSheet.create({
   contenedor: {
-    height: alturas.segmentado,
-    padding: 4,
-    borderRadius: radios.pildora,
-    backgroundColor: tintaAlfa(0.06),
     flexDirection: 'row',
-    gap: 2,
+    flexWrap: 'wrap',
+    columnGap: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: v2.colores.lineaFuerte,
   },
   opcion: {
-    flex: 1,
-    borderRadius: radios.pildora,
+    minHeight: v2.medidas.areaTactilMinima,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 6,
+    gap: 5,
+    marginBottom: -1,
+    paddingVertical: 10,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
   },
-  activa: { backgroundColor: colores.superficie, boxShadow: sombras.segmentoActivo },
-  inactiva: { fontFamily: fuentes.seminegrita },
-  contador: {
-    minWidth: 22,
-    height: 22,
-    paddingHorizontal: 6,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contadorActivo: { backgroundColor: colores.tinta },
-  contadorInactivo: { backgroundColor: tintaAlfa(0.08) },
-  textoContador: { fontFamily: fuentes.extranegrita, lineHeight: 18 },
+  activa: { borderBottomColor: v2.colores.tinta },
+  textoActivo: { fontFamily: fuentes.extranegrita },
 });

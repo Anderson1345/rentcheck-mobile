@@ -16,33 +16,36 @@ import {
   textoConfirmarTerminacion,
 } from '../../contratos/acciones';
 import { type FaseAccion, useAccionContrato } from '../../contratos/useAccionContrato';
-import type { TonoEstado } from '../../tema';
-import { espaciado } from '../../tema';
+import { v2 } from '../../tema';
 import { Aviso } from '../Aviso';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
-import { FilaLista } from '../FilaLista';
-import type { NombreIcono } from '../iconos/Icono';
-import { Superficie } from '../Superficie';
+import { EtiquetaGrupo } from '../v2/EtiquetaGrupo';
 import { confirmarAccion, MensajeAccion } from './AccionesContrato';
+import { AccionLegalMantener } from './AccionLegalMantener';
+import { FilaAccionContrato } from './FilaAccionContrato';
 
 interface Fila {
   clave: string;
   titulo: string;
   explicacion: string;
-  icono: NombreIcono;
-  tono?: TonoEstado;
+  /** `legal`: acción con efecto legal (va en el grupo de ladrillo). */
+  legal?: boolean;
   onPress: () => void;
-  /** Lleva a otra pantalla (chevron); las que se confirman aquí no lo llevan. */
+  /** Lleva a otra pantalla (flecha); las que se confirman aquí no la llevan. */
   navega?: boolean;
 }
+
+/** Lo que se pierde al cancelar un contrato programado (texto legal de siempre). */
+const TEXTO_CANCELAR_PROGRAMADO =
+  'El contrato quedará Cancelado, no se borra nada, el código de acceso dejará de servir y las fechas quedan libres para otro contrato.';
 
 const ocupado = (fase: FaseAccion) => fase === 'enviando' || fase === 'verificando';
 
 /**
- * "Gestionar contrato" del detalle (R2-B): las acciones poco frecuentes como filas con icono, tono y una
- * línea que explica qué hacen, en lugar de botones apilados. Qué fila aparece lo decide la lógica que ya
- * existía (accionesDisponibles, puedeSolicitarTerminacion, puedeCorregir y los booleanos puede_* del
- * servidor); las que tienen formulario llevan a su pantalla y las demás se confirman aquí, como antes.
+ * Acciones del detalle (RD3-2): «Cambiar el contrato» (filas finas) y «Acción con efecto legal» (en
+ * ladrillo). Qué aparece lo decide la lógica que ya existía (accionesDisponibles, puedeSolicitarTerminacion,
+ * puedeCorregir y los booleanos puede_* del servidor). Las que tienen formulario llevan a su pantalla; las
+ * irreversibles que se hacen aquí (confirmar la terminación, cancelar un programado) piden mantener
+ * presionado 1,5 s con su texto legal a la vista; las reversibles se confirman con la alerta de siempre.
  */
 export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
   const router = useRouter();
@@ -75,8 +78,6 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
       clave: 'incremento',
       titulo: 'Aplicar incremento',
       explicacion: 'Sube el canon con el IPC del año anterior.',
-      icono: 'pagos',
-      tono: 'informacion',
       navega: true,
       onPress: () => ir('/contrato/[id]/incremento'),
     });
@@ -86,8 +87,6 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
       clave: 'prorroga',
       titulo: 'Prorrogar contrato',
       explicacion: 'Extiende la fecha de fin por un nuevo período.',
-      icono: 'calendario',
-      tono: 'programado',
       navega: true,
       onPress: () => ir('/contrato/[id]/prorroga'),
     });
@@ -95,10 +94,9 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
   if (a.darAviso) {
     filas.push({
       clave: 'darAviso',
+      legal: true,
       titulo: 'Dar aviso de no renovación',
       explicacion: 'Avisa que el contrato no se renovará al terminar.',
-      icono: 'alerta',
-      tono: 'advertencia',
       navega: true,
       onPress: () => ir('/contrato/[id]/aviso'),
     });
@@ -106,10 +104,9 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
   if (a.cancelarAviso) {
     filas.push({
       clave: 'cancelarAviso',
+      legal: true,
       titulo: 'Cancelar aviso',
       explicacion: 'Sin aviso, el contrato se prorroga solo al terminar.',
-      icono: 'rechazar',
-      tono: 'advertencia',
       onPress: () => {
         if (ocupado(cancelarAviso.fase)) return;
         confirmarAccion(
@@ -124,40 +121,19 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
   if (puedeSolicitarTerminacion(contrato)) {
     filas.push({
       clave: 'solicitarTerminacion',
+      legal: true,
       titulo: 'Solicitar terminación anticipada',
       explicacion: 'Pide terminar antes de la fecha de fin, de mutuo acuerdo.',
-      icono: 'rechazar',
-      tono: 'peligro',
       navega: true,
       onPress: () => ir('/contrato/[id]/terminacion'),
-    });
-  }
-  if (solicitada && t?.puede_confirmar) {
-    filas.push({
-      clave: 'confirmarTerminacion',
-      titulo: 'Confirmar terminación',
-      explicacion: 'La otra parte la pidió. Es irreversible.',
-      icono: 'aprobar',
-      tono: 'peligro',
-      onPress: () => {
-        if (ocupado(confirmarTerm.fase)) return;
-        confirmarAccion(
-          'Confirmar terminación anticipada',
-          textoConfirmarTerminacion(t.fecha_efectiva),
-          'Confirmar terminación',
-          () => void confirmarTerm.iniciar(() => confirmarTerminacion(contrato.id)),
-          true,
-        );
-      },
     });
   }
   if (solicitada && t?.puede_cancelar) {
     filas.push({
       clave: 'cancelarTerminacion',
+      legal: true,
       titulo: 'Cancelar solicitud',
       explicacion: 'Retira tu solicitud de terminación; el contrato sigue.',
-      icono: 'rechazar',
-      tono: 'advertencia',
       onPress: () => {
         if (ocupado(cancelarTerm.fase)) return;
         confirmarAccion(
@@ -175,7 +151,6 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
         clave: 'corregir',
         titulo: 'Corregir datos',
         explicacion: 'Mientras el inquilino no vincule el contrato.',
-        icono: 'contratos',
         navega: true,
         onPress: () => ir('/contrato/[id]/corregir'),
       },
@@ -183,32 +158,11 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
         clave: 'corregirInquilino',
         titulo: 'Corregir datos del inquilino',
         explicacion: 'Nombre, cédula y teléfono que escribiste.',
-        icono: 'perfil',
         navega: true,
         onPress: () => ir('/contrato/[id]/corregir-inquilino'),
       },
     );
   }
-  if (a.cancelarProgramado) {
-    filas.push({
-      clave: 'cancelarProgramado',
-      titulo: 'Cancelar contrato programado',
-      explicacion: 'Queda Cancelado y las fechas de la unidad quedan libres.',
-      icono: 'rechazar',
-      tono: 'peligro',
-      onPress: () => {
-        if (ocupado(cancelarProgramado.fase)) return;
-        confirmarAccion(
-          'Cancelar contrato programado',
-          'El contrato quedará Cancelado, no se borra nada, el código de acceso dejará de servir y las fechas quedan libres para otro contrato.',
-          'Cancelar contrato',
-          () => void cancelarProgramado.iniciar(() => cancelarProgramadoApi(contrato.id)),
-          true,
-        );
-      },
-    });
-  }
-
   // Lo que pasó con las acciones que se confirman aquí (verificando, error, éxito).
   const mensajes: ReactNode[] = [
     [cancelarAviso, 'Aviso cancelado.'] as const,
@@ -228,31 +182,75 @@ export function GestionarContrato({ contrato }: { contrato: ContratoDetalle }) {
     </View>
   ));
 
-  if (filas.length === 0) return <>{mensajes}</>;
+  const cambios = filas.filter((f) => !f.legal);
+  const legales = filas.filter((f) => f.legal);
+  const puedeConfirmarTerm = solicitada && t?.puede_confirmar === true;
+  const hayLegal = legales.length > 0 || puedeConfirmarTerm || a.cancelarProgramado;
+  if (cambios.length === 0 && !hayLegal) return <>{mensajes}</>;
   return (
     <View style={estilos.seccion}>
-      <EncabezadoSeccion titulo="Gestionar contrato" />
-      <Superficie relleno="ninguno" style={estilos.lista}>
-        {filas.map((f, indice) => (
-          <FilaLista
-            key={f.clave}
-            icono={f.icono}
-            tonoIcono={f.tono}
-            titulo={f.titulo}
-            subtitulo={f.explicacion}
-            separador={indice > 0}
-            conChevron={f.navega === true}
-            onPress={f.onPress}
-          />
-        ))}
-      </Superficie>
+      {cambios.length > 0 ? (
+        <View testID="cambiar-contrato">
+          <EtiquetaGrupo>Cambiar el contrato</EtiquetaGrupo>
+          {cambios.map((f) => (
+            <FilaAccionContrato
+              key={f.clave}
+              titulo={f.titulo}
+              explicacion={f.explicacion}
+              navega={f.navega === true}
+              onPress={f.onPress}
+            />
+          ))}
+        </View>
+      ) : null}
+      {hayLegal ? (
+        <View testID="accion-legal" style={estilos.legal}>
+          <EtiquetaGrupo color={v2.colores.ladrilloTexto}>Acción con efecto legal</EtiquetaGrupo>
+          {legales.map((f) => (
+            <FilaAccionContrato
+              key={f.clave}
+              tono="legal"
+              titulo={f.titulo}
+              explicacion={f.explicacion}
+              navega={f.navega === true}
+              onPress={f.onPress}
+            />
+          ))}
+          {puedeConfirmarTerm ? (
+            <AccionLegalMantener
+              explicacion={`La otra parte pidió terminar. ${textoConfirmarTerminacion(t?.fecha_efectiva)}`}
+              titulo="Mantén para confirmar la terminación"
+              accessibilityLabel="Mantén presionado para confirmar la terminación"
+              fase={confirmarTerm.fase}
+              onConfirmar={() => {
+                if (ocupado(confirmarTerm.fase)) return;
+                void confirmarTerm.iniciar(() => confirmarTerminacion(contrato.id));
+              }}
+              testID="mantener-confirmar-terminacion"
+            />
+          ) : null}
+          {a.cancelarProgramado ? (
+            <AccionLegalMantener
+              explicacion={TEXTO_CANCELAR_PROGRAMADO}
+              titulo="Mantén para cancelar el contrato"
+              accessibilityLabel="Mantén presionado para cancelar el contrato programado"
+              fase={cancelarProgramado.fase}
+              onConfirmar={() => {
+                if (ocupado(cancelarProgramado.fase)) return;
+                void cancelarProgramado.iniciar(() => cancelarProgramadoApi(contrato.id));
+              }}
+              testID="mantener-cancelar-programado"
+            />
+          ) : null}
+        </View>
+      ) : null}
       {mensajes}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  seccion: { gap: espaciado.xs },
-  grupo: { gap: espaciado.xs },
-  lista: { paddingVertical: espaciado.xxs },
+  seccion: { gap: 22 },
+  grupo: { gap: 8 },
+  legal: { gap: 4 },
 });

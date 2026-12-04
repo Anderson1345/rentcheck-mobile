@@ -10,13 +10,17 @@ import { ESTADOS_CONTRATO } from '../componentes/estados';
 import type { TonoEstado } from '../tema';
 import { formatearFechaCorta } from '../utilidades/fechas';
 
-export type FiltroContratos = 'TODOS' | 'ACTIVOS' | 'EN_MORA' | 'CERRADOS';
+export type FiltroContratos =
+  'ACTIVOS' | 'EN_MORA' | 'SIN_VINCULAR' | 'PROGRAMADOS' | 'FINALIZADOS';
 
+// Grupos de la lista (RD3-2): activos, sin vincular, programados y finalizados. «En mora» llega desde el
+// Panel («Ver cartera») y solo se muestra como pestaña cuando hay contratos en mora.
 export const FILTROS: readonly { valor: FiltroContratos; etiqueta: string }[] = [
-  { valor: 'TODOS', etiqueta: 'Todos' },
   { valor: 'ACTIVOS', etiqueta: 'Activos' },
   { valor: 'EN_MORA', etiqueta: 'En mora' },
-  { valor: 'CERRADOS', etiqueta: 'Cerrados' },
+  { valor: 'SIN_VINCULAR', etiqueta: 'Sin vincular' },
+  { valor: 'PROGRAMADOS', etiqueta: 'Programados' },
+  { valor: 'FINALIZADOS', etiqueta: 'Finalizados' },
 ];
 
 type EstadoLista = ContratoResumen['estado'];
@@ -36,24 +40,33 @@ export function filtrarContratos(
 ): ContratoResumen[] {
   switch (filtro) {
     case 'ACTIVOS':
-      return contratos.filter(esActivo);
+      return contratos.filter((c) => esActivo(c) && c.vinculado);
+    case 'SIN_VINCULAR':
+      return contratos.filter((c) => esActivo(c) && !c.vinculado);
+    case 'PROGRAMADOS':
+      return contratos.filter((c) => c.estado === 'PROGRAMADO');
     case 'EN_MORA':
       return contratos.filter((c) => c.estado_pago === 'EN_MORA');
-    case 'CERRADOS':
+    case 'FINALIZADOS':
       return contratos.filter(esCerrado);
-    default:
-      return contratos;
   }
 }
 
 /** Cuántos contratos hay en cada filtro (de la misma lista; no se recalcula ningún estado). */
 export function conteosFiltros(contratos: ContratoResumen[]): Record<FiltroContratos, number> {
   return {
-    TODOS: contratos.length,
     ACTIVOS: filtrarContratos(contratos, 'ACTIVOS').length,
     EN_MORA: filtrarContratos(contratos, 'EN_MORA').length,
-    CERRADOS: filtrarContratos(contratos, 'CERRADOS').length,
+    SIN_VINCULAR: filtrarContratos(contratos, 'SIN_VINCULAR').length,
+    PROGRAMADOS: filtrarContratos(contratos, 'PROGRAMADOS').length,
+    FINALIZADOS: filtrarContratos(contratos, 'FINALIZADOS').length,
   };
+}
+
+/** El grupo con el que se abre la lista: «Activos» o, si no hay, el primero que tenga contratos. */
+export function filtroInicial(conteos: Record<FiltroContratos, number>): FiltroContratos {
+  const orden: FiltroContratos[] = ['ACTIVOS', 'SIN_VINCULAR', 'PROGRAMADOS', 'FINALIZADOS'];
+  return orden.find((f) => conteos[f] > 0) ?? 'ACTIVOS';
 }
 
 /** Minúsculas y sin tildes, con los espacios colapsados: "José  Peña" → "jose pena". */

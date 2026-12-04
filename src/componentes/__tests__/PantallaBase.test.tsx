@@ -2,7 +2,7 @@
 import { RefreshControl, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import { colores, sombras } from '../../tema';
+import { v2 } from '../../tema';
 import { PantallaFormulario } from '../PantallaFormulario';
 import { PantallaPila } from '../PantallaPila';
 
@@ -51,14 +51,14 @@ describe.each([
     expect(raiz.root.findAllByProps({ testID: 'accion-fija' })).toHaveLength(0);
   });
 
-  it('con accionFija: una barra abajo, fuera del scroll, con la sombra barraAccion sobre fondo blanco', () => {
+  it('con accionFija: una barra abajo, fuera del scroll, con una línea fina arriba sobre fondo yeso (v2)', () => {
     const raiz = renderizar(
       montar(<Text>Cuerpo</Text>, { accionFija: <Text>Enviar comprobante</Text> }),
     );
     const barra = raiz.root.findByProps({ testID: 'accion-fija' });
     const e = estilo(barra);
-    expect(e.backgroundColor).toBe(colores.superficie);
-    expect(e.boxShadow).toBe(sombras.barraAccion);
+    expect(e.backgroundColor).toBe(v2.colores.yeso);
+    expect(e.borderTopWidth).toBe(1);
     expect(e.position).toBe('absolute');
     expect(e.bottom).toBe(0);
     expect(barra.findAllByType(Text).map((t) => t.props.children)).toEqual(['Enviar comprobante']);

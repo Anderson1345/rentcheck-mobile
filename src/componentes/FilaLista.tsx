@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colores, coloresEstado, conAlfa, espaciado, type TonoEstado, tintaAlfa } from '../tema';
+import { colores, coloresEstado, conAlfa, type TonoEstado, tintaAlfa, v2 } from '../tema';
 import { AvatarRelieve } from './avatar/AvatarRelieve';
 import { Icono, type NombreIcono } from './iconos/Icono';
 import { Texto } from './Texto';
@@ -120,7 +120,7 @@ export function FilaLista({
         <View
           style={[
             estilos.separador,
-            { marginLeft: miniatura ? 86 : avatar || icono ? 74 : espaciado.md },
+            { marginLeft: miniatura ? 70 : avatar || icono ? 58 : 0 },
           ]}
         />
       ) : null}
@@ -145,8 +145,8 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
+    paddingHorizontal: 0,
+    paddingVertical: 12,
   },
   mosaico: {
     width: 44,
@@ -168,5 +168,5 @@ const estilos = StyleSheet.create({
   valor: { flexShrink: 0, maxWidth: '55%', textAlign: 'right' },
   columnaValor: { flexShrink: 0, maxWidth: '55%', alignItems: 'flex-end', gap: 2 },
   valorEnColumna: { textAlign: 'right' },
-  separador: { height: 1, backgroundColor: tintaAlfa(0.07) },
+  separador: { height: 1, backgroundColor: v2.colores.linea },
 });
