@@ -78,7 +78,7 @@ describe('Diagnóstico y Galería fuera de desarrollo (A1)', () => {
     it('la bienvenida no muestra los enlaces', async () => {
       const raiz = await montar(<Bienvenida />);
       const textos = textosDe(raiz);
-      expect(textos).toContain('¿Cómo vas a usar RentCheck?');
+      expect(textos).toContain('Cada ventana encendida es un arriendo al día.');
       expect(textos).not.toContain('Diagnóstico');
       expect(textos).not.toContain('Galería');
     });

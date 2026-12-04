@@ -2,16 +2,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import type { TextInputInstance } from 'react-native';
+import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { registrarArrendador, requiereVerificacion } from '@/api/auth';
 import { mensajeDeErrorRegistro } from '@/api/errores';
-import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
-import { CampoTexto } from '@/componentes/CampoTexto';
-import { PantallaFormulario } from '@/componentes/PantallaFormulario';
+import { AvisoAcceso } from '@/componentes/v2/acceso/AvisoAcceso';
+import { CampoSubrayado } from '@/componentes/v2/acceso/CampoSubrayado';
+import { PantallaAcceso } from '@/componentes/v2/acceso/PantallaAcceso';
+import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
+import { v2 } from '@/tema';
 
 export default function RegistroArrendador() {
   const router = useRouter();
@@ -48,26 +50,33 @@ export default function RegistroArrendador() {
   });
 
   return (
-    <PantallaFormulario
-      titulo="Crea tu cuenta"
-      subtitulo="Para arrendadores"
-      accionFija={
-        <Boton
+    <PantallaAcceso
+      etiqueta="Arrendador"
+      pie={
+        <AccionPrincipal
+          variante="clara"
           titulo="Crear cuenta"
           tituloCargando="Creando cuenta…"
           cargando={isSubmitting}
-          ancho="completo"
           onPress={() => void alEnviar()}
         />
       }
     >
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
+      <TextoV2 variante="tituloPantalla" color={v2.colores.yeso} accessibilityRole="header" style={estilos.titulo}>
+        Crea tu cuenta
+      </TextoV2>
+      {errorServidor ? (
+        <View style={estilos.error}>
+          <AvisoAcceso mensaje={errorServidor} />
+        </View>
+      ) : null}
 
+      <View style={estilos.campos}>
       <Controller
         control={control}
         name="nombre"
         render={({ field }) => (
-          <CampoTexto
+          <CampoSubrayado
             etiqueta="Nombre completo"
             valor={field.value}
             onCambio={field.onChange}
@@ -85,7 +94,7 @@ export default function RegistroArrendador() {
         control={control}
         name="correo"
         render={({ field }) => (
-          <CampoTexto
+          <CampoSubrayado
             etiqueta="Correo"
             valor={field.value}
             onCambio={field.onChange}
@@ -105,7 +114,7 @@ export default function RegistroArrendador() {
         control={control}
         name="telefono"
         render={({ field }) => (
-          <CampoTexto
+          <CampoSubrayado
             etiqueta="Teléfono"
             valor={field.value}
             onCambio={field.onChange}
@@ -124,7 +133,7 @@ export default function RegistroArrendador() {
         control={control}
         name="contrasena"
         render={({ field }) => (
-          <CampoTexto
+          <CampoSubrayado
             etiqueta="Contraseña"
             valor={field.value}
             onCambio={field.onChange}
@@ -141,6 +150,13 @@ export default function RegistroArrendador() {
           />
         )}
       />
-    </PantallaFormulario>
+      </View>
+    </PantallaAcceso>
   );
 }
+
+const estilos = StyleSheet.create({
+  titulo: { marginTop: 26, marginBottom: 28 },
+  error: { marginBottom: 20 },
+  campos: { gap: 26 },
+});

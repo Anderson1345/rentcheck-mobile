@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, type TextInputInstance } from 'react-native';
+import { Pressable, StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import type { RespuestaAutenticacion } from '../api/auth';
 import { ErrorApi } from '../api/cliente';
@@ -11,11 +11,11 @@ import { useCapacidades } from '../consultas/capacidades';
 import { type DatosLogin, esquemaLogin } from '../sesion/esquemas';
 import { useSesion } from '../sesion/SesionProvider';
 import type { RolSesion } from '../sesion/tipos';
-import { colores } from '../tema';
-import { Aviso } from './Aviso';
-import { Boton } from './Boton';
-import { CampoTexto } from './CampoTexto';
-import { Texto } from './Texto';
+import { v2 } from '../tema';
+import { AvisoAcceso } from './v2/acceso/AvisoAcceso';
+import { CampoSubrayado } from './v2/acceso/CampoSubrayado';
+import { AccionPrincipal } from './v2/AccionPrincipal';
+import { TextoV2 } from './v2/TextoV2';
 
 interface Props {
   rol: RolSesion;
@@ -23,10 +23,15 @@ interface Props {
   enviar: (datos: DatosLogin) => Promise<RespuestaAutenticacion>;
   /** Correo ya escrito (al volver de verificar el correo o de restablecer la contraseña). */
   correoInicial?: string;
+  /** Va debajo de «Entrar» (el pie de la pantalla: «¿Primera vez? Crea tu cuenta»). */
+  pie?: ReactNode;
 }
 
-/** Correo y contraseña: el mismo formulario para arrendador e inquilino. */
-export function FormularioLogin({ rol, enviar, correoInicial = '' }: Props) {
+/**
+ * Correo y contraseña sobre fondo tinta (Acceso v2): el mismo formulario para arrendador e inquilino.
+ * «Entrar» queda pegado abajo del marco (marginTop automático); la lógica es la de siempre.
+ */
+export function FormularioLogin({ rol, enviar, correoInicial = '', pie }: Props) {
   const router = useRouter();
   const { aviso, iniciarSesion } = useSesion();
   // Si el servidor no responde, la recuperación queda oculta; nunca se bloquea el acceso.
@@ -74,83 +79,92 @@ export function FormularioLogin({ rol, enviar, correoInicial = '' }: Props) {
     });
   }
 
-  // "¿La olvidaste?" va a la derecha de la etiqueta Contraseña (maqueta); si la recuperación está apagada
-  // en el servidor no se muestra.
-  const enlaceOlvido = hayRecuperacion ? (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel="¿Olvidaste tu contraseña?"
-      onPress={irARecuperar}
-      hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
-    >
-      <Texto variante="etiqueta" color={colores.tintaCapa}>
-        ¿La olvidaste?
-      </Texto>
-    </Pressable>
-  ) : undefined;
-
   return (
     <>
       {aviso === 'SESION_VENCIDA' ? (
-        <Aviso tono="advertencia" mensaje={MENSAJE_SESION_VENCIDA} />
+        <AvisoAcceso tono="info" mensaje={MENSAJE_SESION_VENCIDA} />
       ) : null}
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
+      {errorServidor ? <AvisoAcceso mensaje={errorServidor} /> : null}
       {correoSinVerificar ? (
-        <Boton
-          titulo="Verificar mi correo"
-          variante="secundario"
-          ancho="completo"
-          onPress={irAVerificar}
-        />
+        <Pressable accessibilityRole="button" onPress={irAVerificar} style={estilos.verificar}>
+          <TextoV2 variante="enlace" color={v2.colores.yeso} style={estilos.subrayado}>
+            Verificar mi correo
+          </TextoV2>
+        </Pressable>
       ) : null}
 
-      <Controller
-        control={control}
-        name="correo"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Correo"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.correo?.message}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            returnKeyType="next"
-            onSubmitEditing={() => contrasena.current?.focus()}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="contrasena"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Contraseña"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.contrasena?.message}
-            contrasena
-            etiquetaDerecha={enlaceOlvido}
-            inputRef={contrasena}
-            autoCapitalize="none"
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="go"
-            onSubmitEditing={() => void alEnviar()}
-          />
-        )}
-      />
-      <Boton
-        titulo="Iniciar sesión"
-        tituloCargando="Entrando…"
-        cargando={isSubmitting}
-        ancho="completo"
-        onPress={() => void alEnviar()}
-      />
+      <View style={estilos.campos}>
+        <Controller
+          control={control}
+          name="correo"
+          render={({ field }) => (
+            <CampoSubrayado
+              etiqueta="Correo"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.correo?.message}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => contrasena.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="contrasena"
+          render={({ field }) => (
+            <CampoSubrayado
+              etiqueta="Contraseña"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.contrasena?.message}
+              contrasena
+              inputRef={contrasena}
+              autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={() => void alEnviar()}
+            />
+          )}
+        />
+      </View>
+      {hayRecuperacion ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="¿Olvidaste tu contraseña?"
+          onPress={irARecuperar}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={estilos.olvido}
+        >
+          <TextoV2 variante="enlace" color={v2.colores.yeso}>
+            Olvidé mi contraseña
+          </TextoV2>
+        </Pressable>
+      ) : null}
+      <View style={estilos.accion}>
+        <AccionPrincipal
+          variante="clara"
+          titulo="Entrar"
+          tituloCargando="Entrando…"
+          cargando={isSubmitting}
+          onPress={() => void alEnviar()}
+        />
+        {pie}
+      </View>
     </>
   );
 }
+
+const estilos = StyleSheet.create({
+  campos: { gap: 26 },
+  olvido: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  verificar: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  subrayado: { textDecorationLine: 'underline' },
+  accion: { marginTop: 'auto', paddingTop: 24, gap: 14 },
+});

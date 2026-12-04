@@ -65,20 +65,22 @@ const error = (status: number, codigo: string) =>
   new ErrorApi({ status, codigo, mensaje: 'técnico' });
 
 type RaizActivacion = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
-/** El botón vive en la barra fija, no en el contenido que se desplaza (R1-B, R4-D). */
+/** El botón vive en el pie anclado de la pantalla de acceso (RD1), no entre los campos (R1-B, R4-D). */
 const enBarraFija = (raiz: RaizActivacion, titulo: string) => {
-  const barras = raiz.root.findAll((n) => n.props.testID === 'accion-fija');
-  if (barras.length === 0) return false;
-  const desplazable = raiz.root.findAll((n) => n.props.keyboardShouldPersistTaps === 'handled')[0];
-  const tiene = (n: (typeof barras)[number]) =>
+  const pies = raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'pie-acceso');
+  if (pies.length === 0) return false;
+  const tiene = (n: (typeof pies)[number]) =>
     n.findAll((h) => h.props.children === titulo).length > 0;
-  return tiene(barras[0]) && !tiene(desplazable);
+  const camposEnPantalla = raiz.root.findAll(
+    (n) => typeof n.type === 'string' && n.props.testID === 'campo-subrayado',
+  );
+  return tiene(pies[0]) && camposEnPantalla.every((campo) => !tiene(campo));
 };
 
 async function irAlPaso2(raiz: Awaited<ReturnType<typeof renderizarPantalla>>['raiz']) {
   mockValidar.mockResolvedValueOnce(SIN_CUENTA);
   await escribirEn(raiz, 'Código de activación', 'rc ab3d 9kpx');
-  await pulsar(raiz, 'Continuar');
+  await pulsar(raiz, 'Abrir mi contrato');
 }
 
 async function llenarPaso2(
@@ -106,19 +108,19 @@ afterEach(() => {
 });
 
 describe('activar: paso 1 (el código)', () => {
-  it('campo con el autofill y el teclado correctos y botón "Continuar"', async () => {
+  it('campo con el autofill y el teclado correctos y botón "Abrir mi contrato"', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
     expect(campoDe(raiz, 'Código de activación')?.props).toMatchObject({
       autoCapitalize: 'characters',
       autoCorrect: false,
     });
-    expect(hayBoton(raiz, 'Continuar')).toBe(true);
+    expect(hayBoton(raiz, 'Abrir mi contrato')).toBe(true);
   });
 
-  it('R4-D: "Continuar" queda en la barra fija, con el encabezado de acceso arriba', async () => {
+  it('R4-D: "Abrir mi contrato" queda en el pie de la pantalla de acceso, con el título del paso arriba', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
-    expect(enBarraFija(raiz, 'Continuar')).toBe(true);
-    expect(textosDe(raiz)).toContain('Activa tu cuenta');
+    expect(enBarraFija(raiz, 'Abrir mi contrato')).toBe(true);
+    expect(textosDe(raiz)).toContain('Abre tu puerta con el código.');
   });
 
   it('mientras se escribe, muestra el valor como RC-XXXX-XXXX', async () => {
@@ -134,7 +136,7 @@ describe('activar: paso 1 (el código)', () => {
     async (malo) => {
       const { raiz } = await renderizarPantalla(<Activar />);
       await escribirEn(raiz, 'Código de activación', malo);
-      await pulsar(raiz, 'Continuar');
+      await pulsar(raiz, 'Abrir mi contrato');
       expect(mockValidar).not.toHaveBeenCalled();
       expect(textosDe(raiz).join(' ')).toContain(
         'Revisa el código: tiene el formato RC-XXXX-XXXX.',
@@ -153,9 +155,9 @@ describe('activar: paso 1 (el código)', () => {
     mockValidar.mockRejectedValueOnce(error(404, 'NO_ENCONTRADO'));
     const { raiz } = await renderizarPantalla(<Activar />);
     await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Continuar');
+    await pulsar(raiz, 'Abrir mi contrato');
     expect(textosDe(raiz)).toContain('Código de acceso no válido.');
-    expect(hayBoton(raiz, 'Continuar')).toBe(true);
+    expect(hayBoton(raiz, 'Probar otro código')).toBe(true);
     expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
   });
 
@@ -163,7 +165,7 @@ describe('activar: paso 1 (el código)', () => {
     mockValidar.mockRejectedValueOnce(error(429, 'DEMASIADOS_INTENTOS'));
     const { raiz } = await renderizarPantalla(<Activar />);
     await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Continuar');
+    await pulsar(raiz, 'Abrir mi contrato');
     expect(textosDe(raiz)).toContain(
       'Demasiados intentos con códigos inválidos. Espera 15 minutos e inténtalo de nuevo.',
     );
@@ -173,7 +175,7 @@ describe('activar: paso 1 (el código)', () => {
     mockValidar.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Activar />);
     await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Continuar');
+    await pulsar(raiz, 'Abrir mi contrato');
     expect(textosDe(raiz).join(' ')).toMatch(/conexión a internet/);
     expect(mockValidar).toHaveBeenCalledTimes(1);
   });
@@ -183,7 +185,7 @@ describe('activar: paso 1 (el código)', () => {
     mockValidar.mockReturnValueOnce(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<Activar />);
     await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Continuar');
+    await pulsar(raiz, 'Abrir mi contrato');
     const bloqueado = botonDe(raiz, 'Validando…');
     expect(bloqueado.props.disabled).toBe(true);
     expect(bloqueado.props.accessibilityState).toMatchObject({ busy: true });
@@ -218,15 +220,10 @@ describe('activar: paso 2 (crear la cuenta)', () => {
     ]);
   });
 
-  it('R1-B: "Crear mi cuenta" queda en la barra de acción fija, fuera del contenido que se desplaza', async () => {
+  it('R1-B: "Crear mi cuenta" queda en el pie anclado de la pantalla de acceso, fuera de los campos', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
     await irAlPaso2(raiz);
-    const barra = raiz.root.findByProps({ testID: 'accion-fija' });
-    expect(barra.findAll((n) => n.props.children === 'Crear mi cuenta').length).toBeGreaterThan(0);
-    const desplazable = raiz.root.findAll(
-      (n) => n.props.keyboardShouldPersistTaps === 'handled',
-    )[0];
-    expect(desplazable.findAll((n) => n.props.children === 'Crear mi cuenta')).toHaveLength(0);
+    expect(enBarraFija(raiz, 'Crear mi cuenta')).toBe(true);
   });
 
   it('campos con autofill: correo, contraseña nueva y confirmación nueva', async () => {
@@ -357,7 +354,7 @@ describe('activar: la persona ya tiene cuenta (lo dice validar-codigo)', () => {
     mockValidar.mockResolvedValueOnce(CON_CUENTA);
     const { raiz } = await renderizarPantalla(<Activar />);
     await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Continuar');
+    await pulsar(raiz, 'Abrir mi contrato');
     expect(textosDe(raiz)).toContain('Inicia sesión y agrega este código desde la app.');
     expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
     expect(enBarraFija(raiz, 'Iniciar sesión')).toBe(true);
@@ -379,11 +376,11 @@ describe('activar/[codigo]: el enlace rentcheck://activar/<codigo>', () => {
     expect(mockCompletar).not.toHaveBeenCalled();
   });
 
-  it('el usuario toca "Continuar" para enviarlo', async () => {
+  it('el usuario toca "Abrir mi contrato" para enviarlo', async () => {
     mockParams = { codigo: 'RC-AB3D-9KPX' };
     mockValidar.mockResolvedValueOnce(SIN_CUENTA);
     const { raiz } = await renderizarPantalla(<ActivarConEnlace />);
-    await pulsar(raiz, 'Continuar');
+    await pulsar(raiz, 'Abrir mi contrato');
     expect(mockValidar).toHaveBeenCalledWith('RC-AB3D-9KPX');
     expect(textosDe(raiz).join(' ')).toContain('Hola, Camilo Pardo');
   });

@@ -1,11 +1,12 @@
-// R1-B: bienvenida sin enlaces de desarrollo fuera de __DEV__, selector de rol del login (replace, sin
-// apilar) y comprobaciones propias de las pantallas de acceso rediseñadas.
+// R1-B / RD1: bienvenida sin enlaces de desarrollo fuera de __DEV__, elección de rol (Paso 1 de 2) y
+// comprobaciones propias de las pantallas de acceso rediseñadas (sistema v2, fondo tinta).
 import { act } from 'react-test-renderer';
 
 import Bienvenida from '../../app/(auth)/index';
 import LoginArrendador from '../../app/(auth)/login-arrendador';
 import LoginInquilino from '../../app/(auth)/login-inquilino';
 import RegistroArrendador from '../../app/(auth)/registro-arrendador';
+import ElegirRol from '../../app/(auth)/rol';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 
 const mockPush = jest.fn();
@@ -37,10 +38,6 @@ afterEach(() => {
 });
 
 const hayTexto = (raiz: Raiz, texto: string) => textosDe(raiz).includes(texto);
-const pestana = (raiz: Raiz, etiqueta: string) =>
-  raiz.root.find(
-    (n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === etiqueta,
-  );
 const enlace = (raiz: Raiz, texto: string) =>
   raiz.root.find(
     (n) =>
@@ -64,65 +61,83 @@ describe('bienvenida', () => {
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'link')).toHaveLength(0);
   });
 
-  it('pregunta "¿Cómo vas a usar RentCheck?" y lleva a cada login con los dos botones de rol', async () => {
+  it('muestra la marca, la fachada y las dos entradas: "Empezar" (elige rol) y "Entrar"', async () => {
     const { raiz } = await renderizarPantalla(<Bienvenida />);
-    expect(hayTexto(raiz, '¿Cómo vas a usar RentCheck?')).toBe(true);
-    expect(hayTexto(raiz, 'Tus arriendos, claros y al día.')).toBe(true);
-    await act(async () => botonDe(raiz, 'Soy arrendador').props.onPress());
+    expect(hayTexto(raiz, 'RentCheck')).toBe(true);
+    expect(hayTexto(raiz, 'Arriendos en Colombia')).toBe(true);
+    expect(hayTexto(raiz, 'Cada ventana encendida es un arriendo al día.')).toBe(true);
+    expect(raiz.root.findAllByProps({ testID: 'fachada-bienvenida' }).length).toBeGreaterThan(0);
+    await act(async () => botonDe(raiz, 'Empezar').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/rol');
+    await act(async () => botonDe(raiz, 'Entrar').props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith('/login-arrendador');
-    await act(async () => botonDe(raiz, 'Soy inquilino').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith('/login-inquilino');
   });
 });
 
-describe('selector de rol del login', () => {
-  it('en el login del arrendador marca "Soy arrendador" y pasar a inquilino usa replace (no apila)', async () => {
-    const { raiz } = await renderizarPantalla(<LoginArrendador />);
-    expect(pestana(raiz, 'Soy arrendador').props.accessibilityState.selected).toBe(true);
-    expect(pestana(raiz, 'Soy inquilino').props.accessibilityState.selected).toBe(false);
-    act(() => pestana(raiz, 'Soy inquilino').props.onPress());
-    expect(mockReplace).toHaveBeenCalledWith('/login-inquilino');
-    expect(mockPush).not.toHaveBeenCalled();
+describe('elección de rol (Paso 1 de 2)', () => {
+  const fila = (raiz: Raiz, rol: string) =>
+    raiz.root.find((n) => n.props.accessibilityRole === 'radio' && n.props.testID === `rol-${rol}`);
+
+  it('empieza con arrendador elegido y la ventana encendida marca la elección', async () => {
+    const { raiz } = await renderizarPantalla(<ElegirRol />);
+    expect(hayTexto(raiz, '¿De qué lado de la puerta estás?')).toBe(true);
+    expect(hayTexto(raiz, 'Paso 1 de 2')).toBe(true);
+    expect(fila(raiz, 'arrendador').props.accessibilityState.checked).toBe(true);
+    expect(fila(raiz, 'inquilino').props.accessibilityState.checked).toBe(false);
+    expect(fila(raiz, 'arrendador').findAllByProps({ testID: 'ventana-pagado' }).length).toBeGreaterThan(0);
+    expect(fila(raiz, 'inquilino').findAllByProps({ testID: 'ventana-libre' }).length).toBeGreaterThan(0);
   });
 
-  it('en el login del inquilino marca "Soy inquilino" y volver a arrendador usa replace', async () => {
-    const { raiz } = await renderizarPantalla(<LoginInquilino />);
-    expect(pestana(raiz, 'Soy inquilino').props.accessibilityState.selected).toBe(true);
-    act(() => pestana(raiz, 'Soy arrendador').props.onPress());
-    expect(mockReplace).toHaveBeenCalledWith('/login-arrendador');
-    expect(mockPush).not.toHaveBeenCalled();
+  it('"Continuar" lleva al ingreso del rol elegido: arrendador → login, inquilino → activar', async () => {
+    const { raiz } = await renderizarPantalla(<ElegirRol />);
+    await act(async () => botonDe(raiz, 'Continuar').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/login-arrendador');
+    act(() => fila(raiz, 'inquilino').props.onPress());
+    expect(fila(raiz, 'inquilino').props.accessibilityState.checked).toBe(true);
+    expect(fila(raiz, 'arrendador').props.accessibilityState.checked).toBe(false);
+    await act(async () => botonDe(raiz, 'Continuar').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/activar');
+    // Elegir no navega: solo "Continuar".
+    expect(mockPush).toHaveBeenCalledTimes(2);
   });
 
-  it('tocar el rol que ya está activo no navega', async () => {
-    const { raiz } = await renderizarPantalla(<LoginArrendador />);
-    act(() => pestana(raiz, 'Soy arrendador').props.onPress());
-    expect(mockReplace).not.toHaveBeenCalled();
-    expect(mockPush).not.toHaveBeenCalled();
+  it('"← Atrás" vuelve a la pantalla anterior', async () => {
+    const { raiz } = await renderizarPantalla(<ElegirRol />);
+    const atras = raiz.root.find(
+      (n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === 'Atrás',
+    );
+    await act(async () => atras.props.onPress());
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('registro del arrendador', () => {
-  it('"Crear cuenta" va en la barra de acción fija, no dentro del contenido que se desplaza', async () => {
+  it('"Crear cuenta" es la acción principal, anclada al pie de la pantalla de acceso, no entre los campos', async () => {
     const { raiz } = await renderizarPantalla(<RegistroArrendador />);
-    const barra = raiz.root.findByProps({ testID: 'accion-fija' });
-    expect(barra.findAll((n) => n.props.children === 'Crear cuenta').length).toBeGreaterThan(0);
-    const desplazable = raiz.root.findAll(
-      (n) => n.props.keyboardShouldPersistTaps === 'handled',
-    )[0];
-    expect(desplazable.findAll((n) => n.props.children === 'Crear cuenta')).toHaveLength(0);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Crea tu cuenta', 'Para arrendadores']));
+    const pie = raiz.root.findByProps({ testID: 'pie-acceso' });
+    expect(pie.findAll((n) => n.props.children === 'Crear cuenta').length).toBeGreaterThan(0);
+    const campos = raiz.root.findAll(
+      (n) => typeof n.type === 'string' && n.props.testID === 'campo-subrayado',
+    );
+    expect(campos).toHaveLength(4);
+    for (const campo of campos) {
+      expect(campo.findAll((n) => n.props.children === 'Crear cuenta')).toHaveLength(0);
+    }
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Crea tu cuenta', 'Arrendador']));
   });
 });
 
 describe('login rediseñado', () => {
-  it('arrendador: frase, "¿La olvidaste?", botón principal y "¿No tienes cuenta? Crear cuenta"', async () => {
+  it('arrendador: "Hola de nuevo.", "Olvidé mi contraseña", botón principal y "¿Primera vez? Crea tu cuenta"', async () => {
     const { raiz } = await renderizarPantalla(<LoginArrendador />);
-    expect(hayTexto(raiz, 'Tus arriendos, claros y al día.')).toBe(true);
-    expect(hayTexto(raiz, '¿La olvidaste?')).toBe(true);
-    expect(hayBoton(raiz, 'Iniciar sesión')).toBe(true);
-    expect(textosDe(raiz).join(' ')).toContain('¿No tienes cuenta?');
-    act(() => enlace(raiz, 'Crear cuenta').props.onPress());
+    expect(hayTexto(raiz, 'Hola de nuevo.')).toBe(true);
+    expect(hayTexto(raiz, 'Olvidé mi contraseña')).toBe(true);
+    expect(hayBoton(raiz, 'Entrar')).toBe(true);
+    expect(textosDe(raiz).join(' ')).toContain('¿Primera vez?');
+    act(() => enlace(raiz, 'Crea tu cuenta').props.onPress());
     expect(mockPush).toHaveBeenCalledWith('/registro-arrendador');
+    act(() => enlace(raiz, 'Entra como inquilino').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/login-inquilino');
   });
 
   it('inquilino: "¿Aún no tienes cuenta? Tengo un código de activación" lleva a /activar', async () => {

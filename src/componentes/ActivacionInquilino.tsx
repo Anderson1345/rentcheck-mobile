@@ -16,16 +16,16 @@ import { formatearCodigoEscrito, validarCodigo } from '../sesion/codigo';
 import { guardarCodigoPendiente } from '../sesion/codigoPendiente';
 import { type DatosActivacionForm, esquemaActivacion } from '../sesion/esquemas';
 import { useSesion } from '../sesion/SesionProvider';
-import { colores, espaciado, tintaAlfa } from '../tema';
-import { Aviso } from './Aviso';
-import { Boton } from './Boton';
-import { CampoTexto } from './CampoTexto';
-import { PantallaFormulario } from './PantallaFormulario';
-import { Superficie } from './Superficie';
-import { Texto } from './Texto';
+import { v2 } from '../tema';
+import { AvisoAcceso } from './v2/acceso/AvisoAcceso';
+import { CampoSubrayado } from './v2/acceso/CampoSubrayado';
+import { CeldasCodigo } from './v2/acceso/CeldasCodigo';
+import { PantallaAcceso } from './v2/acceso/PantallaAcceso';
+import { PieAcceso } from './v2/acceso/PieAcceso';
+import { AccionPrincipal } from './v2/AccionPrincipal';
+import { TextoV2 } from './v2/TextoV2';
 
-const TITULO = 'Activa tu cuenta';
-const SUBTITULO = 'Con el código de tu arrendador';
+const ETIQUETA_PASO = 'Paso 2 de 2';
 const MENSAJE_FORMATO = 'Revisa el código: tiene el formato RC-XXXX-XXXX.';
 
 type Paso =
@@ -41,16 +41,13 @@ interface Props {
 }
 
 /**
- * Activación del inquilino: 1) el código, 2) crear la cuenta. Quien ya tiene cuenta inicia sesión.
- * R4-D: cada paso lleva su CabeceraAcceso (PantallaFormulario) y su acción principal en la barra fija; lo
- * que el inquilino ve del contrato va en filas. El código es RC-XXXX-XXXX (letras y números), por eso el
- * campo no es el de 6 dígitos.
+ * Activación del inquilino (Acceso v2): 1) el código en «ventanas», 2) crear la cuenta. Quien ya tiene
+ * cuenta inicia sesión. El código es RC-XXXX-XXXX (letras y números): ocho celdas tras el prefijo fijo.
  */
 export function ActivacionInquilino({ codigoInicial = '', avisoInicial }: Props) {
   const [paso, setPaso] = useState<Paso>({ tipo: 'codigo' });
   const [aviso, setAviso] = useState<string | null>(null);
 
-  // El paso de la cuenta (el formulario largo) lleva su propio marco para anclar el botón abajo.
   if (paso.tipo === 'cuenta') {
     return (
       <PasoCuenta
@@ -98,10 +95,12 @@ function PasoCodigo({
   aviso: string | null;
   onValidado: (codigo: string, datos: RespuestaValidarCodigo) => void;
 }) {
+  const router = useRouter();
   const [valor, setValor] = useState(formatearCodigoEscrito(codigoInicial));
   const [errorCampo, setErrorCampo] = useState<string | undefined>();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const mensajeError = errorCampo ?? errorServidor;
 
   async function continuar() {
     if (enviando) return;
@@ -124,35 +123,56 @@ function PasoCodigo({
   }
 
   return (
-    <PantallaFormulario
-      titulo={TITULO}
-      subtitulo={SUBTITULO}
-      accionFija={
-        <Boton
-          titulo="Continuar"
-          tituloCargando="Validando…"
-          cargando={enviando}
-          ancho="completo"
-          onPress={() => void continuar()}
-        />
+    <PantallaAcceso
+      etiqueta={ETIQUETA_PASO}
+      pie={
+        <>
+          <AccionPrincipal
+            variante="clara"
+            titulo={mensajeError ? 'Probar otro código' : 'Abrir mi contrato'}
+            tituloCargando="Validando…"
+            cargando={enviando}
+            onPress={() => void continuar()}
+          />
+          <PieAcceso
+            pregunta="¿Ya vinculaste tu contrato?"
+            enlace="Entrar con correo"
+            onPress={() => router.push('/login-inquilino')}
+          />
+        </>
       }
     >
-      {aviso ? <Aviso tono="advertencia" mensaje={aviso} /> : null}
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
-      <CampoTexto
-        etiqueta="Código de activación"
+      <TextoV2 variante="tituloPantalla" color={v2.colores.yeso} accessibilityRole="header" style={estilos.titulo}>
+        Abre tu puerta con el código.
+      </TextoV2>
+      <TextoV2 variante="cuerpo" color={v2.acceso.textoSec} style={estilos.subtitulo}>
+        Tu arrendador te lo envió al crear el contrato. Lo encuentras en su mensaje.
+      </TextoV2>
+      {aviso ? (
+        <View style={estilos.aviso}>
+          <AvisoAcceso tono="info" mensaje={aviso} />
+        </View>
+      ) : null}
+      <CeldasCodigo
         valor={valor}
+        error={mensajeError !== null && mensajeError !== undefined}
         onCambio={(texto) => {
           setValor(formatearCodigoEscrito(texto));
           setErrorCampo(undefined);
+          setErrorServidor(null);
         }}
-        error={errorCampo}
-        ayuda="Lo encuentras en el mensaje de tu arrendador."
-        autoCapitalize="characters"
-        returnKeyType="go"
         onSubmitEditing={() => void continuar()}
       />
-    </PantallaFormulario>
+      {mensajeError ? (
+        <View style={estilos.error}>
+          <AvisoAcceso mensaje={mensajeError} />
+        </View>
+      ) : (
+        <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.acceso.textoTer} style={estilos.pista}>
+          Las ventanas se encienden al escribir
+        </TextoV2>
+      )}
+    </PantallaAcceso>
   );
 }
 
@@ -210,105 +230,102 @@ function PasoCuenta({
   });
 
   return (
-    <PantallaFormulario
-      titulo={TITULO}
-      subtitulo={SUBTITULO}
-      accionFija={
-        <Boton
+    <PantallaAcceso
+      etiqueta={ETIQUETA_PASO}
+      pie={
+        <AccionPrincipal
+          variante="clara"
           titulo="Crear mi cuenta"
           tituloCargando="Creando cuenta…"
           cargando={isSubmitting}
-          ancho="completo"
           onPress={() => void alEnviar()}
         />
       }
     >
-      <View style={estilos.tarjeta}>
-        <Texto variante="tituloSeccion" accessibilityRole="header">
-          Hola, {datos.nombreInquilino}
-        </Texto>
-        {datos.nombreUnidad || datos.direccionInmueble ? (
-          <Superficie relleno="ninguno">
-            {datos.nombreUnidad ? (
-              <DatoContrato etiqueta="Unidad" valor={datos.nombreUnidad} />
-            ) : null}
-            {datos.direccionInmueble ? (
-              <DatoContrato
-                etiqueta="Dirección"
-                valor={datos.direccionInmueble}
-                separador={Boolean(datos.nombreUnidad)}
-              />
-            ) : null}
-          </Superficie>
-        ) : null}
-        <Texto variante="secundario" color={colores.textoSecundario}>
-          Crea tu cuenta para ver tu contrato.
-        </Texto>
+      <TextoV2 variante="tituloPantalla" color={v2.colores.yeso} accessibilityRole="header" style={estilos.titulo}>
+        Hola, {datos.nombreInquilino}
+      </TextoV2>
+      {datos.nombreUnidad || datos.direccionInmueble ? (
+        <View style={estilos.datos}>
+          {datos.nombreUnidad ? <DatoContrato etiqueta="Unidad" valor={datos.nombreUnidad} /> : null}
+          {datos.direccionInmueble ? (
+            <DatoContrato etiqueta="Dirección" valor={datos.direccionInmueble} />
+          ) : null}
+        </View>
+      ) : null}
+      <TextoV2 variante="cuerpo" color={v2.acceso.textoSec} style={estilos.subtitulo}>
+        Crea tu cuenta para ver tu contrato.
+      </TextoV2>
+
+      {errorServidor ? (
+        <View style={estilos.error}>
+          <AvisoAcceso mensaje={errorServidor} />
+        </View>
+      ) : null}
+
+      <View style={estilos.campos}>
+        <Controller
+          control={control}
+          name="correo"
+          render={({ field }) => (
+            <CampoSubrayado
+              etiqueta="Correo"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.correo?.message}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => contrasena.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="contrasena"
+          render={({ field }) => (
+            <CampoSubrayado
+              etiqueta="Contraseña"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.contrasena?.message}
+              ayuda="Mínimo 8 caracteres, con una letra y un número."
+              contrasena
+              inputRef={contrasena}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="next"
+              onSubmitEditing={() => confirmacion.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="confirmacion"
+          render={({ field }) => (
+            <CampoSubrayado
+              etiqueta="Confirmar contraseña"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.confirmacion?.message}
+              contrasena
+              inputRef={confirmacion}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={() => void alEnviar()}
+            />
+          )}
+        />
       </View>
-
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
-
-      <Controller
-        control={control}
-        name="correo"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Correo"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.correo?.message}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            returnKeyType="next"
-            onSubmitEditing={() => contrasena.current?.focus()}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="contrasena"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Contraseña"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.contrasena?.message}
-            ayuda="Mínimo 8 caracteres, con una letra y un número."
-            contrasena
-            inputRef={contrasena}
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="next"
-            onSubmitEditing={() => confirmacion.current?.focus()}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="confirmacion"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Confirmar contraseña"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.confirmacion?.message}
-            contrasena
-            inputRef={confirmacion}
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="go"
-            onSubmitEditing={() => void alEnviar()}
-          />
-        )}
-      />
-    </PantallaFormulario>
+    </PantallaAcceso>
   );
 }
 
@@ -322,45 +339,46 @@ function PasoYaTengoCuenta({ codigo, mensaje }: { codigo: string; mensaje: strin
   }
 
   return (
-    <PantallaFormulario
-      titulo={TITULO}
-      subtitulo={SUBTITULO}
-      accionFija={<Boton titulo="Iniciar sesión" ancho="completo" onPress={iniciarSesion} />}
+    <PantallaAcceso
+      etiqueta={ETIQUETA_PASO}
+      pie={<AccionPrincipal variante="clara" titulo="Iniciar sesión" onPress={iniciarSesion} />}
     >
-      <Superficie style={estilos.tarjeta}>
-        <Texto variante="tituloSeccion" accessibilityRole="header">
-          Ya tienes una cuenta
-        </Texto>
-        <Texto variante="cuerpo" color={colores.textoSecundario}>
-          {mensaje}
-        </Texto>
-      </Superficie>
-    </PantallaFormulario>
+      <TextoV2 variante="tituloPantalla" color={v2.colores.yeso} accessibilityRole="header" style={estilos.titulo}>
+        Ya tienes una cuenta
+      </TextoV2>
+      <TextoV2 variante="cuerpo" color={v2.acceso.textoSec} style={estilos.subtitulo}>
+        {mensaje}
+      </TextoV2>
+    </PantallaAcceso>
   );
 }
 
-/** Un dato del contrato que el inquilino ve antes de activar: etiqueta arriba y valor debajo. */
-function DatoContrato({
-  etiqueta,
-  valor,
-  separador = false,
-}: {
-  etiqueta: string;
-  valor: string;
-  separador?: boolean;
-}) {
+/** Un dato del contrato que el inquilino ve antes de activar: etiqueta mono arriba y valor debajo. */
+function DatoContrato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <View testID="dato-contrato" style={[estilos.dato, separador && estilos.conSeparador]}>
-      <Texto variante="secundario" color={colores.textoSecundario}>
+    <View testID="dato-contrato" style={estilos.dato}>
+      <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.acceso.textoTer}>
         {etiqueta}
-      </Texto>
-      <Texto variante="cuerpoFuerte">{valor}</Texto>
+      </TextoV2>
+      <TextoV2 variante="filaTitulo" color={v2.colores.yeso}>
+        {valor}
+      </TextoV2>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { gap: espaciado.xs },
-  dato: { gap: 2, minHeight: 56, paddingHorizontal: espaciado.md, paddingVertical: espaciado.sm },
-  conSeparador: { borderTopWidth: 1, borderTopColor: tintaAlfa(0.07) },
+  titulo: { marginTop: 26, marginBottom: 10 },
+  subtitulo: { marginBottom: 24, lineHeight: 22 },
+  aviso: { marginBottom: 20 },
+  error: { marginTop: 18 },
+  pista: { marginTop: 18 },
+  datos: { marginTop: 8, marginBottom: 18 },
+  dato: {
+    gap: 4,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: v2.acceso.separador,
+  },
+  campos: { gap: 26, marginTop: 8 },
 });
