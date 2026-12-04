@@ -1,7 +1,9 @@
-// Panel del arrendador v2 (R3-A): cabecera, "Para hoy", "Quién te debe", "Cómo va el año" y "Ocupación",
-// arrendador nuevo en cero, carga y error con reintento, y la insignia de la pestaña Pagos. La API y el
-// router son dobles. Todo sale del servidor (el Panel no depende de la fecha de hoy).
-import { RefreshControl, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+// Panel del arrendador v2 «Ventanas encendidas» (RD2): encabezado, recaudo del mes, "Requiere tu acción"
+// (comprobantes, mora y pendientes), "Tus fachadas", entrada del asistente, arrendador nuevo en cero,
+// carga y error con reintento, y la insignia de la pestaña Pagos. La API y el router son dobles. Todo sale
+// del servidor (el Panel no depende de la fecha de hoy). El año, los ingresos por inmueble y la ocupación
+// por unidad pasaron a la pantalla Ingresos (ver ingresos.test.tsx).
+import { RefreshControl } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import PanelArrendadorPantalla from '../../app/(arrendador)/(pestanas)/panel';
@@ -9,13 +11,9 @@ import LayoutPestanas from '../../app/(arrendador)/(pestanas)/_layout';
 import { ErrorSinConexion } from '../api/cliente';
 import { MENSAJE_SIN_CONEXION } from '../api/errores';
 import type { PanelArrendador } from '../api/panel';
-import { BotonIcono } from '../componentes/BotonIcono';
-import { AnilloRecaudo } from '../componentes/graficas/AnilloRecaudo';
-import { GraficaAreaIngresos } from '../componentes/graficas/GraficaAreaIngresos';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
-import { colores, coloresEstado } from '../tema';
 
 jest.setTimeout(60_000);
 
@@ -58,6 +56,8 @@ jest.mock('expo-router', () => {
     },
   };
 });
+// Con «reducir movimiento» la cifra del recaudo muestra su valor final de una vez y las ventanas ya van encendidas.
+jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -284,9 +284,14 @@ const PANEL_EN_CERO: PanelArrendador = {
 };
 
 /** Responde cada ruta: el Panel con `panel` (o lo que lance) y el conteo de alertas. */
-function programar(panel: PanelArrendador | Error, conteoAlertas = 0) {
+function programar(panel: PanelArrendador | Error, conteoAlertas = 0, iaActiva = false) {
   mockGet.mockImplementation(async (url: string) => {
     if (url === '/alertas/conteo') return { no_leidas: conteoAlertas };
+    if (url === '/auth/capacidades') return { ia: { activa: iaActiva } };
+    // El teléfono del moroso sale del detalle de su contrato (lo pide «Quién te debe»).
+    if (/^\/contratos\/[^/]+$/.test(url)) {
+      return { inquilino: { nombre: 'Inquilino', telefono: '3001234567' } };
+    }
     if (url === '/arrendadores/panel') {
       if (panel instanceof Error) throw panel;
       return panel;
@@ -303,8 +308,8 @@ async function esperar() {
   });
 }
 
-async function montarPanel(panel: PanelArrendador | Error, conteoAlertas = 0) {
-  programar(panel, conteoAlertas);
+async function montarPanel(panel: PanelArrendador | Error, conteoAlertas = 0, iaActiva = false) {
+  programar(panel, conteoAlertas, iaActiva);
   const montado = await renderizarPantalla(<PanelArrendadorPantalla />, sesion);
   await esperar();
   return montado;
@@ -317,8 +322,6 @@ beforeEach(() => {
   mockEnfoques.length = 0;
 });
 
-const estiloDe = (n: { props: { style?: unknown } }) =>
-  StyleSheet.flatten(n.props.style as ViewStyle & TextStyle) ?? {};
 /** Nodos nativos con ese testID (el componente y su vista nativa comparten props). */
 const porTestId = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === testID);
@@ -328,55 +331,115 @@ const textosDentro = (n: ReturnType<ReactTestRenderer['root']['findAll']>[number
     .map((h) => h.props.children as string);
 const seccion = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.find((n) => n.props.testID === testID && typeof n.type !== 'string');
+const tocarFila = async (raiz: ReactTestRenderer, etiqueta: string) =>
+  act(async () =>
+    raiz.root
+      .find(
+        (n) =>
+          n.props.testID === 'mosaico-hoy' &&
+          n.props.accessibilityLabel === etiqueta &&
+          !!n.props.onPress,
+      )
+      .props.onPress(),
+  );
+const tocarEnlace = async (raiz: ReactTestRenderer, etiqueta: string) =>
+  act(async () =>
+    raiz.root
+      .find((n) => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function')
+      .props.onPress(),
+  );
 
-describe('cabecera', () => {
-  it('saludo, mes del servidor, "Recaudado este mes", esperado y leyenda abreviada; campana de alertas', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
+describe('encabezado', () => {
+  it('el mes y el día de corte del servidor, sin saludo; enlace «Alertas» con la ventana de sin leer', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO, 2);
     const textos = textosDe(raiz);
-    expect(textos).toEqual(
-      expect.arrayContaining([
-        'Hola, Marta Ríos',
-        'Octubre de 2026',
-        'Recaudado este mes',
-        '$ 13.650.000',
-        'de $ 17.600.000 esperados',
-        'En revisión $ 3,35 M',
-        'Falta $ 600.000',
-      ]),
+    // 2026-10-02 es viernes.
+    expect(textos).toContain('Octubre · corte vie 2 oct');
+    expect(textos.some((t) => t.startsWith('Hola'))).toBe(false);
+    const enlace = raiz.root.find(
+      (n) => n.props.testID === 'enlace-alertas' && typeof n.props.onPress === 'function',
     );
-    expect(
-      raiz.root
-        .findAllByType(BotonIcono)
-        .some((b) => String(b.props.etiqueta).startsWith('Alertas')),
-    ).toBe(true);
+    expect(enlace.props.accessibilityLabel).toBe('Alertas, hay sin leer');
+    expect(porTestId(raiz, 'alertas-sin-leer')).toHaveLength(1);
   });
 
-  it('el anillo recibe tal cual aprobado, en revisión y sin reportar del servidor (sin su leyenda propia)', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(raiz.root.findByType(AnilloRecaudo).props).toEqual({
-      aprobadoCentavos: millones(13.65),
-      enRevisionCentavos: millones(3.35),
-      sinReportarCentavos: millones(0.6),
-      conLeyenda: false,
-    });
-  });
-
-  it('sin recaudo esperado: lo dice y no dibuja un anillo vacío', async () => {
-    const { raiz } = await montarPanel(PANEL_EN_CERO);
-    expect(textosDe(raiz)).toContain('Aún no hay recaudo esperado este mes.');
-    expect(raiz.root.findAllByType(AnilloRecaudo)).toHaveLength(0);
+  it('sin alertas sin leer no hay ventana; el círculo de tinta trae las iniciales y abre el perfil', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO, 0);
+    expect(porTestId(raiz, 'alertas-sin-leer')).toHaveLength(0);
+    expect(textosDe(raiz)).toContain('MR');
+    await tocarEnlace(raiz, 'Perfil de Marta Ríos');
+    expect(mockPush).toHaveBeenLastCalledWith('/perfil');
   });
 });
 
-describe('Para hoy', () => {
-  const mosaicos = (raiz: ReactTestRenderer) =>
+describe('recaudo del mes', () => {
+  it('la cifra protagonista (aprobado), «de $ esperado» y la leyenda de tres tramos con sus montos', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    const textos = textosDentro(seccion(raiz, 'recaudo-mes'));
+    expect(textos).toEqual(
+      expect.arrayContaining([
+        'Recaudado en octubre',
+        '$ 13.650.000',
+        'de $ 17.600.000',
+        '■ Aprobado',
+        '▨ En revisión',
+        '□ Sin reportar',
+        '$ 3.350.000',
+        '$ 600.000',
+      ]),
+    );
+  });
+
+  it('la barra dice sus tres tramos con las cifras del servidor, sin recalcular', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    expect(porTestId(raiz, 'barra-recaudo')[0].props.accessibilityLabel).toBe(
+      'Aprobado $ 13.650.000, en revisión $ 3.350.000, sin reportar $ 600.000',
+    );
+    expect(porTestId(raiz, 'tramo-aprobado')).toHaveLength(1);
+    expect(porTestId(raiz, 'tramo-sin-reportar')).toHaveLength(1);
+  });
+
+  it('con mora: «Aparte, $ en mora» y «Cartera →»; abre Ingresos y cartera', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    const textos = textosDe(raiz);
+    expect(textos).toEqual(expect.arrayContaining(['Aparte, ', '$ 21.000.000 en mora', 'Cartera →']));
+    await tocarEnlace(raiz, 'Ver ingresos y cartera: $ 21.000.000 en mora');
+    expect(mockPush).toHaveBeenLastCalledWith('/ingresos');
+  });
+
+  it('sin mora: «Nadie te debe.» y «Ingresos →»', async () => {
+    const { raiz } = await montarPanel({
+      ...PANEL_COMPLETO,
+      morosos: [],
+      mora: { contratos: 0, periodos: 0, total_centavos: 0 },
+    });
+    const textos = textosDentro(seccion(raiz, 'recaudo-mes'));
+    expect(textos).toEqual(expect.arrayContaining(['Nadie te debe.', 'Ingresos →']));
+    await tocarEnlace(raiz, 'Ver ingresos y cartera');
+    expect(mockPush).toHaveBeenLastCalledWith('/ingresos');
+  });
+
+  it('sin recaudo esperado: lo dice y no dibuja una barra vacía', async () => {
+    const { raiz } = await montarPanel(PANEL_EN_CERO);
+    expect(textosDe(raiz)).toContain('Aún no hay recaudo esperado este mes.');
+    expect(porTestId(raiz, 'barra-recaudo')).toHaveLength(0);
+  });
+});
+
+describe('Requiere tu acción', () => {
+  const filas = (raiz: ReactTestRenderer) =>
     raiz.root
-      .findAll((n) => n.props.testID === 'mosaico-hoy' && !!n.props.onPress)
+      .findAll((n) => typeof n.type === 'string' && n.props.testID === 'mosaico-hoy')
       .map((n) => n.props.accessibilityLabel as string);
 
-  it('un mosaico por pendiente con conteo > 0, con número y texto', async () => {
+  it('el título cuenta las filas: pendientes con conteo > 0 más una fila por moroso', async () => {
     const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(mosaicos(raiz)).toEqual([
+    expect(textosDe(raiz)).toContain('Requiere tu acción · 7');
+  });
+
+  it('una fila por pendiente con conteo > 0, con número y texto', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    expect(filas(raiz)).toEqual([
       '3 comprobantes por validar',
       '3 solicitudes abiertas · 1 urgente',
       '7 contratos vencen en 30 días',
@@ -394,7 +457,7 @@ describe('Para hoy', () => {
         incrementos_disponibles: { cantidad: 0, contratos: [] },
       },
     });
-    expect(mosaicos(raiz)).toEqual([
+    expect(filas(raiz)).toEqual([
       '3 solicitudes abiertas · 1 urgente',
       '7 contratos vencen en 30 días',
       '1 terminación por confirmar',
@@ -402,36 +465,17 @@ describe('Para hoy', () => {
     expect(textosDe(raiz)).not.toContain('Todo al día por hoy');
   });
 
-  it('"· N urgentes" va en tono peligro', async () => {
+  it('cada fila navega a su destino', async () => {
     const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const urgente = raiz.root.findAll(
-      (n) => typeof n.type === 'string' && n.props.children === '· 1 urgente',
-    )[0];
-    expect(estiloDe(urgente).color).toBe(coloresEstado.peligro.texto);
-  });
-
-  it('cada mosaico navega a su destino', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const tocar = async (etiqueta: string) =>
-      act(async () =>
-        raiz.root
-          .find(
-            (n) =>
-              n.props.testID === 'mosaico-hoy' &&
-              n.props.accessibilityLabel === etiqueta &&
-              !!n.props.onPress,
-          )
-          .props.onPress(),
-      );
-    await tocar('3 comprobantes por validar');
+    await tocarFila(raiz, '3 comprobantes por validar');
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/pagos-arrendador' });
-    await tocar('3 solicitudes abiertas · 1 urgente');
+    await tocarFila(raiz, '3 solicitudes abiertas · 1 urgente');
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/mantenimiento' });
-    await tocar('7 contratos vencen en 30 días');
+    await tocarFila(raiz, '7 contratos vencen en 30 días');
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contratos-arrendador' });
-    await tocar('2 incrementos disponibles');
+    await tocarFila(raiz, '2 incrementos disponibles');
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contratos-arrendador' });
-    await tocar('1 terminación por confirmar');
+    await tocarFila(raiz, '1 terminación por confirmar');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/terminacion',
       params: { id: 'ct1' },
@@ -440,224 +484,108 @@ describe('Para hoy', () => {
 
   it('todo en 0: una sola línea positiva', async () => {
     const { raiz } = await montarPanel(PANEL_EN_CERO);
-    expect(mosaicos(raiz)).toEqual([]);
-    expect(textosDe(raiz)).toContain('Todo al día por hoy');
-  });
-});
-
-describe('Quién te debe', () => {
-  it('total en mora en peligro, contratos y períodos, y una fila por moroso', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const deuda = seccion(raiz, 'quien-te-debe');
-    const textos = textosDentro(deuda);
-    expect(textos).toEqual(
-      expect.arrayContaining([
-        '$ 21.000.000',
-        '2 contratos · 4 períodos',
-        'AV',
-        'Andrés Villa',
-        'Apto 501 · Los Almendros',
-        '$ 1.500.000',
-        '29 días',
-        'Sin nombre',
-        'Local 53 · Calle 53',
-        '30 días',
-      ]),
-    );
-    const total = deuda.findAll(
-      (n) => typeof n.type === 'string' && n.props.children === '$ 21.000.000',
-    )[0];
-    expect(estiloDe(total).color).toBe(coloresEstado.peligro.texto);
-  });
-
-  it('días: advertencia con 29, peligro con 30', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const color = (texto: string) =>
-      estiloDe(
-        raiz.root.findAll((n) => typeof n.type === 'string' && n.props.children === texto)[0],
-      ).color;
-    expect(color('29 días')).toBe(coloresEstado.advertencia.texto);
-    expect(color('30 días')).toBe(coloresEstado.peligro.texto);
-  });
-
-  it('cada fila abre el contrato; "Ver cartera" abre contratos con el filtro En mora', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    await act(async () => botonDe(raiz, 'Andrés Villa').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contrato/[id]', params: { id: 'm1' } });
-    await act(async () =>
-      raiz.root
-        .find(
-          (n) =>
-            n.props.accessibilityRole === 'link' &&
-            n.props.accessibilityLabel === 'Ver cartera' &&
-            !!n.props.onPress,
-        )
-        .props.onPress(),
-    );
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/contratos-arrendador',
-      params: { filtro: 'EN_MORA' },
-    });
-  });
-
-  it('sin mora: la sección sigue, con "Nadie te debe"', async () => {
-    const { raiz } = await montarPanel(PANEL_EN_CERO);
-    expect(textosDentro(seccion(raiz, 'quien-te-debe'))).toEqual(
-      expect.arrayContaining(['Quién te debe', 'Nadie te debe']),
+    expect(filas(raiz)).toEqual([]);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Requiere tu acción', 'Todo al día por hoy']),
     );
   });
-});
 
-describe('Cómo va el año', () => {
-  it('total del año abreviado, chip "+12%" y "vs 2025 a la fecha"', async () => {
+  it('mora: una fila por contrato con quién debe, desde cuándo, días y monto; abre el contrato', async () => {
     const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const textos = textosDentro(seccion(raiz, 'como-va-el-anio'));
-    expect(textos).toEqual(
-      expect.arrayContaining(['Ingresos 2026', '$ 152,6 M', '+12%', 'vs 2025 a la fecha']),
-    );
-    expect(textos).toContain('Ingresos de octubre: $ 13.650.000');
-  });
-
-  it('una barra pareada por mes (enero → mes actual), el mes en curso resaltado y etiquetas de una letra', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(porTestId(raiz, 'barra-anterior')).toHaveLength(10);
-    expect(porTestId(raiz, 'barra-actual')).toHaveLength(9);
-    const enCurso = porTestId(raiz, 'barra-en-curso');
-    expect(enCurso).toHaveLength(1);
-    expect(estiloDe(enCurso[0]).backgroundColor).toBe(colores.lima);
-    expect(estiloDe(enCurso[0]).borderColor).toBe(colores.tinta);
-    expect(estiloDe(porTestId(raiz, 'barra-actual')[0]).backgroundColor).toBe(colores.serie);
-    const letras = textosDentro(seccion(raiz, 'barras-anio')).filter((t) => t.length === 1);
-    expect(letras).toEqual(['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O']);
-  });
-
-  it('la gráfica tiene un resumen accesible de los valores', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const etiqueta = porTestId(raiz, 'barras-anio')[0].props.accessibilityLabel as string;
-    expect(etiqueta).toContain('Ingresos de 2026 frente a 2025');
-    expect(etiqueta).toContain('enero: $ 15 M frente a $ 13 M');
-    expect(etiqueta).toContain('octubre (en curso): $ 13,65 M frente a $ 15 M');
-  });
-
-  it('chip oculto con variación null y en peligro con variación negativa', async () => {
-    let { raiz } = await montarPanel({
-      ...PANEL_COMPLETO,
-      anio: { ...PANEL_COMPLETO.anio, variacion_porcentual: null },
-    });
-    expect(textosDentro(seccion(raiz, 'como-va-el-anio')).join(' ')).not.toMatch(/%|vs 2025/);
-    ({ raiz } = await montarPanel({
-      ...PANEL_COMPLETO,
-      anio: { ...PANEL_COMPLETO.anio, variacion_porcentual: -8 },
-    }));
-    const chip = raiz.root.findAll(
-      (n) => typeof n.type === 'string' && n.props.children === '−8%',
-    )[0];
-    expect(estiloDe(chip).color).toBe(coloresEstado.peligro.texto);
-  });
-
-  it('por inmueble: máximo 5 y "Ver todos" despliega el resto; uno en 0 se ve con la barra vacía', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const filas = () => porTestId(raiz, 'fila-inmueble');
-    expect(filas()).toHaveLength(5);
-    await act(async () => botonDe(raiz, 'Ver todos').props.onPress());
-    expect(filas()).toHaveLength(7);
-    expect(hayBoton(raiz, 'Ver todos')).toBe(false);
-    const vacia = filas()[6].findAll(
-      (n) => typeof n.type === 'string' && n.props.testID === 'barra-inmueble',
-    )[0];
-    expect(estiloDe(vacia).width).toBe('0%');
-    expect(textosDentro(filas()[0])).toEqual(['Los Almendros', '$ 86,4 M']);
-  });
-});
-
-describe('Ocupación', () => {
-  it('"7 de 8", "unidades ocupadas · 88%" y un cuadro por unidad con su estado', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const textos = textosDentro(seccion(raiz, 'ocupacion'));
-    expect(textos).toEqual(expect.arrayContaining(['7 de 8', 'unidades ocupadas · 88%']));
-    const cuadros = raiz.root
-      .findAll((n) => n.props.testID === 'cuadro-unidad' && typeof n.type === 'string')
-      .map((n) => n.props.accessibilityLabel as string);
-    expect(cuadros).toHaveLength(8);
-    expect(cuadros).toEqual(
-      expect.arrayContaining([
-        'Apto 101: en mora',
-        'Apto 102: al día',
-        'Apto 103: programada',
-        'Apto 104: libre',
-      ]),
-    );
-    const cuadro = (etiqueta: string) =>
-      estiloDe(
-        raiz.root.find(
-          (n) => typeof n.type === 'string' && n.props.accessibilityLabel === etiqueta,
-        ),
-      );
-    expect(cuadro('Apto 101: en mora').backgroundColor).toBe(coloresEstado.peligro.senal);
-    expect(cuadro('Apto 102: al día').backgroundColor).toBe(colores.serie);
-    expect(cuadro('Apto 103: programada').backgroundColor).toBe(coloresEstado.programado.senal);
-    expect(cuadro('Apto 104: libre').borderStyle).toBe('dashed');
-  });
-
-  it('con varios inmuebles se agrupa con la dirección de cada uno', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const grupos = porTestId(raiz, 'grupo-ocupacion');
-    expect(grupos).toHaveLength(2);
-    expect(textosDentro(grupos[0])[0]).toBe('Los Almendros');
-    expect(textosDentro(grupos[1])[0]).toBe('Casa Laureles');
-  });
-
-  it('con un solo inmueble no hay títulos de grupo; sin porcentaje del servidor, sin "· %"', async () => {
-    const { raiz } = await montarPanel({
-      ...PANEL_COMPLETO,
-      ocupacion: {
-        ...PANEL_COMPLETO.ocupacion,
-        porcentaje: null,
-        unidades_detalle: PANEL_COMPLETO.ocupacion.unidades_detalle.filter(
-          (u) => u.inmueble_id === 'i1',
-        ),
-      },
-    });
-    expect(porTestId(raiz, 'grupo-ocupacion')).toHaveLength(1);
-    expect(textosDentro(porTestId(raiz, 'grupo-ocupacion')[0])).not.toContain('Los Almendros');
-    expect(textosDentro(seccion(raiz, 'ocupacion'))).toContain('unidades ocupadas');
-  });
-});
-
-describe('arrendador nuevo: todo en cero', () => {
-  it('para hoy positivo, nadie debe, año sin ingresos y sin unidades', async () => {
-    const { raiz } = await montarPanel(PANEL_EN_CERO);
+    expect(porTestId(raiz, 'fila-moroso')).toHaveLength(2);
     const textos = textosDe(raiz);
     expect(textos).toEqual(
       expect.arrayContaining([
-        'Todo al día por hoy',
-        'Nadie te debe',
-        'Aún no hay ingresos este año',
-        'Aún no tienes unidades',
+        'Andrés Villa debe desde septiembre',
+        'Apto 501 · 29 días · $ 1.500.000',
+        'Sin nombre debe desde agosto',
+        'Local 53 · 30 días · $ 600.000',
       ]),
     );
-    // Las barras del año se ven vacías (alto 0), no desaparecen.
-    expect(porTestId(raiz, 'barra-anterior')).toHaveLength(10);
-    expect(porTestId(raiz, 'cuadro-unidad')).toHaveLength(0);
+    await act(async () => botonDe(raiz, 'Andrés Villa debe desde septiembre').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contrato/[id]', params: { id: 'm1' } });
   });
 
-  it('ya no hay tendencia de 6 meses ni "Cerrar sesión" en el Panel', async () => {
+  it('la mora aparece aunque no haya otros pendientes, y sin mora no hay filas de mora', async () => {
+    let { raiz } = await montarPanel({
+      ...PANEL_COMPLETO,
+      pendientes: PANEL_EN_CERO.pendientes,
+    });
+    expect(textosDe(raiz)).toContain('Requiere tu acción · 2');
+    expect(porTestId(raiz, 'fila-moroso')).toHaveLength(2);
+    ({ raiz } = await montarPanel({ ...PANEL_COMPLETO, morosos: [] }));
+    expect(porTestId(raiz, 'fila-moroso')).toHaveLength(0);
+  });
+});
+
+describe('Tus fachadas', () => {
+  it('«Tus fachadas · 7 de 8 ocupadas» y un edificio o casa por inmueble, con su resumen accesible', async () => {
     const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(raiz.root.findAllByType(GraficaAreaIngresos)).toHaveLength(0);
+    expect(textosDe(raiz)).toContain('Tus fachadas · 7 de 8 ocupadas');
+    const fachadas = porTestId(raiz, 'fachada-inmueble').map(
+      (n) => n.props.accessibilityLabel as string,
+    );
+    expect(fachadas).toEqual([
+      'Los Almendros: 3 al día, 1 en mora, 1 programada, 1 libre',
+      'Casa Laureles: 2 al día',
+    ]);
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['6 unidades', '2 unidades']));
+  });
+
+  it('cada fachada abre su inmueble y «Todas →» abre la pestaña Inmuebles', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    await tocarEnlace(raiz, 'Casa Laureles: 2 al día');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/inmueble/[id]', params: { id: 'i2' } });
+    await tocarEnlace(raiz, 'Ver todos los inmuebles');
+    expect(mockPush).toHaveBeenLastCalledWith('/inmuebles');
+  });
+
+  it('sin unidades: lo dice y ofrece agregar un inmueble', async () => {
+    const { raiz } = await montarPanel(PANEL_EN_CERO);
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Tus fachadas', 'Aún no tienes unidades']));
+    expect(porTestId(raiz, 'fachada-inmueble')).toHaveLength(0);
+    await act(async () => botonDe(raiz, 'Agregar un inmueble →').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/inmueble/nuevo');
+  });
+});
+
+describe('asistente y secciones que pasaron a Ingresos', () => {
+  it('con la IA activa en el servidor, ofrece «Pregúntale a tus arriendos…» y abre el asistente', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO, 0, true);
+    expect(textosDe(raiz)).toContain('Pregúntale a tus arriendos…');
+    await act(async () =>
+      raiz.root
+        .find((n) => n.props.testID === 'entrada-asistente' && typeof n.props.onPress === 'function')
+        .props.onPress(),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith('/asistente-arrendador');
+  });
+
+  it('sin la IA activa no se ofrece', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO, 0, false);
+    expect(porTestId(raiz, 'entrada-asistente')).toHaveLength(0);
+  });
+
+  it('el Panel ya no trae «Cómo va el año», la ocupación por unidad ni «Cerrar sesión»', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    const t = textosDe(raiz).join(' | ');
+    expect(t).not.toContain('Ingresos 2026');
+    expect(t).not.toContain('Ver todos');
+    expect(porTestId(raiz, 'cuadro-unidad')).toHaveLength(0);
     expect(hayBoton(raiz, 'Cerrar sesión')).toBe(false);
   });
 });
 
 describe('carga, error y refresco', () => {
-  it('mientras carga: el saludo y un esqueleto, sin cifras', async () => {
+  it('mientras carga: el encabezado y un esqueleto, sin cifras', async () => {
     mockGet.mockImplementation(() => new Promise(() => undefined));
     const { raiz } = await renderizarPantalla(<PanelArrendadorPantalla />, sesion);
     const textos = textosDe(raiz);
-    expect(textos).toContain('Hola, Marta Ríos');
+    expect(textos).toContain('Tu panel');
     expect(
       raiz.root.findAll((n) => n.props.accessibilityLabel === 'Cargando').length,
     ).toBeGreaterThan(0);
-    expect(textos).not.toContain('Para hoy');
+    expect(textos).not.toContain('Requiere tu acción');
   });
 
   it('error: mensaje y "Reintentar", que vuelve a pedir el Panel y lo muestra', async () => {
@@ -670,7 +598,7 @@ describe('carga, error y refresco', () => {
       botonDe(raiz, 'Reintentar').props.onPress();
     });
     await esperar();
-    expect(textosDe(raiz)).toContain('7 de 8');
+    expect(textosDe(raiz)).toContain('Tus fachadas · 7 de 8 ocupadas');
     expect(llamadasAlPanel()).toBe(2);
   });
 

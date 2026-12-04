@@ -15,9 +15,11 @@ export default function LayoutArrendador() {
       <Stack.Screen name="inmueble/[id]/unidad/[unidadId]" options={{ title: 'Editar unidad' }} />
       <Stack.Screen name="perfil" options={{ title: 'Mi perfil' }} />
       <Stack.Screen name="asistente-arrendador" options={{ title: 'Asistente' }} />
-      <Stack.Screen name="alertas-arrendador" options={{ title: 'Alertas' }} />
+      {/* RD2 (v2): Alertas, Ingresos y Revisar pago dibujan su propia cabecera (con «← Atrás»). */}
+      <Stack.Screen name="alertas-arrendador" options={{ headerShown: false }} />
+      <Stack.Screen name="ingresos" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/nuevo" options={{ title: 'Nuevo contrato' }} />
-      <Stack.Screen name="pago/[id]" options={{ title: 'Pago' }} />
+      <Stack.Screen name="pago/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="mantenimiento/index" options={{ title: 'Mantenimiento' }} />
       <Stack.Screen name="mantenimiento/[id]" options={{ title: 'Solicitud' }} />
       {/* R2-B: el detalle dibuja su propia cabecera de tinta (con atrás). */}

@@ -181,7 +181,8 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     false,
     { texto: 'Esta pantalla no está disponible' },
   ],
-  ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Hola, Marta Ríos' }],
+  // RD2: el Panel v2 no saluda; mientras carga, el encabezado dice «Tu panel» (el corte llega con los datos).
+  ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Tu panel' }],
   ['Contratos del arrendador', () => <ContratosArrendador />, true, { texto: 'Contratos' }],
   ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Aprobados' }],
   ['Más del arrendador', () => <MasArrendador />, true, { texto: 'Cerrar sesión' }],

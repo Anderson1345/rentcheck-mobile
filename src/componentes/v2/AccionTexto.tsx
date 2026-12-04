@@ -12,6 +12,8 @@ interface Props {
   accessibilityLabel?: string;
   /** Alineación dentro de su fila: por defecto al inicio. */
   alineacion?: 'inicio' | 'centro' | 'fin';
+  /** Por defecto `link` si va subrayada y `button` si lleva flecha; una acción que abre una hoja o cancela es `button`. */
+  accessibilityRole?: 'button' | 'link';
   testID?: string;
 }
 
@@ -23,12 +25,13 @@ export function AccionTexto({
   color = v2.colores.tinta,
   accessibilityLabel,
   alineacion = 'inicio',
+  accessibilityRole,
   testID,
 }: Props) {
   return (
     <Pressable
       testID={testID}
-      accessibilityRole={variante === 'subrayado' ? 'link' : 'button'}
+      accessibilityRole={accessibilityRole ?? (variante === 'subrayado' ? 'link' : 'button')}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       hitSlop={6}

@@ -1,20 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CabeceraTinta, ContenidoBajoCabecera, TituloCabecera } from '@/componentes/CabeceraTinta';
 import { ColaPagos } from '@/componentes/pagos/ColaPagos';
-import { usePagos } from '@/consultas/pagos';
-import { colores, espaciado } from '@/tema';
+import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { v2 } from '@/tema';
 
-// Cola de validación del arrendador: los pagos que reportan sus inquilinos, por estado. R4-C: la
-// cabecera dice cuántos hay por validar (la misma consulta del segmento "En revisión").
+// Cola de validación del arrendador v2 (RD2): título y pestañas de texto (por revisar, aprobados,
+// rechazados) con los pagos que reportan sus inquilinos. La pestaña muestra cuántos hay por validar.
 export default function PagosArrendador() {
   const cliente = useQueryClient();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const [refrescando, setRefrescando] = useState(false);
-  const pendientes = usePagos('PENDIENTE');
 
   async function arrastrar() {
     setRefrescando(true);
@@ -26,31 +24,23 @@ export default function PagosArrendador() {
   }
 
   return (
-    <View style={estilos.pantalla}>
-      <CabeceraTinta conSolapa>
-        <TituloCabecera
-          titulo="Pagos"
-          subtitulo={
-            pendientes.data !== undefined ? `${pendientes.data.length} por validar` : undefined
-          }
-        />
-      </CabeceraTinta>
-      <ContenidoBajoCabecera style={estilos.cuerpo}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-          contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
-        >
-          <ColaPagos />
-        </ScrollView>
-      </ContenidoBajoCabecera>
-    </View>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={estilos.pantalla}
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
+      contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
+    >
+      <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.titulo}>
+        Pagos
+      </TextoV2>
+      <ColaPagos />
+    </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cuerpo: { flex: 1, paddingTop: espaciado.xl },
-  contenido: { gap: espaciado.md, flexGrow: 1 },
+  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  contenido: { paddingHorizontal: 22, flexGrow: 1 },
+  titulo: { marginBottom: 12 },
 });

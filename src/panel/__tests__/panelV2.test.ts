@@ -175,3 +175,76 @@ describe('ocupación', () => {
     expect(textoOcupadas(null)).toBe('unidades ocupadas');
   });
 });
+
+// RD2: helpers del Panel «Ventanas encendidas» (corte, tramos del recaudo, glifos y resumen de fachadas).
+describe('RD2: presentación del Panel v2', () => {
+  const { textoCorte, fraccionesRecaudo, ventanaDeUnidad, descripcionDeInmueble, textoOcupadasDe } =
+    jest.requireActual<typeof import('../presentacion')>('../presentacion');
+
+  it('textoCorte: mes del servidor y el día del corte (2026-10-02 es viernes)', () => {
+    expect(textoCorte('2026-10', '2026-10-02')).toBe('Octubre · corte vie 2 oct');
+    expect(textoCorte('2026-12', '2026-12-03')).toBe('Diciembre · corte jue 3 dic');
+    expect(textoCorte('xx', '2026-10-02')).toBe('');
+  });
+
+  it('fraccionesRecaudo: tramos sobre lo esperado; sin esperado todo en 0; nunca suman más de 1', () => {
+    expect(
+      fraccionesRecaudo({
+        esperado_centavos: 1000,
+        aprobado_centavos: 500,
+        en_revision_centavos: 300,
+        sin_reportar_centavos: 200,
+        contratos: 1,
+      }),
+    ).toEqual({ aprobado: 0.5, enRevision: 0.3, sinReportar: 0.2 });
+    expect(
+      fraccionesRecaudo({
+        esperado_centavos: 0,
+        aprobado_centavos: 500,
+        en_revision_centavos: 0,
+        sin_reportar_centavos: 0,
+        contratos: 0,
+      }),
+    ).toEqual({ aprobado: 0, enRevision: 0, sinReportar: 0 });
+    const exceso = fraccionesRecaudo({
+      esperado_centavos: 1000,
+      aprobado_centavos: 1500,
+      en_revision_centavos: 400,
+      sin_reportar_centavos: 0,
+      contratos: 1,
+    });
+    expect(exceso.aprobado + exceso.enRevision + exceso.sinReportar).toBeCloseTo(1);
+    expect(exceso.sinReportar).toBe(0);
+  });
+
+  it('ventanaDeUnidad: al día encendida, mora de brasa, lo demás apagado', () => {
+    expect(ventanaDeUnidad('AL_DIA')).toBe('pagado');
+    expect(ventanaDeUnidad('EN_MORA')).toBe('mora');
+    expect(ventanaDeUnidad('PROGRAMADA')).toBe('libre');
+    expect(ventanaDeUnidad('LIBRE')).toBe('libre');
+  });
+
+  it('descripcionDeInmueble y textoOcupadasDe: lo que leen el lector de pantalla y el título', () => {
+    const u = (estado: UnidadOcupacionPanel['estado'], i: number): UnidadOcupacionPanel => ({
+      unidad_id: `u${i}`,
+      nombre: `U${i}`,
+      inmueble_id: 'i1',
+      inmueble_direccion: 'Calle 1',
+      estado,
+    });
+    expect(descripcionDeInmueble('Calle 1', [u('AL_DIA', 1), u('AL_DIA', 2), u('EN_MORA', 3)])).toBe(
+      'Calle 1: 2 al día, 1 en mora',
+    );
+    expect(descripcionDeInmueble('Calle 1', [])).toBe('Calle 1');
+    expect(
+      textoOcupadasDe({
+        unidades: 8,
+        ocupadas: 7,
+        libres: 1,
+        con_contrato_programado: 0,
+        porcentaje: 88,
+        unidades_detalle: [],
+      }),
+    ).toBe('7 de 8 ocupadas');
+  });
+});

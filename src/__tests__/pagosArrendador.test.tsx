@@ -1,6 +1,7 @@
-// Pagos del arrendador (E7-B): cola de validación por estado, detalle con "esperado vs. reportado",
-// comprobante (imagen / PDF / sin URL con URL fresca), aprobar y rechazar con motivo, recuperación tras
-// "sin respuesta", 409 y pagos ya procesados en solo lectura.
+// Pagos del arrendador (E7-B, rediseño v2 RD2): cola de validación por estado, revisión del pago con
+// "esperado vs. reportado", comprobante (imagen / PDF / sin URL con URL fresca), aprobar deslizando la llave
+// (con el gesto y con la acción accesible «activate») y rechazar con motivo en la hoja inferior,
+// recuperación tras "sin respuesta", 409 y pagos ya procesados en solo lectura.
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
@@ -45,6 +46,8 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+// Con «reducir movimiento» la llave y las ventanas no animan (los gestos siguen igual).
+jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 jest.mock('../componentes/Indicador', () => {
   const { View } = jest.requireActual('react-native');
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
@@ -161,17 +164,41 @@ const pulsar = async (raiz: Raiz, titulo: string) => {
   await esperar();
 };
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
-/** El botón vive en la barra fija, no en el contenido que se desplaza (R4-C). */
-const enBarraFija = (raiz: Raiz, titulo: string) => {
-  const barras = raiz.root.findAll((n) => n.props.testID === 'accion-fija');
-  if (barras.length === 0) return false;
-  const desplazable = raiz.root.findAll((n) => n.props.keyboardShouldPersistTaps === 'handled')[0];
-  const tiene = (n: (typeof barras)[number]) =>
-    n.findAll((h) => h.props.children === titulo).length > 0;
-  return tiene(barras[0]) && !tiene(desplazable);
+/** La llave de «Desliza para aprobar» y el enlace «Rechazar con un motivo» (RD2: ya no hay barra con botones). */
+const hayLlave = (raiz: Raiz) =>
+  raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'deslizar-para-confirmar')
+    .length > 0;
+const hayRechazar = (raiz: Raiz) =>
+  raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'rechazar-con-motivo')
+    .length > 0;
+const perilla = (raiz: Raiz) =>
+  raiz.root.find(
+    (n) => typeof n.type === 'string' && n.props.testID === 'deslizar-para-confirmar-perilla',
+  );
+const evento = (pageX: number) => ({ nativeEvent: { pageX } });
+/** Aprobar con el lector de pantalla: la acción accesible «activate» de la llave. */
+const aprobarConLector = async (raiz: Raiz) => {
+  await act(async () => {
+    perilla(raiz).props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } });
+  });
+  await esperar();
 };
-const sinBarraFija = (raiz: Raiz) =>
-  raiz.root.findAll((n) => n.props.testID === 'accion-fija').length === 0;
+/** Aprobar con el gesto: arrastrar la llave hasta el final y soltar (sin medida de pista: 284 dp). */
+const aprobarDeslizando = async (raiz: Raiz, distancia = 300) => {
+  const p = perilla(raiz);
+  await act(async () => p.props.onResponderGrant(evento(20)));
+  await act(async () => p.props.onResponderMove(evento(20 + distancia)));
+  await act(async () => p.props.onResponderRelease(evento(20 + distancia)));
+  await esperar();
+};
+/** Los textos y las etiquetas accesibles (las filas de cifras del detalle se leen como «Etiqueta: valor»). */
+const todoConEtiquetas = (raiz: Raiz) =>
+  [
+    todo(raiz),
+    ...raiz.root
+      .findAll((n) => typeof n.type === 'string' && typeof n.props.accessibilityLabel === 'string')
+      .map((n) => n.props.accessibilityLabel as string),
+  ].join(' | ');
 const porEtiqueta = (raiz: Raiz, etiqueta: string) => {
   const nodo = raiz.root.findAll(
     (n) => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function',
@@ -183,6 +210,14 @@ const elegir = async (raiz: Raiz, etiqueta: string) => {
   await act(async () => {
     porEtiqueta(raiz, etiqueta).props.onPress();
   });
+};
+const abrirFormulario = async (raiz: Raiz) => {
+  await act(async () => {
+    raiz.root
+      .find((n) => n.props.testID === 'rechazar-con-motivo' && typeof n.props.onPress === 'function')
+      .props.onPress();
+  });
+  await esperar();
 };
 let alerta: jest.SpyInstance;
 const confirmarAlerta = async (n = 0) => {
@@ -226,24 +261,32 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------------------------
 
 describe('pestaña Pagos del arrendador: cola de validación', () => {
-  it('por defecto "En revisión" (PENDIENTE); cada segmento con su conteo; solo En revisión, Aprobados y Rechazados', async () => {
+  it('por defecto "Por revisar" (PENDIENTE); cada segmento con su conteo; solo Por revisar, Aprobados y Rechazados', async () => {
     const { raiz } = await montar(<PagosArrendador />);
     expect(mockGet).toHaveBeenCalledWith('/pagos?estado=PENDIENTE');
-    expect(porEtiqueta(raiz, 'En revisión, 2')).toBeDefined();
+    expect(porEtiqueta(raiz, 'Por revisar, 2')).toBeDefined();
     expect(porEtiqueta(raiz, 'Aprobados, 1')).toBeDefined();
     expect(porEtiqueta(raiz, 'Rechazados, 1')).toBeDefined();
     expect(todo(raiz)).not.toContain('Reemplazados');
   });
 
-  it('R4-C: la cabecera dice cuántos hay por validar', async () => {
+  it('RD2: título «Pagos» y la pestaña dice cuántos hay por revisar', async () => {
     const { raiz } = await montar(<PagosArrendador />);
-    expect(textosDe(raiz)).toContain('2 por validar');
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Pagos', 'Por revisar · 2']));
   });
 
-  it('R4-C: filas compactas: iniciales, "unidad · mes", inquilino, monto, fecha y chip; "esperado" solo si difiere', async () => {
+  it('RD2: «Revisar ahora →» abre el primer pago por revisar y solo se ofrece en esa pestaña', async () => {
+    const { raiz } = await montar(<PagosArrendador />);
+    await pulsar(raiz, 'Revisar ahora →');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/pago/[id]', params: { id: 'p1' } });
+    await elegir(raiz, 'Aprobados, 1');
+    expect(hayBoton(raiz, 'Revisar ahora →')).toBe(false);
+  });
+
+  it('R4-C: filas compactas: "unidad · mes", inquilino, monto, fecha y estado; "esperado" solo si difiere', async () => {
     const { raiz } = await montar(<PagosArrendador />);
     const t = textosDe(raiz);
-    expect(t).toEqual(expect.arrayContaining(['CP', 'LG', 'Camilo Pardo', 'Laura Gómez']));
+    expect(t).toEqual(expect.arrayContaining(['Camilo Pardo', 'Laura Gómez']));
     expect(t.filter((x) => x === 'Apto 302 · Octubre de 2026')).toHaveLength(2);
     expect(t).toEqual(expect.arrayContaining(['$ 600.000', '$ 1.000.000']));
     expect(t.filter((x) => x === 'Reportado el 06/10/2026')).toHaveLength(2);
@@ -257,7 +300,7 @@ describe('pestaña Pagos del arrendador: cola de validación', () => {
     const antes = mockGet.mock.calls.length;
     await elegir(raiz, 'Aprobados, 1');
     expect(todo(raiz)).toContain('Marcos Rey');
-    await elegir(raiz, 'En revisión, 2');
+    await elegir(raiz, 'Por revisar, 2');
     expect(todo(raiz)).toContain('Camilo Pardo');
     expect(raiz.root.findAll((n) => n.props.accessibilityLabel === 'Cargando')).toHaveLength(0);
     expect(mockGet.mock.calls.length).toBe(antes);
@@ -288,11 +331,11 @@ describe('pestaña Pagos del arrendador: cola de validación', () => {
     expect(todo(raiz)).toContain('Sofía Lara');
     expect(todo(raiz)).toContain('Rechazado');
     // el contador de pendientes sigue visible en el segmento
-    expect(porEtiqueta(raiz, 'En revisión, 2')).toBeDefined();
+    expect(porEtiqueta(raiz, 'Por revisar, 2')).toBeDefined();
   });
 
   it.each([
-    ['PENDIENTE', 'En revisión, 0', 'No hay comprobantes por validar'],
+    ['PENDIENTE', 'Por revisar, 0', 'No hay comprobantes por validar'],
     ['APROBADO', 'Aprobados, 0', 'Aún no hay pagos aprobados'],
     ['RECHAZADO', 'Rechazados, 0', 'No hay pagos rechazados'],
   ])('%s sin pagos: estado vacío que explica qué pasa', async (estado, segmento, texto) => {
@@ -351,24 +394,28 @@ describe('detalle del pago (R4-C): protagonista y barra fija', () => {
     );
   });
 
-  it('"Aprobar pago" y "Rechazar pago" en la barra fija; rechazar abre el formulario y "Confirmar rechazo" pasa a la barra', async () => {
+  it('PENDIENTE: la llave «Desliza para aprobar y emitir recibo» y «Rechazar con un motivo» al pie; rechazar abre la hoja', async () => {
     const { raiz } = await montar(<DetallePago />);
-    expect(enBarraFija(raiz, 'Aprobar pago')).toBe(true);
-    expect(enBarraFija(raiz, 'Rechazar pago')).toBe(true);
-    await pulsar(raiz, 'Rechazar pago');
-    expect(enBarraFija(raiz, 'Confirmar rechazo')).toBe(true);
-    expect(textosDe(raiz)).toContain('Motivo del rechazo');
-    await pulsar(raiz, 'Cancelar');
-    expect(enBarraFija(raiz, 'Aprobar pago')).toBe(true);
+    expect(hayLlave(raiz)).toBe(true);
+    expect(hayRechazar(raiz)).toBe(true);
+    expect(textosDe(raiz)).toContain('Desliza para aprobar y emitir recibo');
+    expect(perilla(raiz).props.accessibilityLabel).toBe('Aprobar pago de Camilo Pardo');
     expect(textosDe(raiz)).not.toContain('Motivo del rechazo');
+    await abrirFormulario(raiz);
+    expect(textosDe(raiz)).toContain('Motivo del rechazo');
+    expect(hayBoton(raiz, 'Rechazar comprobante')).toBe(true);
+    await pulsar(raiz, 'Cancelar');
+    expect(textosDe(raiz)).not.toContain('Motivo del rechazo');
+    expect(hayLlave(raiz)).toBe(true);
   });
 
   it.each(['APROBADO', 'RECHAZADO', 'REEMPLAZADO'] as const)(
-    '%s: sin barra de acciones',
+    '%s: sin llave ni enlace para rechazar',
     async (estado) => {
       datos.pago = pago('p1', { estado });
       const { raiz } = await montar(<DetallePago />);
-      expect(sinBarraFija(raiz)).toBe(true);
+      expect(hayLlave(raiz)).toBe(false);
+      expect(hayRechazar(raiz)).toBe(false);
     },
   );
 });
@@ -387,7 +434,7 @@ describe('detalle del pago: esperado vs. reportado', () => {
 
   it('canon, aprobado, saldo, monto reportado y diferencia (en pesos, desde centavos)', async () => {
     const { raiz } = await montar(<DetallePago />);
-    const t = todo(raiz);
+    const t = todoConEtiquetas(raiz);
     expect(t).toContain('Canon del período: $ 1.000.000');
     expect(t).toContain('Ya aprobado: $ 400.000');
     expect(t).toContain('Saldo esperado: $ 600.000');
@@ -400,27 +447,27 @@ describe('detalle del pago: esperado vs. reportado', () => {
   it('monto menor al saldo: diferencia negativa y aviso de pago parcial', async () => {
     datos.pago = pago('p1', { monto_centavos: 40_000_000 });
     const { raiz } = await montar(<DetallePago />);
-    expect(todo(raiz)).toContain('Diferencia: -$ 200.000');
+    expect(todoConEtiquetas(raiz)).toContain('Diferencia: -$ 200.000');
     expect(todo(raiz)).toContain('Al aprobar, el período quedará como pago parcial.');
   });
 
   it('monto mayor al saldo: diferencia positiva y aviso de que no cubre otros períodos', async () => {
     datos.pago = pago('p1', { monto_centavos: 90_000_000 });
     const { raiz } = await montar(<DetallePago />);
-    expect(todo(raiz)).toContain('Diferencia: +$ 300.000');
+    expect(todoConEtiquetas(raiz)).toContain('Diferencia: +$ 300.000');
     expect(todo(raiz)).toContain('Un monto mayor no cubre otros períodos.');
   });
 
   it('periodo_cuenta null: no hay comparación ni valores inventados', async () => {
     datos.pago = pago('p1', { periodo_cuenta: null });
     const { raiz } = await montar(<DetallePago />);
-    const t = todo(raiz);
+    const t = todoConEtiquetas(raiz);
     expect(t).toContain('No hay datos del período');
     expect(t).not.toContain('Saldo esperado');
     expect(t).not.toContain('Canon del período');
     expect(t).not.toContain('Diferencia');
     // Aprobar sigue siendo posible: el servidor decide.
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(true);
+    expect(hayLlave(raiz)).toBe(true);
   });
 
   it('404: "Pago no encontrado"', async () => {
@@ -511,7 +558,7 @@ describe('detalle del pago: comprobante (URL siempre fresca)', () => {
     expect(todo(raiz)).toContain('Comprobante no disponible');
     expect(hayBoton(raiz, 'Abrir comprobante')).toBe(false);
     expect(hayBoton(raiz, 'Ampliar')).toBe(false);
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(true);
+    expect(hayLlave(raiz)).toBe(true);
   });
 
   it('si la descarga falla: mensaje en español sin la URL', async () => {
@@ -527,54 +574,75 @@ describe('detalle del pago: comprobante (URL siempre fresca)', () => {
   });
 });
 
-describe('aprobar un pago', () => {
+describe('aprobar un pago (deslizar la llave)', () => {
   const aprobado = () => pago('p1', { estado: 'APROBADO' });
 
-  it('confirmación con el resumen y el efecto esperado (Pagado)', async () => {
+  it('sin diálogo de confirmación: el gesto es la confirmación; un toque suelto no aprueba', async () => {
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
-    expect(alerta).toHaveBeenCalledTimes(1);
-    const [titulo, mensaje] = alerta.mock.calls[0];
-    expect(titulo).toBe('Aprobar pago');
-    expect(mensaje).toContain('Camilo Pardo');
-    expect(mensaje).toContain('Octubre de 2026');
-    expect(mensaje).toContain('$ 600.000');
-    expect(mensaje).toContain('El período quedará Pagado.');
+    const p = perilla(raiz);
+    await act(async () => p.props.onResponderGrant(evento(20)));
+    await act(async () => p.props.onResponderRelease(evento(20)));
+    // Soltar antes del umbral tampoco.
+    await aprobarDeslizando(raiz, 100);
     expect(mockPatch).not.toHaveBeenCalled();
+    expect(alerta).not.toHaveBeenCalled();
   });
 
-  it('con un monto menor, la confirmación dice que el período quedará Parcial', async () => {
+  it('el efecto esperado se dice antes de aprobar (Pagado / Parcial)', async () => {
+    let { raiz } = await montar(<DetallePago />);
+    expect(todo(raiz)).toContain('Al aprobar, el período queda Pagado.');
     datos.pago = pago('p1', { monto_centavos: 40_000_000 });
-    const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
-    expect(alerta.mock.calls[0][1]).toContain('El período quedará Parcial.');
+    ({ raiz } = await montar(<DetallePago />));
+    expect(todo(raiz)).toContain('Al aprobar, el período queda Parcial.');
   });
 
-  it('éxito: PATCH sin cuerpo, vuelve a pedir el pago y queda en solo lectura con el mensaje', async () => {
+  it('éxito con el gesto: PATCH sin cuerpo, vuelve a pedir el pago y celebra con «Volver a pagos»', async () => {
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
     const antes = llamadasA('/pagos/p1');
     datos.pago = aprobado();
-    await confirmarAlerta();
+    await aprobarDeslizando(raiz);
+    expect(alerta).not.toHaveBeenCalled();
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/aprobar');
     expect(llamadasA('/pagos/p1')).toBeGreaterThan(antes);
     expect(todo(raiz)).toContain('Pago aprobado.');
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(false);
-    expect(hayBoton(raiz, 'Rechazar pago')).toBe(false);
-    await pulsar(raiz, 'Volver a la lista');
+    expect(todo(raiz)).toContain('El recibo de Camilo Pardo quedó emitido.');
+    expect(hayLlave(raiz)).toBe(false);
+    expect(hayRechazar(raiz)).toBe(false);
+    await pulsar(raiz, 'Volver a pagos');
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('doble toque en la confirmación: una sola llamada', async () => {
+  it('camino accesible: la acción «activate» de la llave aprueba sin arrastrar', async () => {
+    const { raiz } = await montar(<DetallePago />);
+    expect(perilla(raiz).props.accessibilityActions).toEqual([
+      expect.objectContaining({ name: 'activate' }),
+    ]);
+    datos.pago = aprobado();
+    await aprobarConLector(raiz);
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/aprobar');
+    expect(todo(raiz)).toContain('Pago aprobado.');
+  });
+
+  it('doble activación: una sola llamada', async () => {
     mockPatch.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
     await act(async () => {
-      alerta.mock.calls[0][2][1].onPress();
-      alerta.mock.calls[0][2][1].onPress();
+      perilla(raiz).props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } });
+      perilla(raiz).props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } });
     });
+    await aprobarDeslizando(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('mientras se envía, la llave y «Rechazar con un motivo» no se pueden usar', async () => {
+    mockPatch.mockReturnValue(new Promise(() => undefined));
+    const { raiz } = await montar(<DetallePago />);
+    await aprobarConLector(raiz);
+    expect(perilla(raiz).props.accessibilityState).toMatchObject({ disabled: true });
+    await abrirFormulario(raiz);
+    expect(textosDe(raiz)).not.toContain('Motivo del rechazo');
   });
 
   it('409 PAGO_YA_PROCESADO: "Este pago ya fue procesado." y refresca el detalle', async () => {
@@ -582,51 +650,63 @@ describe('aprobar un pago', () => {
       new ErrorApi({ status: 409, codigo: 'PAGO_YA_PROCESADO', mensaje: 'x' }),
     );
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
     const antes = llamadasA('/pagos/p1');
     datos.pago = pago('p1', { estado: 'RECHAZADO', motivo_rechazo: 'PAGO_NO_VISIBLE' });
-    await confirmarAlerta();
+    await aprobarDeslizando(raiz);
     expect(todo(raiz)).toContain('Este pago ya fue procesado.');
     expect(llamadasA('/pagos/p1')).toBeGreaterThan(antes);
     // ya no se puede aprobar y se ve cómo quedó
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(false);
+    expect(hayLlave(raiz)).toBe(false);
     expect(todo(raiz)).toContain('No se ve el pago');
+  });
+
+  it('409 PERIODO_YA_PAGADO: el mensaje del servidor en español y la llave vuelve al inicio', async () => {
+    mockPatch.mockRejectedValueOnce(
+      new ErrorApi({ status: 409, codigo: 'PERIODO_YA_PAGADO', mensaje: 'técnico' }),
+    );
+    const { raiz } = await montar(<DetallePago />);
+    await aprobarDeslizando(raiz);
+    expect(todo(raiz)).not.toContain('técnico');
+    expect(todo(raiz)).toMatch(/pagado/i);
+    expect(perilla(raiz).props.accessibilityState).toMatchObject({ disabled: false });
   });
 
   it('sin respuesta, pero el servidor sí lo aplicó: se informa como hecho y no se reenvía', async () => {
     mockPatch.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
     datos.pago = aprobado();
-    await confirmarAlerta();
+    await aprobarDeslizando(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(todo(raiz)).toContain('Pago aprobado.');
   });
 
-  it('sin respuesta y sigue PENDIENTE: avisa que no se aplicó y deja reintentar', async () => {
+  it('sin respuesta y sigue PENDIENTE: avisa que no se aplicó y la llave vuelve para reintentar', async () => {
     mockPatch.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
-    await confirmarAlerta();
+    await aprobarDeslizando(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(todo(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(true);
+    expect(hayLlave(raiz)).toBe(true);
+    expect(perilla(raiz).props.accessibilityState).toMatchObject({ disabled: false });
+    // Reintentar con el gesto envía de nuevo.
+    await aprobarDeslizando(raiz);
+    expect(mockPatch).toHaveBeenCalledTimes(2);
   });
 
-  it('sin respuesta y sin poder comprobar: ofrece "Verificar"', async () => {
+  it('sin respuesta y sin poder comprobar: ofrece "Verificar" y la llave queda bloqueada', async () => {
     mockPatch.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await montar(<DetallePago />);
-    await pulsar(raiz, 'Aprobar pago');
     datos.pago = new ErrorSinConexion();
-    await confirmarAlerta();
+    await aprobarDeslizando(raiz);
     expect(hayBoton(raiz, 'Verificar')).toBe(true);
+    expect(perilla(raiz).props.accessibilityState).toMatchObject({ disabled: true });
   });
 });
 
 describe('rechazar un pago (siempre con motivo)', () => {
-  const abrirFormulario = async (raiz: Raiz) => pulsar(raiz, 'Rechazar pago');
+  const rechazar = (raiz: Raiz) => pulsar(raiz, 'Rechazar comprobante');
 
-  it('"Rechazar pago" muestra los motivos y el campo de mensaje con contador (tope 200)', async () => {
+  it('«Rechazar con un motivo» abre la hoja con los motivos y el campo de mensaje con contador (tope 200)', async () => {
     const { raiz } = await montar(<DetallePago />);
     expect(campoDe(raiz, 'Mensaje')).toBeUndefined();
     await abrirFormulario(raiz);
@@ -647,7 +727,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
   it('sin motivo: no se pide confirmación ni se envía', async () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     expect(alerta).not.toHaveBeenCalled();
     expect(mockPatch).not.toHaveBeenCalled();
     expect(todo(raiz)).toContain('Elige el motivo del rechazo.');
@@ -657,11 +737,20 @@ describe('rechazar un pago (siempre con motivo)', () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
     await elegir(raiz, 'Otro');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     expect(alerta).not.toHaveBeenCalled();
     expect(todo(raiz)).toContain('Escribe un mensaje que explique el rechazo.');
     await escribirEn(raiz, 'Mensaje', '   ');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
+    expect(alerta).not.toHaveBeenCalled();
+  });
+
+  it('cerrar la hoja con «Cancelar» no envía nada', async () => {
+    const { raiz } = await montar(<DetallePago />);
+    await abrirFormulario(raiz);
+    await elegir(raiz, 'No se ve el pago');
+    await pulsar(raiz, 'Cancelar');
+    expect(mockPatch).not.toHaveBeenCalled();
     expect(alerta).not.toHaveBeenCalled();
   });
 
@@ -669,7 +758,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
     await elegir(raiz, 'No se ve el pago');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     expect(alerta).toHaveBeenCalledTimes(1);
     const [titulo, mensaje] = alerta.mock.calls[0];
     expect(titulo).toBe('Rechazar pago');
@@ -682,6 +771,9 @@ describe('rechazar un pago (siempre con motivo)', () => {
     await confirmarAlerta();
     expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/rechazar', { motivo: 'PAGO_NO_VISIBLE' });
     expect(todo(raiz)).toContain('Pago rechazado.');
+    expect(todo(raiz)).toContain('Camilo Pardo verá el motivo del rechazo.');
+    await pulsar(raiz, 'Volver a pagos');
+    expect(mockBack).toHaveBeenCalled();
   });
 
   it('con mensaje: se recorta y se envía junto al motivo', async () => {
@@ -689,7 +781,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
     await abrirFormulario(raiz);
     await elegir(raiz, 'El monto no coincide');
     await escribirEn(raiz, 'Mensaje', '  Faltan 50.000  ');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     expect(alerta.mock.calls[0][1]).toContain('Faltan 50.000');
     await confirmarAlerta();
     expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/rechazar', {
@@ -703,7 +795,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
     await abrirFormulario(raiz);
     await elegir(raiz, 'Otro');
     await escribirEn(raiz, 'Mensaje', 'La foto está borrosa');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     await confirmarAlerta();
     expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/rechazar', {
       motivo: 'OTRO',
@@ -716,7 +808,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
     await elegir(raiz, 'No se ve el pago');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     await act(async () => {
       alerta.mock.calls[0][2][1].onPress();
       alerta.mock.calls[0][2][1].onPress();
@@ -729,7 +821,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
     await elegir(raiz, 'No se ve el pago');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     datos.pago = pago('p1', { estado: 'RECHAZADO', motivo_rechazo: 'PAGO_NO_VISIBLE' });
     await confirmarAlerta();
     expect(mockPatch).toHaveBeenCalledTimes(1);
@@ -743,11 +835,11 @@ describe('rechazar un pago (siempre con motivo)', () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
     await elegir(raiz, 'No se ve el pago');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     datos.pago = pago('p1', { estado: 'APROBADO' });
     await confirmarAlerta();
     expect(todo(raiz)).toContain('Este pago ya fue procesado.');
-    expect(hayBoton(raiz, 'Rechazar pago')).toBe(false);
+    expect(hayRechazar(raiz)).toBe(false);
   });
 
   it.each([
@@ -758,7 +850,7 @@ describe('rechazar un pago (siempre con motivo)', () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirFormulario(raiz);
     await elegir(raiz, 'No se ve el pago');
-    await pulsar(raiz, 'Confirmar rechazo');
+    await rechazar(raiz);
     await confirmarAlerta();
     expect(todo(raiz)).toContain(texto);
     expect(todo(raiz)).not.toContain('técnico');
@@ -769,8 +861,8 @@ describe('pago ya procesado: solo lectura', () => {
   it.each(['APROBADO', 'REEMPLAZADO'] as const)('%s: sin acciones', async (estado) => {
     datos.pago = pago('p1', { estado });
     const { raiz } = await montar(<DetallePago />);
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(false);
-    expect(hayBoton(raiz, 'Rechazar pago')).toBe(false);
+    expect(hayLlave(raiz)).toBe(false);
+    expect(hayRechazar(raiz)).toBe(false);
     expect(todo(raiz)).toContain(estado === 'APROBADO' ? 'Aprobado' : 'Reemplazado');
     expect(todo(raiz)).not.toContain('Saldo esperado');
   });
@@ -782,7 +874,7 @@ describe('pago ya procesado: solo lectura', () => {
       mensaje_rechazo: 'No se lee el valor',
     });
     const { raiz } = await montar(<DetallePago />);
-    expect(hayBoton(raiz, 'Rechazar pago')).toBe(false);
+    expect(hayRechazar(raiz)).toBe(false);
     expect(todo(raiz)).toContain('El comprobante no se lee');
     expect(todo(raiz)).toContain('No se lee el valor');
   });
@@ -820,6 +912,6 @@ describe('P1-A1: la referencia del pago en el detalle del arrendador', () => {
     datos.pago = pago('p1', { estado: 'APROBADO', referencia: 'REF-7K3QX-M9R2P' });
     const { raiz } = await montar(<DetallePago />);
     expect(todo(raiz)).toContain('Referencia: REF-7K3QX-M9R2P');
-    expect(hayBoton(raiz, 'Aprobar pago')).toBe(false);
+    expect(hayLlave(raiz)).toBe(false);
   });
 });
