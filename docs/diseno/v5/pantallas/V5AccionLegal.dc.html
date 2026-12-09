@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Terminar por mutuo acuerdo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+svg{flex:none}
+a{color:#0F1A17}a:hover{color:#9C3A17}
+.app{width:390px;height:844px;position:relative;overflow:hidden;background:#F4EEE4;color:#0F1A17;font-family:Manrope,system-ui,sans-serif}
+.scroll{position:absolute;left:0;right:0;top:0;bottom:80px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll.full{bottom:0}
+.scroll::-webkit-scrollbar,.hx::-webkit-scrollbar{display:none}
+.hx{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.hx>*{scroll-snap-align:start;flex:none}
+.d{font-family:'Bricolage Grotesque',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.9px;text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums}
+.hero{background:#0F1A17;color:#F4EEE4;position:relative;overflow:hidden}
+.cuerpo{background:#F4EEE4;border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2}
+.mod{background:#FBF8F2;border:1px solid #E3DACB;border-radius:20px;box-sizing:border-box}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 11px;border-radius:14px;font:700 12.5px Manrope,sans-serif;white-space:nowrap;border:0;box-sizing:border-box}
+.c-ok{background:#FBEFC8;color:#5A3E00}
+.c-mora{background:#F6E1D6;color:#8A2E10}
+.c-neu{background:#E9E2D5;color:#2E3935}
+.c-alta{background:#0F1A17;color:#F6C453}
+.c-osc{background:rgba(244,238,228,.14);color:#F4EEE4}
+.c-oscok{background:rgba(246,196,83,.2);color:#F6C453}
+.c-oscmora{background:rgba(214,96,52,.28);color:#FFC2AB}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 14px Manrope,sans-serif;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;border:0;font:800 16px Manrope,sans-serif;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box;padding:0 16px;text-align:center}
+.b-tinta{background:#0F1A17;color:#F4EEE4}
+.b-ambar{background:#F6C453;color:#0F1A17}
+.b-claro{background:#E9E2D5;color:#0F1A17}
+.b-linea{background:transparent;color:#0F1A17;box-shadow:inset 0 0 0 1.5px #0F1A17}
+.b-ladrillo{background:#B3441D;color:#FFF7F2}
+.ico{width:48px;height:48px;border-radius:16px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;flex:none}
+.press{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:#0F1A17;display:flex;align-items:flex-start;justify-content:space-around;padding-top:8px;box-sizing:border-box;z-index:20}
+.ni{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;height:56px;border-radius:16px;font:700 12px Manrope,sans-serif;color:#AEBBB5;text-decoration:none;position:relative}
+.ni.on{color:#0F1A17;background:#F6C453}
+.badge{position:absolute;top:-6px;right:-11px;min-width:18px;height:18px;border-radius:9px;background:#E36A3C;color:#fff;font:800 10.5px Manrope,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box}
+.velo{position:absolute;inset:0;background:rgba(15,26,23,.6);z-index:30;animation:fade .22s both;border:0;width:100%;padding:0;cursor:pointer}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#F4EEE4;border-radius:28px 28px 0 0;z-index:31;padding:10px 20px 26px;animation:subirhoja .36s cubic-bezier(.2,.9,.2,1) both;box-sizing:border-box;max-height:812px;overflow-y:auto}
+.asa{width:40px;height:5px;border-radius:3px;background:#B9AE9C;margin:0 auto 14px}
+.w{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;box-sizing:border-box;border-radius:999px 999px 4px 4px;flex:none;font:800 11px/1 Manrope,sans-serif;padding-bottom:3px}
+.w-pag{background:#F6C453;color:#5A3E00}.w-pag::after{content:"\2713"}
+.w-rev{background:repeating-linear-gradient(-45deg,#0F1A17 0 2px,#F4EEE4 2px 5px);box-shadow:inset 0 0 0 1.5px #0F1A17}
+.w-por{box-shadow:inset 0 0 0 1.5px #3E4A45}
+.w-ven{background:#B3441D;color:#fff}.w-ven::after{content:"!"}
+.w-rec{box-shadow:inset 0 0 0 2px #B3441D;color:#9C3A17}.w-rec::after{content:"\00D7"}
+.w-fue{border:1.5px dashed #B9AE9C}
+.w-osc{box-shadow:inset 0 0 0 1.5px #AEBBB5}
+.foto{display:block;width:100%;height:100%;object-fit:cover}
+.campo{width:100%;box-sizing:border-box;min-height:56px;border-radius:16px;border:1.5px solid #CFC4B2;background:#FBF8F2;padding:0 16px;font:600 17px Manrope,sans-serif;color:#0F1A17;outline:none}
+.campo:focus{border-color:#0F1A17;box-shadow:0 0 0 4px rgba(246,196,83,.45)}
+.lbl{display:block;font:700 14px Manrope,sans-serif;color:#2E3935;margin:0 0 7px}
+.ayuda{font:500 13.5px/1.45 Manrope,sans-serif;color:#3E4A45}
+.seg{display:flex;background:#E9E2D5;border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:0;background:transparent;font:700 13.5px Manrope,sans-serif;color:#2E3935;cursor:pointer;transition:background .2s,color .2s}
+.seg button.on{background:#0F1A17;color:#F4EEE4}
+.fila{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;border-bottom:1px solid #E6DDCE;text-decoration:none;color:#0F1A17;box-sizing:border-box}
+.tit{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.6px;margin:0}
+.escrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,26,23,.55) 0%,rgba(15,26,23,.15) 28%,rgba(15,26,23,.35) 52%,rgba(15,26,23,.96) 100%)}
+.botfoto{background:#0F1A17;box-shadow:0 0 0 1px rgba(244,238,228,.25)}
+.teclado{background:#D9D3C7;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:center;font:700 13px Manrope,sans-serif;color:#3E4A45}
+.e1{animation:subir .5s cubic-bezier(.2,.8,.2,1) both}
+.e2{animation:subir .5s .07s cubic-bezier(.2,.8,.2,1) both}
+.e3{animation:subir .5s .14s cubic-bezier(.2,.8,.2,1) both}
+.e4{animation:subir .5s .21s cubic-bezier(.2,.8,.2,1) both}
+.e5{animation:subir .5s .28s cubic-bezier(.2,.8,.2,1) both}
+.zoom{animation:zoom 1.4s cubic-bezier(.2,.8,.2,1) both}
+.luz{animation:encender .9s ease-out both}
+@keyframes subir{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes subirhoja{from{transform:translateY(100%)}}
+@keyframes zoom{from{transform:scale(1.1)}}
+@keyframes encender{0%,55%{background:#2A3833;box-shadow:none;color:transparent}100%{}}
+@keyframes crecer{from{transform:scaleY(0)}}
+@keyframes crecerx{from{transform:scaleX(0)}}
+@keyframes historia{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes escanear{0%{top:4%}50%{top:90%}100%{top:4%}}
+@keyframes latir{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
+@keyframes cursor{50%{opacity:0}}
+@keyframes puntos{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes llenar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cifra{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.2px}
+.ceja{font:500 12px/1.3 'IBM Plex Mono',monospace;letter-spacing:.7px;text-transform:uppercase;color:#56625D}
+.ceja.osc{color:#AEBBB5}
+.titular{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-1px;line-height:1.05;margin:0}
+.cola{display:grid;grid-template-columns:30px 56px minmax(0,1fr) 20px;align-items:center;gap:0 12px;min-height:88px;padding:14px 0;border-bottom:1px solid #E2D9CA;text-decoration:none;color:#0F1A17}
+.cola .num{font:500 13px 'IBM Plex Mono',monospace;color:#56625D;align-self:start;padding-top:4px}
+.libro{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:60px;padding:8px 0;border-bottom:1px solid #E2D9CA}
+.captura{background:#FFFFFF;border-radius:20px;color:#14201C;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 28px 40px -22px rgba(0,0,0,.85),0 2px 6px rgba(0,0,0,.25);overflow:hidden;position:relative}
+.papel{background:#FFFDF8;color:#0F1A17;position:relative;box-shadow:0 22px 34px -20px rgba(15,26,23,.6),0 1px 3px rgba(15,26,23,.18)}
+.troquel{-webkit-mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x;mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x}
+.sello{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid currentColor;border-radius:10px;padding:6px 14px;font:800 22px/1 'Bricolage Grotesque',sans-serif;letter-spacing:2px;transform:rotate(-9deg);mix-blend-mode:multiply;opacity:.9}
+.sello small{font:600 10.5px/1.2 'IBM Plex Mono',monospace;letter-spacing:.6px;margin-top:3px}
+.sello.pag{color:#8A5A00}.sello.rec{color:#B3441D}.sello.par{color:#8A5A00;border-style:dashed}
+.sellar{animation:sellar .55s cubic-bezier(.2,.9,.25,1.2) both}
+.llave{background:#0F1A17;color:#F4EEE4;border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.w-par{background:linear-gradient(0deg,#F6C453 0 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #8A5A00}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:0;font:800 15px Manrope,sans-serif;cursor:pointer;text-decoration:none;box-sizing:border-box;padding:0 16px}
+.textbtn{min-height:48px;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;font:800 15px Manrope,sans-serif;color:#0F1A17;cursor:pointer;text-decoration:none;padding:0}
+.campo::placeholder{color:#56625D;opacity:1}
+.foco{outline:3px solid #F6C453;outline-offset:2px}
+.hoja{width:1240px;min-height:1900px;background:#F4EEE4;color:#0F1A17;font-family:Manrope,sans-serif;padding:44px 44px 56px;box-sizing:border-box}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:30px}
+.sec{border-top:2px solid #0F1A17;padding-top:12px;margin-bottom:34px}
+.sec h2{font:800 21px 'Bricolage Grotesque',sans-serif;letter-spacing:-.4px;margin:0 0 4px}
+.nota{font:500 13.5px/1.45 Manrope;color:#3E4A45;margin:0 0 12px}
+.esp{font:500 11.5px 'IBM Plex Mono',monospace;color:#56625D;letter-spacing:.3px}
+.fl{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #E2D9CA}
+.sw{width:44px;height:44px;border-radius:12px;flex:none;box-shadow:inset 0 0 0 1px rgba(15,26,23,.12)}
+.mini{width:340px;height:520px;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 0 0 1px #E2D9CA}
+@keyframes llenarv{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes sellar{0%{transform:scale(1.9) rotate(-16deg);opacity:0}65%{transform:scale(.93) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-9deg);opacity:.9}}
+@keyframes encoger{from{transform:translate(0,0) scale(1) rotate(-1.5deg)}}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes pasar{from{opacity:0;transform:translateX(18px)}}
+@keyframes escanear{from{top:10%}to{top:88%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="app">
+<div class="scroll" style="padding-bottom:{{ fondo }}">
+  <header style="padding:14px 20px 0;display:flex;align-items:center;gap:12px">
+    <a href="V5Contrato.dc.html" class="ico press" aria-label="Volver al contrato" style="background:#E9E2D5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span class="ceja" style="color:#9C3A17">Tiene efecto legal</span>
+  </header>
+
+  <sc-if value="{{ preparando }}" hint-placeholder-val="{{ true }}">
+    <section style="padding:16px 20px 0">
+      <h1 class="titular" style="font-size:34px">Terminar por mutuo acuerdo</h1>
+      <p style="margin:4px 0 0;font:600 15px Manrope;color:#2E3935">Apto 202 · Julián Herrera</p>
+
+      <div class="ceja" style="margin-top:22px">Qué pasa si confirmas</div>
+      <div style="margin-top:4px">
+        <sc-for list="{{ efectos }}" as="e" hint-placeholder-count="4">
+          <div class="libro" style="grid-template-columns:30px minmax(0,1fr);align-items:start;padding:12px 0">
+            <span class="cifra" style="font-size:13px;color:#56625D;padding-top:2px">{{ e.n }}</span>
+            <span style="font:600 15px/1.45 Manrope">{{ e.txt }}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <label class="lbl" for="fecha" style="margin-top:20px;display:block;font:700 14px Manrope">Fecha de terminación</label>
+      <button type="button" id="fecha" class="campo press" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left;margin-top:6px">
+        <span style="font:700 16px Manrope">31 de diciembre de 2026</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M9 3v5M15 3v5"></path></svg>
+      </button>
+
+      <div class="ceja" style="margin-top:22px">Este texto queda en el contrato</div>
+      <div class="papel" style="margin-top:10px;padding:18px 18px 20px;border-radius:4px;border-left:4px solid #0F1A17">
+        <div class="cifra" style="font-size:10.5px;color:#56625D;letter-spacing:.06em">TEXTO OBLIGATORIO · NO SE PUEDE EDITAR</div>
+        <p style="margin:8px 0 0;font:600 15.5px/1.55 Manrope">Esto es una terminación por mutuo acuerdo. No reemplaza el aviso escrito ni las causales de una terminación unilateral (Ley 820, arts. 22 a 24).</p>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ hecho }}" hint-placeholder-val="{{ false }}">
+    <section style="padding:18px 20px 0">
+      <div class="papel troquel" style="position:relative;padding:22px 18px 84px;animation:pasar .3s both">
+        <div class="cifra" style="font-size:10.5px;color:#56625D;letter-spacing:.06em">CONTRATO · APTO 202</div>
+        <h1 class="titular" style="font-size:30px;margin-top:8px">Terminación registrada</h1>
+        <p style="margin:8px 0 0;font:500 15px/1.5 Manrope;color:#2E3935;max-width:88%">Termina el <b>31 de diciembre de 2026</b>. Después lo encuentras en Terminados. Julián lo ve en su app.</p>
+        <div class="cifra" style="font-size:12px;color:#3E4A45;margin-top:12px">Guardado el 8 dic 2026 · 10:42 a. m.</div>
+        <span class="sello sellar" style="right:14px;bottom:18px;color:#2E3935;font-size:17px;padding:5px 10px">REGISTRADO<small>8 DIC 2026</small></span>
+      </div>
+      <div style="margin-top:22px;padding-top:14px;border-top:1px solid #E2D9CA">
+        <div style="font:700 14.5px Manrope;color:#9C3A17">Sigue pendiente</div>
+        <p style="margin:4px 0 0;font:500 15px/1.5 Manrope;color:#2E3935">Octubre y noviembre vencidos · <span class="cifra" style="white-space:nowrap">$ 2.200.000</span>. Terminar no borra la deuda; puedes seguir cobrando.</p>
+      </div>
+    </section>
+  </sc-if>
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:20;padding:12px 20px 22px;background:#F4EEE4;box-shadow:0 -1px 0 #E2D9CA">
+  <sc-if value="{{ preparando }}" hint-placeholder-val="{{ true }}">
+    <label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin-bottom:10px">
+      <input type="checkbox" checked="{{ acuerdo }}" onChange="{{ marcar }}" style="width:24px;height:24px;margin:1px 0 0;accent-color:#0F1A17;flex:none">
+      <span style="font:700 14.5px/1.4 Manrope">Julián Herrera y yo acordamos terminar el contrato en esta fecha.</span>
+    </label>
+    <button type="button" class="btn b-ladrillo press" aria-disabled="{{ bloqueado }}" onClick="{{ confirmar }}" style="opacity:{{ opacidad }};cursor:{{ cursor }}">Terminar el contrato</button>
+    <div style="font:500 12.5px Manrope;color:#3E4A45;text-align:center;margin-top:6px">{{ pista }}</div>
+  </sc-if>
+  <sc-if value="{{ hecho }}" hint-placeholder-val="{{ false }}">
+    <a href="V5Contratos.dc.html" class="btn b-tinta press">Volver a contratos</a>
+  </sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","options":["Preparando","Marcado","Registrado"],"default":"Preparando"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { acuerdo: null, hecho: null };
+  }
+  renderVals() {
+    const e = this.props.estado || 'Preparando';
+    const acuerdo = this.state.acuerdo !== null ? this.state.acuerdo : e !== 'Preparando';
+    const hecho = this.state.hecho !== null ? this.state.hecho : e === 'Registrado';
+    return {
+      preparando: !hecho, hecho, acuerdo,
+      fondo: hecho ? '100px' : '170px',
+      efectos: [
+        'El contrato termina en la fecha que elijas y pasa a Terminados.',
+        'No se crean cobros después de esa fecha.',
+        'El saldo vencido de $ 2.200.000 sigue pendiente. Terminar no lo borra.',
+        'Pagos, recibos y documentos quedan guardados. Julián lo verá en su app.',
+      ].map((txt, i) => ({ n: '0' + (i + 1), txt })),
+      bloqueado: acuerdo ? 'false' : 'true',
+      opacidad: acuerdo ? 1 : 0.45,
+      cursor: acuerdo ? 'pointer' : 'not-allowed',
+      pista: acuerdo ? 'Se guarda con la fecha y la hora de hoy.' : 'Marca la casilla para continuar.',
+      marcar: (ev) => this.setState({ acuerdo: !!(ev && ev.target && ev.target.checked) }),
+      confirmar: () => { if (acuerdo) this.setState({ hecho: true }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nuevo contrato</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+svg{flex:none}
+a{color:#0F1A17}a:hover{color:#9C3A17}
+.app{width:390px;height:844px;position:relative;overflow:hidden;background:#F4EEE4;color:#0F1A17;font-family:Manrope,system-ui,sans-serif}
+.scroll{position:absolute;left:0;right:0;top:0;bottom:80px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll.full{bottom:0}
+.scroll::-webkit-scrollbar,.hx::-webkit-scrollbar{display:none}
+.hx{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.hx>*{scroll-snap-align:start;flex:none}
+.d{font-family:'Bricolage Grotesque',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.9px;text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums}
+.hero{background:#0F1A17;color:#F4EEE4;position:relative;overflow:hidden}
+.cuerpo{background:#F4EEE4;border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2}
+.mod{background:#FBF8F2;border:1px solid #E3DACB;border-radius:20px;box-sizing:border-box}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 11px;border-radius:14px;font:700 12.5px Manrope,sans-serif;white-space:nowrap;border:0;box-sizing:border-box}
+.c-ok{background:#FBEFC8;color:#5A3E00}
+.c-mora{background:#F6E1D6;color:#8A2E10}
+.c-neu{background:#E9E2D5;color:#2E3935}
+.c-alta{background:#0F1A17;color:#F6C453}
+.c-osc{background:rgba(244,238,228,.14);color:#F4EEE4}
+.c-oscok{background:rgba(246,196,83,.2);color:#F6C453}
+.c-oscmora{background:rgba(214,96,52,.28);color:#FFC2AB}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 14px Manrope,sans-serif;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;border:0;font:800 16px Manrope,sans-serif;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box;padding:0 16px;text-align:center}
+.b-tinta{background:#0F1A17;color:#F4EEE4}
+.b-ambar{background:#F6C453;color:#0F1A17}
+.b-claro{background:#E9E2D5;color:#0F1A17}
+.b-linea{background:transparent;color:#0F1A17;box-shadow:inset 0 0 0 1.5px #0F1A17}
+.b-ladrillo{background:#B3441D;color:#FFF7F2}
+.ico{width:48px;height:48px;border-radius:16px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;flex:none}
+.press{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:#0F1A17;display:flex;align-items:flex-start;justify-content:space-around;padding-top:8px;box-sizing:border-box;z-index:20}
+.ni{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;height:56px;border-radius:16px;font:700 12px Manrope,sans-serif;color:#AEBBB5;text-decoration:none;position:relative}
+.ni.on{color:#0F1A17;background:#F6C453}
+.badge{position:absolute;top:-6px;right:-11px;min-width:18px;height:18px;border-radius:9px;background:#E36A3C;color:#fff;font:800 10.5px Manrope,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box}
+.velo{position:absolute;inset:0;background:rgba(15,26,23,.6);z-index:30;animation:fade .22s both;border:0;width:100%;padding:0;cursor:pointer}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#F4EEE4;border-radius:28px 28px 0 0;z-index:31;padding:10px 20px 26px;animation:subirhoja .36s cubic-bezier(.2,.9,.2,1) both;box-sizing:border-box;max-height:812px;overflow-y:auto}
+.asa{width:40px;height:5px;border-radius:3px;background:#B9AE9C;margin:0 auto 14px}
+.w{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;box-sizing:border-box;border-radius:999px 999px 4px 4px;flex:none;font:800 11px/1 Manrope,sans-serif;padding-bottom:3px}
+.w-pag{background:#F6C453;color:#5A3E00}.w-pag::after{content:"\2713"}
+.w-rev{background:repeating-linear-gradient(-45deg,#0F1A17 0 2px,#F4EEE4 2px 5px);box-shadow:inset 0 0 0 1.5px #0F1A17}
+.w-por{box-shadow:inset 0 0 0 1.5px #3E4A45}
+.w-ven{background:#B3441D;color:#fff}.w-ven::after{content:"!"}
+.w-rec{box-shadow:inset 0 0 0 2px #B3441D;color:#9C3A17}.w-rec::after{content:"\00D7"}
+.w-fue{border:1.5px dashed #B9AE9C}
+.w-osc{box-shadow:inset 0 0 0 1.5px #AEBBB5}
+.foto{display:block;width:100%;height:100%;object-fit:cover}
+.campo{width:100%;box-sizing:border-box;min-height:56px;border-radius:16px;border:1.5px solid #CFC4B2;background:#FBF8F2;padding:0 16px;font:600 17px Manrope,sans-serif;color:#0F1A17;outline:none}
+.campo:focus{border-color:#0F1A17;box-shadow:0 0 0 4px rgba(246,196,83,.45)}
+.lbl{display:block;font:700 14px Manrope,sans-serif;color:#2E3935;margin:0 0 7px}
+.ayuda{font:500 13.5px/1.45 Manrope,sans-serif;color:#3E4A45}
+.seg{display:flex;background:#E9E2D5;border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:0;background:transparent;font:700 13.5px Manrope,sans-serif;color:#2E3935;cursor:pointer;transition:background .2s,color .2s}
+.seg button.on{background:#0F1A17;color:#F4EEE4}
+.fila{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;border-bottom:1px solid #E6DDCE;text-decoration:none;color:#0F1A17;box-sizing:border-box}
+.tit{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.6px;margin:0}
+.escrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,26,23,.55) 0%,rgba(15,26,23,.15) 28%,rgba(15,26,23,.35) 52%,rgba(15,26,23,.96) 100%)}
+.botfoto{background:#0F1A17;box-shadow:0 0 0 1px rgba(244,238,228,.25)}
+.teclado{background:#D9D3C7;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:center;font:700 13px Manrope,sans-serif;color:#3E4A45}
+.e1{animation:subir .5s cubic-bezier(.2,.8,.2,1) both}
+.e2{animation:subir .5s .07s cubic-bezier(.2,.8,.2,1) both}
+.e3{animation:subir .5s .14s cubic-bezier(.2,.8,.2,1) both}
+.e4{animation:subir .5s .21s cubic-bezier(.2,.8,.2,1) both}
+.e5{animation:subir .5s .28s cubic-bezier(.2,.8,.2,1) both}
+.zoom{animation:zoom 1.4s cubic-bezier(.2,.8,.2,1) both}
+.luz{animation:encender .9s ease-out both}
+@keyframes subir{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes subirhoja{from{transform:translateY(100%)}}
+@keyframes zoom{from{transform:scale(1.1)}}
+@keyframes encender{0%,55%{background:#2A3833;box-shadow:none;color:transparent}100%{}}
+@keyframes crecer{from{transform:scaleY(0)}}
+@keyframes crecerx{from{transform:scaleX(0)}}
+@keyframes historia{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes escanear{0%{top:4%}50%{top:90%}100%{top:4%}}
+@keyframes latir{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
+@keyframes cursor{50%{opacity:0}}
+@keyframes puntos{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes llenar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cifra{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.2px}
+.ceja{font:500 12px/1.3 'IBM Plex Mono',monospace;letter-spacing:.7px;text-transform:uppercase;color:#56625D}
+.ceja.osc{color:#AEBBB5}
+.titular{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-1px;line-height:1.05;margin:0}
+.cola{display:grid;grid-template-columns:30px 56px minmax(0,1fr) 20px;align-items:center;gap:0 12px;min-height:88px;padding:14px 0;border-bottom:1px solid #E2D9CA;text-decoration:none;color:#0F1A17}
+.cola .num{font:500 13px 'IBM Plex Mono',monospace;color:#56625D;align-self:start;padding-top:4px}
+.libro{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:60px;padding:8px 0;border-bottom:1px solid #E2D9CA}
+.captura{background:#FFFFFF;border-radius:20px;color:#14201C;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 28px 40px -22px rgba(0,0,0,.85),0 2px 6px rgba(0,0,0,.25);overflow:hidden;position:relative}
+.papel{background:#FFFDF8;color:#0F1A17;position:relative;box-shadow:0 22px 34px -20px rgba(15,26,23,.6),0 1px 3px rgba(15,26,23,.18)}
+.troquel{-webkit-mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x;mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x}
+.sello{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid currentColor;border-radius:10px;padding:6px 14px;font:800 22px/1 'Bricolage Grotesque',sans-serif;letter-spacing:2px;transform:rotate(-9deg);mix-blend-mode:multiply;opacity:.9}
+.sello small{font:600 10.5px/1.2 'IBM Plex Mono',monospace;letter-spacing:.6px;margin-top:3px}
+.sello.pag{color:#8A5A00}.sello.rec{color:#B3441D}.sello.par{color:#8A5A00;border-style:dashed}
+.sellar{animation:sellar .55s cubic-bezier(.2,.9,.25,1.2) both}
+.llave{background:#0F1A17;color:#F4EEE4;border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.w-par{background:linear-gradient(0deg,#F6C453 0 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #8A5A00}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:0;font:800 15px Manrope,sans-serif;cursor:pointer;text-decoration:none;box-sizing:border-box;padding:0 16px}
+.textbtn{min-height:48px;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;font:800 15px Manrope,sans-serif;color:#0F1A17;cursor:pointer;text-decoration:none;padding:0}
+.campo::placeholder{color:#56625D;opacity:1}
+.foco{outline:3px solid #F6C453;outline-offset:2px}
+.hoja{width:1240px;min-height:1900px;background:#F4EEE4;color:#0F1A17;font-family:Manrope,sans-serif;padding:44px 44px 56px;box-sizing:border-box}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:30px}
+.sec{border-top:2px solid #0F1A17;padding-top:12px;margin-bottom:34px}
+.sec h2{font:800 21px 'Bricolage Grotesque',sans-serif;letter-spacing:-.4px;margin:0 0 4px}
+.nota{font:500 13.5px/1.45 Manrope;color:#3E4A45;margin:0 0 12px}
+.esp{font:500 11.5px 'IBM Plex Mono',monospace;color:#56625D;letter-spacing:.3px}
+.fl{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #E2D9CA}
+.sw{width:44px;height:44px;border-radius:12px;flex:none;box-shadow:inset 0 0 0 1px rgba(15,26,23,.12)}
+.mini{width:340px;height:520px;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 0 0 1px #E2D9CA}
+@keyframes llenarv{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes sellar{0%{transform:scale(1.9) rotate(-16deg);opacity:0}65%{transform:scale(.93) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-9deg);opacity:.9}}
+@keyframes encoger{from{transform:translate(0,0) scale(1) rotate(-1.5deg)}}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes pasar{from{opacity:0;transform:translateX(18px)}}
+@keyframes escanear{from{top:10%}to{top:88%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="app">
+<sc-if value="{{ enFlujo }}" hint-placeholder-val="{{ true }}">
+<div class="scroll" style="padding-bottom:110px">
+  <header style="padding:14px 20px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <button type="button" class="ico press" aria-label="Salir del contrato" onClick="{{ abrirSalir }}" style="background:#E9E2D5;border:0;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      <div style="display:flex;gap:6px;align-items:flex-end" role="img" aria-label="{{ ariaPasos }}">
+        <sc-for list="{{ pasos }}" as="w" hint-placeholder-count="6"><span class="{{ w.clase }}" style="width:14px;height:20px;font-size:8px;padding-bottom:2px;background-color:{{ w.fondo }}"></span></sc-for>
+      </div>
+    </div>
+    <div class="ceja" style="margin-top:18px">Paso {{ paso }} de 6 · {{ nombrePaso }}</div>
+    <h1 class="titular" style="font-size:31px;margin-top:4px">{{ pregunta }}</h1>
+  </header>
+
+  <sc-if value="{{ p1 }}" hint-placeholder-val="{{ true }}">
+    <section style="padding:14px 20px 0">
+      <div class="ceja">Libres hoy</div>
+      <sc-for list="{{ libres }}" as="u" hint-placeholder-count="1">
+        <button type="button" role="radio" aria-checked="{{ u.sel }}" onClick="{{ u.elegir }}" class="press" style="display:grid;grid-template-columns:56px minmax(0,1fr) 24px;gap:12px;align-items:center;width:100%;min-height:76px;padding:10px 12px;margin-top:8px;border-radius:18px;border:0;background:{{ u.fondo }};box-shadow:{{ u.anillo }};text-align:left;cursor:pointer;color:inherit">
+          <span style="width:56px;height:56px;border-radius:14px;background:#E9E2D5;display:flex;align-items:center;justify-content:center"><span class="w w-fue" style="width:22px;height:30px"></span></span>
+          <span><b style="display:block;font:800 16px Manrope">{{ u.nombre }}</b><span style="font:500 13.5px Manrope;color:#3E4A45">{{ u.linea }}</span></span>
+          <span style="width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px #0F1A17;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:6px;background:{{ u.punto }}"></span></span>
+        </button>
+      </sc-for>
+      <div class="ceja" style="margin-top:20px">Se liberan después · el contrato queda programado</div>
+      <sc-for list="{{ despues }}" as="u" hint-placeholder-count="2">
+        <button type="button" role="radio" aria-checked="{{ u.sel }}" onClick="{{ u.elegir }}" class="press" style="display:grid;grid-template-columns:56px minmax(0,1fr) 24px;gap:12px;align-items:center;width:100%;min-height:76px;padding:10px 12px;margin-top:8px;border-radius:18px;border:0;background:{{ u.fondo }};box-shadow:{{ u.anillo }};text-align:left;cursor:pointer;color:inherit">
+          <span style="width:56px;height:56px;border-radius:14px;overflow:hidden"><img class="foto" src="{{ u.foto }}" alt=""></span>
+          <span><b style="display:block;font:800 16px Manrope">{{ u.nombre }}</b><span style="font:500 13.5px Manrope;color:#3E4A45">{{ u.linea }}</span></span>
+          <span style="width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px #0F1A17;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:6px;background:{{ u.punto }}"></span></span>
+        </button>
+      </sc-for>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ p2 }}" hint-placeholder-val="{{ false }}">
+    <section style="padding:14px 20px 0">
+      <div class="seg" role="tablist" aria-label="Inquilino">
+        <button type="button" role="tab" aria-selected="{{ selBuscar }}" class="{{ claseBuscar }}" onClick="{{ modoBuscar }}">Ya lo conoces</button>
+        <button type="button" role="tab" aria-selected="{{ selNuevo }}" class="{{ claseNuevo }}" onClick="{{ modoNuevo }}">Alguien nuevo</button>
+      </div>
+      <sc-if value="{{ buscando }}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:12px">
+          <sc-for list="{{ conocidos }}" as="k" hint-placeholder-count="3">
+            <button type="button" role="radio" aria-checked="{{ k.sel }}" onClick="{{ k.elegir }}" class="libro press" style="grid-template-columns:minmax(0,1fr) 24px;width:100%;border-left:0;border-right:0;border-bottom:0;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit">
+              <span><b style="display:block;font:800 15.5px Manrope">{{ k.nombre }}</b><span style="font:500 13px Manrope;color:#3E4A45">{{ k.linea }}</span></span>
+              <span style="width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px #0F1A17;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:6px;background:{{ k.punto }}"></span></span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ esNuevo }}" hint-placeholder-val="{{ true }}">
+        <label for="n1" style="display:block;font:700 14px Manrope;margin-top:16px">Nombre completo</label>
+        <input id="n1" class="campo" autocomplete="name" defaultValue="Ana María Ruiz Gómez" style="margin-top:6px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px">
+          <span style="font:700 14px Manrope">Tipo de documento</span>
+          <span class="cifra" style="font-size:10px;letter-spacing:.06em;padding:3px 7px;border-radius:6px;border:1.5px dashed #2F5A86;color:#2F5A86">NECESITA BACKEND</span>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Tipo de documento" style="margin-top:6px">
+          <sc-for list="{{ documentos }}" as="d" hint-placeholder-count="3">
+            <button type="button" role="radio" aria-checked="{{ d.sel }}" class="{{ d.clase }}" onClick="{{ d.elegir }}">{{ d.txt }}</button>
+          </sc-for>
+        </div>
+        <label for="n2" style="display:block;font:700 14px Manrope;margin-top:16px">Número de {{ docNombre }}</label>
+        <input id="n2" class="campo" inputmode="{{ docModo }}" defaultValue="1020456789" style="margin-top:6px">
+        <label for="n3" style="display:block;font:700 14px Manrope;margin-top:16px">Celular</label>
+        <input id="n3" class="campo" type="tel" autocomplete="tel" defaultValue="312 456 7890" style="margin-top:6px">
+        <p style="margin:8px 0 0;font:500 13px/1.45 Manrope;color:#3E4A45">Al celular le mandas el código para que entre a ver su contrato.</p>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ p3 }}" hint-placeholder-val="{{ false }}">
+    <section style="padding:18px 20px 0">
+      <label for="canon" style="display:block;font:700 14px Manrope">Arriendo mensual en pesos</label>
+      <div style="position:relative;margin-top:8px">
+        <span class="cifra" style="position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:26px;color:#3E4A45">$</span>
+        <input id="canon" class="campo cifra" inputmode="numeric" autocomplete="off" value="{{ canonTxt }}" onInput="{{ escribirCanon }}" style="min-height:76px;padding-left:46px;font-size:30px;font-weight:600;border-color:#0F1A17;border-width:2px">
+      </div>
+      <p style="margin:10px 0 0;font:500 14px/1.45 Manrope;color:#2E3935">{{ notaCanon }}</p>
+      <sc-if value="{{ cambiado }}" hint-placeholder-val="{{ false }}">
+        <button type="button" class="textbtn" onClick="{{ usarBase }}" style="font-size:14.5px;margin-top:2px">Usar el valor anterior · {{ baseTxt }}</button>
+      </sc-if>
+      <div style="display:flex;gap:10px;margin-top:18px;font:500 13.5px/1.45 Manrope;color:#3E4A45"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3E4A45" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5v.01"></path></svg><span>Para subirlo después de un año en vivienda, el aumento no puede pasar del IPC del año anterior. RentCheck te avisa cuándo y cuánto.</span></div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ p4 }}" hint-placeholder-val="{{ false }}">
+    <section style="padding:14px 20px 0">
+      <div style="font:700 14px Manrope">Empieza</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <sc-for list="{{ inicios }}" as="x" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{ x.sel }}" onClick="{{ x.elegir }}" class="press" style="flex:1;min-height:60px;border-radius:14px;border:0;background:{{ x.fondo }};color:{{ x.color }};cursor:pointer;font:800 14.5px Manrope;line-height:1.2">{{ x.txt }}<span class="cifra" style="display:block;font-size:11.5px;font-weight:500;margin-top:3px">{{ x.sub }}</span></button>
+        </sc-for>
+      </div>
+      <div style="font:700 14px Manrope;margin-top:18px">Dura</div>
+      <div class="seg" role="radiogroup" aria-label="Duración" style="margin-top:8px">
+        <sc-for list="{{ duraciones }}" as="d" hint-placeholder-count="4">
+          <button type="button" role="radio" aria-checked="{{ d.sel }}" class="{{ d.clase }}" onClick="{{ d.elegir }}">{{ d.txt }}</button>
+        </sc-for>
+      </div>
+      <div style="font:700 14px Manrope;margin-top:18px">Día de pago de cada mes</div>
+      <div style="display:flex;gap:6px;margin-top:8px" role="radiogroup" aria-label="Día de pago">
+        <sc-for list="{{ dias }}" as="d" hint-placeholder-count="6">
+          <button type="button" role="radio" aria-checked="{{ d.sel }}" onClick="{{ d.elegir }}" class="cifra press" style="flex:1;min-height:50px;border-radius:12px;border:0;background:{{ d.fondo }};color:{{ d.color }};font-size:16px;font-weight:600;cursor:pointer">{{ d.n }}</button>
+        </sc-for>
+      </div>
+      <div style="margin-top:18px;padding:16px;border-radius:18px;background:#0F1A17;color:#F4EEE4">
+        <div class="cifra" style="font-size:12px;color:#C9D3CE">{{ fechaIni }} → {{ fechaFin }}</div>
+        <div class="d" style="font-size:20px;font-weight:800;line-height:1.25;margin-top:8px">{{ primerTxt }}</div>
+        <p style="margin:6px 0 0;font:500 13.5px/1.45 Manrope;color:#C9D3CE">{{ porQue }}</p>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ p5 }}" hint-placeholder-val="{{ false }}">
+    <section style="padding:14px 20px 0">
+      <div style="border-top:1px solid #E2D9CA">
+        <sc-for list="{{ formas }}" as="f" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{ f.sel }}" onClick="{{ f.elegir }}" class="libro press" style="grid-template-columns:minmax(0,1fr) 24px;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit;min-height:64px">
+            <span><b style="display:block;font:800 15.5px Manrope">{{ f.txt }}</b><span style="font:500 13px Manrope;color:#3E4A45">{{ f.linea }}</span></span>
+            <span style="width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px #0F1A17;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:6px;background:{{ f.punto }}"></span></span>
+          </button>
+        </sc-for>
+      </div>
+      <sc-if value="{{ pideCuenta }}" hint-placeholder-val="{{ true }}">
+        <div style="font:700 14px Manrope;margin-top:18px">{{ preguntaCuenta }}</div>
+        <button type="button" role="radio" aria-checked="{{ llaveSel }}" onClick="{{ usarLlave }}" class="llave press" style="display:block;width:100%;margin-top:8px;border:0;text-align:left;cursor:pointer;box-shadow:{{ anilloLlave }};opacity:{{ opLlave }}">
+          <span style="display:flex;align-items:center;justify-content:space-between"><span class="cifra" style="font-size:11px;color:#C9D3CE;letter-spacing:.08em">LLAVE BRE-B</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#F6C453" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15a4 4 0 1 1 3.4-6.1L21 9v3h-2v2h-3v-2h-4.6A4 4 0 0 1 8 15z"></path></svg></span>
+          <span class="cifra" style="display:block;font-size:24px;font-weight:600;margin-top:10px;color:#F4EEE4">310 555 0101</span>
+          <span style="display:block;font:500 13px Manrope;color:#C9D3CE;margin-top:4px">Rodrigo Ospina · la de tus otros contratos</span>
+        </button>
+        <button type="button" role="radio" aria-checked="{{ otraSel }}" onClick="{{ usarOtra }}" class="textbtn" style="font-size:14.5px;margin-top:6px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> {{ txtOtra }}</button>
+      </sc-if>
+      <sc-if value="{{ esEfectivo }}" hint-placeholder-val="{{ false }}">
+        <p style="margin:16px 0 0;font:500 14px/1.45 Manrope;color:#2E3935">Cuando te pague, tú registras el pago y el recibo le llega al inquilino.</p>
+      </sc-if>
+      <button type="button" onClick="{{ alternarMas }}" aria-expanded="{{ masAbierto }}" class="libro press" style="grid-template-columns:minmax(0,1fr) 18px;width:100%;margin-top:18px;border-left:0;border-right:0;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit">
+        <span><b style="display:block;font:800 15.5px Manrope">Garantías y condiciones</b><span style="font:500 13px Manrope;color:#3E4A45">Opcional · codeudor, depósito, mascotas</span></span>
+        <span style="display:flex;transform:rotate({{ giro }});transition:transform .2s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></span>
+      </button>
+      <sc-if value="{{ verMas }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 0 4px;animation:pasar .25s both">
+          <div class="libro" style="grid-template-columns:minmax(0,1fr) auto"><span style="font:600 14px Manrope">Codeudor</span><a href="#" class="textbtn" style="font-size:14px">Agregar</a></div>
+          <div class="libro" style="grid-template-columns:minmax(0,1fr) auto"><span style="font:600 14px Manrope">Condiciones particulares</span><a href="#" class="textbtn" style="font-size:14px">Escribir</a></div>
+          <p style="margin:10px 0 0;font:500 13px/1.45 Manrope;color:#3E4A45">{{ notaDeposito }}</p>
+        </div>
+      </sc-if>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ p6 }}" hint-placeholder-val="{{ false }}">
+    <section style="padding:12px 20px 0">
+      <div style="border-top:1px solid #E2D9CA">
+        <sc-for list="{{ revision }}" as="r" hint-placeholder-count="6">
+          <div class="libro" style="grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:12px 0">
+            <span><span class="cifra" style="display:block;font-size:11px;color:#56625D;letter-spacing:.06em">{{ r.etq }}</span><b style="display:block;font:800 15.5px/1.35 Manrope;margin-top:2px">{{ r.val }}</b><span style="font:500 13px Manrope;color:#3E4A45">{{ r.sub }}</span></span>
+            <button type="button" class="textbtn" onClick="{{ r.ir }}" aria-label="{{ r.aria }}" style="font-size:14px;padding:0 6px">Cambiar</button>
+          </div>
+        </sc-for>
+      </div>
+      <div class="ceja" style="margin-top:20px">Al tocar «Crear contrato» pasa esto</div>
+      <sc-for list="{{ efectos }}" as="e" hint-placeholder-count="3">
+        <div style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;margin-top:10px"><span class="cifra" style="font-size:13px;color:#56625D">{{ e.n }}</span><span style="font:600 14.5px/1.45 Manrope">{{ e.txt }}</span></div>
+      </sc-for>
+    </section>
+  </sc-if>
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;gap:10px;align-items:center;padding:12px 20px 22px;background:#F4EEE4;box-shadow:0 -1px 0 #E2D9CA">
+  <button type="button" class="textbtn" onClick="{{ atras }}" style="opacity:{{ opAtras }};font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg> Atrás</button>
+  <button type="button" class="btn b-tinta press" aria-disabled="{{ bloqueado }}" onClick="{{ siguiente }}" style="flex:1;opacity:{{ opSig }}">{{ txtSig }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ enExito }}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="padding-bottom:30px">
+  <section style="padding:56px 20px 0">
+    <div class="ceja">Contrato creado · {{ unidadNombre }}</div>
+    <h1 class="titular" style="font-size:34px;margin-top:6px">Ahora mándale su código a Ana María</h1>
+    <p style="margin:8px 0 0;font:500 15px/1.5 Manrope;color:#2E3935">{{ lineaExito }}</p>
+    <div class="llave" style="margin-top:22px;padding:20px;transform:rotate(-1.2deg);animation:pasar .35s both">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="cifra" style="font-size:11px;color:#C9D3CE;letter-spacing:.08em">CÓDIGO DE INQUILINO</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F6C453" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 15a4 4 0 1 1 3.4-6.1L21 9v3h-2v2h-3v-2h-4.6A4 4 0 0 1 8 15z"></path></svg></div>
+      <div class="cifra" style="font-size:34px;font-weight:600;letter-spacing:.06em;margin-top:14px;color:#F6C453">RC-7H2Q 9W4K</div>
+      <div style="font:500 13px/1.45 Manrope;color:#C9D3CE;margin-top:8px">Sirve hasta el 15 de diciembre (7 días). Con él, Ana María ve su contrato y reporta pagos.</div>
+    </div>
+    <a href="#" class="btn b-ambar press" style="margin-top:22px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.4-4.2A8 8 0 1 1 8.3 19z"></path></svg> Enviar por WhatsApp</a>
+    <button type="button" class="btn b-linea press" onClick="{{ copiar }}" style="margin-top:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg> {{ txtCopiar }}</button>
+    <a href="V5Contratos.dc.html" class="textbtn" style="margin-top:10px;font-size:14.5px">Ir a contratos <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0F1A17" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+  </section>
+</div>
+</sc-if>
+
+<sc-if value="{{ salir }}" hint-placeholder-val="{{ false }}">
+  <button type="button" class="velo" aria-label="Cerrar" onClick="{{ cerrarSalir }}"></button>
+  <div class="sheet" role="dialog" aria-labelledby="tsalir">
+    <div class="asa"></div>
+    <h2 id="tsalir" class="titular" style="font-size:24px">¿Salir del contrato?</h2>
+    <p style="margin:6px 0 14px;font:500 14.5px/1.45 Manrope;color:#2E3935">Puedes guardarlo como borrador y seguir en el paso {{ paso }} cuando vuelvas.</p>
+    <a href="V5Contratos.dc.html" class="btn b-tinta press">Guardar borrador y salir</a>
+    <a href="V5Contratos.dc.html" class="btn2" style="width:100%;margin-top:6px;background:transparent;color:#0F1A17;box-shadow:inset 0 0 0 1.5px #0F1A17">Salir sin guardar</a>
+    <button type="button" class="btn2" onClick="{{ cerrarSalir }}" style="width:100%;margin-top:4px;background:transparent;color:#0F1A17">Seguir editando</button>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"paso":{"editor":"enum","options":["1 Unidad","2 Inquilino","3 Arriendo","4 Fechas","5 Cómo te paga","6 Revisar","Creado"],"default":"1 Unidad"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const fmt = (v) => '$ ' + Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const k = Math.max(0, ['1 Unidad', '2 Inquilino', '3 Arriendo', '4 Fechas', '5 Cómo te paga', '6 Revisar', 'Creado'].indexOf(this.props.paso));
+    const base = { paso: k + 1, unidad: k > 0 ? 0 : null, modo: 'nuevo', conocido: null, doc: 0, canon: '1450000', dia: 5, forma: 0, llave: true, inicio: 1, dur: 1, mas: false, copiado: false, salir: false };
+    const s = { ...base, ...this.state };
+    const set = (o) => this.setState(o);
+    const U = [
+      { nombre: 'Apto 301', linea: 'Carrera 15 · vivienda · libre desde el 1 nov', base: 1450000, tipo: 'vivienda', foto: '', libreDesde: null },
+      { nombre: 'Apto 102', linea: 'Carrera 15 · libre desde el 1 jun 2027', base: 1300000, tipo: 'vivienda', foto: '/_blob/2d3a6608550de3c65542ec792b198c5e', libreDesde: new Date(2027, 5, 1) },
+      { nombre: 'Local 12', linea: 'Calle 72 · libre desde el 4 dic 2027', base: 3500000, tipo: 'local', foto: '/_blob/73cdef1917dc0b91b0efa211c87b83b2', libreDesde: new Date(2027, 11, 4) },
+    ];
+    const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const ff = (d) => d.getDate() + ' de ' + MES[d.getMonth()] + ' de ' + d.getFullYear();
+    const fc = (d) => d.getDate() + ' de ' + MES[d.getMonth()];
+    const fm = (d) => d.getDate() + ' ' + MES[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear();
+    const u = s.unidad !== null ? U[s.unidad] : null;
+    const esLocal = u && u.tipo === 'local';
+    const anillo = (on) => on ? 'inset 0 0 0 2.5px #0F1A17' : 'none';
+    const elegirU = (i) => set({ unidad: i, canon: String(U[i].base), inicio: 0 });
+    const conocidos = [
+      { nombre: 'Valentina Rojas Arango', linea: 'Parqueadero P-07 · empieza en enero' },
+      { nombre: 'Sebastián Montoya Giraldo', linea: 'Tuvo un contrato cancelado' },
+      { nombre: 'Camilo Torres Peña', linea: 'Local 12' },
+    ];
+    const hoy = new Date(2026, 11, 8);
+    const lib = u && u.libreDesde;
+    const masMes = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, d.getDate());
+    const inicios = lib
+      ? [{ txt: 'Al liberarse', fecha: lib }, { txt: 'Un mes después', fecha: masMes(lib, 1) }, { txt: 'Otra fecha', fecha: null, sub: 'Elegir' }]
+      : [{ txt: 'Hoy', fecha: hoy }, { txt: '1 de enero', fecha: new Date(2027, 0, 1), sub: '2027' }, { txt: 'Otra fecha', fecha: null, sub: 'Elegir' }];
+    const meses = [6, 12, 24, 36];
+    const fIni = inicios[s.inicio].fecha || new Date(2027, 1, 1);
+    const fFin = new Date(fIni.getFullYear(), fIni.getMonth() + meses[s.dur], fIni.getDate() - 1);
+    let primer = new Date(fIni.getFullYear(), fIni.getMonth(), s.dia);
+    const salto = primer < fIni;
+    if (salto) primer = new Date(fIni.getFullYear(), fIni.getMonth() + 1, s.dia);
+    const canonN = parseInt(s.canon || '0', 10);
+    const formas = [
+      { txt: 'Transferencia', linea: 'Desde su banco o billetera digital' },
+      { txt: 'Consignación', linea: 'En un banco o corresponsal' },
+      { txt: 'Efectivo', linea: 'Te entrega el dinero en mano' },
+    ];
+    const docs = [{ txt: 'Cédula', largo: 'cédula', modo: 'numeric', corto: 'CC' }, { txt: 'Extranjería', largo: 'cédula de extranjería', modo: 'numeric', corto: 'CE' }, { txt: 'Pasaporte', largo: 'pasaporte', modo: 'text', corto: 'Pasaporte' }];
+    const quien = s.modo === 'nuevo' ? 'Ana María Ruiz Gómez' : (s.conocido !== null ? conocidos[s.conocido].nombre : '');
+    const validos = [true, s.unidad !== null, s.modo === 'nuevo' || s.conocido !== null, canonN > 0, true, true, true];
+    const ir = (p) => set({ paso: p });
+    const futuro = fIni > hoy;
+    const p = Math.min(s.paso, 6);
+    const nombres = ['', 'Unidad', 'Inquilino', 'Arriendo', 'Fechas', 'Cómo te paga', 'Revisar'];
+    const nombreU = u ? u.nombre : 'la unidad';
+    const preguntas = ['', '¿Qué vas a arrendar?', esLocal ? '¿A quién le arriendas el ' + nombreU + '?' : '¿Quién va a vivir en el ' + nombreU + '?', '¿Cuánto paga al mes?', '¿Desde cuándo y cada cuánto paga?', '¿Cómo te paga?', 'Revisa antes de crear'];
+    const destino = s.forma === 2 ? 'En efectivo' : (s.llave ? 'A tu llave Bre-B 310 555 0101' : 'A otra cuenta');
+    const fila = (lista) => lista.map((i) => ({ nombre: U[i].nombre, linea: U[i].linea, foto: U[i].foto, sel: s.unidad === i ? 'true' : 'false', anillo: anillo(s.unidad === i), fondo: s.unidad === i ? '#FBEFC8' : '#EFE8DC', punto: s.unidad === i ? '#0F1A17' : 'transparent', elegir: () => elegirU(i) }));
+    return {
+      enFlujo: s.paso <= 6, enExito: s.paso === 7,
+      paso: p, nombrePaso: nombres[p], pregunta: preguntas[p],
+      ariaPasos: 'Paso ' + p + ' de 6',
+      pasos: [1, 2, 3, 4, 5, 6].map((n) => ({ clase: 'w ' + (n < s.paso ? 'w-pag' : 'w-por'), fondo: n === s.paso ? '#0F1A17' : (n < s.paso ? '#F6C453' : 'transparent') })),
+      p1: s.paso === 1, p2: s.paso === 2, p3: s.paso === 3, p4: s.paso === 4, p5: s.paso === 5, p6: s.paso === 6,
+      unidadNombre: nombreU,
+      libres: fila([0]), despues: fila([1, 2]),
+      buscando: s.modo !== 'nuevo', esNuevo: s.modo === 'nuevo',
+      selBuscar: s.modo !== 'nuevo' ? 'true' : 'false', selNuevo: s.modo === 'nuevo' ? 'true' : 'false',
+      claseBuscar: s.modo !== 'nuevo' ? 'on' : '', claseNuevo: s.modo === 'nuevo' ? 'on' : '',
+      modoNuevo: () => set({ modo: 'nuevo', conocido: null }), modoBuscar: () => set({ modo: 'buscar' }),
+      conocidos: conocidos.map((c, i) => ({ nombre: c.nombre, linea: c.linea, sel: s.conocido === i ? 'true' : 'false', punto: s.conocido === i ? '#0F1A17' : 'transparent', elegir: () => set({ conocido: i }) })),
+      documentos: docs.map((d, i) => ({ txt: d.txt, sel: s.doc === i ? 'true' : 'false', clase: s.doc === i ? 'on' : '', elegir: () => set({ doc: i }) })),
+      docNombre: docs[s.doc].largo, docModo: docs[s.doc].modo,
+      canonTxt: canonN > 0 ? fmt(canonN).replace('$ ', '') : '',
+      escribirCanon: (e) => { const v = ((e && e.target && e.target.value) || '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 9); set({ canon: v }); },
+      notaCanon: u ? 'El último arriendo del ' + u.nombre + ' fue de ' + fmt(u.base) + '.' : '',
+      cambiado: !!u && canonN !== u.base,
+      baseTxt: u ? fmt(u.base) : '',
+      usarBase: () => u && set({ canon: String(u.base) }),
+      inicios: inicios.map((x, j) => ({ txt: x.txt, sub: x.sub || (x.fecha ? fc(x.fecha) : ''), sel: s.inicio === j ? 'true' : 'false', fondo: s.inicio === j ? '#0F1A17' : '#E9E2D5', color: s.inicio === j ? '#F4EEE4' : '#0F1A17', elegir: () => set({ inicio: j }) })),
+      duraciones: meses.map((m, j) => ({ txt: m + ' meses', sel: s.dur === j ? 'true' : 'false', clase: s.dur === j ? 'on' : '', elegir: () => set({ dur: j }) })),
+      fechaIni: fm(fIni), fechaFin: fm(fFin),
+      dias: [1, 5, 10, 15, 20, 25].map((n) => ({ n, sel: s.dia === n ? 'true' : 'false', fondo: s.dia === n ? '#0F1A17' : '#E9E2D5', color: s.dia === n ? '#F6C453' : '#0F1A17', elegir: () => set({ dia: n }) })),
+      primerTxt: 'Primer cobro: ' + ff(primer) + ', ' + fmt(canonN),
+      porQue: (salto ? 'El ' + s.dia + ' de ' + MES[fIni.getMonth()] + ' es antes de que empiece, así que el primer cobro pasa al mes siguiente. ' : '') + 'Se cobra el arriendo completo, sin dividir por días. Después, el ' + s.dia + ' de cada mes.',
+      formas: formas.map((f, i) => ({ txt: f.txt, linea: f.linea, sel: s.forma === i ? 'true' : 'false', punto: s.forma === i ? '#0F1A17' : 'transparent', elegir: () => set({ forma: i }) })),
+      pideCuenta: s.forma !== 2, esEfectivo: s.forma === 2,
+      preguntaCuenta: s.forma === 1 ? '¿A qué cuenta te consigna?' : '¿A qué cuenta te transfiere?',
+      llaveSel: s.llave ? 'true' : 'false', otraSel: s.llave ? 'false' : 'true',
+      anilloLlave: s.llave ? '0 0 0 3px #F6C453' : 'none', opLlave: s.llave ? 1 : 0.55,
+      txtOtra: s.llave ? 'Usar otra cuenta o llave' : 'Otra cuenta (la escribes en el siguiente paso)',
+      usarLlave: () => set({ llave: true }), usarOtra: () => set({ llave: false }),
+      masAbierto: s.mas ? 'true' : 'false', verMas: s.mas, giro: s.mas ? '90deg' : '0deg',
+      alternarMas: () => set({ mas: !s.mas }),
+      notaDeposito: esLocal ? 'En un local sí puedes pedir depósito. Agrégalo si lo acordaron.' : 'En vivienda no se puede pedir depósito en dinero (Ley 820, art. 16).',
+      revision: [
+        { etq: 'UNIDAD', val: nombreU, sub: u ? u.linea : '', p: 1 },
+        { etq: 'INQUILINO', val: quien || '—', sub: s.modo === 'nuevo' ? docs[s.doc].corto + ' 1020456789 · 312 456 7890' : '', p: 2 },
+        { etq: 'ARRIENDO', val: fmt(canonN) + ' al mes', sub: 'Paga el ' + s.dia + ' de cada mes', p: 3 },
+        { etq: 'FECHAS', val: fm(fIni) + ' → ' + fm(fFin), sub: meses[s.dur] + ' meses · primer cobro el ' + fc(primer), p: 4 },
+        { etq: 'CÓMO TE PAGA', val: formas[s.forma].txt, sub: destino, p: 5 },
+      ].map((r) => ({ etq: r.etq, val: r.val, sub: r.sub, aria: 'Cambiar ' + r.etq.toLowerCase(), ir: () => ir(r.p) })),
+      efectos: [
+        'El contrato queda ' + (futuro ? 'programado: empieza el ' + ff(fIni) : 'activo desde hoy') + ', con la plantilla de ' + (esLocal ? 'local comercial' : 'vivienda urbana (Ley 820 de 2003)') + '.',
+        'Se crean los cobros de cada mes. El primero es el ' + ff(primer) + '.',
+        'Sale un código para que ' + (quien ? quien.split(' ')[0] : 'el inquilino') + ' entre a la app. Sirve 7 días.',
+      ].map((txt, i) => ({ n: '0' + (i + 1), txt })),
+      opAtras: s.paso === 1 ? 0.4 : 1,
+      atras: () => s.paso > 1 && ir(s.paso - 1),
+      opSig: validos[s.paso] ? 1 : 0.4,
+      bloqueado: validos[s.paso] ? 'false' : 'true',
+      txtSig: s.paso === 6 ? 'Crear contrato' : 'Siguiente',
+      siguiente: () => { if (validos[s.paso]) ir(s.paso + 1); },
+      lineaExito: futuro ? 'Queda programado desde el ' + ff(fIni) + '. Primer cobro: ' + fc(primer) + '.' : 'Ya está activo. Primer cobro: ' + ff(primer) + '.',
+      txtCopiar: s.copiado ? 'Código copiado' : 'Copiar código',
+      copiar: () => set({ copiado: true }),
+      salir: s.salir,
+      abrirSalir: () => set({ salir: true }),
+      cerrarSalir: () => set({ salir: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

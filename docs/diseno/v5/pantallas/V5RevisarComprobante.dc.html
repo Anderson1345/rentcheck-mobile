@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Revisar un comprobante</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+svg{flex:none}
+a{color:#0F1A17}a:hover{color:#9C3A17}
+.app{width:390px;height:844px;position:relative;overflow:hidden;background:#F4EEE4;color:#0F1A17;font-family:Manrope,system-ui,sans-serif}
+.scroll{position:absolute;left:0;right:0;top:0;bottom:80px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll.full{bottom:0}
+.scroll::-webkit-scrollbar,.hx::-webkit-scrollbar{display:none}
+.hx{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.hx>*{scroll-snap-align:start;flex:none}
+.d{font-family:'Bricolage Grotesque',sans-serif}
+.m{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.9px;text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums}
+.hero{background:#0F1A17;color:#F4EEE4;position:relative;overflow:hidden}
+.cuerpo{background:#F4EEE4;border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2}
+.mod{background:#FBF8F2;border:1px solid #E3DACB;border-radius:20px;box-sizing:border-box}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 11px;border-radius:14px;font:700 12.5px Manrope,sans-serif;white-space:nowrap;border:0;box-sizing:border-box}
+.c-ok{background:#FBEFC8;color:#5A3E00}
+.c-mora{background:#F6E1D6;color:#8A2E10}
+.c-neu{background:#E9E2D5;color:#2E3935}
+.c-alta{background:#0F1A17;color:#F6C453}
+.c-osc{background:rgba(244,238,228,.14);color:#F4EEE4}
+.c-oscok{background:rgba(246,196,83,.2);color:#F6C453}
+.c-oscmora{background:rgba(214,96,52,.28);color:#FFC2AB}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 14px Manrope,sans-serif;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:16px;border:0;font:800 16px Manrope,sans-serif;text-decoration:none;cursor:pointer;width:100%;box-sizing:border-box;padding:0 16px;text-align:center}
+.b-tinta{background:#0F1A17;color:#F4EEE4}
+.b-ambar{background:#F6C453;color:#0F1A17}
+.b-claro{background:#E9E2D5;color:#0F1A17}
+.b-linea{background:transparent;color:#0F1A17;box-shadow:inset 0 0 0 1.5px #0F1A17}
+.b-ladrillo{background:#B3441D;color:#FFF7F2}
+.ico{width:48px;height:48px;border-radius:16px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;flex:none}
+.press{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:#0F1A17;display:flex;align-items:flex-start;justify-content:space-around;padding-top:8px;box-sizing:border-box;z-index:20}
+.ni{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;height:56px;border-radius:16px;font:700 12px Manrope,sans-serif;color:#AEBBB5;text-decoration:none;position:relative}
+.ni.on{color:#0F1A17;background:#F6C453}
+.badge{position:absolute;top:-6px;right:-11px;min-width:18px;height:18px;border-radius:9px;background:#E36A3C;color:#fff;font:800 10.5px Manrope,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box}
+.velo{position:absolute;inset:0;background:rgba(15,26,23,.6);z-index:30;animation:fade .22s both;border:0;width:100%;padding:0;cursor:pointer}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#F4EEE4;border-radius:28px 28px 0 0;z-index:31;padding:10px 20px 26px;animation:subirhoja .36s cubic-bezier(.2,.9,.2,1) both;box-sizing:border-box;max-height:812px;overflow-y:auto}
+.asa{width:40px;height:5px;border-radius:3px;background:#B9AE9C;margin:0 auto 14px}
+.w{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;box-sizing:border-box;border-radius:999px 999px 4px 4px;flex:none;font:800 11px/1 Manrope,sans-serif;padding-bottom:3px}
+.w-pag{background:#F6C453;color:#5A3E00}.w-pag::after{content:"\2713"}
+.w-rev{background:repeating-linear-gradient(-45deg,#0F1A17 0 2px,#F4EEE4 2px 5px);box-shadow:inset 0 0 0 1.5px #0F1A17}
+.w-por{box-shadow:inset 0 0 0 1.5px #3E4A45}
+.w-ven{background:#B3441D;color:#fff}.w-ven::after{content:"!"}
+.w-rec{box-shadow:inset 0 0 0 2px #B3441D;color:#9C3A17}.w-rec::after{content:"\00D7"}
+.w-fue{border:1.5px dashed #B9AE9C}
+.w-osc{box-shadow:inset 0 0 0 1.5px #AEBBB5}
+.foto{display:block;width:100%;height:100%;object-fit:cover}
+.campo{width:100%;box-sizing:border-box;min-height:56px;border-radius:16px;border:1.5px solid #CFC4B2;background:#FBF8F2;padding:0 16px;font:600 17px Manrope,sans-serif;color:#0F1A17;outline:none}
+.campo:focus{border-color:#0F1A17;box-shadow:0 0 0 4px rgba(246,196,83,.45)}
+.lbl{display:block;font:700 14px Manrope,sans-serif;color:#2E3935;margin:0 0 7px}
+.ayuda{font:500 13.5px/1.45 Manrope,sans-serif;color:#3E4A45}
+.seg{display:flex;background:#E9E2D5;border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:0;background:transparent;font:700 13.5px Manrope,sans-serif;color:#2E3935;cursor:pointer;transition:background .2s,color .2s}
+.seg button.on{background:#0F1A17;color:#F4EEE4}
+.fila{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;border-bottom:1px solid #E6DDCE;text-decoration:none;color:#0F1A17;box-sizing:border-box}
+.tit{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.6px;margin:0}
+.escrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,26,23,.55) 0%,rgba(15,26,23,.15) 28%,rgba(15,26,23,.35) 52%,rgba(15,26,23,.96) 100%)}
+.botfoto{background:#0F1A17;box-shadow:0 0 0 1px rgba(244,238,228,.25)}
+.teclado{background:#D9D3C7;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:center;font:700 13px Manrope,sans-serif;color:#3E4A45}
+.e1{animation:subir .5s cubic-bezier(.2,.8,.2,1) both}
+.e2{animation:subir .5s .07s cubic-bezier(.2,.8,.2,1) both}
+.e3{animation:subir .5s .14s cubic-bezier(.2,.8,.2,1) both}
+.e4{animation:subir .5s .21s cubic-bezier(.2,.8,.2,1) both}
+.e5{animation:subir .5s .28s cubic-bezier(.2,.8,.2,1) both}
+.zoom{animation:zoom 1.4s cubic-bezier(.2,.8,.2,1) both}
+.luz{animation:encender .9s ease-out both}
+@keyframes subir{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes subirhoja{from{transform:translateY(100%)}}
+@keyframes zoom{from{transform:scale(1.1)}}
+@keyframes encender{0%,55%{background:#2A3833;box-shadow:none;color:transparent}100%{}}
+@keyframes crecer{from{transform:scaleY(0)}}
+@keyframes crecerx{from{transform:scaleX(0)}}
+@keyframes historia{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes escanear{0%{top:4%}50%{top:90%}100%{top:4%}}
+@keyframes latir{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
+@keyframes cursor{50%{opacity:0}}
+@keyframes puntos{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes llenar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.cifra{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.2px}
+.ceja{font:500 12px/1.3 'IBM Plex Mono',monospace;letter-spacing:.7px;text-transform:uppercase;color:#56625D}
+.ceja.osc{color:#AEBBB5}
+.titular{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-1px;line-height:1.05;margin:0}
+.cola{display:grid;grid-template-columns:30px 56px minmax(0,1fr) 20px;align-items:center;gap:0 12px;min-height:88px;padding:14px 0;border-bottom:1px solid #E2D9CA;text-decoration:none;color:#0F1A17}
+.cola .num{font:500 13px 'IBM Plex Mono',monospace;color:#56625D;align-self:start;padding-top:4px}
+.libro{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:60px;padding:8px 0;border-bottom:1px solid #E2D9CA}
+.captura{background:#FFFFFF;border-radius:20px;color:#14201C;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 28px 40px -22px rgba(0,0,0,.85),0 2px 6px rgba(0,0,0,.25);overflow:hidden;position:relative}
+.papel{background:#FFFDF8;color:#0F1A17;position:relative;box-shadow:0 22px 34px -20px rgba(15,26,23,.6),0 1px 3px rgba(15,26,23,.18)}
+.troquel{-webkit-mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x;mask:radial-gradient(circle 5px at 50% 0,#0000 98%,#000) 0 0/14px 51% repeat-x,radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 100%/14px 51% repeat-x}
+.sello{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid currentColor;border-radius:10px;padding:6px 14px;font:800 22px/1 'Bricolage Grotesque',sans-serif;letter-spacing:2px;transform:rotate(-9deg);mix-blend-mode:multiply;opacity:.9}
+.sello small{font:600 10.5px/1.2 'IBM Plex Mono',monospace;letter-spacing:.6px;margin-top:3px}
+.sello.pag{color:#8A5A00}.sello.rec{color:#B3441D}.sello.par{color:#8A5A00;border-style:dashed}
+.sellar{animation:sellar .55s cubic-bezier(.2,.9,.25,1.2) both}
+.llave{background:#0F1A17;color:#F4EEE4;border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.w-par{background:linear-gradient(0deg,#F6C453 0 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px #8A5A00}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:0;font:800 15px Manrope,sans-serif;cursor:pointer;text-decoration:none;box-sizing:border-box;padding:0 16px}
+.textbtn{min-height:48px;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;font:800 15px Manrope,sans-serif;color:#0F1A17;cursor:pointer;text-decoration:none;padding:0}
+.campo::placeholder{color:#56625D;opacity:1}
+.foco{outline:3px solid #F6C453;outline-offset:2px}
+.hoja{width:1240px;min-height:1900px;background:#F4EEE4;color:#0F1A17;font-family:Manrope,sans-serif;padding:44px 44px 56px;box-sizing:border-box}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:30px}
+.sec{border-top:2px solid #0F1A17;padding-top:12px;margin-bottom:34px}
+.sec h2{font:800 21px 'Bricolage Grotesque',sans-serif;letter-spacing:-.4px;margin:0 0 4px}
+.nota{font:500 13.5px/1.45 Manrope;color:#3E4A45;margin:0 0 12px}
+.esp{font:500 11.5px 'IBM Plex Mono',monospace;color:#56625D;letter-spacing:.3px}
+.fl{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #E2D9CA}
+.sw{width:44px;height:44px;border-radius:12px;flex:none;box-shadow:inset 0 0 0 1px rgba(15,26,23,.12)}
+.mini{width:340px;height:520px;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 0 0 1px #E2D9CA}
+@keyframes llenarv{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes sellar{0%{transform:scale(1.9) rotate(-16deg);opacity:0}65%{transform:scale(.93) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-9deg);opacity:.9}}
+@keyframes encoger{from{transform:translate(0,0) scale(1) rotate(-1.5deg)}}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes pasar{from{opacity:0;transform:translateX(18px)}}
+@keyframes escanear{from{top:10%}to{top:88%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+
+<div class="app" style="background:#0F1A17">
+  <header style="position:absolute;left:0;right:0;top:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:5">
+    <a href="V5Pagos.dc.html" class="ico press" aria-label="Volver a pagos" style="background:rgba(244,238,228,.1)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span class="ceja osc">Comprobante 1 de 2</span>
+    <a href="#" class="textbtn" style="color:#F4EEE4;padding:0 8px;font-size:14.5px">Siguiente <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+  </header>
+
+  <section style="position:absolute;left:0;right:0;top:72px;height:{{ altoMesa }};display:flex;flex-direction:column;align-items:center;justify-content:center;transition:height .45s cubic-bezier(.2,.8,.2,1)">
+    <sc-if value="{{ verCaptura }}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{ abrirZoom }}" aria-label="Ver el comprobante en grande" style="border:0;padding:0;background:transparent;cursor:zoom-in;position:relative;transform:rotate(-1.5deg)">
+        <sc-if value="{{ capturaCompleta }}" hint-placeholder-val="{{ true }}"><span class="captura" style="display:block;width:208px"><span style="display:flex;justify-content:space-between;padding:9px 16px 0;font:600 10.5px Manrope;color:#14201C"><span>10:42</span><span>&#9679;&#9679;&#9679; 78%</span></span><span style="display:block;padding:14px 18px 16px"><span style="display:flex;align-items:center;gap:8px;font:700 11.5px Manrope;color:#56625D"><span style="width:22px;height:22px;border-radius:7px;background:#14201C;color:#fff;font:800 11px Manrope;display:flex;align-items:center;justify-content:center">B</span>Tu banco</span><span style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;background:#DDF3E6;margin:16px auto 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="display:block;text-align:center;font:800 14px Manrope;margin-top:8px">Transferencia exitosa</span><span style="display:block;text-align:center;font:800 28px Manrope;letter-spacing:-.6px;margin:4px 0 12px">$ 1.300.000</span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Fecha</span><b style="color:#14201C;font-weight:700;text-align:right">4 dic 2026 · 10:42 a. m.</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Para</span><b style="color:#14201C;font-weight:700;text-align:right">Rodrigo Ospina</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Llave</span><b style="color:#14201C;font-weight:700;text-align:right">310 555 0101</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Comprobante</span><b style="color:#14201C;font-weight:700;text-align:right">0058213907</b></span></span></span></sc-if>
+        <sc-if value="{{ capturaParcial }}" hint-placeholder-val="{{ false }}"><span class="captura" style="display:block;width:208px"><span style="display:flex;justify-content:space-between;padding:9px 16px 0;font:600 10.5px Manrope;color:#14201C"><span>10:42</span><span>&#9679;&#9679;&#9679; 78%</span></span><span style="display:block;padding:14px 18px 16px"><span style="display:flex;align-items:center;gap:8px;font:700 11.5px Manrope;color:#56625D"><span style="width:22px;height:22px;border-radius:7px;background:#14201C;color:#fff;font:800 11px Manrope;display:flex;align-items:center;justify-content:center">B</span>Tu banco</span><span style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;background:#DDF3E6;margin:16px auto 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="display:block;text-align:center;font:800 14px Manrope;margin-top:8px">Transferencia exitosa</span><span style="display:block;text-align:center;font:800 28px Manrope;letter-spacing:-.6px;margin:4px 0 12px">$ 1.000.000</span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Fecha</span><b style="color:#14201C;font-weight:700;text-align:right">4 dic 2026 · 10:42 a. m.</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Para</span><b style="color:#14201C;font-weight:700;text-align:right">Rodrigo Ospina</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Llave</span><b style="color:#14201C;font-weight:700;text-align:right">310 555 0101</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Comprobante</span><b style="color:#14201C;font-weight:700;text-align:right">0058213907</b></span></span></span></sc-if>
+        <sc-if value="{{ selloRechazo }}" hint-placeholder-val="{{ false }}">
+          <span class="sello rec sellar" style="left:44px;top:212px">RECHAZADO<small>8 DIC 2026</small></span>
+        </sc-if>
+      </button>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px">
+        <span class="cifra" style="font-size:12px;color:#AEBBB5">Foto de Andrés · 4 dic, 10:42 a. m.</span>
+        <button type="button" onClick="{{ abrirZoom }}" class="press" style="min-height:40px;padding:0 12px;border-radius:12px;border:0;background:rgba(244,238,228,.12);color:#F4EEE4;font:700 13px Manrope;display:flex;align-items:center;gap:6px;cursor:pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg> Ampliar</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ verRecibo }}" hint-placeholder-val="{{ false }}">
+      <div class="papel troquel" style="width:270px;padding:20px 18px 24px;box-sizing:border-box;transform:rotate(-1deg);animation:subir .45s .1s both">
+        <div style="display:flex;justify-content:space-between"><span class="ceja" style="font-size:10.5px">Recibo de arriendo</span><span class="cifra" style="font-size:10.5px;color:#56625D">RC-2026-0412</span></div>
+        <div style="height:1px;background:#E2D9CA;margin:10px 0 12px"></div>
+        <div style="width:50%">
+          <div class="ceja" style="font-size:10px">Inquilino</div><div style="font:700 13px Manrope;margin-bottom:8px">Andrés Cárdenas</div>
+          <div class="ceja" style="font-size:10px">Periodo</div><div style="font:700 13px Manrope;margin-bottom:8px">Diciembre 2026</div>
+          <div class="ceja" style="font-size:10px">Valor</div><div class="cifra" style="font-size:18px;font-weight:600">{{ montoRecibo }}</div>
+        </div>
+        <span class="sello {{ claseSello }} sellar" style="right:10px;top:88px;animation-delay:.45s">{{ textoSello }}<small>8 DIC 2026</small></span>
+      </div>
+      <span class="cifra" style="font-size:12px;color:#AEBBB5;margin-top:14px">Recibo enviado a Andrés</span>
+    </sc-if>
+  </section>
+
+  <section style="position:absolute;left:0;right:0;bottom:0;background:#F4EEE4;border-radius:26px 26px 0 0;padding:18px 20px 18px;box-sizing:border-box;z-index:4">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="width:44px;height:44px;border-radius:12px;overflow:hidden;flex:none"><img class="foto" src="/_blob/1a5765b2fe2ff8fbd053930e0a350be8" alt="Apto 102"></span>
+      <span style="flex:1;min-width:0"><b style="display:block;font:800 16px Manrope">Andrés Cárdenas</b><span style="font:500 13.5px Manrope;color:#3E4A45">Apto 102 · arriendo de diciembre</span></span>
+      <span class="w {{ ventanaMes }}" style="width:26px;height:34px;font-size:12px;padding-bottom:4px;transition:background .5s" aria-label="{{ ariaMes }}"></span>
+    </div>
+
+    <sc-if value="{{ revisando }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border-top:1px solid #E2D9CA;border-bottom:1px solid #E2D9CA">
+        <div style="padding:10px 0;border-right:1px solid #E2D9CA"><div class="ceja" style="font-size:11px">Reportado</div><div class="cifra" style="font-size:19px;font-weight:600;margin-top:2px">{{ reportado }}</div></div>
+        <div style="padding:10px 0 10px 14px"><div class="ceja" style="font-size:11px">Esperado</div><div class="cifra" style="font-size:19px;margin-top:2px">$ 1.300.000</div></div>
+      </div>
+      <div style="padding:10px 0 0;font:700 14.5px/1.4 Manrope;color:{{ colorComparacion }}">{{ comparacion }}</div>
+      <div style="font:500 14px/1.45 Manrope;color:#3E4A45;margin-top:2px">Pagó el 4 dic, antes del día 5, a tu llave 310 555 0101.</div>
+      <div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:#E9E2D5;margin-top:12px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E3935" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18"></path></svg><span style="font:600 13.5px/1.4 Manrope;color:#2E3935">Mira en tu banco que el dinero llegó. RentCheck lee la foto, no tu cuenta.</span>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button type="button" class="btn2 press" onClick="{{ abrirRechazo }}" style="flex:1;min-height:54px;background:transparent;box-shadow:inset 0 0 0 1.5px #0F1A17;color:#0F1A17;opacity:{{ opBotones }}">Rechazar</button>
+        <button type="button" class="btn2 press" onClick="{{ aprobar }}" aria-busy="{{ ocupado }}" style="flex:2;min-height:54px;background:#0F1A17;color:#F4EEE4;opacity:{{ opBotones }}">
+          <sc-if value="{{ aprobando }}" hint-placeholder-val="{{ false }}"><span style="width:16px;height:16px;border-radius:8px;border:2.5px solid rgba(244,238,228,.3);border-top-color:#F6C453;animation:girar .8s linear infinite"></span></sc-if>
+          {{ textoAprobar }}
+        </button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ aprobado }}" hint-placeholder-val="{{ false }}">
+      <h2 class="titular" style="font-size:27px;margin-top:16px;animation:subir .4s .5s both">{{ tituloAprobado }}</h2>
+      <p style="margin:6px 0 0;font:500 15px/1.5 Manrope;color:#2E3935;animation:subir .4s .6s both">{{ textoAprobado }}</p>
+      <a href="#" class="btn b-tinta press" style="margin-top:16px;animation:subir .4s .7s both">Siguiente: Natalia · enero <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      <a href="V5Pagos.dc.html" class="btn2" style="width:100%;margin-top:4px;background:transparent;color:#0F1A17">Volver a pagos</a>
+    </sc-if>
+
+    <sc-if value="{{ rechazado }}" hint-placeholder-val="{{ false }}">
+      <h2 class="titular" style="font-size:27px;margin-top:16px">Comprobante rechazado</h2>
+      <div style="margin-top:10px;padding:12px 14px;border-radius:14px;background:#F6E1D6;color:#5C1E08">
+        <div style="font:800 13.5px Manrope">{{ motivoFinal }}</div>
+        <sc-if value="{{ hayMensaje }}" hint-placeholder-val="{{ true }}"><div style="font:500 14.5px/1.45 Manrope;margin-top:2px">“{{ mensajeFinal }}”</div></sc-if>
+      </div>
+      <p style="margin:10px 0 0;font:500 14.5px/1.5 Manrope;color:#2E3935">Andrés lo verá y podrá enviar otro. Diciembre sigue vencido hasta que apruebes un pago.</p>
+      <a href="#" class="btn b-tinta press" style="margin-top:14px">Siguiente: Natalia · enero <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{ enRechazo }}" hint-placeholder-val="{{ false }}">
+    <button type="button" class="velo" aria-label="Cerrar" onClick="{{ cerrarRechazo }}"></button>
+    <div class="sheet" role="dialog" aria-labelledby="trech" style="max-height:760px">
+      <div class="asa"></div>
+      <h2 id="trech" class="titular" style="font-size:25px">¿Por qué lo rechazas?</h2>
+      <p style="margin:4px 0 12px;font:500 14.5px Manrope;color:#3E4A45">Andrés verá el motivo junto a su comprobante.</p>
+      <div role="radiogroup" aria-label="Motivo" style="border-top:1px solid #E2D9CA">
+        <sc-for list="{{ motivos }}" as="mo" hint-placeholder-count="4">
+          <button type="button" role="radio" aria-checked="{{ mo.sel }}" onClick="{{ mo.elegir }}" style="display:flex;align-items:center;gap:14px;width:100%;min-height:54px;border:0;border-bottom:1px solid #E2D9CA;background:transparent;cursor:pointer;text-align:left;font:700 15.5px Manrope;color:#0F1A17;padding:0 2px">
+            <span style="width:24px;height:24px;border-radius:12px;box-shadow:inset 0 0 0 2px #0F1A17;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:12px;height:12px;border-radius:6px;background:{{ mo.punto }}"></span></span>{{ mo.texto }}
+          </button>
+        </sc-for>
+      </div>
+      <label for="msj" style="display:flex;justify-content:space-between;font:700 14px Manrope;color:#2E3935;margin:14px 0 7px"><span>{{ etiquetaMensaje }}</span><span class="cifra" style="font-weight:500;color:#56625D">{{ contador }}/200</span></label>
+      <textarea id="msj" class="campo" maxlength="200" onInput="{{ escribir }}" placeholder="Ej.: me llegaron $ 1.000.000, faltan $ 300.000" style="min-height:76px;padding:13px 16px;font:500 16px/1.4 Manrope;resize:none"></textarea>
+      <button type="button" class="btn b-ladrillo press" aria-disabled="{{ bloqueado }}" onClick="{{ rechazar }}" style="margin-top:12px;opacity:{{ opRechazar }}">Rechazar comprobante</button>
+      <p style="margin:8px 0 0;text-align:center;font:500 13.5px Manrope;color:#3E4A45">{{ pista }}</p>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ zoom }}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-label="Comprobante ampliado" style="position:absolute;inset:0;background:#070C0A;z-index:40;display:flex;flex-direction:column;animation:fade .2s both">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px">
+        <span class="ceja osc" style="padding-left:8px">Foto de Andrés</span>
+        <button type="button" class="ico press" onClick="{{ cerrarZoom }}" aria-label="Cerrar" style="background:rgba(244,238,228,.12)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <div style="transform:scale({{ escala }});transition:transform .25s">
+          <sc-if value="{{ capturaCompleta }}" hint-placeholder-val="{{ true }}"><span class="captura" style="display:block;width:226px"><span style="display:flex;justify-content:space-between;padding:9px 16px 0;font:600 10.5px Manrope;color:#14201C"><span>10:42</span><span>&#9679;&#9679;&#9679; 78%</span></span><span style="display:block;padding:14px 18px 16px"><span style="display:flex;align-items:center;gap:8px;font:700 11.5px Manrope;color:#56625D"><span style="width:22px;height:22px;border-radius:7px;background:#14201C;color:#fff;font:800 11px Manrope;display:flex;align-items:center;justify-content:center">B</span>Tu banco</span><span style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;background:#DDF3E6;margin:16px auto 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="display:block;text-align:center;font:800 14px Manrope;margin-top:8px">Transferencia exitosa</span><span style="display:block;text-align:center;font:800 28px Manrope;letter-spacing:-.6px;margin:4px 0 12px">$ 1.300.000</span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Fecha</span><b style="color:#14201C;font-weight:700;text-align:right">4 dic 2026 · 10:42 a. m.</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Para</span><b style="color:#14201C;font-weight:700;text-align:right">Rodrigo Ospina</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Llave</span><b style="color:#14201C;font-weight:700;text-align:right">310 555 0101</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Comprobante</span><b style="color:#14201C;font-weight:700;text-align:right">0058213907</b></span></span></span></sc-if>
+          <sc-if value="{{ capturaParcial }}" hint-placeholder-val="{{ false }}"><span class="captura" style="display:block;width:226px"><span style="display:flex;justify-content:space-between;padding:9px 16px 0;font:600 10.5px Manrope;color:#14201C"><span>10:42</span><span>&#9679;&#9679;&#9679; 78%</span></span><span style="display:block;padding:14px 18px 16px"><span style="display:flex;align-items:center;gap:8px;font:700 11.5px Manrope;color:#56625D"><span style="width:22px;height:22px;border-radius:7px;background:#14201C;color:#fff;font:800 11px Manrope;display:flex;align-items:center;justify-content:center">B</span>Tu banco</span><span style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:20px;background:#DDF3E6;margin:16px auto 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A4A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="display:block;text-align:center;font:800 14px Manrope;margin-top:8px">Transferencia exitosa</span><span style="display:block;text-align:center;font:800 28px Manrope;letter-spacing:-.6px;margin:4px 0 12px">$ 1.000.000</span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Fecha</span><b style="color:#14201C;font-weight:700;text-align:right">4 dic 2026 · 10:42 a. m.</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Para</span><b style="color:#14201C;font-weight:700;text-align:right">Rodrigo Ospina</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Llave</span><b style="color:#14201C;font-weight:700;text-align:right">310 555 0101</b></span><span style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #EEF1F0;font:500 11.5px Manrope;color:#56625D"><span>Comprobante</span><b style="color:#14201C;font-weight:700;text-align:right">0058213907</b></span></span></span></sc-if>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:14px;padding:16px 0 26px">
+        <button type="button" class="ico press" onClick="{{ menos }}" aria-label="Alejar" style="background:rgba(244,238,228,.14)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+        <span class="cifra" style="color:#F4EEE4;font-size:14px;min-width:52px;text-align:center">{{ porcentaje }}</span>
+        <button type="button" class="ico press" onClick="{{ mas }}" aria-label="Acercar" style="background:rgba(244,238,228,.14)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4EEE4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"caso":{"editor":"enum","options":["coincide","parcial"],"default":"coincide"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { fase: 'revisar', motivo: -1, mensaje: '', zoom: false, escala: 1.4 };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const s = this.state;
+    const parcial = (this.props.caso || 'coincide') === 'parcial';
+    const set = (o) => this.setState(o);
+    const motivos = ['El monto no coincide', 'No se ve el pago', 'El comprobante es ilegible', 'Otro motivo'];
+    const esOtro = s.motivo === 3;
+    const listo = s.motivo >= 0 && (!esOtro || s.mensaje.trim().length > 0);
+    const revisando = s.fase === 'revisar' || s.fase === 'aprobando';
+    const aprobado = s.fase === 'aprobado';
+    const rechazado = s.fase === 'rechazado';
+    return {
+      altoMesa: revisando ? '396px' : (rechazado ? '450px' : '330px'),
+      verCaptura: !aprobado,
+      capturaCompleta: !parcial,
+      capturaParcial: parcial,
+      verRecibo: aprobado,
+      selloRechazo: rechazado,
+      revisando, aprobado, rechazado,
+      aprobando: s.fase === 'aprobando',
+      ocupado: s.fase === 'aprobando' ? 'true' : 'false',
+      opBotones: s.fase === 'aprobando' ? 0.6 : 1,
+      textoAprobar: s.fase === 'aprobando' ? 'Aprobando…' : (parcial ? 'Aprobar $ 1.000.000' : 'Aprobar pago'),
+      reportado: parcial ? '$ 1.000.000' : '$ 1.300.000',
+      comparacion: parcial ? 'Faltan $ 300.000. Si apruebas, diciembre queda pagado en parte.' : 'El valor coincide con el arriendo.',
+      colorComparacion: parcial ? '#8A5A00' : '#2E3935',
+      ventanaMes: aprobado ? (parcial ? 'w-par luz' : 'w-pag luz') : (rechazado ? 'w-ven' : 'w-rev'),
+      ariaMes: aprobado ? (parcial ? 'Diciembre: parcial' : 'Diciembre: pagado') : (rechazado ? 'Diciembre: vencido' : 'Diciembre: en revisión'),
+      montoRecibo: parcial ? '$ 1.000.000' : '$ 1.300.000',
+      claseSello: parcial ? 'par' : 'pag',
+      textoSello: parcial ? 'ABONO' : 'PAGADO',
+      tituloAprobado: parcial ? 'Abono aprobado' : 'Diciembre quedó pagado',
+      textoAprobado: parcial ? 'Diciembre queda pagado en parte: faltan $ 300.000. Andrés ya tiene su recibo por $ 1.000.000.' : 'Andrés ya tiene su recibo. El recibo queda guardado y no se borra.',
+      enRechazo: s.fase === 'rechazando',
+      motivos: motivos.map((t, i) => ({ texto: t, sel: s.motivo === i ? 'true' : 'false', punto: s.motivo === i ? '#0F1A17' : 'transparent', elegir: () => set({ motivo: i }) })),
+      etiquetaMensaje: esOtro ? 'Escribe el motivo' : 'Mensaje para Andrés (opcional)',
+      contador: s.mensaje.length,
+      bloqueado: listo ? 'false' : 'true',
+      opRechazar: listo ? 1 : 0.45,
+      pista: s.motivo < 0 ? 'Elige un motivo.' : (esOtro && !listo ? 'Con «Otro motivo», el mensaje es obligatorio.' : ' '),
+      motivoFinal: s.motivo >= 0 ? motivos[s.motivo] : '',
+      mensajeFinal: s.mensaje.trim(),
+      hayMensaje: s.mensaje.trim().length > 0,
+      escribir: (e) => set({ mensaje: ((e && e.target && e.target.value) || '').slice(0, 200) }),
+      aprobar: () => {
+        if (s.fase !== 'revisar') return;
+        set({ fase: 'aprobando' });
+        clearTimeout(this.t);
+        this.t = setTimeout(() => this.setState({ fase: 'aprobado' }), 1100);
+      },
+      abrirRechazo: () => s.fase === 'revisar' && set({ fase: 'rechazando', motivo: -1, mensaje: '' }),
+      cerrarRechazo: () => set({ fase: 'revisar' }),
+      rechazar: () => { if (listo) set({ fase: 'rechazado' }); },
+      zoom: s.zoom,
+      abrirZoom: () => set({ zoom: true }),
+      cerrarZoom: () => set({ zoom: false }),
+      escala: s.escala,
+      porcentaje: Math.round(s.escala * 100) + ' %',
+      mas: () => set({ escala: Math.min(2.4, +(s.escala + 0.3).toFixed(1)) }),
+      menos: () => set({ escala: Math.max(1, +(s.escala - 0.3).toFixed(1)) }),
+    };
+  }
+}
+</script>
+</body>
+</html>
