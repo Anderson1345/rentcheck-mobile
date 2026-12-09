@@ -659,7 +659,7 @@ describe('insignia de la pestaña Pagos (misma fuente que el Panel)', () => {
   it('con 3 comprobantes por validar: "3"', async () => {
     const raiz = await montarBarra(PANEL_COMPLETO);
     expect(etiquetaDePagos(raiz)).toBe('Pagos, 3 pendientes');
-    expect(textosDe(raiz)).toContain('Pagos · 3');
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Pagos', '3']));
   });
 
   it('con 0 no hay insignia', async () => {
@@ -673,7 +673,7 @@ describe('insignia de la pestaña Pagos (misma fuente que el Panel)', () => {
       pendientes: { ...PANEL_COMPLETO.pendientes, comprobantes_por_validar: 12 },
     });
     expect(etiquetaDePagos(raiz)).toBe('Pagos, 9+ pendientes');
-    expect(textosDe(raiz)).toContain('Pagos · 9+');
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Pagos', '9+']));
   });
 
   it('con el Panel cargando o con error no hay insignia ni error en la barra', async () => {
@@ -686,6 +686,6 @@ describe('insignia de la pestaña Pagos (misma fuente que el Panel)', () => {
     const etiquetas = raiz.root
       .findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tab')
       .map((n) => n.props.accessibilityLabel as string);
-    expect(etiquetas).toEqual(['Panel', 'Inmuebles', 'Contratos', 'Pagos, 3 pendientes', 'Más']);
+    expect(etiquetas).toEqual(['Inicio', 'Inmuebles', 'Contratos', 'Pagos, 3 pendientes', 'Cuenta']);
   });
 });

@@ -12,6 +12,7 @@ import { v2 } from '@/tema';
 
 // La ruta «rol» es nueva: los tipos de rutas (.expo/types, generados al iniciar Expo) la incluyen después.
 const RUTA_ROL = '/rol' as Href;
+const RUTA_GALERIA_V5 = '/galeria-v5' as Href;
 
 export default function Bienvenida() {
   const router = useRouter();
@@ -80,6 +81,14 @@ export default function Bienvenida() {
           <Pressable accessibilityRole="link" onPress={() => router.push('/galeria')} hitSlop={8}>
             <TextoV2 variante="filaSubtitulo" color={v2.acceso.textoTer} style={estilos.subrayado}>
               Galería
+            </TextoV2>
+          </Pressable>
+          <TextoV2 variante="filaSubtitulo" color={v2.acceso.textoTer}>
+            ·
+          </TextoV2>
+          <Pressable accessibilityRole="link" onPress={() => router.push(RUTA_GALERIA_V5)} hitSlop={8}>
+            <TextoV2 variante="filaSubtitulo" color={v2.acceso.textoTer} style={estilos.subrayado}>
+              Galería v5
             </TextoV2>
           </Pressable>
         </View>

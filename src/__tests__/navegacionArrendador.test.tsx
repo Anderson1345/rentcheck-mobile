@@ -317,13 +317,13 @@ beforeEach(() => {
 });
 
 describe('barra inferior del arrendador (layouts reales)', () => {
-  it('el arrendador ve las 5 pestañas, con "Panel" activa y las etiquetas siempre visibles', async () => {
+  it('el arrendador ve las 5 pestañas, con "Inicio" activa y las etiquetas siempre visibles', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'panel']);
 
-    expect(m.etiquetasTabs()).toEqual(['Panel', 'Inmuebles', 'Contratos', 'Pagos', 'Más']);
-    expect(m.pestana('Panel').props).toMatchObject({ accessibilityState: { selected: true } });
+    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']);
+    expect(m.pestana('Inicio').props).toMatchObject({ accessibilityState: { selected: true } });
     expect(m.pestana('Inmuebles').props).toMatchObject({ accessibilityState: { selected: false } });
-    for (const etiqueta of ['Panel', 'Inmuebles', 'Contratos', 'Pagos', 'Más']) {
+    for (const etiqueta of ['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']) {
       expect(m.textos()).toContain(etiqueta);
     }
     // RD2: el Panel v2 ya no saluda; el encabezado trae las iniciales de la sesión (el círculo del perfil).
@@ -340,7 +340,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
 
     await m.rt.act(async () => m.pestana('Inmuebles').props.onPress());
     expect(mockNavegar).toHaveBeenCalledWith('inmuebles');
-    await m.rt.act(async () => m.pestana('Más').props.onPress());
+    await m.rt.act(async () => m.pestana('Cuenta').props.onPress());
     expect(mockNavegar).toHaveBeenLastCalledWith('mas-arrendador');
   });
 
@@ -428,7 +428,7 @@ describe('guardias reales: quién entra a las rutas del arrendador', () => {
 
   it('el inquilino sí ve lo suyo, con su barra y no la del arrendador', async () => {
     const m = await montar(INQUILINO(), ['(inquilino)', '(pestanas)', 'mi-panel']);
-    expect(m.etiquetasTabs()).toEqual(['Mi panel', 'Pagos', 'Solicitudes', 'Más']);
+    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Mis pagos', 'Arreglos', 'Cuenta']);
     expect(m.etiquetasTabs()).not.toContain('Inmuebles');
   });
 
@@ -440,19 +440,19 @@ describe('guardias reales: quién entra a las rutas del arrendador', () => {
 });
 
 describe('barra inferior del inquilino (layouts reales)', () => {
-  it('4 pestañas con "Mi panel" activa; las rutas son las claves de PESTANAS_INQUILINO', async () => {
+  it('4 pestañas con "Inicio" activa; las rutas son las claves de PESTANAS_INQUILINO', async () => {
     const m = await montar(INQUILINO(), ['(inquilino)', '(pestanas)', 'mi-panel']);
     const { PESTANAS_INQUILINO } = jest.requireActual<
       typeof import('../componentes/navegacion/configuracion')
     >('../componentes/navegacion/configuracion');
 
-    expect(m.etiquetasTabs()).toEqual(['Mi panel', 'Pagos', 'Solicitudes', 'Más']);
-    expect(m.pestana('Mi panel').props).toMatchObject({ accessibilityState: { selected: true } });
+    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Mis pagos', 'Arreglos', 'Cuenta']);
+    expect(m.pestana('Inicio').props).toMatchObject({ accessibilityState: { selected: true } });
     expect(mockNombresTabs).toEqual(PESTANAS_INQUILINO.map((p) => p.clave));
 
-    await m.rt.act(async () => m.pestana('Pagos').props.onPress());
+    await m.rt.act(async () => m.pestana('Mis pagos').props.onPress());
     expect(mockNavegar).toHaveBeenCalledWith('pagos');
-    await m.rt.act(async () => m.pestana('Más').props.onPress());
+    await m.rt.act(async () => m.pestana('Cuenta').props.onPress());
     expect(mockNavegar).toHaveBeenLastCalledWith('mas');
   });
 
@@ -460,7 +460,7 @@ describe('barra inferior del inquilino (layouts reales)', () => {
     const m = await montar(INQUILINO(), ['(inquilino)', '(pestanas)', 'solicitudes']);
     expect(m.textos()).not.toContain('Próximamente (E8)');
     expect(m.textos()).toContain('Aún no tienes contratos');
-    expect(m.pestana('Solicitudes').props).toMatchObject({
+    expect(m.pestana('Arreglos').props).toMatchObject({
       accessibilityState: { selected: true },
     });
   });
@@ -469,7 +469,7 @@ describe('barra inferior del inquilino (layouts reales)', () => {
     const m = await montar(INQUILINO(), ['(inquilino)', '(pestanas)', 'pagos']);
     expect(m.textos()).not.toContain('Próximamente (E7)');
     expect(m.textos()).toContain('Aún no tienes contratos');
-    expect(m.pestana('Pagos').props).toMatchObject({ accessibilityState: { selected: true } });
+    expect(m.pestana('Mis pagos').props).toMatchObject({ accessibilityState: { selected: true } });
   });
 
   it('Más: solo "Cerrar sesión"; al cerrar se desmonta todo el grupo (inquilino)', async () => {
