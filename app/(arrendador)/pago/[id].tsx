@@ -4,16 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorApi } from '@/api/cliente';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { DetallePago } from '@/componentes/pagos/DetallePago';
 import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { VolverV2 } from '@/componentes/v2/VolverV2';
+import { RevisarComprobante } from '@/componentes/v5/pagos/RevisarComprobante';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { usePago } from '@/consultas/pagos';
+import { usePago, usePagos } from '@/consultas/pagos';
 import { v2 } from '@/tema';
 
-// Revisar un pago del arrendador (RD2). El nombre es propio: dos grupos de rutas no pueden compartir URL.
+// Revisar comprobante del arrendador (RD5-1). El nombre es propio: dos grupos de rutas no pueden compartir URL.
 export default function PagoDetalle() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -21,6 +21,9 @@ export default function PagoDetalle() {
   const consulta = usePago(id);
   const { data: pago, isPending, error, refetch } = consulta;
   useRefrescarAlEnfocar(consulta);
+  // La cola por revisar («Comprobante N de M · Siguiente») se pide a la vez que el pago, con la misma clave
+  // que usa la pestaña Pagos: si ya está en caché no hay otra petición.
+  usePagos('PENDIENTE');
 
   function volver() {
     if (router.canGoBack()) router.back();
@@ -59,8 +62,15 @@ export default function PagoDetalle() {
       </View>
     );
   }
+  // `key`: al pasar al siguiente comprobante (replace) la pantalla empieza de cero, sin el estado del anterior.
   return (
-    <DetallePago pago={pago} refrescar={async () => (await refetch()).data} alVolver={volver} />
+    <RevisarComprobante
+      key={pago.id}
+      pago={pago}
+      refrescar={async () => (await refetch()).data}
+      alVolver={volver}
+      alIrA={(pagoId) => router.replace({ pathname: '/pago/[id]', params: { id: pagoId } })}
+    />
   );
 }
 

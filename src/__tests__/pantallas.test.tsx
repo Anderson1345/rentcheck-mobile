@@ -184,7 +184,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
   // RD2: el Panel v2 no saluda; mientras carga, el encabezado dice «Tu panel» (el corte llega con los datos).
   ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Tu panel' }],
   ['Contratos del arrendador', () => <ContratosArrendador />, true, { texto: 'Contratos' }],
-  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Aprobados' }],
+  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Por inquilino' }],
   ['Más del arrendador', () => <MasArrendador />, true, { texto: 'Cerrar sesión' }],
   ['Nuevo inmueble', () => <NuevoInmueble />, true, { etiqueta: 'Matrícula inmobiliaria' }],
   [
@@ -273,9 +273,11 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     expect(raiz.toJSON()).not.toBeNull();
     for (const { estilo } of lista) {
       expect(FAMILIAS.has(String(estilo.fontFamily))).toBe(true);
-      // Etiquetas de grupo del sistema v2 (IBM Plex Mono, mayúsculas): 11 px, como en el diseño.
+      // IBM Plex Mono: etiquetas de grupo del sistema v2 (11 px), Ceja de la v5 (12 px) y Cifra de la v5
+      // (montos, fechas y numeración: de 13 a 24 px), como en el diseño.
       if (MONO.has(String(estilo.fontFamily))) {
-        expect(estilo.fontSize).toBe(11);
+        const tamano = estilo.fontSize ?? 0;
+        expect(tamano === 11 || tamano === 12 || (tamano >= 13 && tamano <= 24)).toBe(true);
         continue;
       }
       expect(estilo.fontSize ?? 0).toBeGreaterThanOrEqual(12);

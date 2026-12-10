@@ -1,80 +1,61 @@
-import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorApi } from '@/api/cliente';
-import type { EstadoCuenta as DatosCuenta, EstadoPeriodoApi } from '@/api/contratos';
-import { mensajeDeError } from '@/api/errores';
-import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
-import { ChipEstado } from '@/componentes/ChipEstado';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
-import { VistaEstadoCuenta } from '@/componentes/contratos/LecturaContrato';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { PantallaPila } from '@/componentes/PantallaPila';
-import { Superficie } from '@/componentes/Superficie';
-import { Texto } from '@/componentes/Texto';
-import { useEstadoCuenta } from '@/consultas/contratos';
-import { colores, espaciado } from '@/tema';
+import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { BotonTexto } from '@/componentes/v5/BotonTexto';
+import { Ceja } from '@/componentes/v5/Ceja';
+import { Cifra } from '@/componentes/v5/Cifra';
+import { FranjaFoto } from '@/componentes/v5/FranjaFoto';
+import { DetallePeriodo } from '@/componentes/v5/pagos/DetallesCuaderno';
+import { CuadernoPagos } from '@/componentes/v5/pagos/CuadernoPagos';
+import { Titular } from '@/componentes/v5/Titular';
+import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
+import { fotoDeUnidad, titularCuaderno } from '@/pagos/presentacion';
+import { fuentes, v5 } from '@/tema';
+import { centavosAPesosTexto } from '@/utilidades/dinero';
+import { formatearFechaAbreviada } from '@/utilidades/fechas';
 
-const ESTADO_PAGO = { al_dia: 'AL_DIA', en_mora: 'EN_MORA', pendiente: 'PENDIENTE' } as const;
-
-/** Orden y nombre (singular, plural) de cada estado en la línea de conteos del resumen. */
-const CONTEO: readonly [EstadoPeriodoApi, string, string][] = [
-  ['PAGADO', 'pagado', 'pagados'],
-  ['PARCIAL', 'parcial', 'parciales'],
-  ['VENCIDO', 'vencido', 'vencidos'],
-  ['EN_REVISION', 'en revisión', 'en revisión'],
-  ['PENDIENTE', 'por vencer', 'por vencer'],
-];
-
-/** "2 pagados · 1 vencido · 1 por vencer": cuenta los estados que dio el servidor; no calcula nada más. */
-export function textoConteoPeriodos(periodos: DatosCuenta['periodos']): string {
-  return CONTEO.map(([estado, uno, varios]) => {
-    const n = periodos.filter((p) => p.estado === estado).length;
-    return n === 0 ? null : `${n} ${n === 1 ? uno : varios}`;
-  })
-    .filter((parte): parte is string => parte !== null)
-    .join(' · ');
-}
-
-/** Resumen arriba (R4-E): el estado de pago y cuántos períodos hay en cada estado, todo del servidor. */
-function ResumenCuenta({ data }: { data: DatosCuenta }) {
-  const total = data.periodos.length;
-  return (
-    <View testID="resumen-cuenta">
-      <Superficie style={estilos.resumen}>
-        <View style={estilos.fila}>
-          <Texto variante="etiqueta" color={colores.textoSecundario} style={estilos.flex}>
-            Estado de pago
-          </Texto>
-          <ChipEstado tipo="pagoContrato" estado={ESTADO_PAGO[data.estadoPago]} />
-        </View>
-        {total > 0 ? (
-          <>
-            <Texto variante="cifraMedia" cifras>
-              {total === 1 ? '1 período' : `${total} períodos`}
-            </Texto>
-            <Texto variante="secundario" color={colores.textoSecundario}>
-              {textoConteoPeriodos(data.periodos)}
-            </Texto>
-          </>
-        ) : null}
-      </Superficie>
-    </View>
-  );
-}
-
-// Estado de cuenta del arrendador (rediseño R4-E): arriba el resumen con datos del servidor; los períodos
-// en filas de un mismo contenedor (mes, monto esperado, fecha límite y chip; la vista compartida con el
-// inquilino, que no usa estas opciones); sin períodos, un estado vacío que explica qué verá aquí.
+// Cuaderno de pagos del arrendador (rediseño v5, RD5-1): la foto de la unidad, quién es, una frase que
+// resume cómo va («Al día hasta noviembre», «Debe 2 meses») y un renglón por mes que se abre en el sitio.
+// La frase y los estados salen del estado de cuenta; la foto y las condiciones, del detalle del contrato (si
+// este falla, el cuaderno se ve igual).
 export default function EstadoCuenta() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, isPending, error, refetch } = useEstadoCuenta(id);
+  const router = useRouter();
+  const { bottom } = useSafeAreaInsets();
+  const cuenta = useEstadoCuenta(id);
+  const contrato = useContrato(id);
+  const [refrescando, setRefrescando] = useState(false);
+  const { data, isPending, error } = cuenta;
+  const detalle = contrato.data;
+
+  function volver() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/contratos-arrendador');
+  }
+
+  async function arrastrar() {
+    setRefrescando(true);
+    try {
+      await Promise.all([cuenta.refetch(), contrato.refetch()]);
+    } finally {
+      setRefrescando(false);
+    }
+  }
+
+  // La pantalla dibuja su propia cabecera (la foto de la unidad, con atrás); en cada estado hay cómo volver.
+  const sinCabecera = <Stack.Screen options={{ headerShown: false }} />;
 
   if (error instanceof ErrorApi && error.status === 404) {
     return (
       <PantallaPila>
+        {sinCabecera}
         <NoEncontradoContrato />
       </PantallaPila>
     );
@@ -83,41 +64,66 @@ export default function EstadoCuenta() {
   if (data === undefined) {
     return (
       <PantallaPila>
+        {sinCabecera}
+        <BotonTexto titulo="Volver" icono="atras" onPress={volver} />
         {isPending ? (
-          <EsqueletoCarga filas={4} />
+          <EsqueletoV2 filas={4} />
         ) : (
-          <>
-            <Aviso mensaje={mensajeDeError(error)} />
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => void refetch()}
-            />
-          </>
+          <ErrorConReintento error={error} onReintentar={() => void cuenta.refetch()} />
         )}
       </PantallaPila>
     );
   }
 
+  const titular = titularCuaderno(data.periodos);
+  const unidad = detalle?.unidad;
   return (
-    <PantallaPila>
-      <VistaEstadoCuenta
-        data={data}
-        resumen={<ResumenCuenta data={data} />}
-        vacio={
-          <EstadoMensaje
-            titulo="Este contrato aún no tiene períodos"
-            mensaje="Cuando el contrato tenga períodos de pago, verás aquí cada mes con su monto, su fecha límite y su estado."
-          />
-        }
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      style={estilos.pantalla}
+      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
+      contentContainerStyle={{ paddingBottom: bottom + 32 }}
+    >
+      {sinCabecera}
+      <FranjaFoto
+        uri={fotoDeUnidad(detalle)}
+        alto={210}
+        descripcion={unidad ? `Foto de ${unidad.nombre}` : undefined}
+        renovarUri={async () => fotoDeUnidad((await contrato.refetch()).data)}
+        onAtras={volver}
+        etiquetaAtras="Volver"
       />
-    </PantallaPila>
+      <View style={estilos.contenido}>
+        {detalle && unidad ? <Ceja>{`${detalle.inquilino.nombre} · ${unidad.nombre}`}</Ceja> : null}
+        <Titular color={titular.tono === 'mora' ? v5.colores.ladrilloTexto : undefined}>
+          {titular.texto}
+        </Titular>
+        {detalle ? (
+          <View style={estilos.condiciones}>
+            <Text style={estilos.linea}>
+              {'Paga '}
+              <Cifra tamano={15} fuerte>
+                {centavosAPesosTexto(detalle.canon_centavos)}
+              </Cifra>
+              {detalle.dia_pago ? ` el día ${detalle.dia_pago} de cada mes` : ' cada mes'}
+            </Text>
+            <Cifra tamano={13} color={v5.colores.texto}>
+              {`Contrato ${formatearFechaAbreviada(detalle.fecha_inicio)} → ${formatearFechaAbreviada(detalle.fecha_fin)}`}
+            </Cifra>
+          </View>
+        ) : null}
+        <CuadernoPagos
+          periodos={data.periodos}
+          detalle={(p) => <DetallePeriodo periodo={p} contratoId={id} />}
+        />
+      </View>
+    </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
-  resumen: { gap: espaciado.xs },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
-  flex: { flex: 1 },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
+  contenido: { paddingHorizontal: 22, gap: 8 },
+  condiciones: { gap: 2, marginBottom: 18 },
+  linea: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
 });

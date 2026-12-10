@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { descargarYCompartir } from '../../utilidades/documentos';
+import { compartirComprobante } from '../../pagos/comprobante';
 import { colores, espaciado, radios, tintaAlfa, v2 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
@@ -138,14 +138,7 @@ export function ComprobantePago({
     accion(async () => {
       const fresco = await frescos();
       if (!fresco?.comprobante_url) return;
-      const esPdf = fresco.comprobante_tipo === 'PDF';
-      await descargarYCompartir(
-        fresco.comprobante_url,
-        `comprobante-${pagoId}${esPdf ? '.pdf' : ''}`,
-        esPdf
-          ? { titulo: 'Compartir comprobante', mimeType: 'application/pdf' }
-          : { titulo: 'Compartir comprobante', mimeType: '*/*', uti: 'public.data' },
-      );
+      await compartirComprobante(pagoId, fresco.comprobante_url, fresco.comprobante_tipo);
     });
 
   async function alFallarImagen() {

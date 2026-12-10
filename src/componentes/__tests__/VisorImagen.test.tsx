@@ -157,6 +157,74 @@ describe('VisorImagen', () => {
     expect(zoomDe(raiz)).toBe('Zoom 2×');
   });
 
+  describe('botones + y − (sin gestos)', () => {
+    const abierto = () =>
+      renderizar(
+        <VisorImagen
+          visible
+          uri="https://b.test/f.jpg"
+          descripcion="Foto"
+          onCerrar={() => undefined}
+        />,
+      );
+    const boton = (raiz: ReactTestRenderer, testID: string) =>
+      raiz.root.findAll((n) => n.props.testID === testID && n.props.accessibilityRole === 'button', {
+        deep: false,
+      })[0];
+
+    it('son botones con nombre, de al menos 48 de alto, y empiezan con «Alejar» apagado', () => {
+      const raiz = abierto();
+      const acercar = boton(raiz, 'visor-acercar');
+      const alejar = boton(raiz, 'visor-alejar');
+      expect(acercar.props.accessibilityRole).toBe('button');
+      expect(acercar.props.accessibilityLabel).toBe('Acercar');
+      expect(alejar.props.accessibilityLabel).toBe('Alejar');
+      expect(alejar.props.accessibilityState).toMatchObject({ disabled: true });
+      expect(acercar.props.accessibilityState).toMatchObject({ disabled: false });
+      const estilo = ([] as object[]).concat(acercar.props.style).flat() as { height?: number }[];
+      expect(Math.max(...estilo.map((e) => e?.height ?? 0))).toBeGreaterThanOrEqual(48);
+    });
+
+    it('«+» acerca de a medio paso y «−» aleja, hasta volver a 1×', () => {
+      const raiz = abierto();
+      act(() => boton(raiz, 'visor-acercar').props.onPress());
+      expect(zoomDe(raiz)).toBe('Zoom 1.5×');
+      act(() => boton(raiz, 'visor-acercar').props.onPress());
+      expect(zoomDe(raiz)).toBe('Zoom 2×');
+      act(() => boton(raiz, 'visor-alejar').props.onPress());
+      act(() => boton(raiz, 'visor-alejar').props.onPress());
+      expect(zoomDe(raiz)).toBe('Zoom 1×');
+      expect(boton(raiz, 'visor-alejar').props.accessibilityState).toMatchObject({ disabled: true });
+    });
+
+    it('«+» se apaga en el zoom máximo (5×)', () => {
+      const raiz = abierto();
+      for (let i = 0; i < 12; i++) act(() => boton(raiz, 'visor-acercar').props.onPress());
+      expect(zoomDe(raiz)).toBe('Zoom 5×');
+      expect(boton(raiz, 'visor-acercar').props.accessibilityState).toMatchObject({ disabled: true });
+    });
+
+    it('los gestos siguen igual: el doble toque acerca a 2,5× aunque se haya usado «+»', () => {
+      const raiz = abierto();
+      const tocar = (t: number) => {
+        act(() => gestos(raiz).props.onTouchStart(evento([toque(200, 400)], t)));
+        act(() => gestos(raiz).props.onTouchEnd(evento([], t + 50)));
+      };
+      tocar(1000);
+      tocar(1200);
+      expect(zoomDe(raiz)).toBe('Zoom 2.5×');
+      act(() => boton(raiz, 'visor-alejar').props.onPress());
+      expect(zoomDe(raiz)).toBe('Zoom 2×');
+    });
+
+    it('sin imagen no hay botones de zoom', () => {
+      const raiz = renderizar(
+        <VisorImagen visible uri={null} descripcion="Foto" onCerrar={() => undefined} />,
+      );
+      expect(boton(raiz, 'visor-acercar')).toBeUndefined();
+    });
+  });
+
   it('al cerrar y volver a abrir empieza sin zoom', () => {
     function Prueba({ visible }: { visible: boolean }) {
       return (

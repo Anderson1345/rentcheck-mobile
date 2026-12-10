@@ -3,21 +3,30 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ColaPagos } from '@/componentes/pagos/ColaPagos';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
-import { v2 } from '@/tema';
+import { ListaPorInquilino, ListaPorRevisar, ListaRechazados } from '@/componentes/v5/pagos/ListasPagos';
+import { Segmento } from '@/componentes/v5/Segmento';
+import { Titular } from '@/componentes/v5/Titular';
+import { usePagos } from '@/consultas/pagos';
+import { v5 } from '@/tema';
 
-// Cola de validación del arrendador v2 (RD2): título y pestañas de texto (por revisar, aprobados,
-// rechazados) con los pagos que reportan sus inquilinos. La pestaña muestra cuántos hay por validar.
+type Vista = 'revisar' | 'inquilino' | 'rechazados';
+
+// Pagos del arrendador (rediseño v5, RD5-1): «Por revisar · N | Por inquilino | Rechazados». Cada lista
+// pide lo suyo al abrirse (Rechazados solo cuando se elige) y cambiar de segmento no repite lo que ya cargó.
 export default function PagosArrendador() {
   const cliente = useQueryClient();
   const { top, bottom } = useSafeAreaInsets();
   const [refrescando, setRefrescando] = useState(false);
+  const [vista, setVista] = useState<Vista>('revisar');
+  // La cola también da el número del segmento: la tarea pendiente que el arrendador ve primero.
+  const porRevisar = usePagos('PENDIENTE');
+  const cuantos = porRevisar.data?.length;
 
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await cliente.invalidateQueries({ queryKey: ['contratos', 'pagos'] });
+      // Pagos, contratos y estados de cuenta cuelgan de la misma clave.
+      await cliente.invalidateQueries({ queryKey: ['contratos'] });
     } finally {
       setRefrescando(false);
     }
@@ -31,16 +40,30 @@ export default function PagosArrendador() {
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
       contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
     >
-      <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.titulo}>
-        Pagos
-      </TextoV2>
-      <ColaPagos />
+      <Titular style={estilos.titulo}>Pagos</Titular>
+      <Segmento<Vista>
+        accessibilityLabel="Ver pagos"
+        activa={vista}
+        onCambiar={setVista}
+        opciones={[
+          {
+            clave: 'revisar',
+            etiqueta: cuantos === undefined ? 'Por revisar' : `Por revisar · ${cuantos}`,
+            etiquetaAccesible: cuantos === undefined ? 'Por revisar' : `Por revisar, ${cuantos}`,
+          },
+          { clave: 'inquilino', etiqueta: 'Por inquilino' },
+          { clave: 'rechazados', etiqueta: 'Rechazados' },
+        ]}
+      />
+      {vista === 'revisar' ? <ListaPorRevisar consulta={porRevisar} /> : null}
+      {vista === 'inquilino' ? <ListaPorInquilino /> : null}
+      {vista === 'rechazados' ? <ListaRechazados /> : null}
     </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   contenido: { paddingHorizontal: 22, flexGrow: 1 },
-  titulo: { marginBottom: 12 },
+  titulo: { marginBottom: 14 },
 });
