@@ -3,7 +3,7 @@
 // barra fija y solo se ofrece cuando el servidor lo permite (los mismos booleanos del detalle). La vista
 // del estado de cuenta compartida con el inquilino no cambia sin las opciones nuevas.
 import type { ReactElement } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import AvisoPantalla from '../../app/(arrendador)/contrato/[id]/aviso';
@@ -21,7 +21,6 @@ import type {
   ResumenTerminacionContrato,
 } from '../api/contratos';
 import { VistaEstadoCuenta } from '../componentes/contratos/LecturaContrato';
-import { FilaLista } from '../componentes/FilaLista';
 import {
   botonDe,
   campoDe,
@@ -44,6 +43,7 @@ const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
@@ -191,6 +191,12 @@ const hayAccion = (raiz: Raiz, p: { accion: string; mantener?: string }) =>
 const porTestID = (raiz: Raiz, id: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id);
 
+/** Los renglones (meses) del cuaderno de pagos. */
+const filasDelCuaderno = (raiz: Raiz) =>
+  raiz.root.findAll(
+    (n) => typeof n.type === 'string' && String(n.props.testID ?? '').startsWith('fila-libro-'),
+  );
+
 /** Filas del resumen de lo que va a pasar, como las lee el lector: "Etiqueta: valor". */
 const filasResumen = (raiz: Raiz) =>
   porTestID(raiz, 'fila-cambio').map((n) => n.props.accessibilityLabel as string);
@@ -240,7 +246,7 @@ beforeEach(() => {
 
 // ---------------------------------------------------------------------------------------------------
 describe('Estado de cuenta del arrendador (R4-E)', () => {
-  it('resumen arriba solo con datos del servidor y los períodos en filas de un mismo contenedor', async () => {
+  it('el titular sale del estado de cuenta del servidor y los períodos van en un mismo cuaderno', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [
@@ -253,25 +259,18 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     };
     const { raiz } = await montar(<EstadoCuentaPantalla />);
 
-    const resumen = porTestID(raiz, 'resumen-cuenta')[0];
-    const textosResumen = resumen
-      .findAllByType(Text)
-      .map((n) =>
-        (Array.isArray(n.props.children) ? n.props.children : [n.props.children]).join(''),
-      );
-    expect(textosResumen).toContain('En mora');
-    // Conteos por el estado que dio el servidor (no se calcula ninguna mora ni ningún saldo).
-    expect(textosResumen).toContain('5 períodos');
-    expect(textosResumen).toContain('2 pagados · 1 vencido · 1 en revisión · 1 por vencer');
-
-    const contenedor = porTestID(raiz, 'periodos-cuenta')[0];
-    const filas = contenedor.findAllByType(FilaLista);
-    expect(filas).toHaveLength(5);
+    // La frase cuenta los estados que dio el servidor (no se calcula ninguna mora ni ningún saldo).
+    expect(textosDe(raiz)).toContain('Debe 1 mes');
+    expect(porTestID(raiz, 'cuaderno-pagos')).toHaveLength(1);
+    expect(filasDelCuaderno(raiz)).toHaveLength(5);
     const textos = textosDe(raiz);
     expect(textos).toContain('Septiembre de 2026');
-    expect(textos).toContain('Fecha límite 05/09/2026');
     expect(textos).toContain('$ 1.000.000');
     expect(textos).toContain('Vencido');
+    // La fecha límite de cada mes se ve al abrirlo.
+    await act(async () => porEtiqueta(raiz, 'Septiembre de 2026: Vencido, $ 1.000.000').props.onPress());
+    await esperar();
+    expect(textosDe(raiz)).toContain('Fecha límite: 5 de septiembre de 2026');
   });
 
   it('sin períodos: estado vacío que explica qué verá aquí', async () => {
@@ -281,7 +280,7 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     expect(textos).toContain(
       'Cuando el contrato tenga períodos de pago, verás aquí cada mes con su monto, su fecha límite y su estado.',
     );
-    expect(porTestID(raiz, 'periodos-cuenta')).toHaveLength(0);
+    expect(filasDelCuaderno(raiz)).toHaveLength(0);
   });
 
   it('404: "No encontrado" y Volver', async () => {
@@ -299,7 +298,7 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     expect(hayBoton(raiz, 'Reintentar')).toBe(true);
     datos.cuenta = { estadoPago: 'al_dia', periodos: [periodo('10', 'PENDIENTE')] };
     await pulsar(raiz, 'Reintentar');
-    expect(porTestID(raiz, 'periodos-cuenta')).toHaveLength(1);
+    expect(porTestID(raiz, 'cuaderno-pagos')).toHaveLength(1);
   });
 
   it('la vista sin las opciones nuevas (la del inquilino, R4-B) no cambia', async () => {
