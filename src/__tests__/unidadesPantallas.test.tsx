@@ -5,7 +5,8 @@ import { Image } from 'expo-image';
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
-import EditarUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]';
+import DetalleUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]';
+import EditarUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar';
 import NuevaUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/nueva';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
@@ -26,14 +27,17 @@ const mockSubir = jest.fn();
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 const mockElegir = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({
     push: mockPush,
     back: mockBack,
     replace: mockReplace,
+    dismissTo: mockDismissTo,
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => mockParams,
@@ -104,6 +108,7 @@ beforeEach(() => {
     mockPush,
     mockBack,
     mockReplace,
+    mockDismissTo,
     mockElegir,
   ]) {
     m.mockReset();
@@ -113,6 +118,26 @@ beforeEach(() => {
   mockPost.mockResolvedValue(unidadEjemplo());
   mockPatch.mockResolvedValue(unidadEjemplo());
   mockDelete.mockResolvedValue(unidadEjemplo());
+});
+
+describe('Detalle de la unidad v5', () => {
+  it('ofrece crear el contrato de la unidad libre y abrir su editor', async () => {
+    mockGet.mockImplementation((ruta: string) =>
+      Promise.resolve(ruta === '/inmuebles/i1' ? inmuebleEjemplo() : []),
+    );
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    expect(textosDe(raiz)).toContain('Sin inquilino');
+    await pulsar(raiz, 'Crear contrato');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/nuevo',
+      params: { inmuebleId: 'i1', unidadId: 'u1' },
+    });
+    await pulsar(raiz, 'Editar unidad');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/inmueble/[id]/unidad/[unidadId]/editar',
+      params: { id: 'i1', unidadId: 'u1' },
+    });
+  });
 });
 
 describe('Nueva unidad', () => {
@@ -385,14 +410,14 @@ describe('Eliminar unidad', () => {
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
-  it('al confirmar elimina y vuelve al detalle', async () => {
+  it('al confirmar elimina y vuelve al edificio, sin dejar el detalle eliminado', async () => {
     const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
     await pulsar(raiz, 'Eliminar unidad');
     await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
     await esperar();
     expect(mockDelete).toHaveBeenCalledWith('/inmuebles/i1/unidades/u1');
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockDismissTo).toHaveBeenCalledWith({ pathname: '/inmueble/[id]', params: { id: 'i1' } });
   });
 
   it('409 con texto sin código: muestra el texto del servidor', async () => {

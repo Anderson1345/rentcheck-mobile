@@ -14,31 +14,30 @@ import type { ArchivoFoto } from '@/api/inmuebles';
 import { Aviso } from '@/componentes/Aviso';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { FachadaTocable, textoDeEstado } from '@/componentes/inmuebles/FachadaTocable';
+import { VisorImagen } from '@/componentes/VisorImagen';
 import { OpcionesFoto } from '@/componentes/inmuebles/OpcionesFoto';
 import { PortadaInmueble } from '@/componentes/inmuebles/PortadaInmueble';
-import { UnidadSeleccionada } from '@/componentes/inmuebles/UnidadSeleccionada';
+import { RejillaUnidades, UnidadElegida } from '@/componentes/v5/inmuebles/EdificioV5';
+import { FranjaFoto } from '@/componentes/v5/FranjaFoto';
+import { BotonTexto } from '@/componentes/v5/BotonTexto';
+import { Ceja } from '@/componentes/v5/Ceja';
+import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { Titular } from '@/componentes/v5/Titular';
 import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
 import { AccionTexto } from '@/componentes/v2/AccionTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
-import { Fila } from '@/componentes/v2/Fila';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
-import { VolverV2 } from '@/componentes/v2/VolverV2';
-import { Ventana } from '@/componentes/v2/Ventana';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useEliminarInmueble, useInmueble, useSubirPortada } from '@/consultas/inmuebles';
+import { useSolicitudes } from '@/consultas/mantenimiento';
+import { esActivo } from '@/contratos/lectura';
 import { usePanelArrendador } from '@/consultas/panel';
 import { textoUnidades } from '@/inmuebles/etiquetas';
-import {
-  contratoDeUnidad,
-  enMoraDe,
-  morosoDeUnidad,
-  unidadesConEstado,
-  ventanaDeEstado,
-} from '@/inmuebles/presentacion';
-import { v2 } from '@/tema';
+import { fotoRenovada } from '@/inmuebles/fotoRenovada';
+import { unidadesConEstado } from '@/inmuebles/presentacion';
+import { v2, v5 } from '@/tema';
 
 const AVISO_FOTO_FALLIDA =
   'Inmueble creado, pero la foto no se pudo subir. Puedes volver a intentarlo con Cambiar foto.';
@@ -51,16 +50,17 @@ function Marco({ children, alVolver }: { children: ReactNode; alVolver: () => vo
       style={estilos.pantalla}
       contentContainerStyle={[estilos.marco, { paddingTop: top + 8, paddingBottom: bottom + 32 }]}
     >
-      <VolverV2 titulo="Inmuebles" onPress={alVolver} />
+      <BotonTexto
+        titulo="Inmuebles"
+        icono="atras"
+        accessibilityLabel="Volver a Inmuebles"
+        onPress={alVolver}
+      />
       {children}
     </ScrollView>
   );
 }
 
-// Detalle del inmueble v2 (RD3-1): la fachada tocable sobre el bloque de tinta (una ventana por unidad),
-// el detalle de la unidad elegida, la lista de unidades, los datos, la portada y las acciones. El estado
-// de cada unidad sale del Panel; el inquilino y el canon, de la lista de contratos. Sin ellos, las
-// ventanas quedan apagadas y se ven los datos de la unidad.
 export default function DetalleInmueble() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -74,6 +74,7 @@ export default function DetalleInmueble() {
   const consulta = useInmueble(id, !eliminando);
   const panel = usePanelArrendador();
   const contratos = useContratos();
+  const solicitudes = useSolicitudes({});
   const eliminarInmueble = useEliminarInmueble(id);
   const [errorEliminar, setErrorEliminar] = useState<{
     mensaje: string;
@@ -83,6 +84,7 @@ export default function DetalleInmueble() {
   const { data: inmueble, isPending, isError, error, refetch } = consulta;
   const [refrescando, setRefrescando] = useState(false);
   const [verOpciones, setVerOpciones] = useState(false);
+  const [verPortada, setVerPortada] = useState(false);
   const [elegida, setElegida] = useState<string | null>(null);
   // Foto elegida que se está subiendo (o que falló): se ve como vista previa y se puede reintentar.
   const [pendiente, setPendiente] = useState<ArchivoFoto | null>(null);
@@ -131,7 +133,7 @@ export default function DetalleInmueble() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([refetch(), panel.refetch(), contratos.refetch()]);
+      await Promise.all([refetch(), panel.refetch(), contratos.refetch(), solicitudes.refetch()]);
     } finally {
       setRefrescando(false);
     }
@@ -182,21 +184,24 @@ export default function DetalleInmueble() {
     );
   }
 
-  const unidades = unidadesConEstado(inmueble, panel.data);
-  const ocupadas = unidades.filter((u) => u.estado === 'AL_DIA' || u.estado === 'EN_MORA').length;
-  // Por defecto, la primera unidad en mora (lo que pide atención) o, si no hay, la primera.
-  const porDefecto = unidades.find((u) => u.estado === 'EN_MORA') ?? unidades[0] ?? null;
+  const unidades = unidadesConEstado(inmueble, panel.isError ? undefined : panel.data).sort(
+    (a, b) => a.unidad.nombre.localeCompare(b.unidad.nombre, 'es-CO', { numeric: true }),
+  );
+  const porDefecto = unidades.find((u) => u.estado === 'EN_MORA') ?? unidades[0];
   const actual = unidades.find((u) => u.unidad.id === elegida) ?? porDefecto;
-  const subtitulo = [
-    inmueble.ciudad,
-    inmueble.estrato !== null ? `Estrato ${inmueble.estrato}` : null,
-    panel.data
-      ? `${textoUnidades(unidades.length)}, ${ocupadas} ${ocupadas === 1 ? 'ocupada' : 'ocupadas'}`
-      : textoUnidades(unidades.length),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const enMora = enMoraDe(unidades);
+  const activo = contratos.isError
+    ? undefined
+    : contratos.data?.find((c) => c.unidad_id === actual?.unidad.id && esActivo(c));
+  const moroso = panel.isError
+    ? undefined
+    : panel.data?.morosos.find(
+        (m) => m.unidad.id === actual?.unidad.id && (!activo || m.contrato_id === activo.id),
+      );
+  const unidadIds = new Set(unidades.map((u) => u.unidad.id));
+  const arreglos = solicitudes.isError
+    ? undefined
+    : solicitudes.data?.filter((a) => unidadIds.has(a.unidad_id) && a.estado !== 'RESUELTO');
+  const urgentes = arreglos?.filter((a) => a.urgencia === 'ALTO').length;
 
   return (
     <ScrollView
@@ -206,30 +211,33 @@ export default function DetalleInmueble() {
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
       contentContainerStyle={{ paddingBottom: bottom + 32 }}
     >
-      <FachadaTocable
-        unidades={unidades}
-        seleccionada={actual?.unidad.id ?? null}
-        onElegir={setElegida}
-        reservaSuperior={top + 66}
-      >
-        <View style={[estilos.barra, { paddingTop: top + 8 }]}>
-          <VolverV2 titulo="Inmuebles" onPress={volver} claro />
-          <Pressable
-            testID="editar-inmueble"
-            accessibilityRole="button"
-            accessibilityLabel="Editar"
-            onPress={() =>
-              router.push({ pathname: '/inmueble/[id]/editar', params: { id: inmueble.id } })
-            }
-            hitSlop={6}
-            style={estilos.editar}
-          >
-            <TextoV2 variante="enlace" color={v2.colores.yeso}>
-              Editar
-            </TextoV2>
-          </Pressable>
-        </View>
-      </FachadaTocable>
+      <View>
+        <FranjaFoto
+          testID="portada-inmueble"
+          uri={inmueble.foto_portada_url}
+          alto={300}
+          hacia="tinta"
+          descripcion={`Foto de portada de ${inmueble.direccion}`}
+          renovarUri={async () =>
+            fotoRenovada(
+              inmueble.foto_portada_url,
+              (await refetch({ cancelRefetch: false })).data?.foto_portada_url,
+            )
+          }
+          onAtras={volver}
+          etiquetaAtras="Volver a Inmuebles"
+        >
+          <Ceja sobreTinta>{`${inmueble.ciudad} · ${textoUnidades(unidades.length)}`}</Ceja>
+          <Titular color={v5.colores.crema}>{inmueble.direccion}</Titular>
+        </FranjaFoto>
+        <BotonTexto
+          titulo="Editar datos"
+          testID="editar-inmueble"
+          color={v5.colores.crema}
+          style={[estilos.editar, { top: top + 8 }]}
+          onPress={() => router.push({ pathname: '/inmueble/[id]/editar', params: { id } })}
+        />
+      </View>
 
       <View style={estilos.cuerpo}>
         {avisoFotoFallida ? (
@@ -239,108 +247,114 @@ export default function DetalleInmueble() {
           </View>
         ) : null}
 
-        <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.titulo}>
-          {inmueble.direccion}
-        </TextoV2>
-        <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
-          {subtitulo}
-        </TextoV2>
-
+        <View style={estilos.seccion}>
+          <Titular nivel="seccion">Unidades</Titular>
+          <Ceja>Toca una ventana</Ceja>
+        </View>
         {actual ? (
-          <UnidadSeleccionada
-            unidad={actual}
-            contrato={contratoDeUnidad(contratos.data, actual.unidad.id)}
-            moroso={morosoDeUnidad(panel.data, actual.unidad.id)}
-            onVerContrato={(contratoId) =>
-              router.push({ pathname: '/contrato/[id]', params: { id: contratoId } })
-            }
-            onCrearContrato={() =>
-              router.push({
-                pathname: '/contrato/nuevo',
-                params: { inmuebleId: inmueble.id, unidadId: actual.unidad.id },
-              })
-            }
-            onDetalle={() =>
-              router.push({
-                pathname: '/inmueble/[id]/unidad/[unidadId]',
-                params: { id: inmueble.id, unidadId: actual.unidad.id },
-              })
-            }
-          />
-        ) : null}
-
-        <View style={estilos.grupoTitulo}>
-          <EtiquetaGrupo>Todas las unidades</EtiquetaGrupo>
-        </View>
-        {unidades.length === 0 ? (
-          <TextoV2 variante="cuerpo" color={v2.colores.textoTer} style={estilos.sinUnidades}>
-            Este inmueble aún no tiene unidades.
-          </TextoV2>
+          <>
+            <RejillaUnidades
+              unidades={unidades}
+              seleccionada={actual.unidad.id}
+              onElegir={setElegida}
+            />
+            <UnidadElegida
+              valor={actual}
+              contrato={activo}
+              moroso={moroso}
+              sinActivoConfirmado={
+                actual.estado === 'LIBRE' ||
+                actual.estado === 'PROGRAMADA' ||
+                (contratos.isSuccess && !activo)
+              }
+              onVerUnidad={() =>
+                router.push({
+                  pathname: '/inmueble/[id]/unidad/[unidadId]',
+                  params: { id, unidadId: actual.unidad.id },
+                })
+              }
+              onVerPagos={(contratoId) =>
+                router.push({
+                  pathname: '/contrato/[id]/estado-cuenta',
+                  params: { id: contratoId },
+                })
+              }
+              onVerContrato={(contratoId) =>
+                router.push({ pathname: '/contrato/[id]', params: { id: contratoId } })
+              }
+              onCrearContrato={() =>
+                router.push({
+                  pathname: '/contrato/nuevo',
+                  params: { inmuebleId: id, unidadId: actual.unidad.id },
+                })
+              }
+              alFallarFoto={() => void refetch({ cancelRefetch: false })}
+            />
+          </>
         ) : (
-          unidades.map((u) => {
-            const contrato = contratoDeUnidad(contratos.data, u.unidad.id);
-            return (
-              <Fila
-                key={u.unidad.id}
-                testID="fila-unidad"
-                glifo={<Ventana estado={ventanaDeEstado(u.estado)} tamano="lista" />}
-                titulo={u.unidad.nombre}
-                subtitulo={contrato?.inquilino.nombre}
-                derecha={
-                  u.estado ? (
-                    <TextoV2 variante="accionFila" color={v2.colores.textoSec}>
-                      {textoDeEstado(u)}
-                    </TextoV2>
-                  ) : undefined
-                }
-                accessibilityLabel={`Ver ${u.unidad.nombre}${u.estado ? `, ${textoDeEstado(u)}` : ''}`}
-                onPress={() => setElegida(u.unidad.id)}
-              />
-            );
-          })
+          <EstadoVacio titulo="Este inmueble aún no tiene unidades." />
         )}
-        {enMora > 0 ? (
-          <TextoV2 variante="filaSubtitulo" color={v2.colores.ladrilloTexto} style={estilos.nota}>
-            {enMora === 1 ? '1 unidad en mora' : `${enMora} unidades en mora`}
-          </TextoV2>
-        ) : null}
-        <View style={estilos.enlaces}>
-          <AccionTexto
-            titulo="+ Agregar unidad"
-            variante="subrayado"
-            accessibilityLabel="Agregar unidad"
-            onPress={() =>
-              router.push({ pathname: '/inmueble/[id]/unidad/nueva', params: { id: inmueble.id } })
-            }
-          />
-          <AccionTexto
-            titulo="Nuevo contrato"
-            accessibilityLabel="Nuevo contrato"
-            onPress={() =>
-              router.push({ pathname: '/contrato/nuevo', params: { inmuebleId: inmueble.id } })
-            }
-          />
-        </View>
-
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            arreglos ? `Arreglos abiertos, ${arreglos.length}` : 'Arreglos abiertos'
+          }
+          onPress={() => router.push('/mantenimiento')}
+          style={estilos.fila}
+        >
+          <Titular nivel="seccion">Arreglos abiertos</Titular>
+          {arreglos ? (
+            <TextoV2 variante="filaSubtitulo">{`${arreglos.length} en este edificio${urgentes ? ` · ${urgentes} ${urgentes === 1 ? 'urgente' : 'urgentes'}` : ''}`}</TextoV2>
+          ) : null}
+        </Pressable>
         <View style={estilos.grupoTitulo}>
           <EtiquetaGrupo>Datos del inmueble</EtiquetaGrupo>
         </View>
         <Dato etiqueta="Ciudad" valor={inmueble.ciudad} />
-        {inmueble.estrato !== null ? <Dato etiqueta="Estrato" valor={String(inmueble.estrato)} /> : null}
+        {inmueble.estrato !== null ? (
+          <Dato etiqueta="Estrato" valor={String(inmueble.estrato)} />
+        ) : null}
         <Dato etiqueta="Matrícula inmobiliaria" valor={inmueble.matricula_inmobiliaria} />
         <Dato etiqueta="Unidades" valor={textoUnidades(unidades.length)} />
 
+        <View style={estilos.enlaces}>
+          <BotonTexto
+            titulo="Agregar unidad"
+            icono="anadir"
+            onPress={() => router.push({ pathname: '/inmueble/[id]/unidad/nueva', params: { id } })}
+          />
+          <BotonTexto
+            titulo="Nuevo contrato"
+            onPress={() => router.push({ pathname: '/contrato/nuevo', params: { inmuebleId: id } })}
+          />
+        </View>
         <View style={estilos.grupoTitulo}>
           <EtiquetaGrupo>Foto de portada</EtiquetaGrupo>
         </View>
-        <PortadaInmueble
-          inmuebleId={inmueble.id}
-          url={pendiente?.uri ?? inmueble.foto_portada_url}
-          variante="grande"
-          descripcion={`Foto de portada de ${inmueble.direccion}`}
-          alFallarUrl={() => void refetch({ cancelRefetch: false })}
-          ampliable
-        />
+        {pendiente ? (
+          <PortadaInmueble
+            inmuebleId={inmueble.id}
+            url={pendiente.uri}
+            variante="grande"
+            descripcion={`Foto de portada de ${inmueble.direccion}`}
+            ampliable
+          />
+        ) : inmueble.foto_portada_url ? (
+          <BotonTexto titulo="Ampliar portada" onPress={() => setVerPortada(true)} />
+        ) : null}
+        {verPortada ? (
+          <VisorImagen
+            visible
+            uri={inmueble.foto_portada_url}
+            descripcion={`Foto de portada de ${inmueble.direccion}`}
+            cachePolicy="memory"
+            onCerrar={() => setVerPortada(false)}
+            onError={() => {
+              setVerPortada(false);
+              void refetch({ cancelRefetch: false });
+            }}
+          />
+        ) : null}
         {subiendo ? (
           <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
             Subiendo foto…
@@ -357,12 +371,7 @@ export default function DetalleInmueble() {
             />
           </View>
         ) : null}
-        <AccionTexto
-          titulo="Cambiar foto"
-          variante="subrayado"
-          accessibilityRole="button"
-          onPress={() => setVerOpciones((visible) => !visible)}
-        />
+        <BotonTexto titulo="Cambiar foto" onPress={() => setVerOpciones((visible) => !visible)} />
         {verOpciones ? (
           <OpcionesFoto onElegida={(archivo) => void subir(archivo)} deshabilitado={subiendo} />
         ) : null}
@@ -376,16 +385,14 @@ export default function DetalleInmueble() {
           ) : null}
           {inmueble.unidades.length > 0 ? (
             <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
-              Para eliminar el inmueble, primero elimina sus unidades (incluida la unidad principal).
-              Solo se puede si nunca tuvieron contratos.
+              Para eliminar el inmueble, primero elimina sus unidades (incluida la unidad
+              principal). Solo se puede si nunca tuvieron contratos.
             </TextoV2>
           ) : null}
-          <AccionTexto
+          <BotonTexto
             titulo="Eliminar inmueble"
-            variante="subrayado"
-            color={v2.colores.ladrilloTexto}
-            accessibilityRole="button"
-            onPress={eliminando ? () => undefined : confirmarEliminar}
+            deshabilitado={eliminando}
+            onPress={confirmarEliminar}
           />
         </View>
       </View>
@@ -407,21 +414,33 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   marco: { paddingHorizontal: 22, gap: 12 },
-  barra: {
+  editar: {
+    position: 'absolute',
+    right: 16,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    backgroundColor: v5.colores.tinta,
+  },
+  seccion: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 22,
+    gap: 6,
+    marginBottom: 8,
   },
-  editar: { minHeight: v2.medidas.areaTactilMinima, justifyContent: 'center' },
+  fila: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderColor: v5.colores.divisor,
+  },
   cuerpo: { paddingHorizontal: 22, paddingTop: 18 },
   grupo: { gap: 8, marginBottom: 12 },
-  titulo: { fontSize: 30, letterSpacing: -1, lineHeight: 33 },
   grupoTitulo: { marginTop: 22, marginBottom: 2 },
-  sinUnidades: { marginTop: 8 },
-  nota: { marginTop: 8 },
   enlaces: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, marginTop: 6 },
   dato: {
     paddingVertical: 11,
