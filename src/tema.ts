@@ -246,3 +246,59 @@ export const tipografiaV2 = {
   pestana: { fontFamily: fuentes.seminegrita, fontSize: 15 },
   barra: { fontFamily: fuentes.seminegrita, fontSize: 13 },
 } as const;
+
+// ---------------------------------------------------------------------------------------------
+// Rediseño v5 «Lo real, con marca» (docs/diseno/v5/LEEME-implementacion-v5.md §2). Misma paleta y
+// fuentes que la v2 (se reutilizan por referencia) más los colores de los objetos reales.
+// ---------------------------------------------------------------------------------------------
+
+export const v5 = {
+  colores: {
+    // Los de la v2, con el nombre que usa la v5.
+    crema: v2.colores.yeso,
+    tinta: v2.colores.tinta,
+    ambar: v2.colores.ambar,
+    ladrillo: v2.colores.ladrillo,
+    ladrilloTexto: v2.colores.ladrilloTexto,
+    texto: v2.colores.textoSec,
+    textoTer: v2.colores.textoTer,
+    divisor: v2.colores.linea,
+    ventanaApagada: v2.colores.ventanaApagada,
+    // Nuevos (LEEME §2.1).
+    papel: '#FFFDF8', // recibo, contrato, fichas del asistente
+    sello: '#8A5A00', // sellos PAGADO y ABONO; contorno del mes parcial
+    campoFondo: '#FBF8F2',
+    campoBorde: '#CFC4B2',
+    segmentoFondo: '#E9E2D5',
+    resaltado: '#FBEFC8',
+    navTexto: '#AEBBB5',
+    insignia: '#E36A3C',
+    emergenciaFondo: '#F7DED3',
+    emergenciaTexto: '#5E2410',
+    tintaSuave: '#C9D3CE', // texto secundario sobre tinta
+    anotacion: '#2F5A86', // solo en la Galería: «necesita backend»
+    // Tomados de los estilos de las pantallas (docs/diseno/v5/pantallas/V5Sistema.dc.html).
+    pagadoTexto: '#5A3E00', // «Pagado» sobre crema y el ✓ de la ventana
+    bordeFuera: '#B9AE9C', // ventana punteada (fuera del contrato)
+    sinConexionFondo: '#2E3935',
+    sobreLadrillo: '#FFF7F2',
+  },
+  medidas: {
+    areaTactil: 48,
+    boton: 54,
+    barraInferior: 80,
+    radioBoton: 16,
+  },
+} as const;
+
+/** Escala tipográfica v5 (LEEME §2.2). El cuerpo de lectura sigue en Manrope (`fuentes`). */
+export const tipografiaV5 = {
+  /** Una frase o cifra dominante por pantalla: 28–46 (el componente `Titular` fija el tamaño). */
+  titular: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 34, letterSpacing: -1 },
+  /** «Por hacer», «Cuaderno de pagos»: 20–26. */
+  tituloSeccion: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 22, letterSpacing: -0.6 },
+  /** Montos, fechas y numeración: 13–24, cifras de ancho fijo. */
+  cifra: { fontFamily: v2.fuentes.mono, fontSize: 16, letterSpacing: -0.2, ...cifras },
+  /** Encima del titular y en grupos. */
+  ceja: { fontFamily: v2.fuentes.mono, fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase' },
+} as const;

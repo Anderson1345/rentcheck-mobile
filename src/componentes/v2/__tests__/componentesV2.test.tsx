@@ -89,7 +89,7 @@ describe('BarraInferiorTexto', () => {
     { clave: 'pagos-arrendador', etiqueta: 'Pagos' },
   ];
 
-  it('marca la activa, escribe el contador junto a la palabra y selecciona por clave', () => {
+  it('marca la activa, pone el contador en la insignia y selecciona por clave', () => {
     const alSeleccionar = jest.fn();
     const raiz = montar(
       <BarraInferiorTexto
@@ -103,19 +103,19 @@ describe('BarraInferiorTexto', () => {
     expect(tabs).toHaveLength(2);
     expect(tabs[0].props.accessibilityState).toEqual({ selected: true });
     expect(tabs[1].props.accessibilityLabel).toBe('Pagos, 3 pendientes');
-    expect(textos(raiz)).toEqual(expect.arrayContaining(['Panel', 'Pagos · 3']));
-    expect(porId(raiz, 'ventana-pendiente')).toHaveLength(1);
+    expect(textos(raiz)).toEqual(expect.arrayContaining(['Panel', 'Pagos', '3']));
+    expect(porId(raiz, 'insignia-pagos-arrendador')).toHaveLength(1);
     act(() => tabs[1].props.onPress());
     expect(alSeleccionar).toHaveBeenCalledWith('pagos-arrendador');
     raiz.unmount();
   });
 
-  it('sin pendientes no escribe contador ni pinta la ventana llena', () => {
+  it('sin pendientes no escribe contador ni pinta la insignia', () => {
     const raiz = montar(
       <BarraInferiorTexto pestanas={pestanas} activa="panel" onSeleccionar={jest.fn()} />,
     );
     expect(textos(raiz)).toEqual(['Panel', 'Pagos']);
-    expect(porId(raiz, 'ventana-pendiente')).toHaveLength(0);
+    expect(porId(raiz, 'insignia-pagos-arrendador')).toHaveLength(0);
     raiz.unmount();
   });
 });
