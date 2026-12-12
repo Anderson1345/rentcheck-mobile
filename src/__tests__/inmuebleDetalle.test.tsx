@@ -2,7 +2,7 @@
 // elegida ("Por completar", canon, quién la ocupa), la lista de unidades, 404, portada expirada y cambio
 // de foto (picker simulado).
 import { Image } from 'expo-image';
-import { Alert, Linking, StyleSheet, Text } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import Detalle from '../../app/(arrendador)/inmueble/[id]/index';
@@ -10,8 +10,8 @@ import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
-import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
-import { v2 } from '../tema';
+import { botonDe, hayBoton, renderizarPantalla as montarConConsultas, textosDe } from '../pruebas/pantallas';
+import { Ventana } from '../componentes/v2/Ventana';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -36,6 +36,25 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+// Conservamos las props observables sin montar la infraestructura nativa de
+// scroll, gestos y modales. El flujo de fotos y su vista previa siguen siendo reales.
+jest.mock('react-native', () => {
+  const real = jest.requireActual<typeof import('react-native')>('react-native');
+  return Object.defineProperties(Object.create(real), {
+    Modal: { value: ({ visible, children }: import('react-native').ModalProps) =>
+      visible ? children : null },
+    Pressable: { value: 'Pressable' },
+    RefreshControl: { value: 'RefreshControl' },
+    ScrollView: { value: 'ScrollView' },
+  });
+});
+jest.mock('expo-image', () => ({ Image: 'ExpoImage' }));
+// Se conserva FranjaFoto real. El degradado nativo no participa en la navegación ni la renovación.
+jest.mock('expo-linear-gradient', () => {
+  const { View } = jest.requireActual('react-native');
+  return { LinearGradient: View };
+});
+jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 jest.mock('../componentes/Indicador', () => {
   const { View } = jest.requireActual('react-native');
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
@@ -47,6 +66,10 @@ jest.mock('../api/inmuebles', () => ({
   eliminarInmueble: (...a: unknown[]) => mockEliminar(...a),
 }));
 // RD3-1: y la lista de contratos (quién ocupa cada unidad). Por defecto, sin contratos.
+jest.mock('../api/mantenimiento', () => ({
+  ...jest.requireActual('../api/mantenimiento'),
+  listarSolicitudes: () => Promise.resolve([]),
+}));
 const mockContratos = jest.fn();
 jest.mock('../api/contratos', () => ({
   ...jest.requireActual('../api/contratos'),
@@ -65,11 +88,21 @@ jest.mock('../utilidades/foto', () => ({
 
 const FOTO = { uri: 'file:///cache/nueva.jpg', name: 'portada.jpg', type: 'image/jpeg' as const };
 type Raiz = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
+const montajes: Awaited<ReturnType<typeof montarConConsultas>>[] = [];
 
+// TanStack Query entrega sus notificaciones con setTimeout(0). Avanzamos ese turno
+// dentro de act, sin depender de cuánto tarde en despertar un worker de Jest.
 const esperar = () =>
   act(async () => {
-    await new Promise<void>((r) => setTimeout(r, 10));
+    await jest.advanceTimersByTimeAsync(0);
   });
+
+async function renderizarPantalla(...args: Parameters<typeof montarConConsultas>) {
+  const montaje = await montarConConsultas(...args);
+  montajes.push(montaje);
+  await esperar();
+  return montaje;
+}
 const pulsar = (raiz: Raiz, titulo: string) =>
   act(async () => {
     botonDe(raiz, titulo).props.onPress();
@@ -77,6 +110,7 @@ const pulsar = (raiz: Raiz, titulo: string) =>
 const imagenes = (raiz: Raiz) => raiz.root.findAllByType(Image);
 
 beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'setImmediate', 'nextTick'] });
   jest.restoreAllMocks();
   for (const m of [
     mockPush,
@@ -95,6 +129,16 @@ beforeEach(() => {
   mockPanel.mockResolvedValue(panelEjemplo());
   mockContratos.mockReset();
   mockContratos.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  act(() => {
+    for (const { raiz, cliente } of montajes.splice(0)) {
+      raiz.unmount();
+      cliente.clear();
+    }
+  });
+  jest.useRealTimers();
 });
 
 /** La ventana tocable de una unidad en la fachada. */
@@ -119,14 +163,14 @@ describe('Detalle del inmueble', () => {
     expect(textos).toEqual(
       expect.arrayContaining(['Estrato', '4', 'Matrícula inmobiliaria', '50C-1234567']),
     );
-    expect(hayBoton(raiz, 'Editar')).toBe(true);
+    expect(hayBoton(raiz, 'Editar datos')).toBe(true);
     expect(hayBoton(raiz, 'Cambiar foto')).toBe(true);
-    expect(textos).toContain('← Inmuebles');
+    expect(raiz.root.findAll((n) => n.props.accessibilityLabel === 'Volver a Inmuebles' && !!n.props.onPress)).toHaveLength(1);
   });
 
   it('"Editar" abre el formulario de edición de ese inmueble', async () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
-    await pulsar(raiz, 'Editar');
+    await pulsar(raiz, 'Editar datos');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/editar',
       params: { id: 'i1' },
@@ -154,7 +198,8 @@ describe('Detalle del inmueble', () => {
       inmuebleEjemplo({ unidades: [unidadPrincipalNueva(), unidadEjemplo()] }),
     );
     const { raiz } = await renderizarPantalla(<Detalle />);
-    // La principal es la primera: su detalle se ve de entrada y dice «Por completar».
+    // La rejilla está ordenada por nombre. Se elige explícitamente la unidad principal.
+    await act(async () => ventana(raiz, unidadPrincipalNueva().id).props.onPress());
     expect(textosSeleccion(raiz)).toContain('Unidad principal');
     expect(textosSeleccion(raiz)).toContain('Por completar');
     // Al elegir la otra unidad (completa), la etiqueta desaparece.
@@ -187,16 +232,16 @@ describe('Detalle del inmueble', () => {
 
   it('"Nuevo contrato" abre el asistente con el inmueble ya elegido', async () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
-    await pulsar(raiz, 'Nuevo contrato →');
+    await pulsar(raiz, 'Nuevo contrato');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/nuevo',
       params: { inmuebleId: 'i1' },
     });
   });
 
-  it('«Detalle de la unidad» abre su edición', async () => {
+  it('«Ver la unidad» abre el detalle', async () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
-    await pulsar(raiz, 'Detalle de la unidad');
+    await pulsar(raiz, 'Ver la unidad');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/unidad/[unidadId]',
       params: { id: 'i1', unidadId: 'u1' },
@@ -231,7 +276,7 @@ describe('Detalle del inmueble', () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
 
     expect(textosDe(raiz)).toContain('No encontrado');
-    expect(hayBoton(raiz, 'Editar')).toBe(false);
+    expect(hayBoton(raiz, 'Editar datos')).toBe(false);
     await pulsar(raiz, 'Volver');
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -318,7 +363,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     const etiquetas = ['u1', 'u2', 'u3'].map(
       (id) => ventana(raiz, id).props.accessibilityLabel as string,
     );
-    expect(etiquetas).toEqual(['Apto 101, En mora', 'Apto 102, Libre', 'Apto 103, Al día']);
+    expect(etiquetas).toEqual(['Apto 101, Vencido', 'Apto 102, Libre', 'Apto 103, Al día']);
   });
 
   it('al abrir se elige la primera unidad en mora y se ve quién debe, cuánto y desde hace cuántos días', async () => {
@@ -328,8 +373,9 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(ventana(raiz, 'u3').props.accessibilityState.selected).toBe(false);
     const t = textosSeleccion(raiz);
     expect(t).toContain('Apto 101');
-    expect(t).toContain('En mora');
-    expect(t).toContain('Carlos Ruiz · debe $ 1.250.000 · 28 días');
+    expect(t).toContain('Vencido');
+    expect(t).toContain('Carlos Ruiz');
+    expect(t).toContain('$ 1.250.000 por cobrar · 28 días');
   });
 
   it('tocar la ventana de una unidad libre muestra su detalle y ofrece crear el contrato', async () => {
@@ -342,9 +388,9 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     const t = textosSeleccion(raiz);
     expect(t).toContain('Apto 102');
     expect(t).toContain('Libre');
-    expect(t).toContain('Libre · canon sugerido $ 1.450.000');
+    expect(t).toContain('Apartamento · Residencial · canon base $ 1.450.000');
 
-    await pulsar(raiz, 'Crear contrato →');
+    await pulsar(raiz, 'Crear contrato');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/nuevo',
       params: { inmuebleId: 'i1', unidadId: 'u2' },
@@ -357,7 +403,8 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     await act(async () => ventana(raiz, 'u3').props.onPress());
     const t = textosSeleccion(raiz);
     expect(t).toContain('Al día');
-    expect(t).toContain('Laura Gómez · $ 1.350.000');
+    expect(t).toContain('Laura Gómez');
+    expect(t).toContain('$ 1.350.000');
 
     await pulsar(raiz, 'Ver contrato →');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'c3' } });
@@ -370,43 +417,34 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'c1' } });
   });
 
-  it('desde la ventana se llega a la edición de esa unidad', async () => {
+  it('desde la ventana se llega al detalle de esa unidad', async () => {
     preparar();
     const { raiz } = await renderizarPantalla(<Detalle />);
     await act(async () => ventana(raiz, 'u3').props.onPress());
-    await pulsar(raiz, 'Detalle de la unidad');
+    await pulsar(raiz, 'Ver la unidad');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/unidad/[unidadId]',
       params: { id: 'i1', unidadId: 'u3' },
     });
   });
 
-  it('la lista «Todas las unidades» también elige la unidad', async () => {
+  it('la rejilla cambia el nombre y el estado de la ficha sin navegar', async () => {
     preparar();
     const { raiz } = await renderizarPantalla(<Detalle />);
-    const fila = (etiqueta: string) =>
-      raiz.root.findAll((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress)[0];
-    expect(fila('Ver Apto 101, En mora')).toBeDefined();
-    expect(fila('Ver Apto 103, Al día')).toBeDefined();
-    await act(async () => fila('Ver Apto 102, Libre').props.onPress());
-    expect(ventana(raiz, 'u2').props.accessibilityState.selected).toBe(true);
-    // La lista muestra quién ocupa cada unidad con contrato.
-    expect(textosDe(raiz)).toContain('Laura Gómez');
+    expect(textosSeleccion(raiz)).toContain('Apto 101');
+    await act(async () => ventana(raiz, 'u3').props.onPress());
+    expect(textosSeleccion(raiz)).toEqual(expect.arrayContaining(['Apto 103', 'Laura Gómez', 'Al día']));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('cada unidad se dibuja con el color de su estado: ámbar al día, brasa en mora, apagada libre', async () => {
+  it('cada unidad usa la ventana de su estado', async () => {
     preparar();
     const { raiz } = await renderizarPantalla(<Detalle />);
-    const fondo = (id: string) =>
-      StyleSheet.flatten(
-        ventana(raiz, id).findAll((n) => typeof n.type !== 'string' && !!n.props.style)[0].props
-          .style,
-      ).backgroundColor;
-    expect(fondo('u3')).toBe(v2.colores.ambar);
-    expect(fondo('u1')).toBe(v2.colores.brasa);
-    expect(fondo('u2')).toBe(v2.colores.ventanaApagada);
+    const estado = (id: string) => ventana(raiz, id).findByType(Ventana).props.estado;
+    expect(estado('u3')).toBe('pagado');
+    expect(estado('u1')).toBe('mora');
+    expect(estado('u2')).toBe('fuera');
   });
-
   it('sin Panel (o sin la unidad en él) no se inventa un estado', async () => {
     mockObtener.mockResolvedValue(tres());
     mockPanel.mockReturnValue(new Promise(() => undefined));
@@ -415,7 +453,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(ventana(raiz, 'u1').props.accessibilityLabel).toBe('Apto 101, Sin estado');
   });
 
-  it('un inmueble con pocas unidades se dibuja como casa y sus ventanas siguen siendo tocables', async () => {
+  it('un inmueble con pocas unidades conserva sus ventanas tocables', async () => {
     mockObtener.mockResolvedValue(
       inmuebleEjemplo({
         unidades: [unidadEjemplo({ id: 'u1', nombre: 'Apto 101' }), unidadEjemplo({ id: 'u2', nombre: 'Apto 102' })],
@@ -436,12 +474,10 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(textosSeleccion(raiz).join(' ')).not.toContain('Laura Gómez');
   });
 
-  it('con unidades en mora la lista lo dice una vez', async () => {
+  it('la rejilla identifica una sola unidad vencida', async () => {
     preparar();
     const { raiz } = await renderizarPantalla(<Detalle />);
-    expect(raiz.root.findAllByType(Text).some((t) => t.props.children === '1 unidad en mora')).toBe(
-      true,
-    );
+    expect(raiz.root.findAll((n) => n.props.onPress && /^ventana-unidad-/.test(String(n.props.testID)) && n.props.accessibilityLabel?.endsWith(', Vencido'))).toHaveLength(1);
   });
 });
 
@@ -470,7 +506,7 @@ describe('Detalle: portada con URL firmada que expira', () => {
     // El refresco devolvió la misma URL: la imagen no se reintenta en bucle.
     expect(imagenes(raiz)).toHaveLength(0);
     expect(
-      raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'portada-marcador'),
+      raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'portada-inmueble-respaldo'),
     ).toHaveLength(1);
     expect(mockObtener).toHaveBeenCalledTimes(2);
   });
@@ -611,7 +647,7 @@ describe('Detalle: cambiar la foto de portada', () => {
     expect(textosDe(raiz).join('|')).toContain('necesita permiso para usar la cámara');
     expect(mockSubirFoto).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('Calle 45 # 12-30');
-    expect(hayBoton(raiz, 'Editar')).toBe(true);
+    expect(hayBoton(raiz, 'Editar datos')).toBe(true);
   });
 
   it('permiso denegado para siempre: ofrece abrir los ajustes', async () => {

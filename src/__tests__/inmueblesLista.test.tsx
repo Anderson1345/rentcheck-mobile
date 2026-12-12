@@ -156,7 +156,7 @@ describe('Inmuebles (lista)', () => {
     expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
     expect(textosDe(raiz)).not.toContain('Aún no tienes inmuebles');
 
-    await act(async () => botonDe(raiz, 'Reintentar →').props.onPress());
+    await act(async () => botonDe(raiz, 'Reintentar').props.onPress());
     await act(async () => {
       await new Promise<void>((r) => setTimeout(r, 10));
     });
@@ -177,7 +177,7 @@ describe('Inmuebles (lista)', () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     expect(textosDe(raiz)).toContain('Inmuebles');
-    expect(textosDe(raiz)).toContain('3 inmuebles · 4 unidades · 1 libre');
+    expect(textosDe(raiz)).toContain('3 inmuebles · 4 unidades');
   });
 
   it('sin Panel el resumen no inventa los libres', async () => {
@@ -193,15 +193,15 @@ describe('Inmuebles (lista)', () => {
     const { raiz } = await renderizarPantalla(<Inmuebles />);
 
     expect(textosDeFila(raiz, 'Calle A 1')).toEqual(
-      expect.arrayContaining(['Bogotá · 2 unidades', '1 en mora']),
+      expect.arrayContaining(['Bogotá · 2 unidades', '1 con saldo vencido']),
     );
     expect(ventanasDeFila(raiz, 'Calle A 1')).toEqual(['mora', 'pagado']);
     expect(textosDeFila(raiz, 'Carrera B 2')).toEqual(
-      expect.arrayContaining(['Medellín · 1 unidad', 'Al día · 1 ocupada']),
+      expect.arrayContaining(['Medellín · 1 unidad', 'Al día']),
     );
     expect(ventanasDeFila(raiz, 'Carrera B 2')).toEqual(['pagado']);
-    expect(textosDeFila(raiz, 'Diagonal C 3')).toContain('Libre');
-    expect(ventanasDeFila(raiz, 'Diagonal C 3')).toEqual(['libre']);
+    expect(textosDeFila(raiz, 'Diagonal C 3')).toContain('Sin contratos');
+    expect(ventanasDeFila(raiz, 'Diagonal C 3')).toEqual(['fuera']);
   });
 
   it('solo la mora va en ladrillo; el resto, en texto neutro', async () => {
@@ -213,15 +213,15 @@ describe('Inmuebles (lista)', () => {
           .findAllByType(Text)
           .find((t) => t.props.children === texto)?.props.style,
       ).color;
-    expect(colorDe('Calle A 1', '1 en mora')).toBe(v2.colores.ladrilloTexto);
-    expect(colorDe('Carrera B 2', 'Al día · 1 ocupada')).toBe(v2.colores.textoSec);
+    expect(colorDe('Calle A 1', '1 con saldo vencido')).toBe(v2.colores.ladrilloTexto);
+    expect(colorDe('Carrera B 2', 'Al día')).toBe(v2.colores.textoSec);
   });
 
   it('con una fachada por inmueble que dice sus estados al lector', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     const etiquetas = raiz.root
-      .findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'image')
+      .findAll((n) => typeof n.type === 'string' && n.props.testID === 'fila-inmueble')
       .map((n) => n.props.accessibilityLabel);
     expect(etiquetas).toEqual(
       expect.arrayContaining([
@@ -232,14 +232,14 @@ describe('Inmuebles (lista)', () => {
     );
   });
 
-  it('sin Panel (cargando): las filas se ven, sin estados, ventanas apagadas ni pestañas', async () => {
+  it('sin Panel (cargando): las filas se ven, sin estados, ventanas ni pestañas', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     mockPanel.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     const a = textosDeFila(raiz, 'Calle A 1');
     expect(a).toEqual(expect.arrayContaining(['Calle A 1', 'Bogotá · 2 unidades']));
     expect(a.join(' ')).not.toMatch(/en mora|Al día|Libre/);
-    expect(ventanasDeFila(raiz, 'Calle A 1')).toEqual(['libre', 'libre']);
+    expect(ventanasDeFila(raiz, 'Calle A 1')).toEqual([]);
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'tab')).toHaveLength(0);
   });
 
@@ -308,10 +308,10 @@ describe('Inmuebles (lista)', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/inmueble/[id]', params: { id: 'B' } });
   });
 
-  it('«+ Agregar» del título abre el formulario', async () => {
+  it('«Agregar» del título abre el formulario', async () => {
     mockListar.mockResolvedValue([inmuebleEjemplo()]);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDe(raiz)).toContain('+ Agregar');
+    expect(textosDe(raiz)).toContain('Agregar');
     const mas = raiz.root.find(
       (n) => n.props.accessibilityLabel === 'Agregar inmueble' && !!n.props.onPress,
     );

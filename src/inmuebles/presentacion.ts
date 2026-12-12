@@ -20,6 +20,28 @@ export interface UnidadConEstado {
 }
 
 /** El glifo de ventana de una unidad: ámbar al día, ladrillo en mora, contorno tenue si está libre o no se sabe. */
+export function ventanaOcupacionV5(estado: EstadoOcupacionUnidad | null): EstadoVentana | null {
+  if (estado === 'EN_MORA') return 'mora';
+  if (estado === 'AL_DIA') return 'pagado';
+  if (estado === 'PROGRAMADA') return 'sinReportar';
+  if (estado === 'LIBRE') return 'fuera';
+  return null;
+}
+
+export function estadoInmuebleV5(lista: readonly UnidadConEstado[]) {
+  const mora = enMoraDe(lista);
+  const libres = cuenta(lista, 'LIBRE');
+  if (mora > 0) {
+    const texto = `${mora} con saldo vencido`;
+    return {
+      texto: libres ? `${texto} · ${libres} ${plural(libres, 'libre', 'libres')}` : texto,
+      alerta: true,
+    };
+  }
+  if (lista.some((u) => u.estado === null || u.estado === 'PROGRAMADA')) return null;
+  return { texto: cuenta(lista, 'AL_DIA') > 0 ? 'Al día' : 'Sin contratos', alerta: false };
+}
+
 export function ventanaDeEstado(estado: EstadoOcupacionUnidad | null): EstadoVentana {
   if (estado === 'AL_DIA') return 'pagado';
   if (estado === 'EN_MORA') return 'mora';

@@ -5,7 +5,8 @@ import { Image } from 'expo-image';
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
-import EditarUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]';
+import DetalleUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]';
+import EditarUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar';
 import NuevaUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/nueva';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
@@ -14,7 +15,7 @@ import {
   campoDe,
   escribirEn,
   hayBoton,
-  renderizarPantalla,
+  renderizarPantalla as montarConConsultas,
   textosDe,
 } from '../pruebas/pantallas';
 
@@ -26,14 +27,17 @@ const mockSubir = jest.fn();
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 const mockElegir = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({
     push: mockPush,
     back: mockBack,
     replace: mockReplace,
+    dismissTo: mockDismissTo,
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => mockParams,
@@ -64,11 +68,19 @@ jest.mock('../utilidades/foto', () => ({
 
 const FOTO = { uri: 'file:///cache/u.jpg', name: 'portada.jpg', type: 'image/jpeg' as const };
 type Raiz = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
+const montajes: Awaited<ReturnType<typeof montarConConsultas>>[] = [];
 
 const esperar = () =>
   act(async () => {
-    await new Promise<void>((r) => setTimeout(r, 10));
+    await jest.advanceTimersByTimeAsync(0);
   });
+
+async function renderizarPantalla(...args: Parameters<typeof montarConConsultas>) {
+  const montaje = await montarConConsultas(...args);
+  montajes.push(montaje);
+  await esperar();
+  return montaje;
+}
 const porEtiqueta = (raiz: Raiz, etiqueta: string) =>
   raiz.root.findAll((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress);
 const tocar = (raiz: Raiz, etiqueta: string) =>
@@ -94,6 +106,7 @@ async function llenarResidencial(raiz: Raiz) {
 }
 
 beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'setImmediate', 'nextTick'] });
   jest.restoreAllMocks();
   for (const m of [
     mockGet,
@@ -104,6 +117,7 @@ beforeEach(() => {
     mockPush,
     mockBack,
     mockReplace,
+    mockDismissTo,
     mockElegir,
   ]) {
     m.mockReset();
@@ -113,6 +127,36 @@ beforeEach(() => {
   mockPost.mockResolvedValue(unidadEjemplo());
   mockPatch.mockResolvedValue(unidadEjemplo());
   mockDelete.mockResolvedValue(unidadEjemplo());
+});
+
+afterEach(() => {
+  act(() => {
+    for (const { raiz, cliente } of montajes.splice(0)) {
+      raiz.unmount();
+      cliente.clear();
+    }
+  });
+  jest.useRealTimers();
+});
+
+describe('Detalle de la unidad v5', () => {
+  it('ofrece crear el contrato de la unidad libre y abrir su editor', async () => {
+    mockGet.mockImplementation((ruta: string) =>
+      Promise.resolve(ruta === '/inmuebles/i1' ? inmuebleEjemplo() : []),
+    );
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    expect(textosDe(raiz)).toContain('Sin inquilino');
+    await pulsar(raiz, 'Crear contrato');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/nuevo',
+      params: { inmuebleId: 'i1', unidadId: 'u1' },
+    });
+    await pulsar(raiz, 'Editar unidad');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/inmueble/[id]/unidad/[unidadId]/editar',
+      params: { id: 'i1', unidadId: 'u1' },
+    });
+  });
 });
 
 describe('Nueva unidad', () => {
@@ -336,10 +380,20 @@ describe('Editar unidad', () => {
   it('la unidad principal "Por completar": al completar los 4 datos se envían y se vuelve', async () => {
     mockGet.mockResolvedValue(inmuebleEjemplo({ unidades: [unidadPrincipalNueva({ id: 'u1' })] }));
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    await escribirEn(raiz, 'Área (m²)', '50');
-    await escribirEn(raiz, 'Habitaciones', '2');
-    await escribirEn(raiz, 'Baños', '1');
-    await escribirEn(raiz, 'Ocupantes máximos', '3');
+    // Los cuatro campos son independientes. Un act entrega las cuatro ediciones
+    // sin ceder cuatro veces al scheduler de React bajo la carga de la suite.
+    await act(async () => {
+      for (const [etiqueta, valor] of [
+        ['Área (m²)', '50'],
+        ['Habitaciones', '2'],
+        ['Baños', '1'],
+        ['Ocupantes máximos', '3'],
+      ]) {
+        const campo = campoDe(raiz, etiqueta);
+        if (!campo) throw new Error(`No hay un campo "${etiqueta}"`);
+        campo.props.onChangeText(valor);
+      }
+    });
     await pulsar(raiz, 'Guardar cambios');
     await esperar();
     expect(mockPatch).toHaveBeenCalledWith('/inmuebles/i1/unidades/u1', {
@@ -385,14 +439,14 @@ describe('Eliminar unidad', () => {
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
-  it('al confirmar elimina y vuelve al detalle', async () => {
+  it('al confirmar elimina y vuelve al edificio, sin dejar el detalle eliminado', async () => {
     const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
     await pulsar(raiz, 'Eliminar unidad');
     await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
     await esperar();
     expect(mockDelete).toHaveBeenCalledWith('/inmuebles/i1/unidades/u1');
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockDismissTo).toHaveBeenCalledWith({ pathname: '/inmueble/[id]', params: { id: 'i1' } });
   });
 
   it('409 con texto sin código: muestra el texto del servidor', async () => {
