@@ -7,7 +7,10 @@ import { act } from 'react-test-renderer';
 
 import Detalle from '../../app/(arrendador)/inmueble/[id]/index';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
+import { borradorInicial } from '../contratos/esquemas';
+import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
+import type { DatosSesion } from '../sesion/tipos';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
 import { botonDe, hayBoton, renderizarPantalla as montarConConsultas, textosDe } from '../pruebas/pantallas';
@@ -21,6 +24,12 @@ const mockSubirFoto = jest.fn();
 const mockEliminar = jest.fn();
 const mockElegir = jest.fn();
 let mockParams: Record<string, string> = {};
+const mockLlavero = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (c: string) => mockLlavero.get(c) ?? null,
+  setItemAsync: async (c: string, v: string) => void mockLlavero.set(c, v),
+  deleteItemAsync: async (c: string) => void mockLlavero.delete(c),
+}));
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({
@@ -124,6 +133,7 @@ beforeEach(() => {
     m.mockReset();
   }
   mockParams = { id: 'i1' };
+  mockLlavero.clear();
   mockObtener.mockResolvedValue(inmuebleEjemplo());
   mockPanel.mockReset();
   mockPanel.mockResolvedValue(panelEjemplo());
@@ -394,6 +404,35 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/nuevo',
       params: { inmuebleId: 'i1', unidadId: 'u2' },
+    });
+  });
+
+  it('con borrador de esa unidad libre ofrece «Continuar contrato · paso N de 6»', async () => {
+    preparar();
+    mockLlavero.set(
+      'borrador_contrato_v1',
+      JSON.stringify({
+        version: 1,
+        arrendadorId: 'a1',
+        paso: 2,
+        datos: { ...borradorInicial('2026-10-02'), inmuebleId: 'i1', unidadId: 'u2' },
+        canonEditado: false,
+        inicioManual: false,
+      }),
+    );
+    const sesion: DatosSesion = {
+      token: crearToken({ id: 'a1', exp: 4_102_444_800 }),
+      rol: 'arrendador',
+      usuario: { id: 'a1', nombre: 'Marta', correo: 'm@x.co' },
+    };
+    const { raiz } = await renderizarPantalla(<Detalle />, sesion);
+    await act(async () => ventana(raiz, 'u2').props.onPress());
+    await esperar();
+    expect(hayBoton(raiz, 'Crear contrato')).toBe(false);
+    await pulsar(raiz, 'Continuar contrato · paso 3 de 6');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/nuevo',
+      params: { inmuebleId: 'i1', unidadId: 'u2', continuar: '1' },
     });
   });
 

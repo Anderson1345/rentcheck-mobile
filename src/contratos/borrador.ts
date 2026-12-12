@@ -1,0 +1,130 @@
+// El borrador del contrato nuevo (RD5-5, decisión 6 del LEEME v5): UNO solo, cifrado en expo-secure-store
+// porque lleva cédula y teléfono, de un solo arrendador y de menos de 2 KB. Sin fotos. Nada va a logs.
+
+import * as SecureStore from 'expo-secure-store';
+import { z } from 'zod';
+
+import { type BorradorContrato, TOTAL_PASOS } from './esquemas';
+
+export const CLAVE_BORRADOR = 'borrador_contrato_v1';
+export const MAX_BYTES_BORRADOR = 2048;
+const VERSION_BORRADOR = 1;
+
+export interface BorradorGuardado {
+  /** Índice del paso en que se dejó (0 = Unidad). */
+  paso: number;
+  datos: BorradorContrato;
+  /** La persona escribió el arriendo (habilita «Usar el canon base»). */
+  canonEditado: boolean;
+  /** La persona eligió la fecha de inicio (no se pisa al cambiar de unidad). */
+  inicioManual: boolean;
+}
+
+export type ResultadoGuardar = 'GUARDADO' | 'DEMASIADO_GRANDE' | 'FALLO';
+
+const texto = z.string();
+const textoONulo = z.string().nullable();
+const enteroONulo = z.number().int().nullable();
+
+const esquema = z.object({
+  version: z.literal(VERSION_BORRADOR),
+  arrendadorId: texto.min(1),
+  paso: z
+    .number()
+    .int()
+    .min(0)
+    .max(TOTAL_PASOS - 1),
+  canonEditado: z.boolean(),
+  inicioManual: z.boolean(),
+  datos: z.object({
+    inmuebleId: textoONulo,
+    unidadId: textoONulo,
+    plantilla: z.enum(['VIVIENDA_URBANA_LEY_820', 'LOCAL_COMERCIAL', 'PARQUEADERO']).nullable(),
+    modoInquilino: z.enum(['nuevo', 'existente']),
+    inquilinoId: textoONulo,
+    nombre: texto,
+    documento: texto,
+    telefono: texto,
+    canonCentavos: enteroONulo,
+    diaPago: texto,
+    formaPago: texto,
+    datosRecaudo: texto,
+    depositoCentavos: enteroONulo,
+    fechaInicio: texto,
+    fechaFin: texto,
+    duracionMeses: enteroONulo,
+    datosFiador: texto,
+    condiciones: texto,
+  }),
+});
+
+const oyentes = new Set<() => void>();
+
+/** Avisa cuando el borrador se guarda o se borra (la fila «Continuar borrador» se actualiza sola). */
+export function suscribirBorrador(oyente: () => void): () => void {
+  oyentes.add(oyente);
+  return () => {
+    oyentes.delete(oyente);
+  };
+}
+
+const avisar = () => oyentes.forEach((oyente) => oyente());
+
+/** Bytes en UTF-8 (sin TextEncoder, que no siempre está en el motor del teléfono). */
+function bytesUtf8(cadena: string): number {
+  let total = 0;
+  for (const caracter of cadena) {
+    const punto = caracter.codePointAt(0) as number;
+    total += punto < 0x80 ? 1 : punto < 0x800 ? 2 : punto < 0x10000 ? 3 : 4;
+  }
+  return total;
+}
+
+export async function guardarBorrador(
+  arrendadorId: string,
+  borrador: BorradorGuardado,
+): Promise<ResultadoGuardar> {
+  const contenido = JSON.stringify({ version: VERSION_BORRADOR, arrendadorId, ...borrador });
+  if (bytesUtf8(contenido) >= MAX_BYTES_BORRADOR) return 'DEMASIADO_GRANDE';
+  try {
+    await SecureStore.setItemAsync(CLAVE_BORRADOR, contenido);
+  } catch {
+    return 'FALLO';
+  }
+  avisar();
+  return 'GUARDADO';
+}
+
+export async function borrarBorrador(): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(CLAVE_BORRADOR);
+  } catch {
+    // Sin llavero no hay nada que hacer: el de otro usuario igual se ignora al leer.
+    return;
+  }
+  avisar();
+}
+
+/** El borrador de este arrendador. El de otro usuario, de otra versión o ilegible se borra. */
+export async function leerBorrador(arrendadorId: string): Promise<BorradorGuardado | null> {
+  let contenido: unknown;
+  try {
+    contenido = await SecureStore.getItemAsync(CLAVE_BORRADOR);
+  } catch {
+    return null;
+  }
+  if (typeof contenido !== 'string') return null;
+  let valor: unknown = null;
+  try {
+    valor = JSON.parse(contenido);
+  } catch {
+    valor = null;
+  }
+  const leido = esquema.safeParse(valor);
+  if (!leido.success || leido.data.arrendadorId !== arrendadorId) {
+    await borrarBorrador();
+    return null;
+  }
+  const { paso, datos, canonEditado, inicioManual } = leido.data;
+  return { paso, datos, canonEditado, inicioManual };
+}

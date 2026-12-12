@@ -5,6 +5,7 @@ import { esCerrado } from '../../../contratos/lectura';
 import { fuentes, v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Cifra } from '../Cifra';
+import { IconoV5 } from '../iconos/IconoV5';
 import { textoEstadoPago, textoVigencia } from './textos';
 
 interface Props {
@@ -56,7 +57,52 @@ export function FilaContratoV5({ contrato: c, direccion, onPress }: Props) {
   );
 }
 
+/** El contrato a medias, arriba de la lista (RD5-5). */
+export function FilaBorradorV5({
+  unidad,
+  paso,
+  onPress,
+}: {
+  /** Nombre de la unidad, si ya se eligió y se conoce. */
+  unidad?: string;
+  /** Número del paso (1 a 6). */
+  paso: number;
+  onPress: () => void;
+}) {
+  const titulo = ['Continuar borrador', unidad, `paso ${paso} de 6`].filter(Boolean).join(' · ');
+  return (
+    <Pressable
+      testID="fila-borrador"
+      accessibilityRole="button"
+      accessibilityLabel={titulo}
+      onPress={onPress}
+      style={({ pressed }) => [estilos.borrador, pressed && estilos.presionada]}
+    >
+      <Text style={estilos.textoBorrador}>{titulo}</Text>
+      <IconoV5 nombre="adelante" tamano={18} grosor={2.2} />
+    </Pressable>
+  );
+}
+
 const estilos = StyleSheet.create({
+  borrador: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 56,
+    marginTop: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: v5.colores.resaltado,
+  },
+  textoBorrador: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: fuentes.extranegrita,
+    fontSize: 15,
+    color: v5.colores.tinta,
+  },
   fila: {
     minHeight: v5.medidas.areaTactil,
     paddingVertical: 14,
