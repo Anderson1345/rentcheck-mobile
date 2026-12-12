@@ -5,7 +5,7 @@ import * as Linking from 'expo-linking';
 import { act } from 'react-test-renderer';
 
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
-import { PantallaAsistente } from '../componentes/asistente/PantallaAsistente';
+import { PantallaAsistenteV5 } from '../componentes/v5/asistente/PantallaAsistenteV5';
 import { crearToken } from '../pruebas/crearToken';
 import {
   botonDe,
@@ -67,7 +67,7 @@ const sesionInquilino: DatosSesion = {
 
 const CAMPO = 'Escribe tu pregunta';
 const FIJO =
-  'Consulta tus datos y te orienta. No hace cambios ni aprueba pagos. En temas legales orienta; no reemplaza a un abogado.';
+  'Responde con los datos que ya tienes en RentCheck. Lo que diga de la ley orienta; no reemplaza a un abogado.';
 
 const respuesta = (texto: string, acciones: unknown[] = []) => ({
   respuesta: texto,
@@ -77,11 +77,11 @@ const respuesta = (texto: string, acciones: unknown[] = []) => ({
 
 const montarArrendador = (rolesDeLaSesion?: readonly ('arrendador' | 'inquilino')[]) =>
   renderizarPantalla(
-    <PantallaAsistente rol="arrendador" rolesDeLaSesion={rolesDeLaSesion} />,
+    <PantallaAsistenteV5 rol="arrendador" rolesDeLaSesion={rolesDeLaSesion} />,
     sesionArrendador,
   );
 const montarInquilino = () =>
-  renderizarPantalla(<PantallaAsistente rol="inquilino" />, sesionInquilino);
+  renderizarPantalla(<PantallaAsistenteV5 rol="inquilino" />, sesionInquilino);
 
 type Raiz = Awaited<ReturnType<typeof montarArrendador>>['raiz'];
 
@@ -126,7 +126,7 @@ describe('Asistente: pantalla vacía', () => {
     ]) {
       expect(hayBoton(raiz, pregunta)).toBe(true);
     }
-    expect(hayBoton(raiz, 'Nueva conversación')).toBe(false);
+    expect(hayBoton(raiz, 'Nueva consulta')).toBe(false);
     expect(deshabilitado(raiz, 'Enviar')).toBe(true);
   });
 
@@ -149,7 +149,7 @@ describe('Asistente: pantalla vacía', () => {
     expect(campo.props.maxLength).toBe(1000);
   });
 
-  it('tocar una sugerencia la envía como primer mensaje y las sugerencias desaparecen', async () => {
+  it('tocar una sugerencia la envía y deja disponibles las preguntas aún no usadas', async () => {
     const { raiz } = await montarArrendador();
     await act(async () => {
       botonDe(raiz, '¿Quién me debe?').props.onPress();
@@ -157,7 +157,8 @@ describe('Asistente: pantalla vacía', () => {
     await esperar();
     expect(mockEnviar).toHaveBeenCalledTimes(1);
     expect(mockEnviar).toHaveBeenCalledWith({ mensaje: '¿Quién me debe?' });
-    expect(hayBoton(raiz, '¿Qué pagos tengo por validar?')).toBe(false);
+    expect(hayBoton(raiz, '¿Quién me debe?')).toBe(false);
+    expect(hayBoton(raiz, '¿Qué pagos tengo por validar?')).toBe(true);
     expect(todo(raiz)).toContain('Hola, soy el asistente.');
   });
 });
@@ -174,7 +175,7 @@ describe('Asistente: enviar y esperar', () => {
     expect(deshabilitado(raiz, 'Enviar')).toBe(false);
   });
 
-  it('muestra la burbuja de la persona (derecha) y la del asistente (izquierda), y vacía el campo', async () => {
+  it('muestra la pregunta y la ficha de respuesta y vacía el campo', async () => {
     const { raiz } = await montarArrendador();
     await enviar(raiz, '¿Quién me debe?');
     expect(burbujas(raiz, 'persona')).toHaveLength(1);
@@ -187,12 +188,12 @@ describe('Asistente: enviar y esperar', () => {
     expect(mockEnviar).toHaveBeenCalledWith({ mensaje: '¿Quién me debe?' });
   });
 
-  it('mientras espera: "Escribiendo…", Enviar deshabilitado y el mensaje de la persona ya visible', async () => {
+  it('mientras espera: "Revisando tus datos…", Enviar deshabilitado y el mensaje de la persona ya visible', async () => {
     let resolver!: (valor: unknown) => void;
     mockEnviar.mockReturnValue(new Promise((r) => (resolver = r)));
     const { raiz } = await montarArrendador();
     await enviar(raiz, 'Hola');
-    expect(todo(raiz)).toContain('Escribiendo…');
+    expect(todo(raiz)).toContain('Revisando tus datos…');
     expect(burbujas(raiz, 'persona')).toHaveLength(1);
     expect(deshabilitado(raiz, 'Enviando…')).toBe(true);
 
@@ -203,7 +204,7 @@ describe('Asistente: enviar y esperar', () => {
 
     await act(async () => resolver(respuesta('Listo.')));
     await esperar();
-    expect(todo(raiz)).not.toContain('Escribiendo…');
+    expect(todo(raiz)).not.toContain('Revisando tus datos…');
     expect(todo(raiz)).toContain('Listo.');
   });
 });
@@ -218,7 +219,7 @@ describe('Asistente: errores', () => {
     expect(todo(raiz)).toContain('El asistente no está disponible por ahora');
     expect(burbujas(raiz, 'persona')).toHaveLength(0);
     expect(campoTexto(raiz).props.value).toBe('¿Quién me debe?');
-    expect(todo(raiz)).not.toContain('Escribiendo…');
+    expect(todo(raiz)).not.toContain('Revisando tus datos…');
   });
 
   it('429: "Llegaste al límite de consultas del asistente; intenta más tarde"', async () => {
@@ -308,30 +309,31 @@ describe('Asistente: historial y nueva conversación', () => {
     expect(cuerpo.historial[1].texto).toHaveLength(1500);
   });
 
-  it('"Nueva conversación" aparece con mensajes, borra todo y el siguiente envío no lleva historial', async () => {
+  it('"Nueva consulta" aparece con mensajes, borra todo y el siguiente envío no lleva historial', async () => {
     const { raiz } = await montarArrendador();
     await enviar(raiz, 'uno');
-    expect(hayBoton(raiz, 'Nueva conversación')).toBe(true);
-    await act(async () => botonDe(raiz, 'Nueva conversación').props.onPress());
+    expect(hayBoton(raiz, 'Nueva consulta')).toBe(true);
+    await act(async () => botonDe(raiz, 'Nueva consulta').props.onPress());
     expect(burbujas(raiz, 'persona')).toHaveLength(0);
     expect(burbujas(raiz, 'asistente')).toHaveLength(0);
-    expect(hayBoton(raiz, 'Nueva conversación')).toBe(false);
+    expect(hayBoton(raiz, 'Nueva consulta')).toBe(false);
     // Vuelven las sugerencias.
     expect(hayBoton(raiz, '¿Quién me debe?')).toBe(true);
     await enviar(raiz, 'dos');
     expect(mockEnviar).toHaveBeenLastCalledWith({ mensaje: 'dos' });
   });
 
-  it('una respuesta que llega después de "Nueva conversación" no reaparece', async () => {
+  it('una respuesta que llega después de "Nueva consulta" no reaparece', async () => {
     let resolver!: (valor: unknown) => void;
     mockEnviar.mockReturnValue(new Promise((r) => (resolver = r)));
     const { raiz } = await montarArrendador();
     await enviar(raiz, 'uno');
-    await act(async () => botonDe(raiz, 'Nueva conversación').props.onPress());
+    await act(async () => botonDe(raiz, 'Nueva consulta').props.onPress());
     await act(async () => resolver(respuesta('respuesta tardía')));
     await esperar();
     expect(todo(raiz)).not.toContain('respuesta tardía');
     expect(burbujas(raiz, 'asistente')).toHaveLength(0);
+    expect(campoTexto(raiz).props.value).toBe('');
   });
 
   it('la conversación solo vive en memoria: al desmontar la pantalla (cerrar sesión) se pierde', async () => {
@@ -358,7 +360,7 @@ describe('Asistente: rol', () => {
     expect((mockEnviar.mock.calls[0][0] as { rol?: string }).rol).toBe('ARRENDADOR');
 
     const inq = await renderizarPantalla(
-      <PantallaAsistente rol="inquilino" rolesDeLaSesion={['inquilino', 'arrendador']} />,
+      <PantallaAsistenteV5 rol="inquilino" rolesDeLaSesion={['inquilino', 'arrendador']} />,
       sesionInquilino,
     );
     await enviar(inq.raiz, 'hola');
