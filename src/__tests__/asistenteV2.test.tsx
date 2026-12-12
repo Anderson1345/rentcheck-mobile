@@ -1,3 +1,4 @@
+import { FilaCola } from '../componentes/v5/FilaCola';
 // Asistente v2 (RD3-3): la respuesta como página, el compositor pegado encima del teclado (una línea que
 // crece hasta 4 y luego se desplaza por dentro, «Enviar» siempre a la vista, sin el relleno doble de
 // Android) y la misma pantalla para los dos roles (la ruta del arrendador usa la del inquilino v2).
@@ -12,7 +13,7 @@ import {
   LARGO_MAXIMO_CAMPO,
   LINEA_COMPOSITOR,
   LINEAS_MAXIMAS_COMPOSITOR,
-} from '../componentes/v2/inquilino/PantallaAsistente';
+} from '../componentes/v5/asistente/PantallaAsistenteV5';
 import { calcularSolapamiento, useSolapamientoTeclado } from '../componentes/v2/useSolapamientoTeclado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -70,30 +71,36 @@ beforeEach(() => {
   mockEnviar.mockResolvedValue(RESPUESTA);
 });
 
-describe('Asistente v2 con el rol de arrendador (RD3-3)', () => {
-  it('la ruta del arrendador usa la pantalla v2: texto fijo, «solo consulta» y sus sugerencias', async () => {
+describe('Asistente v5 en ambas rutas', () => {
+  it('la ruta del arrendador usa la pantalla v5: texto fijo, «solo consulta» y sus sugerencias', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
     const textos = textosDe(raiz);
-    expect(textos).toContain('Solo consulta · no cambia nada');
+    expect(textos).toContain('Asistente · solo consulta, no cambia nada');
     expect(textos).toContain(
-      'Consulta tus datos y te orienta. No hace cambios ni aprueba pagos. En temas legales orienta; no reemplaza a un abogado.',
+      'Responde con los datos que ya tienes en RentCheck. Lo que diga de la ley orienta; no reemplaza a un abogado.',
     );
     for (const pregunta of ['¿Quién me debe?', '¿Qué pagos tengo por validar?', '¿Qué contratos vencen pronto?']) {
       expect(hayBoton(raiz, pregunta)).toBe(true);
     }
     expect(hayBoton(raiz, '¿Cuánto debo?')).toBe(false);
+    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3]);
   });
 
   it('la ruta del inquilino sigue con las suyas (misma pantalla, otro rol)', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteInquilino />, sesionInquilino);
     expect(hayBoton(raiz, '¿Cuánto debo?')).toBe(true);
     expect(hayBoton(raiz, '¿Quién me debe?')).toBe(false);
+    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3]);
   });
 
-  it('la respuesta es una página: la pregunta como título, «Respuesta», el texto y el botón como fila con flecha', async () => {
+  it('envía la sugerencia, muestra la hora de recepción, navega y limpia el hilo', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
-    await escribirEn(raiz, CAMPO, '¿Quién me debe?');
-    await act(async () => botonDe(raiz, 'Enviar').props.onPress());
+    let responder!: (valor: typeof RESPUESTA) => void;
+    mockEnviar.mockReturnValueOnce(new Promise((resolve) => { responder = resolve; }));
+    const reloj = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 12, 14));
+    await act(async () => botonDe(raiz, '¿Quién me debe?').props.onPress());
+    reloj.mockReturnValue(Date.UTC(2026, 11, 12, 15, 30));
+    await act(async () => responder(RESPUESTA));
     await esperar();
     expect(mockEnviar).toHaveBeenCalledWith({ mensaje: '¿Quién me debe?' });
     const titulo = raiz.root.findAll(
@@ -102,12 +109,15 @@ describe('Asistente v2 con el rol de arrendador (RD3-3)', () => {
     expect(titulo.props.accessibilityRole).toBe('header');
     expect(titulo.props.accessibilityLabel).toBe('Tú: ¿Quién me debe?');
     const textos = textosDe(raiz);
-    expect(textos).toEqual(expect.arrayContaining(['Respuesta', 'Te deben $1.500.000 este mes.']));
+    expect(textos).toEqual(expect.arrayContaining(['Consultado a las 10:30 a. m.', 'Te deben $1.500.000 este mes.']));
     await act(async () => botonDe(raiz, 'Ver estado de cuenta').props.onPress());
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/[id]',
       params: { id: 'c1' },
     });
+    await act(async () => botonDe(raiz, 'Nueva consulta').props.onPress());
+    expect(textosDe(raiz)).not.toContain(RESPUESTA.respuesta);
+    expect(raiz.root.findAllByType(FilaCola)).toHaveLength(3);
   });
 });
 

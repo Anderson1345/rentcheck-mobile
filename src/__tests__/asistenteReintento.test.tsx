@@ -4,7 +4,7 @@
 import { act } from 'react-test-renderer';
 
 import { ErrorApi } from '../api/cliente';
-import { PantallaAsistente } from '../componentes/asistente/PantallaAsistente';
+import { PantallaAsistenteV5 } from '../componentes/v5/asistente/PantallaAsistenteV5';
 import { crearToken } from '../pruebas/crearToken';
 import {
   botonDe,
@@ -83,7 +83,7 @@ const valorCampo = (raiz: Raiz) =>
   )[0].props.value;
 
 async function montar() {
-  const montado = await renderizarPantalla(<PantallaAsistente rol="arrendador" />, sesion);
+  const montado = await renderizarPantalla(<PantallaAsistenteV5 rol="arrendador" />, sesion);
   // Desde aquí los temporizadores son falsos: la cuenta regresiva se mueve a voluntad.
   jest.useFakeTimers();
   return montado.raiz;
@@ -209,18 +209,17 @@ describe('Asistente: proveedor ocupado → Reintentar con cuenta regresiva', () 
     ]);
   });
 
-  it('"Nueva conversación" quita el error y el botón de reintento', async () => {
-    mockEnviar.mockRejectedValueOnce(ocupado(30)).mockResolvedValueOnce(respuesta('ok'));
+  it('"Nueva consulta" quita el error y el botón de reintento', async () => {
+    mockEnviar.mockRejectedValueOnce(ocupado(30));
     const raiz = await montar();
     await mandar(raiz, 'hola');
     expect(hayBoton(raiz, 'Reintentar en 30 s')).toBe(true);
-    // Sin mensajes en la conversación no hay "Nueva conversación"; se envía otro para tenerla.
-    await avanzar(30_000);
-    await mandar(raiz, 'otro');
     await act(async () => {
-      botonDe(raiz, 'Nueva conversación').props.onPress();
+      botonDe(raiz, 'Nueva consulta').props.onPress();
     });
     expect(hayBoton(raiz, 'Reintentar')).toBe(false);
+    expect(hayBoton(raiz, 'Reintentar en 30 s')).toBe(false);
+    expect(valorCampo(raiz)).toBe('');
   });
 
   it('el texto fallido sigue disponible en el campo por si la persona prefiere editarlo', async () => {
