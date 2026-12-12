@@ -261,15 +261,15 @@ describe('Más del arrendador (R4-C): filas agrupadas con icono', () => {
   });
 });
 
-describe('fila "Mantenimiento" en Más', () => {
-  it('aparece con su subtítulo y abre la lista de mantenimiento', async () => {
+describe('fila "Arreglos" en la Cuenta', () => {
+  it('aparece en Herramientas y abre la lista de mantenimiento', async () => {
     const { raiz } = await montar(<MasArrendador />);
-    expect(todo(raiz)).toContain('Mantenimiento');
+    expect(todo(raiz)).toContain('Arreglos');
     expect(todo(raiz)).toContain('Mi perfil');
     const fila = raiz.root.find(
       (n) =>
         n.props.accessibilityRole === 'button' &&
-        n.findAll((h) => h.props.children === 'Mantenimiento').length > 0,
+        n.findAll((h) => h.props.children === 'Arreglos').length > 0,
     );
     await act(async () => fila.props.onPress());
     expect(mockPush).toHaveBeenCalledWith('/mantenimiento');
