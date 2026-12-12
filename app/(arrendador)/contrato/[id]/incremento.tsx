@@ -1,25 +1,22 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { aplicarIncremento } from '@/api/contratos';
 import { mensajeDeErrorAccion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
-  CargaContrato,
-  confirmarAccion,
   MensajeAccion,
-  NoEncontradoContrato,
   ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
 import { ControlSegmentado } from '@/componentes/ControlSegmentado';
 import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Superficie } from '@/componentes/Superficie';
 import { Texto } from '@/componentes/Texto';
+import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
+import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
 import { useVistaPreviaIncremento } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, formatearPorcentaje, parsearPorcentaje } from '@/contratos/acciones';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
@@ -44,19 +41,18 @@ function textoIncremento(modo: 'ipc' | 'otro', texto: string): string {
     : `${formatearPorcentaje(resultado.valor)} %`;
 }
 
-// Incremento anual (rediseño R4-E, vista previa P1-A2): arriba el resumen (canon actual, el incremento
-// y el canon nuevo con la fecha desde la que rige, que calcula el servidor con la vista previa antes de
-// confirmar), luego la opción y el porcentaje con la etiqueta afuera, los avisos de siempre (períodos
-// pagados con el canon anterior; el tope del IPC en vivienda) y "Aplicar incremento" en la barra fija.
-// Mientras la vista previa carga, o si el servidor la rechaza, no se puede confirmar. Solo con el
-// contrato ACTIVO, como en el detalle (accionesDisponibles). El POST no cambia.
+// Incremento anual (v5, mesa de decisión; vista previa P1-A2): el contrato arriba, el resumen (canon
+// actual, el incremento y el canon nuevo con la fecha desde la que rige, que calcula el servidor antes de
+// confirmar), la opción y el porcentaje, los avisos de siempre y el pie fijo con la casilla. Mientras la
+// vista previa carga, o si el servidor la rechaza, no se puede confirmar. Solo con el contrato ACTIVO, como
+// en el detalle (accionesDisponibles). El POST no cambia.
 export default function IncrementoContrato() {
-  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const accion = useAccionContrato<Awaited<ReturnType<typeof aplicarIncremento>>>(id, 'incremento');
   const [modo, setModo] = useState<'ipc' | 'otro'>('ipc');
   const [texto, setTexto] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [marcada, setMarcada] = useState(false);
 
   // Lo que se le pide al servidor: undefined = IPC; un número; null = lo escrito no se puede leer.
   let escrito: number | undefined | null = undefined;
@@ -79,7 +75,7 @@ export default function IncrementoContrato() {
   const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
 
   return (
-    <CargaContrato id={id} sinMarco noEncontrado={() => <NoEncontradoContrato />}>
+    <CargaDecision id={id}>
       {(contrato) => {
         if (accion.fase === 'exito') {
           const incremento = accion.resultado?.incremento_ipc;
@@ -87,26 +83,19 @@ export default function IncrementoContrato() {
           const nuevo = incremento?.canon_nuevo_centavos ?? accion.despues?.canon_centavos;
           const porcentaje = formatearPorcentaje(incremento?.porcentaje_ipc_aplicado);
           return (
-            <PantallaPila
-              accionFija={<Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />}
-            >
-              <Texto variante="titulo" accessibilityRole="header">
-                Incremento aplicado
-              </Texto>
-              <Superficie style={estilos.grupo}>
-                {anterior !== undefined && nuevo !== undefined ? (
-                  <Texto variante="cuerpoFuerte">
-                    {`${centavosAPesosTexto(anterior)} → ${centavosAPesosTexto(nuevo)}`}
-                  </Texto>
-                ) : null}
-                {porcentaje ? (
-                  <Texto variante="cuerpo">{`Porcentaje aplicado: ${porcentaje} %`}</Texto>
-                ) : null}
-                <Texto variante="secundario" color={colores.textoSecundario}>
-                  Se generó un otrosí: lo verás en los documentos del contrato.
-                </Texto>
-              </Superficie>
-            </PantallaPila>
+            <ResultadoAccion sello titulo="Incremento aplicado">
+              {anterior !== undefined && nuevo !== undefined ? (
+                <LineaResultado>
+                  {`${centavosAPesosTexto(anterior)} → ${centavosAPesosTexto(nuevo)}`}
+                </LineaResultado>
+              ) : null}
+              {porcentaje ? (
+                <LineaResultado>{`Porcentaje aplicado: ${porcentaje} %`}</LineaResultado>
+              ) : null}
+              <LineaResultado>
+                Se generó un otrosí: lo verás en los documentos del contrato.
+              </LineaResultado>
+            </ResultadoAccion>
           );
         }
 
@@ -131,17 +120,8 @@ export default function IncrementoContrato() {
           }
           setErrorLocal(null);
           // Sin la vista previa de ESTE valor no se confirma.
-          if (!previa) return;
-          const que =
-            porcentaje === undefined
-              ? 'Se aplicará el IPC del año anterior (lo calcula el servidor).'
-              : `Se aplicará un incremento de ${formatearPorcentaje(porcentaje)} %.`;
-          confirmarAccion(
-            'Aplicar incremento',
-            `Canon actual: ${centavosAPesosTexto(contrato.canon_centavos)}. ${que} Se genera un otrosí.`,
-            'Aplicar',
-            () => void accion.iniciar(() => aplicarIncremento(id, porcentaje)),
-          );
+          if (!previa || !marcada) return;
+          void accion.iniciar(() => aplicarIncremento(id, porcentaje));
         }
 
         const filas = [
@@ -165,16 +145,20 @@ export default function IncrementoContrato() {
         ];
 
         return (
-          <PantallaPila
-            accionFija={
-              accion.fase === 'incierto' ? undefined : (
-                <Boton
+          <MesaDecision
+            contrato={contrato}
+            ceja="Cambiar el contrato"
+            titulo="Incremento anual"
+            pie={
+              accion.fase === 'incierto' ? null : (
+                <PieDecision
                   titulo="Aplicar incremento"
-                  tituloCargando="Aplicando…"
-                  cargando={ocupado}
-                  deshabilitado={sinVistaPrevia}
-                  ancho="completo"
-                  onPress={aplicar}
+                  variante="tinta"
+                  marcada={marcada}
+                  onMarcar={setMarcada}
+                  enviando={ocupado}
+                  bloqueado={sinVistaPrevia}
+                  onConfirmar={aplicar}
                 />
               )
             }
@@ -184,14 +168,25 @@ export default function IncrementoContrato() {
 
             <View style={estilos.grupo}>
               <EncabezadoSeccion titulo="Incremento" />
-              <ControlSegmentado opciones={OPCIONES} valor={modo} onCambio={setModo} />
+              <ControlSegmentado
+                opciones={OPCIONES}
+                valor={modo}
+                onCambio={(nuevo) => {
+                  // Cambió lo que se acepta: hay que volver a marcar.
+                  setMarcada(false);
+                  setModo(nuevo);
+                }}
+              />
               {modo === 'ipc' ? (
                 <Texto variante="cuerpo">IPC del año anterior (lo calcula el servidor)</Texto>
               ) : (
                 <CampoTexto
                   etiqueta="Porcentaje"
                   valor={texto}
-                  onCambio={setTexto}
+                  onCambio={(nuevo) => {
+                    setMarcada(false);
+                    setTexto(nuevo);
+                  }}
                   error={errorLocal ?? undefined}
                   keyboardType="decimal-pad"
                   returnKeyType="done"
@@ -203,6 +198,9 @@ export default function IncrementoContrato() {
                   No puede superar el IPC del año anterior.
                 </Texto>
               ) : null}
+              <Texto variante="secundario" color={colores.textoSecundario}>
+                Se genera un otrosí.
+              </Texto>
             </View>
 
             <Aviso
@@ -216,10 +214,10 @@ export default function IncrementoContrato() {
               recargable={accion.recargable}
               onRecargar={() => void accion.recargar()}
             />
-          </PantallaPila>
+          </MesaDecision>
         );
       }}
-    </CargaContrato>
+    </CargaDecision>
   );
 }
 

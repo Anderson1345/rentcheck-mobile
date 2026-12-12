@@ -14,6 +14,11 @@ export default function LayoutArrendador() {
       <Stack.Screen name="inmueble/[id]/editar" options={{ title: 'Editar inmueble' }} />
       <Stack.Screen name="inmueble/[id]/unidad/nueva" options={{ title: 'Nueva unidad' }} />
       <Stack.Screen name="inmueble/[id]/unidad/[unidadId]" options={{ title: 'Editar unidad' }} />
+      {/* El editor dibuja su propio «Volver a la unidad». */}
+      <Stack.Screen
+        name="inmueble/[id]/unidad/[unidadId]/editar"
+        options={{ headerShown: false }}
+      />
       <Stack.Screen name="perfil" options={{ title: 'Mi perfil' }} />
       <Stack.Screen name="asistente-arrendador" options={{ title: 'Asistente' }} />
       {/* RD2 (v2): Alertas, Ingresos y Revisar pago dibujan su propia cabecera (con «← Atrás»). */}
@@ -31,13 +36,11 @@ export default function LayoutArrendador() {
       <Stack.Screen name="contrato/[id]/acceso" options={{ title: 'Código de acceso' }} />
       {/* RD5: el cuaderno dibuja su propia cabecera (la foto de la unidad, con atrás). */}
       <Stack.Screen name="contrato/[id]/estado-cuenta" options={{ headerShown: false }} />
-      <Stack.Screen name="contrato/[id]/incremento" options={{ title: 'Incremento anual' }} />
-      <Stack.Screen name="contrato/[id]/prorroga" options={{ title: 'Prórroga' }} />
-      <Stack.Screen name="contrato/[id]/aviso" options={{ title: 'Aviso de no renovación' }} />
-      <Stack.Screen
-        name="contrato/[id]/terminacion"
-        options={{ title: 'Terminación anticipada' }}
-      />
+      {/* RD5-6: las acciones legales dibujan su propia cabecera de tinta (con atrás). */}
+      <Stack.Screen name="contrato/[id]/incremento" options={{ headerShown: false }} />
+      <Stack.Screen name="contrato/[id]/prorroga" options={{ headerShown: false }} />
+      <Stack.Screen name="contrato/[id]/aviso" options={{ headerShown: false }} />
+      <Stack.Screen name="contrato/[id]/terminacion" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/[id]/corregir" options={{ title: 'Corregir datos' }} />
       <Stack.Screen
         name="contrato/[id]/corregir-inquilino"

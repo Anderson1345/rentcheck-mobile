@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -67,7 +67,6 @@ export default function EditarUnidad() {
 
   return (
     <View style={estilos.pantalla}>
-      <Stack.Screen options={{ headerShown: false }} />
       <View style={[estilos.barra, { paddingTop: top }]}>
         <BotonTexto titulo="Volver a la unidad" icono="atras" onPress={volver} />
       </View>

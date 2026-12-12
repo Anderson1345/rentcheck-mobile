@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorApi } from '@/api/cliente';
@@ -11,27 +11,31 @@ import type { Inmueble } from '@/api/inmuebles';
 import { Aviso } from '@/componentes/Aviso';
 import { BotonRecordatorio, NotaRecordatorio } from '@/componentes/cobro/BotonRecordatorio';
 import { FilaAccionContrato } from '@/componentes/contratos/FilaAccionContrato';
-import { GestionarContrato } from '@/componentes/contratos/GestionarContrato';
-import { AvisosContrato, FilaPeriodo } from '@/componentes/contratos/LecturaContrato';
+import { FilaPeriodo } from '@/componentes/contratos/LecturaContrato';
+import { ESTADOS_CONTRATO } from '@/componentes/estados';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
 import { AccionTexto } from '@/componentes/v2/AccionTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
-import { VolverV2 } from '@/componentes/v2/VolverV2';
+import { BotonTexto } from '@/componentes/v5/BotonTexto';
+import { Ceja } from '@/componentes/v5/Ceja';
+import { Cifra } from '@/componentes/v5/Cifra';
+import { AvisosDelContrato } from '@/componentes/v5/contratos/AvisosDelContrato';
+import { CambiarOTerminar } from '@/componentes/v5/contratos/CambiarOTerminar';
+import { textoEstadoPago } from '@/componentes/v5/contratos/textos';
+import { FranjaFoto } from '@/componentes/v5/FranjaFoto';
+import { BotonAtras } from '@/componentes/v5/inicio/BotonAtras';
+import { Titular } from '@/componentes/v5/Titular';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInmuebles } from '@/consultas/inmuebles';
-import {
-  avanceContrato,
-  proximosPagos,
-  textoChipContrato,
-  textoDiasRestantes,
-} from '@/contratos/lectura';
+import { avanceContrato, proximosPagos, textoDiasRestantes } from '@/contratos/lectura';
 import { deudaDeEstadoCuenta } from '@/cobro/recordatorio';
 import { ETIQUETA_PLANTILLA, esPlantillaVivienda } from '@/contratos/plantilla';
-import { v2 } from '@/tema';
+import { useSesion } from '@/sesion/SesionProvider';
+import { fuentes, v2, v5 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaCorta, hoyBogota } from '@/utilidades/fechas';
 
@@ -81,7 +85,7 @@ export default function DetalleContrato() {
     }
     return (
       <View style={[estilos.pantalla, { paddingTop: top + 8, paddingHorizontal: 22 }]}>
-        <VolverV2 titulo="Contratos" onPress={volver} />
+        <BotonAtras onPress={volver} />
         <View style={estilos.bloque}>{cuerpo}</View>
       </View>
     );
@@ -95,41 +99,47 @@ export default function DetalleContrato() {
       | '/contrato/[id]/inventario',
   ) => router.push({ pathname, params: { id: contrato.id } });
 
+  const pago = contrato.estado_pago ? textoEstadoPago(contrato).texto : undefined;
+
   return (
     <ScrollView
       style={estilos.pantalla}
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={[
-        estilos.contenido,
-        { paddingTop: top + 8, paddingBottom: bottom + 40 },
-      ]}
+      contentContainerStyle={{ paddingBottom: bottom + 40 }}
     >
-      <Cabecera contrato={contrato} onVolver={volver} />
-      <AvisosContrato
-        aviso={contrato.aviso_no_renovacion}
-        terminacion={contrato.terminacion_anticipada}
+      <FranjaFoto
+        uri={contrato.unidad.foto_principal_url ?? null}
+        alto={170}
+        descripcion={`Foto de ${contrato.unidad.nombre}`}
+        renovarUri={async () => (await refetch()).data?.unidad.foto_principal_url}
+        onAtras={volver}
+        etiquetaAtras="Volver a Contratos"
       />
-      <Cifras contrato={contrato} />
-      <Inquilino contrato={contrato} />
-      <RecordatorioCobro contrato={contrato} />
-      <ProximosPagos contratoId={contrato.id} />
-      <View testID="documentos-contrato">
-        <EtiquetaGrupo>Documentos</EtiquetaGrupo>
-        <FilaAccionContrato
-          titulo="Estado de cuenta"
-          onPress={() => ir('/contrato/[id]/estado-cuenta')}
-        />
-        <FilaAccionContrato titulo="Documentos" onPress={() => ir('/contrato/[id]/documentos')} />
-        <FilaAccionContrato
-          titulo="Código de acceso"
-          onPress={() => ir('/contrato/[id]/acceso')}
-        />
-        <FilaAccionContrato titulo="Inventario" onPress={() => ir('/contrato/[id]/inventario')} />
+      <View style={estilos.contenido}>
+        <Cabecera contrato={contrato} />
+        <AvisosDelContrato contrato={contrato} />
+        <Partes contrato={contrato} />
+        <RecordatorioCobro contrato={contrato} />
+        <Arriendo contrato={contrato} />
+        <Garantias contrato={contrato} />
+        <Incrementos contrato={contrato} />
+        <View testID="documentos-contrato">
+          <FilaAccionContrato
+            titulo="Pagos"
+            explicacion={pago}
+            onPress={() => ir('/contrato/[id]/estado-cuenta')}
+          />
+          <FilaAccionContrato titulo="Documentos" onPress={() => ir('/contrato/[id]/documentos')} />
+          <FilaAccionContrato
+            titulo="Código de acceso"
+            onPress={() => ir('/contrato/[id]/acceso')}
+          />
+          <FilaAccionContrato titulo="Inventario" onPress={() => ir('/contrato/[id]/inventario')} />
+        </View>
+        <ProximosPagos contratoId={contrato.id} />
+        <CambiarOTerminar contrato={contrato} />
       </View>
-      <Condiciones contrato={contrato} />
-      <Incrementos contrato={contrato} />
-      <GestionarContrato contrato={contrato} />
     </ScrollView>
   );
 }
@@ -163,32 +173,19 @@ function textoSinDias(c: ContratoDetalle): string {
 const textoFaltan = (dias: number) =>
   dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`;
 
-function Cabecera({ contrato: c, onVolver }: { contrato: ContratoDetalle; onVolver: () => void }) {
+/** El encabezado del documento: tipo y estado, «Unidad · Inquilino», dirección y el avance del plazo. */
+function Cabecera({ contrato: c }: { contrato: ContratoDetalle }) {
   const direccion = useDireccionEnCache(c.unidad.inmueble_id);
   const activo = c.estado === 'ACTIVO';
   const avance = avanceContrato(c.fecha_inicio, c.fecha_fin, hoyBogota());
   const porcentaje = Math.round(avance.fraccion * 100);
-  const plantilla = ETIQUETA_PLANTILLA[c.tipo_plantilla];
-  const enMora = c.estado_pago === 'EN_MORA';
   return (
     <View style={estilos.grupo}>
-      <View style={estilos.filaArriba}>
-        <VolverV2 titulo="Contratos" onPress={onVolver} />
-        <TextoV2
-          variante="etiquetaGrupo"
-          mayusculas
-          color={enMora ? v2.colores.ladrilloTexto : v2.colores.textoSec}
-          testID="estado-contrato"
-        >
-          {textoEstadoCabecera(c)}
-        </TextoV2>
-      </View>
-      <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.titulo}>
-        {c.unidad.nombre}
-      </TextoV2>
-      <TextoV2 variante="cuerpoMedio" color={v2.colores.textoSec}>
-        {`${direccion ? `${direccion} · ` : `${plantilla} · `}${c.inquilino.nombre}`}
-      </TextoV2>
+      <Ceja testID="estado-contrato">
+        {`${ETIQUETA_PLANTILLA[c.tipo_plantilla]} · ${ESTADOS_CONTRATO[c.estado].etiqueta}`}
+      </Ceja>
+      <Titular tamano={30}>{`${c.unidad.nombre} · ${c.inquilino.nombre}`}</Titular>
+      {direccion ? <Text style={estilos.secundario}>{direccion}</Text> : null}
       <View style={estilos.avance}>
         <View style={estilos.filaDias}>
           <TextoV2 variante="filaTitulo" cifras style={estilos.dias} testID="dias-restantes">
@@ -212,83 +209,129 @@ function Cabecera({ contrato: c, onVolver }: { contrato: ContratoDetalle; onVolv
           ) : null}
         </View>
         <View style={estilos.filaFechas}>
-          <TextoV2 variante="etiquetaGrupo" color={v2.colores.textoTer} cifras style={estilos.fecha}>
+          <Cifra tamano={13} color={v5.colores.textoTer}>
             {formatearFechaCorta(c.fecha_inicio)}
-          </TextoV2>
+          </Cifra>
           {activo ? (
-            <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.ladrilloTexto} style={estilos.fecha}>
-              {textoDiasRestantes(avance.diasRestantes)}
-            </TextoV2>
+            <Text style={estilos.restantes}>{textoDiasRestantes(avance.diasRestantes)}</Text>
           ) : null}
-          <TextoV2 variante="etiquetaGrupo" color={v2.colores.textoTer} cifras style={estilos.fecha}>
+          <Cifra tamano={13} color={v5.colores.textoTer}>
             {formatearFechaCorta(c.fecha_fin)}
-          </TextoV2>
+          </Cifra>
         </View>
       </View>
     </View>
   );
 }
 
-/** «✓ Vinculado», «Sin vincular», «Programado», «Finalizado · En mora»… (el estado lo da el servidor). */
-function textoEstadoCabecera(c: ContratoDetalle): string {
-  const base = textoChipContrato(c.estado, c.estado_pago);
-  if (c.estado === 'ACTIVO') {
-    return `${c.vinculado ? '✓ Vinculado' : 'Sin vincular'} · ${base}`;
-  }
-  return base;
-}
-
-/** Canon, «Paga el» y depósito en una franja con la línea gruesa de tinta arriba. */
-function Cifras({ contrato: c }: { contrato: ContratoDetalle }) {
-  const vivienda = esPlantillaVivienda(c.tipo_plantilla);
-  const datos: { etiqueta: string; valor: string }[] = [
-    { etiqueta: 'Canon', valor: centavosAPesosTexto(c.canon_centavos) },
-    ...(c.dia_pago !== undefined
-      ? [{ etiqueta: 'Paga el', valor: `${c.dia_pago} de cada mes` }]
-      : []),
-    ...(!vivienda && c.deposito_centavos
-      ? [{ etiqueta: 'Depósito', valor: centavosAPesosTexto(c.deposito_centavos) }]
-      : []),
-  ];
+/** Una sección del documento, separada por una línea (sin tarjetas). */
+function Seccion({
+  titulo,
+  testID,
+  children,
+}: {
+  titulo: string;
+  testID?: string;
+  children: ReactNode;
+}) {
   return (
-    <View testID="cifras-contrato" style={estilos.cifras}>
-      {datos.map((d) => (
-        <View key={d.etiqueta} style={estilos.cifra}>
-          <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
-            {d.etiqueta}
-          </TextoV2>
-          <TextoV2 variante="accionFila" cifras style={estilos.valorCifra}>
-            {d.valor}
-          </TextoV2>
-        </View>
-      ))}
+    <View testID={testID} style={estilos.seccion}>
+      <Titular nivel="seccion" tamano={20}>
+        {titulo}
+      </Titular>
+      {children}
     </View>
   );
 }
 
-/** Quién es el inquilino: nombre, cédula y «Llamar» cuando hay teléfono. */
-function Inquilino({ contrato: c }: { contrato: ContratoDetalle }) {
-  const telefono = c.inquilino.telefono;
+/** Un renglón «etiqueta: valor» del documento. */
+function Dato({
+  etiqueta,
+  valor,
+  cifra = false,
+}: {
+  etiqueta: string;
+  valor: string;
+  cifra?: boolean;
+}) {
   return (
-    <View testID="inquilino-contrato" style={estilos.inquilino}>
-      <View style={estilos.textosInquilino}>
-        <EtiquetaGrupo>Inquilino</EtiquetaGrupo>
-        <TextoV2 variante="filaTitulo">{c.inquilino.nombre}</TextoV2>
-        {c.inquilino.cedula ? (
-          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer} cifras>
-            {`Cédula ${c.inquilino.cedula}`}
-          </TextoV2>
-        ) : null}
-      </View>
+    <View style={estilos.dato}>
+      <Text style={estilos.secundario}>{etiqueta}</Text>
+      {cifra ? (
+        <Cifra tamano={16} fuerte>
+          {valor}
+        </Cifra>
+      ) : (
+        <Text style={estilos.valor}>{valor}</Text>
+      )}
+    </View>
+  );
+}
+
+/** Arrendador (quien tiene la sesión) e inquilino, con si ya entró con su código. */
+function Partes({ contrato: c }: { contrato: ContratoDetalle }) {
+  const { usuario } = useSesion();
+  const { nombre, cedula, telefono, correo } = c.inquilino;
+  return (
+    <Seccion titulo="Partes" testID="inquilino-contrato">
+      {usuario?.nombre ? <Dato etiqueta="Arrendador" valor={usuario.nombre} /> : null}
+      <Dato etiqueta="Inquilino" valor={nombre} />
+      <Text style={estilos.secundario}>
+        {c.vinculado ? 'Ya entró con su código' : 'Aún no entra con su código'}
+      </Text>
+      {cedula ? <Text style={estilos.secundario}>{`Cédula ${cedula}`}</Text> : null}
+      {telefono ? <Dato etiqueta="Teléfono del inquilino" valor={telefono} /> : null}
+      {correo ? <Dato etiqueta="Correo del inquilino" valor={correo} /> : null}
       {telefono ? (
-        <AccionTexto
-          titulo="Llamar"
-          variante="subrayado"
-          accessibilityRole="button"
-          onPress={() => void Linking.openURL(`tel:${telefono}`)}
-        />
+        <BotonTexto titulo="Llamar" onPress={() => void Linking.openURL(`tel:${telefono}`)} />
       ) : null}
-    </View>
+    </Seccion>
+  );
+}
+
+function Arriendo({ contrato: c }: { contrato: ContratoDetalle }) {
+  return (
+    <Seccion titulo="Arriendo" testID="cifras-contrato">
+      <Dato etiqueta="Canon" valor={centavosAPesosTexto(c.canon_centavos)} cifra />
+      {c.dia_pago !== undefined ? (
+        <Dato etiqueta="Paga el" valor={`${c.dia_pago} de cada mes`} />
+      ) : null}
+      <Dato
+        etiqueta="Vigencia"
+        valor={`${formatearFechaCorta(c.fecha_inicio)} → ${formatearFechaCorta(c.fecha_fin)}`}
+      />
+      {c.forma_pago ? <Dato etiqueta="Forma de pago" valor={c.forma_pago} /> : null}
+      {c.datos_recaudo ? <Dato etiqueta="Datos de recaudo" valor={c.datos_recaudo} /> : null}
+    </Seccion>
+  );
+}
+
+/** Depósito (solo fuera de vivienda), fiador o póliza y las condiciones particulares, plegables. */
+function Garantias({ contrato: c }: { contrato: ContratoDetalle }) {
+  const [abiertas, setAbiertas] = useState(false);
+  const deposito =
+    !esPlantillaVivienda(c.tipo_plantilla) && c.deposito_centavos && c.deposito_centavos > 0
+      ? c.deposito_centavos
+      : null;
+  const fiador = c.datos_fiador_o_poliza;
+  const condiciones = c.condicionesParticularesTexto;
+  if (deposito === null && !fiador && !condiciones) return null;
+  return (
+    <Seccion titulo="Garantías y condiciones" testID="condiciones-contrato">
+      {deposito !== null ? (
+        <Dato etiqueta="Depósito" valor={centavosAPesosTexto(deposito)} cifra />
+      ) : null}
+      {fiador ? <Dato etiqueta="Fiador o póliza" valor={fiador} /> : null}
+      {condiciones ? (
+        <>
+          <BotonTexto
+            titulo={abiertas ? 'Ocultar condiciones particulares' : 'Ver condiciones particulares'}
+            onPress={() => setAbiertas(!abiertas)}
+          />
+          {abiertas ? <Text style={estilos.valor}>{condiciones}</Text> : null}
+        </>
+      ) : null}
+    </Seccion>
   );
 }
 
@@ -340,70 +383,41 @@ function ProximosPagos({ contratoId }: { contratoId: string }) {
   );
 }
 
-/** Datos del contrato que no van en la franja de cifras: plantilla, contacto y datos de recaudo. */
-function Condiciones({ contrato: c }: { contrato: ContratoDetalle }) {
-  const datos: { etiqueta: string; valor: string }[] = [
-    { etiqueta: 'Plantilla', valor: ETIQUETA_PLANTILLA[c.tipo_plantilla] },
-    ...(c.inquilino.telefono
-      ? [{ etiqueta: 'Teléfono del inquilino', valor: c.inquilino.telefono }]
-      : []),
-    ...(c.inquilino.correo
-      ? [{ etiqueta: 'Correo del inquilino', valor: c.inquilino.correo }]
-      : []),
-    ...(c.datos_recaudo ? [{ etiqueta: 'Datos de recaudo', valor: c.datos_recaudo }] : []),
-  ];
-  return (
-    <View testID="condiciones-contrato">
-      <EtiquetaGrupo>Condiciones</EtiquetaGrupo>
-      {datos.map((d) => (
-        <View key={d.etiqueta} style={estilos.condicion}>
-          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
-            {d.etiqueta}
-          </TextoV2>
-          <TextoV2 variante="filaTitulo">{d.valor}</TextoV2>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 function Incrementos({ contrato: c }: { contrato: ContratoDetalle }) {
   const lista = c.incrementos_ipc ?? [];
   if (lista.length === 0) return null;
   return (
-    <View>
-      <EtiquetaGrupo>Incrementos de IPC</EtiquetaGrupo>
+    <Seccion titulo="Incrementos de IPC">
       {lista.map((i) => (
-        <View key={i.id} style={estilos.condicion}>
-          <TextoV2 variante="filaTitulo" cifras>
+        <View key={i.id} style={estilos.dato}>
+          <Cifra tamano={15} fuerte>
             {`${centavosAPesosTexto(i.canon_anterior_centavos)} → ${centavosAPesosTexto(i.canon_nuevo_centavos)}`}
-          </TextoV2>
-          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer} cifras>
+          </Cifra>
+          <Text style={estilos.secundario}>
             {`${formatearFechaCorta(i.fecha_aplicacion)} · IPC ${i.porcentaje_ipc_aplicado}%`}
-          </TextoV2>
+          </Text>
         </View>
       ))}
-    </View>
+    </Seccion>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   contenido: { paddingHorizontal: 22, gap: 22 },
   grupo: { gap: 8 },
   bloque: { marginTop: 20 },
-  filaArriba: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titulo: { fontSize: 34, letterSpacing: -1.3, marginTop: 4 },
-  avance: { marginTop: 14 },
-  filaDias: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  dias: { fontSize: 22, fontFamily: v2.fuentes.tituloFuerte },
-  pista: {
-    height: 10,
-    marginTop: 10,
-    borderRadius: 5,
-    backgroundColor: v2.colores.linea,
+  avance: { marginTop: 6 },
+  filaDias: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 8,
   },
-  relleno: { height: 10, borderRadius: 5, backgroundColor: v2.colores.tinta },
+  dias: { fontSize: 22, fontFamily: v2.fuentes.tituloFuerte },
+  pista: { height: 10, marginTop: 10, borderRadius: 5, backgroundColor: v5.colores.divisor },
+  relleno: { height: 10, borderRadius: 5, backgroundColor: v5.colores.tinta },
   marca: {
     position: 'absolute',
     top: -6,
@@ -411,27 +425,19 @@ const estilos = StyleSheet.create({
     height: 22,
     marginLeft: -1.5,
     borderRadius: 2,
-    backgroundColor: v2.colores.ladrillo,
+    backgroundColor: v5.colores.ladrillo,
   },
-  filaFechas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  fecha: { fontSize: 10 },
-  cifras: {
+  filaFechas: {
     flexDirection: 'row',
-    paddingVertical: 14,
-    borderTopWidth: v2.medidas.lineaGruesa,
-    borderTopColor: v2.colores.tinta,
-    borderBottomWidth: 1,
-    borderBottomColor: v2.colores.linea,
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginTop: 6,
   },
-  cifra: { flex: 1, minWidth: 0, gap: 4 },
-  valorCifra: { fontSize: 16 },
-  inquilino: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  textosInquilino: { flex: 1, minWidth: 0, gap: 2 },
+  restantes: { fontFamily: fuentes.negrita, fontSize: 13, color: v5.colores.ladrilloTexto },
+  seccion: { gap: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
+  dato: { gap: 2 },
+  secundario: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  valor: { fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 22, color: v5.colores.tinta },
   vacio: { marginTop: 8 },
-  condicion: {
-    paddingVertical: 11,
-    gap: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: v2.colores.linea,
-  },
 });

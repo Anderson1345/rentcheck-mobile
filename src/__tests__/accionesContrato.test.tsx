@@ -12,12 +12,10 @@ import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
 import type { ContratoDetalle, EstadoCuenta } from '../api/contratos';
 import { RETRASO_VISTA_PREVIA_MS } from '../contratos/vistaPrevia';
 import {
-  activarMantener,
   botonDe,
   campoDe,
   escribirEn,
   hayBoton,
-  hayMantener,
   renderizarPantalla,
   textosDe,
 } from '../pruebas/pantallas';
@@ -121,6 +119,36 @@ const pulsar = async (raiz: Raiz, titulo: string) => {
 };
 const porEtiqueta = (raiz: Raiz, etiqueta: string) =>
   raiz.root.find((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress);
+/** Marca «Entiendo lo que esto significa», el pie de las acciones (RD5-6). */
+const marcar = async (raiz: Raiz) => {
+  await act(async () =>
+    raiz.root
+      .find((n) => n.props.testID === 'casilla-entiendo' && !!n.props.onPress)
+      .props.onPress(),
+  );
+  await esperar();
+};
+/** Dos toques seguidos sobre el mismo botón. */
+const dosToques = async (raiz: Raiz, titulo: string) => {
+  await act(async () => {
+    const boton = botonDe(raiz, titulo);
+    boton.props.onPress();
+    boton.props.onPress();
+  });
+  await esperar();
+};
+const apagado = (raiz: Raiz, titulo: string) =>
+  botonDe(raiz, titulo).props.accessibilityState.disabled as boolean;
+/** Abre «Cambiar o terminar» si la pantalla la ofrece y todavía está cerrada. */
+const abrirHoja = async (raiz: Raiz) => {
+  const abierta = raiz.root.findAll((n) => n.props.testID === 'hoja-cambiar').length > 1;
+  if (!abierta && hayBoton(raiz, 'Cambiar o terminar')) await pulsar(raiz, 'Cambiar o terminar');
+};
+/** Toca una fila de la hoja. */
+const opcion = async (raiz: Raiz, titulo: string) => {
+  await abrirHoja(raiz);
+  await pulsar(raiz, titulo);
+};
 const confirmar = async (alerta: jest.SpyInstance, indice = 0) => {
   await act(async () => alerta.mock.calls[indice][2][1].onPress());
   await esperar();
@@ -257,6 +285,7 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     datos.detalle = detalle;
     const { raiz } = await renderizarPantalla(<Detalle />);
     await esperar();
+    await abrirHoja(raiz);
     return raiz;
   };
   const TITULOS = [
@@ -264,16 +293,16 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     'Prorrogar contrato',
     'Dar aviso de no renovación',
     'Cancelar aviso',
-    'Estado de cuenta',
+    'Pagos',
   ];
   const visibles = (raiz: Raiz) => TITULOS.filter((t) => hayBoton(raiz, t));
 
-  it('ACTIVO con puede_dar: incremento, prórroga, aviso y estado de cuenta', async () => {
+  it('ACTIVO con puede_dar: incremento, prórroga, aviso y pagos', async () => {
     expect(visibles(await botones(BASE))).toEqual([
       'Aplicar incremento',
       'Prorrogar contrato',
       'Dar aviso de no renovación',
-      'Estado de cuenta',
+      'Pagos',
     ]);
   });
 
@@ -308,37 +337,37 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     expect(textosDe(raiz).join('|')).toContain('Aviso de no renovación dado por el inquilino');
   });
 
-  it('PROGRAMADO: cancelar programado (mantener presionado) y ver estado de cuenta', async () => {
+  it('PROGRAMADO: cancelar programado (en la hoja) y ver pagos', async () => {
     const raiz = await botones({ ...BASE, estado: 'PROGRAMADO' });
-    expect(visibles(raiz)).toEqual(['Estado de cuenta']);
-    expect(hayMantener(raiz, 'mantener-cancelar-programado')).toBe(true);
+    expect(visibles(raiz)).toEqual(['Pagos']);
+    expect(hayBoton(raiz, 'Cancelar contrato')).toBe(true);
   });
 
   it.each(['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'CANCELADO'] as const)(
-    '%s: solo estado de cuenta',
+    '%s: solo pagos',
     async (estado) => {
-      expect(visibles(await botones({ ...BASE, estado }))).toEqual(['Estado de cuenta']);
+      expect(visibles(await botones({ ...BASE, estado }))).toEqual(['Pagos']);
     },
   );
 
   it('los botones llevan a su pantalla', async () => {
     const raiz = await botones(BASE);
-    await pulsar(raiz, 'Estado de cuenta');
+    await pulsar(raiz, 'Pagos');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/estado-cuenta',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Aplicar incremento');
+    await opcion(raiz, 'Aplicar incremento');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/incremento',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Prorrogar contrato');
+    await opcion(raiz, 'Prorrogar contrato');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/prorroga',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Dar aviso de no renovación');
+    await opcion(raiz, 'Dar aviso de no renovación');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/aviso',
       params: { id: 'c1' },
@@ -361,7 +390,7 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       let terminar!: (v: unknown) => void;
       mockPost.mockReturnValue(new Promise((r) => (terminar = r)));
       const raiz = await botones(conAviso);
-      await pulsar(raiz, 'Cancelar aviso');
+      await opcion(raiz, 'Cancelar aviso');
       expect(alerta.mock.calls[0][0]).toBe('Cancelar aviso');
       expect(mockPost).not.toHaveBeenCalled();
 
@@ -377,6 +406,7 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       expect(mockGet.mock.calls.filter((c) => c[0] === '/contratos/c1').length).toBeGreaterThan(
         antes,
       );
+      await abrirHoja(raiz);
       expect(hayBoton(raiz, 'Cancelar aviso')).toBe(false);
     });
 
@@ -384,7 +414,7 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       mockPost.mockRejectedValue(api(403, 'NO_PUEDE_CANCELAR_AVISO_AJENO'));
       const raiz = await botones(conAviso);
-      await pulsar(raiz, 'Cancelar aviso');
+      await opcion(raiz, 'Cancelar aviso');
       await confirmar(alerta);
       expect(textosDe(raiz)).toContain(
         'Solo quien dio el aviso de no renovación puede cancelarlo.',
@@ -396,9 +426,10 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       mockPost.mockRejectedValue(new ErrorTimeout());
       const raiz = await botones(conAviso);
       datos.detalle = BASE; // el servidor sí lo canceló
-      await pulsar(raiz, 'Cancelar aviso');
+      await opcion(raiz, 'Cancelar aviso');
       await confirmar(alerta);
       expect(mockPost).toHaveBeenCalledTimes(1);
+      await abrirHoja(raiz);
       expect(hayBoton(raiz, 'Cancelar aviso')).toBe(false);
       expect(textosDe(raiz)).toContain('Aviso cancelado.');
     });
@@ -406,19 +437,24 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
 
   describe('cancelar contrato programado', () => {
     const programado: ContratoDetalle = { ...BASE, estado: 'PROGRAMADO' };
-    const mantener = async (raiz: Raiz) => {
-      await act(async () => activarMantener(raiz, 'mantener-cancelar-programado'));
-      await esperar();
+    const abrirConfirmacion = (raiz: Raiz) => opcion(raiz, 'Cancelar contrato');
+    const cancelarContrato = async (raiz: Raiz) => {
+      await abrirConfirmacion(raiz);
+      await marcar(raiz);
+      await pulsar(raiz, 'Cancelar este contrato');
     };
     const aviso =
       'El contrato quedará Cancelado, no se borra nada, el código de acceso dejará de servir y las fechas quedan libres para otro contrato.';
 
-    it('muestra el texto legal y, al mantener presionado, cancela y vuelve a la lista de contratos', async () => {
+    it('muestra el texto legal y, con la casilla marcada, cancela y vuelve a la lista de contratos', async () => {
       mockPost.mockResolvedValue({ ...BASE, estado: 'CANCELADO' });
       const raiz = await botones(programado);
+      await abrirConfirmacion(raiz);
       expect(textosDe(raiz)).toContain(aviso);
+      expect(apagado(raiz, 'Cancelar este contrato')).toBe(true);
       expect(mockPost).not.toHaveBeenCalled();
-      await mantener(raiz);
+      await marcar(raiz);
+      await pulsar(raiz, 'Cancelar este contrato');
       expect(mockPost).toHaveBeenCalledWith('/contratos/c1/cancelar-programado');
       expect(mockReplace).toHaveBeenCalledWith('/contratos-arrendador');
     });
@@ -426,15 +462,16 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     it('doble activación: una sola llamada', async () => {
       mockPost.mockReturnValue(new Promise(() => undefined));
       const raiz = await botones(programado);
-      await mantener(raiz);
-      await mantener(raiz);
+      await abrirConfirmacion(raiz);
+      await marcar(raiz);
+      await dosToques(raiz, 'Cancelar este contrato');
       expect(mockPost).toHaveBeenCalledTimes(1);
     });
 
     it('409 CONTRATO_NO_PROGRAMADO: mensaje claro', async () => {
       mockPost.mockRejectedValue(api(409, 'CONTRATO_NO_PROGRAMADO'));
       const raiz = await botones(programado);
-      await mantener(raiz);
+      await cancelarContrato(raiz);
       expect(textosDe(raiz)).toContain('El contrato no está programado.');
       expect(mockReplace).not.toHaveBeenCalled();
     });
@@ -443,13 +480,13 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       mockPost.mockRejectedValue(new ErrorSinConexion());
       const raiz = await botones(programado);
       datos.detalle = { ...BASE, estado: 'CANCELADO' };
-      await mantener(raiz);
+      await cancelarContrato(raiz);
       expect(mockReplace).toHaveBeenCalledWith('/contratos-arrendador');
 
       mockReplace.mockReset();
       datos.detalle = programado;
       const raiz2 = await botones(programado);
-      await mantener(raiz2);
+      await cancelarContrato(raiz2);
       expect(mockReplace).not.toHaveBeenCalled();
       expect(textosDe(raiz2)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
     });
@@ -490,8 +527,7 @@ describe('Incremento anual', () => {
     expect(textosDe(raiz)).not.toContain('No puede superar el IPC del año anterior.');
   });
 
-  it('por defecto: confirmación con resumen, llamada sin cuerpo y resultado canon anterior → nuevo', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('por defecto: resumen y casilla, llamada sin cuerpo y resultado canon anterior → nuevo', async () => {
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz, cliente } = await montar();
     for (const clave of [
@@ -502,13 +538,19 @@ describe('Incremento anual', () => {
       cliente.setQueryData(clave, []);
     }
 
-    await pulsar(raiz, 'Aplicar incremento');
-    expect(alerta.mock.calls[0][0]).toBe('Aplicar incremento');
-    expect(alerta.mock.calls[0][1]).toContain('IPC del año anterior');
-    expect(alerta.mock.calls[0][1]).toContain('$ 1.000.000');
+    // Antes de marcar la casilla: lo que se va a hacer está a la vista y el botón, apagado.
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining([
+        'IPC del año anterior (lo calcula el servidor)',
+        '$ 1.000.000',
+        'Se genera un otrosí.',
+      ]),
+    );
+    expect(apagado(raiz, 'Aplicar incremento')).toBe(true);
     expect(mockPost).not.toHaveBeenCalled();
 
-    await confirmar(alerta);
+    await marcar(raiz);
+    await pulsar(raiz, 'Aplicar incremento');
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aplicar-incremento', undefined, {
       tiempo: 60_000,
     });
@@ -527,16 +569,26 @@ describe('Incremento anual', () => {
   });
 
   it('"Otro porcentaje": admite coma, envía el número y el resumen lo dice', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const porDefecto = mockGet.getMockImplementation()!;
+    mockGet.mockImplementation(async (ruta: string) =>
+      ruta.includes('porcentaje=5.5')
+        ? {
+            canon_actual_centavos: 100_000_000,
+            canon_nuevo_centavos: 105_500_000,
+            porcentaje: 5.5,
+            fecha_efectiva: '2026-10-02T00:00:00.000Z',
+          }
+        : porDefecto(ruta),
+    );
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     await act(async () => porEtiqueta(raiz, 'Otro porcentaje').props.onPress());
     await escribirEn(raiz, 'Porcentaje', '5,5');
     expect(campoDe(raiz, 'Porcentaje')?.props.keyboardType).toBe('decimal-pad');
     await esperarVistaPrevia(true);
+    expect(textosDe(raiz)).toContain('5,5 %');
+    await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
-    expect(alerta.mock.calls[0][1]).toContain('5,5 %');
-    await confirmar(alerta);
     expect(mockPost.mock.calls[0][1]).toEqual({ porcentaje: 5.5 });
   });
 
@@ -547,6 +599,7 @@ describe('Incremento anual', () => {
       const { raiz } = await montar();
       await act(async () => porEtiqueta(raiz, 'Otro porcentaje').props.onPress());
       await escribirEn(raiz, 'Porcentaje', valor);
+      await marcar(raiz);
       await pulsar(raiz, 'Aplicar incremento');
       expect(alerta).not.toHaveBeenCalled();
       expect(mockPost).not.toHaveBeenCalled();
@@ -555,12 +608,10 @@ describe('Incremento anual', () => {
   );
 
   it('doble toque: una sola llamada', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
-    await pulsar(raiz, 'Aplicar incremento');
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
+    await marcar(raiz);
+    await dosToques(raiz, 'Aplicar incremento');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -578,33 +629,30 @@ describe('Incremento anual', () => {
     [api(409, 'CONTRATO_NO_ACTIVO'), 'El contrato no está activo.'],
     [api(404, 'NO_ENCONTRADO'), 'Contrato no encontrado.'],
   ])('error del servidor: mensaje con los detalles, sin texto técnico', async (error, mensaje) => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
+    await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
-    await confirmar(alerta);
     expect(textosDe(raiz)).toContain(mensaje);
     expect(textosDe(raiz).join('|')).not.toContain('texto técnico');
     expect(hayBoton(raiz, 'Aplicar incremento')).toBe(true);
   });
 
   it('sin respuesta: "No sabemos si se aplicó"; si el canon cambió, muestra el éxito sin reintentar', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
     datos.detalle = { ...BASE, canon_centavos: 104_000_000 };
+    await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
-    await confirmar(alerta);
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz).join('|')).toContain('$ 1.000.000 → $ 1.040.000');
   });
 
   it('sin respuesta y nada cambió: se puede reintentar; sin respuesta de la verificación: "Verificar"', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(new ErrorSinConexion());
     const { raiz } = await montar();
+    await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
-    await confirmar(alerta);
     expect(textosDe(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
     expect(hayBoton(raiz, 'Aplicar incremento')).toBe(true);
 
@@ -612,7 +660,6 @@ describe('Incremento anual', () => {
       throw new ErrorSinConexion();
     });
     await pulsar(raiz, 'Aplicar incremento');
-    await confirmar(alerta, 1);
     expect(textosDe(raiz).join('|')).toContain('No sabemos si se aplicó');
     expect(hayBoton(raiz, 'Verificar')).toBe(true);
 
@@ -624,14 +671,13 @@ describe('Incremento anual', () => {
   });
 
   it('nada de montos ni porcentajes en los logs', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const espias = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
       jest.spyOn(console, m).mockImplementation(() => undefined),
     );
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
+    await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
-    await confirmar(alerta);
     expect(JSON.stringify(espias.flatMap((e) => e.mock.calls))).not.toMatch(/104000000|1040000/);
   });
 });
@@ -655,13 +701,15 @@ describe('Prórroga', () => {
   };
 
   it('por defecto "Mismo término inicial"; confirma, llama sin cuerpo y muestra la nueva fecha de fin', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('Se genera un otrosí; el canon no cambia.');
+    expect(porEtiqueta(raiz, 'Mismo término inicial').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(apagado(raiz, 'Prorrogar')).toBe(true);
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    expect(alerta.mock.calls[0][1]).toContain('mismo término inicial');
-    await confirmar(alerta);
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/prorrogar', undefined, { tiempo: 60_000 });
     expect(textosDe(raiz)).toContain('Nueva fecha de fin: 30 de septiembre de 2027');
   });
@@ -671,39 +719,36 @@ describe('Prórroga', () => {
     ['12 meses', 12],
     ['24 meses', 24],
   ])('%s envía { meses }', async (opcion, meses) => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     await act(async () => porEtiqueta(raiz, opcion).props.onPress());
     await esperarVistaPrevia();
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    await confirmar(alerta);
     expect(mockPost.mock.calls[0][1]).toEqual({ meses });
   });
 
   it('"Otro": meses de 1 a 60; fuera de rango no envía', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     await act(async () => porEtiqueta(raiz, 'Otro').props.onPress());
     await escribirEn(raiz, 'Meses', '61');
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    expect(alerta).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('Escribe un número de meses entre 1 y 60.');
     await escribirEn(raiz, 'Meses', '18');
     await esperarVistaPrevia(true);
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    await confirmar(alerta);
     expect(mockPost.mock.calls[0][1]).toEqual({ meses: 18 });
   });
 
   it('doble toque: una sola llamada', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
-    await pulsar(raiz, 'Prorrogar');
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
-    await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
+    await marcar(raiz);
+    await dosToques(raiz, 'Prorrogar');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -718,40 +763,37 @@ describe('Prórroga', () => {
     [api(409, 'PRORROGA_YA_APLICADA'), 'La prórroga ya se aplicó.'],
     [api(409, 'CONTRATO_NO_ACTIVO'), 'El contrato no está activo.'],
   ])('error del servidor con sus fechas', async (error, mensaje) => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    await confirmar(alerta);
     expect(textosDe(raiz)).toContain(mensaje);
   });
 
   it('sin respuesta: verifica la fecha de fin y, si cambió, muestra el éxito', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
     datos.detalle = { ...BASE, fecha_fin: '2027-09-30T00:00:00.000Z' };
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    await confirmar(alerta);
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Nueva fecha de fin: 30 de septiembre de 2027');
   });
 
   it('sin respuesta y nada cambió: permite reintentar', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
+    await marcar(raiz);
     await pulsar(raiz, 'Prorrogar');
-    await confirmar(alerta);
     expect(textosDe(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
     expect(hayBoton(raiz, 'Prorrogar')).toBe(true);
   });
 });
 
 describe('Aviso de no renovación (dar)', () => {
-  const mantener = async (raiz: Raiz) => {
-    await act(async () => activarMantener(raiz, 'mantener-dar-aviso'));
-    await esperar();
+  const darAviso = async (raiz: Raiz) => {
+    await marcar(raiz);
+    await pulsar(raiz, 'Dar aviso');
   };
   const montar = async () => {
     const r = await renderizarPantalla(<Aviso />);
@@ -759,7 +801,7 @@ describe('Aviso de no renovación (dar)', () => {
     return r;
   };
 
-  it('texto de la prórroga automática, motivo opcional con contador y mantener presionado', async () => {
+  it('texto de la prórroga automática, motivo opcional con contador y casilla', async () => {
     mockPost.mockResolvedValue({ ...BASE });
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain(
@@ -773,12 +815,13 @@ describe('Aviso de no renovación (dar)', () => {
     expect(textosDe(raiz)).toContain(
       'Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.',
     );
+    expect(apagado(raiz, 'Dar aviso')).toBe(true);
     expect(mockPost).not.toHaveBeenCalled();
     datos.detalle = {
       ...BASE,
       aviso_no_renovacion: { ...BASE.aviso_no_renovacion!, estado: 'DADO', puede_dar: false },
     };
-    await mantener(raiz);
+    await darAviso(raiz);
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aviso-no-renovacion', {
       motivo: 'Me mudo',
     });
@@ -788,15 +831,15 @@ describe('Aviso de no renovación (dar)', () => {
   it('sin motivo no envía cuerpo', async () => {
     mockPost.mockResolvedValue({ ...BASE });
     const { raiz } = await montar();
-    await mantener(raiz);
+    await darAviso(raiz);
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aviso-no-renovacion', undefined);
   });
 
   it('doble toque: una sola llamada', async () => {
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
-    await mantener(raiz);
-    await mantener(raiz);
+    await marcar(raiz);
+    await dosToques(raiz, 'Dar aviso');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -810,7 +853,7 @@ describe('Aviso de no renovación (dar)', () => {
   ])('error del servidor', async (error, mensaje) => {
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
-    await mantener(raiz);
+    await darAviso(raiz);
     expect(textosDe(raiz)).toContain(mensaje);
   });
 
@@ -821,7 +864,7 @@ describe('Aviso de no renovación (dar)', () => {
       ...BASE,
       aviso_no_renovacion: { ...BASE.aviso_no_renovacion!, estado: 'DADO', puede_dar: false },
     };
-    await mantener(raiz);
+    await darAviso(raiz);
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Aviso de no renovación dado.');
   });
@@ -833,7 +876,7 @@ describe('Aviso de no renovación (dar)', () => {
     mockPost.mockResolvedValue({ ...BASE });
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo (opcional)', 'motivo-secreto');
-    await mantener(raiz);
+    await darAviso(raiz);
     expect(JSON.stringify(espias.flatMap((e) => e.mock.calls))).not.toContain('motivo-secreto');
   });
 });

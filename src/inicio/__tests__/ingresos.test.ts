@@ -1,7 +1,7 @@
 // Meses y título del rango de Ingresos v5: solo los meses que trae `anio.meses`, sin ceros inventados.
 import { ventanaDeIngresos } from '../../panel/ingresos';
 import { panelEjemplo } from '../../pruebas/datosPanel';
-import { mesesDelAnio, textoComparacion, tituloDelRango } from '../ingresos';
+import { mesesDelAnio, mesesDelRango, textoComparacion, tituloDelRango } from '../ingresos';
 
 const mes = (m: string, actual: number) => ({
   mes: m,
@@ -45,6 +45,37 @@ describe('mesesDelAnio', () => {
   it('un rango que cruza de año dice los dos', () => {
     const m = (v: string) => ({ mes: v, ingresosCentavos: 0, anteriorCentavos: null, enCurso: false });
     expect(tituloDelRango([m('2025-11'), m('2026-01')])).toBe('nov 2025 – ene 2026');
+  });
+});
+
+describe('mesesDelRango', () => {
+  it('3 y 6 meses salen de la tendencia y cruzan de año; anio.meses manda cuando tiene el mes', () => {
+    const seis = mesesDelRango(MARZO, 6);
+    expect(seis.map((m) => m.mes)).toEqual([
+      '2025-10',
+      '2025-11',
+      '2025-12',
+      '2026-01',
+      '2026-02',
+      '2026-03',
+    ]);
+    expect(seis[0]).toEqual({
+      mes: '2025-10',
+      ingresosCentavos: 999,
+      anteriorCentavos: null,
+      enCurso: false,
+    });
+    expect(seis[5]).toEqual({
+      mes: '2026-03',
+      ingresosCentavos: 300,
+      anteriorCentavos: 150,
+      enCurso: true,
+    });
+    expect(mesesDelRango(MARZO, 3).map((m) => m.mes)).toEqual(['2026-01', '2026-02', '2026-03']);
+  });
+
+  it('el año usa solo anio.meses', () => {
+    expect(mesesDelRango(MARZO, 'anio')).toEqual(mesesDelAnio(MARZO));
   });
 });
 

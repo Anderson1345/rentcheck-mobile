@@ -1,7 +1,6 @@
 // Vistas previas de incremento y prórroga (P1-A2, B-90): antes de confirmar, la pantalla pide al servidor
 // cómo quedará el canon o la fecha de fin (GET .../vista-previa) y lo muestra; mientras carga o si falla
 // no se puede confirmar. El POST no cambia. La app no calcula nada: redondeo y plazos son del servidor.
-import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import Incremento from '../../app/(arrendador)/contrato/[id]/incremento';
@@ -127,14 +126,17 @@ const tocar = (raiz: Raiz, etiqueta: string) =>
       .find((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress)
       .props.onPress();
   });
+/** Marca «Entiendo lo que esto significa» si no lo está: así el botón solo depende de la vista previa. */
+const marcar = async (raiz: Raiz) => {
+  const casilla = raiz.root.find((n) => n.props.testID === 'casilla-entiendo' && !!n.props.onPress);
+  if (!casilla.props.accessibilityState.checked) await act(async () => casilla.props.onPress());
+};
 const desactivado = (raiz: Raiz, titulo: string) =>
   botonDe(raiz, titulo).props.accessibilityState.disabled === true;
 const rutasVistaPrevia = () =>
   mockGet.mock.calls.map((c) => c[0] as string).filter((r) => r.includes('vista-previa'));
 const api = (status: number, codigo: string, detalles?: unknown) =>
   new ErrorApi({ status, codigo, mensaje: 'x', detalles });
-
-let alerta: jest.SpyInstance;
 
 beforeEach(() => {
   jest.restoreAllMocks();
@@ -143,7 +145,6 @@ beforeEach(() => {
   mockBack.mockReset();
   mockParams = { id: 'c1' };
   fijarReloj();
-  alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   mockGet.mockImplementation(async (ruta: string) => {
     if (ruta === '/contratos/c1') return BASE;
     if (ruta === '/contratos/c1/documentos') return [];
@@ -177,6 +178,7 @@ describe('Incremento: vista previa (B-90)', () => {
       'Canon nuevo: $ 1.051.000',
       'Rige desde: 2 de octubre de 2026',
     ]);
+    await marcar(raiz);
     expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
   });
 
@@ -193,6 +195,7 @@ describe('Incremento: vista previa (B-90)', () => {
     await escribirEn(raiz, 'Porcentaje', '4,');
     await escribirEn(raiz, 'Porcentaje', '4,5');
     // Antes del retraso, el botón no deja confirmar un valor que aún no se calculó.
+    await marcar(raiz);
     expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
     await pasarRetraso();
     expect(rutasVistaPrevia()).toEqual([
@@ -205,6 +208,7 @@ describe('Incremento: vista previa (B-90)', () => {
       'Canon nuevo: $ 1.045.000',
       'Rige desde: 2 de octubre de 2026',
     ]);
+    await marcar(raiz);
     expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
   });
 
@@ -217,8 +221,8 @@ describe('Incremento: vista previa (B-90)', () => {
     expect(rutasVistaPrevia()).toEqual(['/contratos/c1/incremento/vista-previa']);
     expect(filasResumen(raiz)).toContain('Incremento: Revisa el porcentaje');
     expect(filasResumen(raiz).join(' | ')).not.toContain('Calculando');
+    await marcar(raiz);
     await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
-    expect(alerta).not.toHaveBeenCalled();
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -227,13 +231,16 @@ describe('Incremento: vista previa (B-90)', () => {
     programar('/contratos/c1/incremento/vista-previa', lenta.promesa);
     const { raiz } = await montar(<Incremento />);
     expect(filasResumen(raiz)).toContain('Canon nuevo: Calculando…');
+    await marcar(raiz);
     expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
+    await marcar(raiz);
     await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
-    expect(alerta).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
 
     await act(async () => lenta.resolver(VP_INCREMENTO));
     await esperar();
     expect(filasResumen(raiz)).toContain('Canon nuevo: $ 1.051.000');
+    await marcar(raiz);
     expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
   });
 
@@ -256,9 +263,11 @@ describe('Incremento: vista previa (B-90)', () => {
       const mensaje = mensajeDeErrorAccion(error);
       expect(textosDe(raiz)).toContain(mensaje);
       if (literal) expect(mensaje).toBe(literal);
+      await marcar(raiz);
       expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
+      await marcar(raiz);
       await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
-      expect(alerta).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
       expect(mockPost).not.toHaveBeenCalled();
       // Las filas no inventan un canon nuevo.
       expect(filasResumen(raiz).join(' | ')).not.toContain('Rige desde: 2 de octubre');
@@ -283,10 +292,12 @@ describe('Incremento: vista previa (B-90)', () => {
       },
     });
     const { raiz } = await montar(<Incremento />);
+    // Sin marcar la casilla no se envía nada.
+    expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
     await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
-    expect(alerta).toHaveBeenCalledTimes(1);
-    expect(alerta.mock.calls[0][0]).toBe('Aplicar incremento');
-    await act(async () => alerta.mock.calls[0][2][1].onPress());
+    expect(mockPost).not.toHaveBeenCalled();
+    await marcar(raiz);
+    await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
     await esperar();
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aplicar-incremento', undefined, {
       tiempo: 60_000,
@@ -313,8 +324,8 @@ describe('Incremento: vista previa (B-90)', () => {
     await tocar(raiz, 'Otro porcentaje');
     await escribirEn(raiz, 'Porcentaje', '4,5');
     await pasarRetraso();
+    await marcar(raiz);
     await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
-    await act(async () => alerta.mock.calls[0][2][1].onPress());
     await esperar();
     expect(mockPost).toHaveBeenCalledWith(
       '/contratos/c1/aplicar-incremento',
@@ -335,6 +346,7 @@ describe('Prórroga: vista previa (B-90)', () => {
       'Nueva fecha de fin: 30 de septiembre de 2028',
       'Canon: no cambia',
     ]);
+    await marcar(raiz);
     expect(desactivado(raiz, 'Prorrogar')).toBe(false);
   });
 
@@ -357,9 +369,11 @@ describe('Prórroga: vista previa (B-90)', () => {
     programar('/contratos/c1/prorroga/vista-previa', lenta.promesa);
     const { raiz } = await montar(<Prorroga />);
     expect(filasResumen(raiz)).toContain('Nueva fecha de fin: Calculando…');
+    await marcar(raiz);
     expect(desactivado(raiz, 'Prorrogar')).toBe(true);
+    await marcar(raiz);
     await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
-    expect(alerta).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('al escribir los meses, espera el retraso y pide solo el último valor', async () => {
@@ -402,6 +416,7 @@ describe('Prórroga: vista previa (B-90)', () => {
     expect(filasResumen(raiz)).toContain('Nueva fecha de fin: 30 de marzo de 2029');
     expect(filasResumen(raiz).join(' | ')).not.toContain('2028-03');
     expect(filasResumen(raiz).join(' | ')).not.toContain('30 de marzo de 2028');
+    await marcar(raiz);
     expect(desactivado(raiz, 'Prorrogar')).toBe(false);
   });
 
@@ -422,6 +437,7 @@ describe('Prórroga: vista previa (B-90)', () => {
     await act(async () => vieja.rechazar(api(409, 'PRORROGA_FUERA_DE_VENTANA')));
     await esperar();
     expect(filasResumen(raiz)).toContain('Nueva fecha de fin: 30 de marzo de 2029');
+    await marcar(raiz);
     expect(desactivado(raiz, 'Prorrogar')).toBe(false);
   });
 
@@ -436,15 +452,18 @@ describe('Prórroga: vista previa (B-90)', () => {
     expect(mensaje).toContain('02/07/2026');
     expect(mensaje).toContain('29/09/2026');
     expect(textosDe(raiz)).toContain(mensaje);
+    await marcar(raiz);
     expect(desactivado(raiz, 'Prorrogar')).toBe(true);
+    await marcar(raiz);
     await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
-    expect(alerta).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('CONTRATO_NO_ACTIVO: mensaje en español y sin confirmar', async () => {
     programar('/contratos/c1/prorroga/vista-previa', api(409, 'CONTRATO_NO_ACTIVO'));
     const { raiz } = await montar(<Prorroga />);
     expect(textosDe(raiz)).toContain('El contrato no está activo.');
+    await marcar(raiz);
     expect(desactivado(raiz, 'Prorrogar')).toBe(true);
   });
 
@@ -461,9 +480,12 @@ describe('Prórroga: vista previa (B-90)', () => {
       },
     });
     const { raiz } = await montar(<Prorroga />);
+    // Sin marcar la casilla no se envía nada.
+    expect(desactivado(raiz, 'Prorrogar')).toBe(true);
     await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
-    expect(alerta).toHaveBeenCalledTimes(1);
-    await act(async () => alerta.mock.calls[0][2][1].onPress());
+    expect(mockPost).not.toHaveBeenCalled();
+    await marcar(raiz);
+    await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
     await esperar();
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/prorrogar', undefined, { tiempo: 60_000 });
     expect(textosDe(raiz)).toContain('Contrato prorrogado');
