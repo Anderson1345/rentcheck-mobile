@@ -434,7 +434,7 @@ describe('Mis contratos', () => {
         <MisContratos />
       </>,
     );
-    expect(todo(raiz)).toContain('Tu próximo pago · Noviembre');
+    expect(todo(raiz)).toContain('Octubre está vencido');
     expect(todo(raiz)).toContain('$ 1.500.000');
 
     await pulsar(raiz, 'Carrera 7 # 80-10 · Apto 401');
@@ -444,7 +444,7 @@ describe('Mis contratos', () => {
     const t = todo(raiz);
     expect(t).toContain('Tu contrato empieza el 1 de febrero de 2027');
     // Nada del contrato anterior en el panel del programado.
-    expect(t).not.toContain('Tu próximo pago');
+    expect(t).not.toContain('está vencido');
     expect(t).not.toContain('Bancolombia ahorros 123-456');
   });
 });
@@ -454,103 +454,97 @@ describe('Mi panel ACTIVO', () => {
   beforeEach(() => fijarReloj());
   afterEach(() => restaurarReloj());
 
-  it('tu contrato: estado, días restantes del servidor y fechas de inicio y fin', async () => {
-    const { raiz } = await montar(<MiPanel />);
-    const t = todo(raiz);
-    expect(t).toContain('Activo');
-    expect(t).toContain('45');
-    expect(t).toContain('días restantes');
-    expect(t).toContain('1 ene. 2026');
-    expect(t).toContain('31 dic. 2026');
+  const conCuenta = (panel: object = PANEL_ACTIVO, extra: object = {}) =>
+    montarContrato('c1', { panel, detalle: DETALLE, 'estado-cuenta': CUENTA, ...extra });
+  const cuentaDe = (periodo: string, estado: 'PENDIENTE' | 'PAGADO') => ({
+    ...CUENTA,
+    periodos: [
+      {
+        ...CUENTA.periodos[0],
+        periodo: `${periodo}-01T00:00:00.000Z`,
+        fechaLimite: `${periodo}-05T00:00:00.000Z`,
+        estado,
+      },
+    ],
   });
 
-  it('próximo pago: mes del período, plazo, fecha límite y monto', async () => {
+  it('tu contrato: una fila con la fecha de fin, sin tarjeta de estado ni días restantes', async () => {
     const { raiz } = await montar(<MiPanel />);
     const t = todo(raiz);
-    expect(t).toContain('Tu próximo pago · Noviembre');
-    expect(t).toContain('Faltan 34 días');
-    expect(t).toContain('Fecha límite: jueves 5 de noviembre');
+    expect(t).toContain('Contrato hasta el 31 de diciembre de 2026');
+    expect(t).not.toContain('días restantes');
+  });
+
+  it('el mes por pagar: mes del período, plazo, fecha límite y monto', async () => {
+    conCuenta(PANEL_ACTIVO, { 'estado-cuenta': cuentaDe('2026-11', 'PENDIENTE') });
+    const { raiz } = await montar(<MiPanel />);
+    const t = todo(raiz);
+    expect(t).toContain('Noviembre: paga antes del 5 de noviembre');
+    expect(t).toContain('Faltan 34 días.');
     expect(t).toContain('$ 1.500.000');
   });
 
-  it('proximo_periodo null: "Estás al día"', async () => {
-    montarContrato('c1', { panel: { ...PANEL_ACTIVO, proximo_periodo: null }, detalle: DETALLE });
+  it('todo pagado: "Octubre está pagado", sin plazo ni envío', async () => {
+    conCuenta(
+      { ...PANEL_ACTIVO, proximo_periodo: null },
+      { 'estado-cuenta': cuentaDe('2026-10', 'PAGADO') },
+    );
     const { raiz } = await montar(<MiPanel />);
-    expect(todo(raiz)).toContain('Estás al día');
-    expect(todo(raiz)).not.toContain('Tu próximo pago');
+    expect(todo(raiz)).toContain('Octubre está pagado');
+    expect(todo(raiz)).not.toContain('paga antes del');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
-  it('períodos vencidos: cantidad y total pendiente; con 0 no se muestra la tarjeta', async () => {
-    montarContrato('c1', {
-      panel: {
-        ...PANEL_ACTIVO,
-        estado_pago: 'en_mora',
-        periodos_vencidos: { cantidad: 2, total_pendiente_centavos: 300_000_000 },
-      },
-      detalle: DETALLE,
+  it('períodos vencidos: cantidad y total pendiente; con 0 no se muestra la línea', async () => {
+    conCuenta({
+      ...PANEL_ACTIVO,
+      estado_pago: 'en_mora',
+      periodos_vencidos: { cantidad: 2, total_pendiente_centavos: 300_000_000 },
     });
     const con = await montar(<MiPanel />);
     expect(todo(con.raiz)).toContain('2 períodos vencidos · Total pendiente $ 3.000.000');
 
-    montarContrato('c1', { panel: PANEL_ACTIVO, detalle: DETALLE });
+    conCuenta();
     const sin = await montar(<MiPanel />);
     expect(todo(sin.raiz)).not.toContain('períodos vencidos');
   });
 
-  it('datos de recaudo (texto libre) en "Cómo pagar" con "Copiar"', async () => {
+  it('datos de recaudo (texto libre) con su "Copiar datos de pago"', async () => {
     const { raiz } = await montar(<MiPanel />);
-    expect(todo(raiz)).toContain('Cómo pagar');
+    expect(todo(raiz)).toContain('Datos de recaudo');
     expect(todo(raiz)).toContain('Bancolombia ahorros 123-456');
-    // El período por pagar ahora trae su propio "Copiar" (la referencia): se pulsa el de los datos.
-    const copiarDatos = raiz.root
-      .findAll((n) => typeof n.type === 'string' && n.props.testID === 'como-pagar')
-      .flatMap((bloque) =>
-        bloque.findAll(
-          (n) =>
-            n.props.accessibilityRole === 'button' &&
-            n.props.accessibilityLabel === undefined &&
-            typeof n.props.onPress === 'function',
-        ),
-      );
-    await act(async () => copiarDatos[0].props.onPress());
-    await esperar();
+    await pulsar(raiz, 'Copiar datos de pago');
     expect(mockCopiar).toHaveBeenCalledWith('Bancolombia ahorros 123-456');
   });
 
-  it('datos_recaudo null: no se muestra "Cómo pagar"', async () => {
-    montarContrato('c1', { panel: PANEL_ACTIVO, detalle: { ...DETALLE, datos_recaudo: null } });
+  it('datos_recaudo null: no se muestran datos de recaudo', async () => {
+    montarContrato('c1', {
+      panel: PANEL_ACTIVO,
+      detalle: { ...DETALLE, datos_recaudo: null },
+      'estado-cuenta': CUENTA,
+    });
     const { raiz } = await montar(<MiPanel />);
-    expect(todo(raiz)).not.toContain('Cómo pagar');
+    expect(todo(raiz)).not.toContain('Datos de recaudo');
     expect(
       raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'como-pagar'),
     ).toHaveLength(0);
   });
 
-  it('"Reportar pago" (E7 ya existe) lleva al reporte con el contrato', async () => {
+  it('"Enviar comprobante" lleva al reporte con el contrato y el mes', async () => {
     const { raiz } = await montar(<MiPanel />);
-    await pulsar(raiz, 'Reportar pago');
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/reportar-pago',
-      params: { contratoId: 'c1' },
+      params: { contratoId: 'c1', periodo: '2026-10-01' },
     });
   });
 
-  it('accesos: Mi contrato, Estado de cuenta y Documentos', async () => {
+  it('la fila del contrato abre Mi contrato (desde ahí, estado de cuenta y documentos)', async () => {
     const { raiz } = await montar(<MiPanel />);
-    await pulsar(raiz, 'Mi contrato');
+    await pulsar(raiz, 'Contrato hasta el 31 de diciembre de 2026');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
-    });
-    await pulsar(raiz, 'Estado de cuenta');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]/estado-cuenta',
-      params: { id: 'c1' },
-    });
-    await pulsar(raiz, 'Documentos');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]',
-      params: { id: 'c1', seccion: 'documentos' },
     });
   });
 });
@@ -561,8 +555,8 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     const { raiz } = await montar(<MiPanel />);
     const t = todo(raiz);
     expect(t).toContain('Tu contrato empieza el 1 de febrero de 2027');
-    expect(t).not.toContain('Cómo pagar');
-    expect(t).not.toContain('Tu próximo pago');
+    expect(t).not.toContain('Datos de recaudo');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
     expect(t).not.toContain('períodos vencidos');
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c2');
   });
@@ -578,8 +572,8 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
       const { raiz } = await montar(<MiPanel />);
       expect(todo(raiz)).toContain(msg);
       expect(todo(raiz)).not.toMatch(/acta|liquidaci/i);
-      expect(todo(raiz)).not.toContain('Cómo pagar');
-      await pulsar(raiz, 'Mi contrato');
+      expect(todo(raiz)).not.toContain('Datos de recaudo');
+      await pulsar(raiz, 'Contrato hasta el 31 de diciembre de 2026');
       expect(mockPush).toHaveBeenLastCalledWith({
         pathname: '/mi-contrato/[id]',
         params: { id: 'c1' },
@@ -594,14 +588,18 @@ describe('aislamiento y sin conexión', () => {
     const { raiz } = await montar(<MiPanel />);
     expect(todo(raiz)).toContain('No encontramos este contrato');
     expect(llamadasA('/inquilino/contratos')).toBeGreaterThanOrEqual(2);
-    expect(todo(raiz)).not.toContain('Tu próximo pago');
+    expect(todo(raiz)).not.toContain('está vencido');
     await pulsar(raiz, 'Ver mis contratos');
     expect(mockPush).toHaveBeenCalledWith('/mis-contratos');
   });
 
   it('tras el 404 el contrato que ya no está en la lista se reemplaza por el primero', async () => {
     delete respuestas.porContrato.c1.panel;
-    montarContrato('c2', { panel: { ...PANEL_ACTIVO, contrato_id: 'c2' }, detalle: DETALLE });
+    montarContrato('c2', {
+      panel: { ...PANEL_ACTIVO, contrato_id: 'c2' },
+      detalle: DETALLE,
+      'estado-cuenta': CUENTA,
+    });
     let pedidas = 0;
     mockGet.mockImplementation((url: string) => {
       if (url !== '/inquilino/contratos') return responderGet(url);
@@ -617,16 +615,16 @@ describe('aislamiento y sin conexión', () => {
     await esperar();
     expect(todo(raiz)).toContain('Carrera 7 # 80-10 · Apto 401');
     expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c2/panel');
-    expect(todo(raiz)).toContain('Tu próximo pago');
+    expect(todo(raiz)).toContain('Octubre está vencido');
   });
 
   it('el panel sin conexión: aviso y "Reintentar" (lectura: se puede repetir)', async () => {
     montarContrato('c1', { panel: new ErrorSinConexion(), detalle: DETALLE });
     const { raiz } = await montar(<MiPanel />);
     expect(todo(raiz)).toMatch(/No hay conexión/);
-    montarContrato('c1', { panel: PANEL_ACTIVO, detalle: DETALLE });
+    montarContrato('c1', { panel: PANEL_ACTIVO, detalle: DETALLE, 'estado-cuenta': CUENTA });
     await pulsar(raiz, 'Reintentar');
-    expect(todo(raiz)).toContain('Tu próximo pago');
+    expect(todo(raiz)).toContain('Octubre está vencido');
   });
 });
 

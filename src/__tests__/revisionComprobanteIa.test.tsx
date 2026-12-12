@@ -1,6 +1,6 @@
-// RP20-B: "Revisar con IA" en Reportar pago. La revisión es informativa (POST /pagos/leer-comprobante):
-// solo aparece con una foto, muestra el semáforo del servidor, puede llenar campos vacíos y nunca
-// bloquea ni envía el reporte (POST /pagos).
+// RP20-B (v5, RD5-7): la lectura con IA en Reportar pago. Es informativa (POST /pagos/leer-comprobante):
+// se pide sola al elegir una foto, muestra el semáforo del servidor, llena lo que la persona no ha
+// escrito y nunca bloquea ni envía el reporte (POST /pagos).
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
@@ -32,6 +32,7 @@ const mockManipular = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({
     push: jest.fn(),
     replace: jest.fn(),
@@ -166,18 +167,9 @@ const esperar = () =>
     await new Promise<void>((r) => setTimeout(r, 10));
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
-  if (["Cámara", "Galería", "PDF"].includes(titulo) && hayBoton(raiz, "Adjuntar comprobante")) {
-    await act(async () => botonDe(raiz, "Adjuntar comprobante").props.onPress());
-  }
   await act(async () => {
-    const boton = titulo === "Enviar comprobante"
-      ? raiz.root.find((n) => typeof n.type === "string" && n.props.testID === "deslizar-para-confirmar-perilla")
-      : (raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo));
-    if (titulo === "Enviar comprobante") {
-      boton.props.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
-    } else {
-      boton.props.onPress();
-    }
+    const boton = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo);
+    boton.props.onPress();
   });
   await esperar();
 };
@@ -227,15 +219,13 @@ const hayTarjeta = (raiz: Raiz) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'tarjeta-lectura-ia')
     .length > 0;
 
-/** Reporta el pago con lo que haya en el formulario y confirma la alerta. */
-const reportar = async (raiz: Raiz) => {
-  await pulsar(raiz, 'Enviar comprobante');
-  expect(alerta).toHaveBeenCalledTimes(1);
-  await act(async () => {
-    alerta.mock.calls[0][2][1].onPress();
-  });
-  await esperar();
-};
+/** Reporta el pago con lo que haya en el formulario. */
+const reportar = (raiz: Raiz) => pulsar(raiz, 'Enviar comprobante');
+const enviarDeshabilitado = (raiz: Raiz) =>
+  raiz.root.findAll(
+    (n) =>
+      n.props.accessibilityLabel === 'Enviar comprobante' && typeof n.props.onPress === 'function',
+  )[0].props.accessibilityState?.disabled;
 
 beforeEach(() => {
   fijarReloj();
@@ -251,35 +241,37 @@ afterEach(() => restaurarReloj());
 
 // ---------------------------------------------------------------------------------------------
 
-describe('RP20-B: botón "Revisar con IA"', () => {
-  it('no aparece sin comprobante; con foto aparece junto al aviso de privacidad', async () => {
+describe('RP20-B: la foto se lee sola', () => {
+  it('sin comprobante no se lee nada; el aviso de privacidad ya está a la vista y la foto se lee al elegirla', async () => {
     const { raiz } = await montar(<ReportarPago />);
     expect(hayBoton(raiz, 'Revisar con IA')).toBe(false);
-    expect(todo(raiz)).not.toContain(NOTA_PRIVACIDAD_IA);
+    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(0);
+    expect(textosDe(raiz)).toContain('La foto se envía a un servicio de IA para leerla. No se guarda.');
 
     await elegirFoto(raiz);
-    expect(hayBoton(raiz, 'Revisar con IA')).toBe(true);
-    expect(textosDe(raiz)).toContain('La foto se envía a un servicio de IA para leerla. No se guarda.');
+    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
+    expect(textosDe(raiz)).toContain(NOTA_PRIVACIDAD_IA);
   });
 
-  it('con PDF no aparece, así que nunca se manda un PDF a la IA (no hay 415 posible)', async () => {
+  it('con PDF no se lee, así que nunca se manda un PDF a la IA (no hay 415 posible)', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirPdf(raiz);
     expect(todo(raiz)).toContain('recibo.pdf');
-    expect(hayBoton(raiz, 'Revisar con IA')).toBe(false);
     expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(0);
 
-    // Foto → PDF: el botón se va.
+    // PDF → foto (se lee) → PDF (no se vuelve a leer).
+    await pulsar(raiz, 'Cambiar archivo');
     await elegirFoto(raiz);
-    expect(hayBoton(raiz, 'Revisar con IA')).toBe(true);
+    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
+    await pulsar(raiz, 'Cambiar foto');
     await elegirPdf(raiz);
-    expect(hayBoton(raiz, 'Revisar con IA')).toBe(false);
+    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
+    expect(hayTarjeta(raiz)).toBe(false);
   });
 
   it('envía la foto con contrato, período, monto en centavos y fecha AAAA-MM-DD de Bogotá', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     const [[ruta, campo, archivo, extras, opciones]] = llamadasA('/pagos/leer-comprobante');
     expect(ruta).toBe('/pagos/leer-comprobante');
     expect(campo).toBe('comprobante');
@@ -298,34 +290,41 @@ describe('RP20-B: botón "Revisar con IA"', () => {
 
   it('sin monto escrito no manda monto_centavos', async () => {
     const { raiz } = await montar(<ReportarPago />);
+    await elegirPdf(raiz);
     await escribirEn(raiz, 'Monto pagado', '');
+    await pulsar(raiz, 'Cambiar archivo');
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     const extras = llamadasA('/pagos/leer-comprobante')[0][3];
     expect(extras).not.toHaveProperty('monto_centavos');
   });
 
-  it('un doble toque mientras revisa no repite la llamada', async () => {
+  it('un doble toque en "Volver a leer la foto" no repite la llamada', async () => {
     let resolver: (v: unknown) => void = () => undefined;
-    respuestaLectura = () => new Promise((r) => (resolver = r));
+    respuestaLectura = () => Promise.reject(new ErrorSinConexion());
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
+    respuestaLectura = () => new Promise((r) => (resolver = r));
     await act(async () => {
-      botonDe(raiz, 'Revisar con IA').props.onPress();
-      botonDe(raiz, 'Revisar con IA').props.onPress();
+      const volver = raiz.root.findAll(
+        (n) =>
+          n.props.accessibilityLabel === 'Volver a leer la foto' &&
+          typeof n.props.onPress === 'function',
+      )[0];
+      volver.props.onPress();
+      volver.props.onPress();
     });
-    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
+    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(2);
     await act(async () => resolver(lecturaBase));
     await esperar();
     expect(hayTarjeta(raiz)).toBe(true);
   });
+
 });
 
 describe('RP20-B: tarjeta del resultado', () => {
   it('VERDE: "Todo coincide" con monto, fecha y referencia', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     const t = textosDe(raiz);
     expect(t).toEqual(
       expect.arrayContaining([
@@ -350,7 +349,6 @@ describe('RP20-B: tarjeta del resultado', () => {
       );
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     const t = textosDe(raiz);
     expect(t).toEqual(
       expect.arrayContaining([
@@ -376,7 +374,6 @@ describe('RP20-B: tarjeta del resultado', () => {
       );
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     const t = textosDe(raiz);
     expect(t).toEqual(
       expect.arrayContaining([
@@ -411,7 +408,6 @@ describe('RP20-B: tarjeta del resultado', () => {
       );
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     const t = textosDe(raiz);
     expect(t).toEqual(
       expect.arrayContaining(['No pudimos leer el comprobante', TEXTO_SIN_LECTURA, NOTA_SOLO_LEE]),
@@ -425,27 +421,20 @@ describe('RP20-B: tarjeta del resultado', () => {
   it('cambiar la foto borra el resultado anterior', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(hayTarjeta(raiz)).toBe(true);
+    respuestaLectura = () => new Promise(() => undefined);
+    await pulsar(raiz, 'Cambiar foto');
     await elegirFoto(raiz);
     expect(hayTarjeta(raiz)).toBe(false);
     expect(todo(raiz)).not.toContain('Todo coincide');
   });
 
-  it('quitar la foto borra el resultado y el botón', async () => {
+  it('soltar la foto borra el resultado y el botón de envío', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
-    await act(async () => {
-      raiz.root
-        .find(
-          (n) =>
-            n.props.accessibilityLabel === 'Quitar comprobante' && typeof n.props.onPress === 'function',
-        )
-        .props.onPress();
-    });
+    await pulsar(raiz, 'Cambiar foto');
     expect(hayTarjeta(raiz)).toBe(false);
-    expect(hayBoton(raiz, 'Revisar con IA')).toBe(false);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
   it('una respuesta que llega tarde para la foto anterior no se muestra', async () => {
@@ -453,17 +442,17 @@ describe('RP20-B: tarjeta del resultado', () => {
     respuestaLectura = () => new Promise((r) => (resolver = r));
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await act(async () => {
-      botonDe(raiz, 'Revisar con IA').props.onPress();
-    });
+    await pulsar(raiz, 'Escribir los datos a mano');
+    await pulsar(raiz, 'Cambiar foto');
     await elegirFoto(raiz);
     await act(async () => resolver(lecturaBase));
     await esperar();
     expect(hayTarjeta(raiz)).toBe(false);
   });
+
 });
 
-describe('RP20-B: "Usar datos leídos"', () => {
+describe('RP20-B: los datos leídos quedan prellenados', () => {
   const leida = lectura({
     lectura: { ...lecturaBase.lectura, monto_centavos: 140_000_000, fecha: '2026-10-01' },
     reportado: { monto_centavos: null, fecha: HOY_PRUEBAS },
@@ -472,38 +461,31 @@ describe('RP20-B: "Usar datos leídos"', () => {
     motivos: ['MONTO_NO_COINCIDE', 'FECHA_NO_COINCIDE'],
   });
 
-  it('llena el monto vacío y la fecha sin tocar; no envía el reporte y se puede editar', async () => {
+  it('llena el monto y la fecha que la persona no tocó; no envía el reporte y se puede editar', async () => {
     respuestaLectura = () => Promise.resolve(leida);
     const { raiz } = await montar(<ReportarPago />);
-    await escribirEn(raiz, 'Monto pagado', '');
-    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('');
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
-    expect(hayBoton(raiz, 'Usar datos leídos')).toBe(true);
-
-    await pulsar(raiz, 'Usar datos leídos');
+    expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
     expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.400.000');
     expect(fechaDelFormulario(raiz)).toBe('2026-10-01');
     // Nada se envía solo.
     expect(alerta).not.toHaveBeenCalled();
     expect(llamadasA('/pagos')).toHaveLength(0);
-    // Ya no queda nada por llenar.
-    expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
 
     // La persona puede corregirlos.
     await escribirEn(raiz, 'Monto pagado', '1450000');
     expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.450.000');
   });
 
-  it('no pisa lo que la persona escribió: monto y fecha escritos → sin botón', async () => {
+  it('no pisa lo que la persona escribió: monto y fecha escritos se quedan', async () => {
     respuestaLectura = () => Promise.resolve(leida);
     const { raiz } = await montar(<ReportarPago />);
+    await elegirPdf(raiz);
     await escribirEn(raiz, 'Monto pagado', '1450000');
     await cambiarFecha(raiz, '2026-09-30');
+    await pulsar(raiz, 'Cambiar archivo');
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(hayTarjeta(raiz)).toBe(true);
-    expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
     expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.450.000');
     expect(fechaDelFormulario(raiz)).toBe('2026-09-30');
   });
@@ -511,10 +493,10 @@ describe('RP20-B: "Usar datos leídos"', () => {
   it('con el monto escrito solo llena la fecha', async () => {
     respuestaLectura = () => Promise.resolve(leida);
     const { raiz } = await montar(<ReportarPago />);
+    await elegirPdf(raiz);
     await escribirEn(raiz, 'Monto pagado', '1450000');
+    await pulsar(raiz, 'Cambiar archivo');
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
-    await pulsar(raiz, 'Usar datos leídos');
     expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.450.000');
     expect(fechaDelFormulario(raiz)).toBe('2026-10-01');
   });
@@ -529,7 +511,6 @@ describe('RP20-B: "Usar datos leídos"', () => {
       );
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
     expect(fechaDelFormulario(raiz)).toBe(HOY_PRUEBAS);
   });
@@ -548,13 +529,12 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
       );
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(
       'La revisión con IA no está disponible ahora. Puedes reportar el pago normalmente. Podrás volver a intentarlo en 30 segundos.',
     );
     await reportar(raiz);
     expect(llamadasA('/pagos')).toHaveLength(1);
-    expect(todo(raiz)).toContain('Pago reportado. Tu arrendador lo revisará.');
+    expect(todo(raiz)).toContain('Comprobante enviado');
   });
 
   it('429 sin espera (cuota agotada): mensaje general', async () => {
@@ -562,7 +542,6 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
       Promise.reject(new ErrorApi({ status: 429, codigo: 'IA_CUOTA_AGOTADA', mensaje: 'Cuota' }));
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(MENSAJE_IA_NO_DISPONIBLE);
   });
 
@@ -571,7 +550,6 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
       Promise.reject(new ErrorApi({ status: 503, codigo: null, mensaje: 'IA no disponible' }));
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(MENSAJE_IA_NO_DISPONIBLE);
     expect(hayTarjeta(raiz)).toBe(false);
     await reportar(raiz);
@@ -585,9 +563,8 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
     respuestaLectura = () => Promise.reject(error);
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(MENSAJE_IA_NO_DISPONIBLE);
-    expect(raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === 'deslizar-para-confirmar-perilla').props.accessibilityState?.disabled).not.toBe(true);
+    expect(enviarDeshabilitado(raiz)).not.toBe(true);
   });
 
   it.each([
@@ -615,8 +592,7 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
     respuestaLectura = () => Promise.reject(error);
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Revisar con IA');
     expect(textosDe(raiz)).toContain(mensaje);
-    expect(raiz.root.findAllByProps({ testID: 'deslizar-para-confirmar-perilla' }).length > 0).toBe(true);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
   });
 });

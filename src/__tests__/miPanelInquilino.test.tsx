@@ -1,6 +1,6 @@
-// Mi panel del inquilino, rediseño (R3-B): cabecera, próximo pago, cómo pagar, accesos, "Tus pagos",
-// "Tu contrato" y la última solicitud, cada bloque solo con datos; programado y finalizado sin los
-// bloques que no aplican. API y router son dobles; el reloj está fijo (2 de octubre de 2026, Bogotá).
+// Mi panel del inquilino (v5, RD5-7): cabecera, el mes que manda con cómo pagar, el cuaderno de pagos y
+// la fila del contrato; programado y finalizado sin lo que no aplica. Los seis casos del mes se prueban en
+// componentes/v5/inquilino. API y router son dobles; el reloj está fijo (2 de octubre de 2026, Bogotá).
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import MiPanel from '../../app/(inquilino)/(pestanas)/mi-panel';
@@ -12,7 +12,7 @@ import type {
   PanelContratoInquilino,
 } from '../api/inquilino';
 import type { SolicitudInquilino } from '../api/mantenimiento';
-import { BotonInquilino as Boton } from '../componentes/v2/inquilino/BaseInquilino';
+import { Boton } from '../componentes/v5/Boton';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -143,6 +143,8 @@ function programar(extra: Record<string, unknown> = {}) {
     '/inquilino/contratos/c1/estado-cuenta': CUENTA,
     '/inquilino/solicitudes?contratoId=c1': SOLICITUDES,
     '/inquilino/alertas/conteo': { no_leidas: 0 },
+    '/pagos/mios?contratoId=c1': [],
+    '/inquilino/contratos/c1/recibos': [],
     ...extra,
   };
 }
@@ -185,26 +187,22 @@ const pulsar = async (raiz: ReactTestRenderer, titulo: string) => {
   await esperar();
 };
 /** Los bloques de Mi panel que hay en pantalla, en orden (solo nodos nativos, sin repetir). */
-const BLOQUES = [
-  'proximo-pago',
-  'como-pagar',
-  'accesos-panel',
-  'tus-pagos',
-  'tu-contrato',
-  'ultima-solicitud',
-];
-// El "Copiar" de los datos de pago (el período por pagar ahora trae el suyo, el de la referencia).
+const BLOQUES = ['bloque-mes', 'como-pagar', 'cuaderno-pagos'];
+const FILA_CONTRATO = 'Contrato hasta el 31 de diciembre de 2026';
+/** La cuenta con otro estado en octubre (y, si se pide, otra fecha límite). */
+const cuentaCon = (extra: Partial<PeriodoCuenta>, mes = '2026-10'): EstadoCuenta => ({
+  ...CUENTA,
+  periodos: CUENTA.periodos.map((p) =>
+    p.periodo.startsWith(mes) ? { ...p, ...extra } : p,
+  ),
+});
 const copiarDatosDePago = (raiz: ReactTestRenderer) =>
-  raiz.root
-    .findAll((n) => typeof n.type === 'string' && n.props.testID === 'como-pagar')
-    .flatMap((bloque) =>
-      bloque.findAll(
-        (n) =>
-          n.props.accessibilityRole === 'button' &&
-          n.props.accessibilityLabel === undefined &&
-          typeof n.props.onPress === 'function',
-      ),
-    );
+  raiz.root.findAll(
+    (n) =>
+      n.props.accessibilityLabel === 'Copiar datos de pago' && typeof n.props.onPress === 'function',
+  );
+const botonV5 = (raiz: ReactTestRenderer, titulo: string) =>
+  raiz.root.findAllByType(Boton).find((b) => b.props.titulo === titulo);
 const bloques = (raiz: ReactTestRenderer) =>
   raiz.root
     .findAll((n) => typeof n.type === 'string' && BLOQUES.includes(n.props.testID))
@@ -229,231 +227,140 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     expect(mockPush).toHaveBeenCalledWith('/mis-contratos');
   });
 
-  it('con todos los datos: próximo pago, cómo pagar, accesos, tus pagos, tu contrato y solicitudes, en ese orden', async () => {
+  it('con todos los datos: el mes, cómo pagar y el cuaderno, en ese orden, y la fila del contrato', async () => {
     const raiz = await montar();
     expect(bloques(raiz)).toEqual(BLOQUES);
+    expect(todo(raiz)).toContain(FILA_CONTRATO);
   });
 
-  it('próximo pago: mes, chip "Faltan N días", monto, fecha límite con día de la semana y "Reportar pago"', async () => {
+  it('por pagar: fecha límite, plazo, monto y "Enviar comprobante" del mes', async () => {
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('Tu próximo pago · Octubre');
-    expect(t).toContain('Sin reportar');
-    expect(raiz.root.findAllByProps({ testID: 'arriendo-por-pagar' })).not.toHaveLength(0);
-    expect(t).toContain('Faltan 3 días');
+    expect(t).toContain('Octubre: paga antes del 5 de octubre');
+    expect(raiz.root.findAllByProps({ testID: 'ventana-sinReportar' })).not.toHaveLength(0);
+    expect(t).toContain('Faltan 3 días.');
     expect(t).toContain('$ 1.850.000');
-    expect(t).toContain('Fecha límite: lunes 5 de octubre');
-    await pulsar(raiz, 'Reportar pago');
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/reportar-pago',
-      params: { contratoId: 'c1' },
+      params: { contratoId: 'c1', periodo: '2026-10-01' },
     });
   });
 
-  it('vence hoy: chip "Vence hoy"', async () => {
+  it('vence hoy: "Vence hoy."', async () => {
     programar({
-      '/inquilino/contratos/c1/panel': {
-        ...PANEL,
-        proximo_periodo: { ...PANEL.proximo_periodo!, fecha_limite: '2026-10-02T00:00:00.000Z' },
-      },
+      '/inquilino/contratos/c1/estado-cuenta': cuentaCon({
+        fechaLimite: '2026-10-02T00:00:00.000Z',
+      }),
     });
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Vence hoy');
+    expect(todo(raiz)).toContain('Vence hoy.');
   });
 
-  it('R4-A: período EN_REVISION, sin plazo (ni rojo ni "Faltan"), "En revisión" y "Reemplazar comprobante" secundario', async () => {
+  it('período EN_REVISION: sin plazo (ni "Faltan" ni vencido), "está en revisión" y sin botón de envío', async () => {
     programar({
-      '/inquilino/contratos/c1/panel': {
-        ...PANEL,
-        proximo_periodo: {
-          periodo: '2026-09-01T00:00:00.000Z',
-          fecha_limite: '2026-09-05T00:00:00.000Z',
-          monto_centavos: 185_000_000,
-          estado: 'EN_REVISION',
-        },
-      },
+      '/inquilino/contratos/c1/estado-cuenta': cuentaCon({ estado: 'EN_REVISION' }, '2026-09'),
     });
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).not.toMatch(/Vencido hace|Faltan|Falta 1 día|Vence hoy/);
-    expect(t).toContain('En revisión');
-    expect(t).toContain('Tu comprobante está en revisión');
-    expect(raiz.root.findAllByProps({ testID: 'arriendo-en-revision' })).not.toHaveLength(0);
-    await pulsar(raiz, 'Ver mi comprobante');
-    expect(mockPush).toHaveBeenCalledWith('/pagos');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
-    const boton = raiz.root
-      .findAllByType(Boton)
-      .find((b) => b.props.titulo === 'Reemplazar comprobante');
-    expect(boton?.props.variante).toBe('secundario');
-    await pulsar(raiz, 'Reemplazar comprobante');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/reportar-pago',
-      params: { contratoId: 'c1' },
-    });
+    expect(t).toContain('Septiembre está en revisión');
+    expect(raiz.root.findAllByProps({ testID: 'ventana-revision' })).not.toHaveLength(0);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
-  it('R4-A: período PARCIAL conserva el plazo, el chip "Parcial" y "Reportar pago" primario', async () => {
+  it('período PARCIAL: lo que falta y "Enviar comprobante" en ámbar', async () => {
     programar({
-      '/inquilino/contratos/c1/panel': {
-        ...PANEL,
-        proximo_periodo: { ...PANEL.proximo_periodo!, estado: 'PARCIAL' },
-      },
+      '/inquilino/contratos/c1/estado-cuenta': cuentaCon({
+        estado: 'PARCIAL',
+        montoAprobadoCentavos: 100_000_000,
+      }),
     });
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('Faltan 3 días');
-    expect(t).toContain('Parcial');
-    expect(t).not.toContain('Tu comprobante está en revisión');
-    const boton = raiz.root.findAllByType(Boton).find((b) => b.props.titulo === 'Reportar pago');
-    expect(boton?.props.titulo).toBe('Reportar pago');
-    expect(boton?.props.variante).not.toBe('secundario');
-    expect(hayBoton(raiz, 'Reemplazar comprobante')).toBe(false);
+    expect(t).toContain('Octubre está pagado en parte');
+    expect(t).toContain('Faltan $ 850.000 para completar el arriendo.');
+    expect(t).not.toContain('está revisando el comprobante');
+    expect(botonV5(raiz, 'Enviar comprobante')?.props.variante).toBe('ambar');
   });
 
-  it('con períodos vencidos: chip "Vencido hace N días" y la línea de alerta con el total del servidor', async () => {
+  it('con períodos vencidos: "Vencido hace N días" y la línea de alerta con el total del servidor', async () => {
     programar({
       '/inquilino/contratos/c1/panel': {
         ...PANEL,
         estado_pago: 'en_mora',
-        proximo_periodo: {
-          periodo: '2026-09-01T00:00:00.000Z',
-          fecha_limite: '2026-09-05T00:00:00.000Z',
-          monto_centavos: 185_000_000,
-          estado: 'VENCIDO',
-        },
         periodos_vencidos: { cantidad: 2, total_pendiente_centavos: 370_000_000 },
       },
+      '/inquilino/contratos/c1/estado-cuenta': cuentaCon({ estado: 'VENCIDO' }, '2026-09'),
     });
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('Tu próximo pago · Septiembre');
+    expect(t).toContain('Septiembre está vencido');
     expect(t).toContain('Vencido hace 27 días');
     expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.700.000');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(true);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
   });
 
-  it('sin período pendiente: "Estás al día", sin chip de plazo ni "Reportar pago"', async () => {
+  it('todo al día: "Octubre está pagado", sin plazo ni "Enviar comprobante"', async () => {
     programar({
       '/inquilino/contratos/c1/panel': { ...PANEL, estado_pago: 'al_dia', proximo_periodo: null },
+      '/inquilino/contratos/c1/estado-cuenta': cuentaCon({ estado: 'PAGADO' }),
     });
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('Estás al día');
-    expect(raiz.root.findAllByProps({ testID: 'arriendo-al-dia' })).not.toHaveLength(0);
+    expect(t).toContain('Octubre está pagado');
+    expect(raiz.root.findAllByProps({ testID: 'ventana-pagado' })).not.toHaveLength(0);
     expect(t).not.toMatch(/Faltan|Vence hoy|Vencido hace/);
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
     expect(t).not.toContain('períodos vencidos');
   });
 
   it('cómo pagar: el texto del arrendador y "Copiar"', async () => {
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Cómo pagar');
+    expect(todo(raiz)).toContain('Datos de recaudo');
     expect(todo(raiz)).toContain('Bancolombia ahorros 123-456 a nombre de Marta Ríos');
-    // El período por pagar ahora también trae su "Copiar" (la referencia): se pulsa el de los datos.
     await act(async () => copiarDatosDePago(raiz)[0].props.onPress());
     await esperar();
     expect(mockCopiar).toHaveBeenCalledWith('Bancolombia ahorros 123-456 a nombre de Marta Ríos');
-    expect(todo(raiz)).toContain('Copiado');
+    expect(todo(raiz)).toContain('Datos copiados');
   });
 
-  it('sin datos_recaudo: la sección "Cómo pagar" no aparece', async () => {
+  it('sin datos_recaudo: los datos de recaudo no aparecen', async () => {
     programar({ '/inquilino/contratos/c1': { ...DETALLE, datos_recaudo: null } });
     const raiz = await montar();
-    expect(todo(raiz)).not.toContain('Cómo pagar');
+    expect(todo(raiz)).not.toContain('Datos de recaudo');
     expect(bloques(raiz)).not.toContain('como-pagar');
   });
 
-  it('accesos: Mi contrato, Estado de cuenta, Documentos y Nueva solicitud', async () => {
+  it('el contrato es una fila que abre Mi contrato; el Inicio ya no tiene accesos ni "Nueva solicitud"', async () => {
     const raiz = await montar();
-    await pulsar(raiz, 'Mi contrato');
+    await pulsar(raiz, FILA_CONTRATO);
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Estado de cuenta');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]/estado-cuenta',
-      params: { id: 'c1' },
-    });
-    await pulsar(raiz, 'Documentos');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]',
-      params: { id: 'c1', seccion: 'documentos' },
-    });
-    await pulsar(raiz, 'Nueva solicitud');
-    expect(mockPush).toHaveBeenLastCalledWith('/nueva-solicitud');
+    expect(porTestId(raiz, 'accesos-panel')).toHaveLength(0);
+    expect(hayBoton(raiz, 'Nueva solicitud')).toBe(false);
+    expect(mockGet).not.toHaveBeenCalledWith('/inquilino/solicitudes?contratoId=c1');
+    expect(todo(raiz)).not.toContain('Goteo en el lavaplatos');
   });
 
-  it('"Tus pagos": la línea de los períodos del estado de cuenta, legible con lector, sin inventar "a tiempo"', async () => {
+  it('"Tu cuaderno de pagos": los meses del estado de cuenta, legibles con lector, sin inventar "a tiempo"', async () => {
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Tus pagos');
-    const linea = raiz.root.find(
-      (n) =>
-        typeof n.type === 'string' &&
-        String(n.props.accessibilityLabel ?? '').startsWith('Historial de pagos'),
-    );
-    expect(linea.props.accessibilityLabel).toContain('enero: Pagado');
-    expect(linea.props.accessibilityLabel).toContain('octubre: Por vencer');
+    expect(todo(raiz)).toContain('Tu cuaderno de pagos');
+    const etiquetas = raiz.root
+      .findAll((n) => typeof n.props.accessibilityLabel === 'string')
+      .map((n) => String(n.props.accessibilityLabel));
+    expect(etiquetas).toContain('Septiembre de 2026: Pagado, $ 1.850.000');
+    expect(etiquetas).toContain('Octubre de 2026: Por pagar, $ 1.850.000');
     expect(todo(raiz)).not.toMatch(/a tiempo/);
   });
 
-  it('si el estado de cuenta falla, "Tus pagos" no aparece y el resto sigue', async () => {
+  it('si el estado de cuenta falla, no se inventa el mes: aviso con "Reintentar" y la fila de datos no aparece', async () => {
     programar({ '/inquilino/contratos/c1/estado-cuenta': new Error('sin red') });
     const raiz = await montar();
-    expect(bloques(raiz)).not.toContain('tus-pagos');
-    expect(bloques(raiz)).toContain('proximo-pago');
-  });
-
-  it('"Tu contrato": estado, días restantes del servidor, avance y fechas', async () => {
-    const raiz = await montar();
-    const t = todo(raiz);
-    expect(t).toContain('Tu contrato');
-    expect(t).toContain('Activo');
-    expect(t).toContain('90');
-    expect(t).toContain('días restantes');
-    expect(t).toContain('1 ene. 2026');
-    expect(t).toContain('31 dic. 2026');
-    // 274 de 364 días transcurridos el 2 de octubre.
-    const [barra] = porTestId(raiz, 'avance-contrato');
-    expect(barra.props.style).toEqual(expect.arrayContaining([{ width: '75%' }]));
-  });
-
-  it('"Solicitudes": la más reciente con su miniatura, urgencia, "hace N días" y estado; abre su detalle', async () => {
-    const raiz = await montar();
-    const t = todo(raiz);
-    expect(t).toContain('Goteo en el lavaplatos');
-    expect(t).toContain('Urgencia media · hace 2 días');
-    expect(t).toContain('En proceso');
-    expect(t).not.toContain('Bombillo del pasillo');
-    expect(porTestId(raiz, 'miniatura-solicitud')).toHaveLength(1);
-    await pulsar(raiz, 'Goteo en el lavaplatos');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/solicitud/[id]',
-      params: { id: 's2' },
-    });
-    await act(async () => {
-      raiz.root
-        .find(
-          (n) => n.props.accessibilityRole === 'link' && n.props.accessibilityLabel === 'Ver todas',
-        )
-        .props.onPress();
-    });
-    expect(mockPush).toHaveBeenLastCalledWith('/solicitudes');
-  });
-
-  it('una solicitud sin foto muestra el icono (sin miniatura)', async () => {
-    programar({ '/inquilino/solicitudes?contratoId=c1': [solicitud('s1')] });
-    const raiz = await montar();
-    expect(todo(raiz)).toContain('Solicitud s1');
-    expect(porTestId(raiz, 'miniatura-solicitud')).toHaveLength(0);
-  });
-
-  it('sin solicitudes: la sección no aparece', async () => {
-    programar({ '/inquilino/solicitudes?contratoId=c1': [] });
-    const raiz = await montar();
-    expect(bloques(raiz)).not.toContain('ultima-solicitud');
-    expect(todo(raiz)).not.toContain('Ver todas');
+    expect(bloques(raiz)).toEqual([]);
+    expect(hayBoton(raiz, 'Reintentar')).toBe(true);
   });
 
   it('mientras carga el panel: esqueleto con la forma de los bloques', async () => {
@@ -476,7 +383,7 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     fecha_fin: '2028-01-31T00:00:00.000Z',
   };
 
-  it('PROGRAMADO: "Tu contrato empieza el …", accesos de lectura y sin pago, cómo pagar ni historial', async () => {
+  it('PROGRAMADO: "Tu contrato empieza el …", la fila del contrato y sin pago, cómo pagar ni historial', async () => {
     programar({
       '/inquilino/contratos': [resumen({ estado: 'PROGRAMADO', estado_pago: null })],
       '/inquilino/contratos/c1/panel': PROGRAMADO,
@@ -484,26 +391,20 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Tu contrato empieza el 1 de febrero de 2027');
-    expect(t).toContain('Programado');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
-    expect(t).not.toContain('Cómo pagar');
-    expect(t).not.toContain('Tus pagos');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
+    expect(t).not.toContain('Datos de recaudo');
+    expect(t).not.toContain('cuaderno de pagos');
     expect(hayBoton(raiz, 'Nueva solicitud')).toBe(false);
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1');
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
-    await pulsar(raiz, 'Mi contrato');
+    await pulsar(raiz, 'Contrato hasta el 31 de enero de 2028');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Documentos');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]',
-      params: { id: 'c1', seccion: 'documentos' },
-    });
   });
 
-  it('finalizado: el mensaje del estado y los accesos de consulta, sin pago ni solicitudes nuevas', async () => {
+  it('finalizado: el mensaje del estado y la fila del contrato, sin pago ni solicitudes nuevas', async () => {
     programar({
       '/inquilino/contratos': [resumen({ estado: 'VENCIDO', estado_pago: null })],
       '/inquilino/contratos/c1/panel': { contratoFinalizado: true, estado: 'VENCIDO' },
@@ -511,12 +412,12 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Tu contrato finalizó.');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
-    expect(t).not.toContain('Cómo pagar');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
+    expect(t).not.toContain('Datos de recaudo');
     expect(hayBoton(raiz, 'Nueva solicitud')).toBe(false);
-    await pulsar(raiz, 'Estado de cuenta');
+    await pulsar(raiz, FILA_CONTRATO);
     expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]/estado-cuenta',
+      pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
     });
   });
@@ -564,10 +465,7 @@ describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', (
 
   it('el período por pagar muestra su referencia con "Copiar"', async () => {
     programar({
-      '/inquilino/contratos/c1/panel': {
-        ...PANEL,
-        proximo_periodo: { ...PANEL.proximo_periodo!, referencia: 'REF-7K3QX-M9R2P' },
-      },
+      '/inquilino/contratos/c1/estado-cuenta': cuentaCon({ referencia: 'REF-7K3QX-M9R2P' }),
     });
     const raiz = await montar();
     expect(todo(raiz)).toContain('REF-7K3QX-M9R2P');
@@ -577,7 +475,7 @@ describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', (
     expect(mockCopiar).toHaveBeenCalledWith('REF-7K3QX-M9R2P');
   });
 
-  it('contrato VENCIDO con deuda: la deuda del panel, cómo pagar y "Reportar pago" del más antiguo', async () => {
+  it('contrato VENCIDO con deuda: la deuda del panel, cómo pagar y "Enviar comprobante" del más antiguo', async () => {
     programar({
       '/inquilino/contratos': [resumen({ estado: 'VENCIDO', estado_pago: null })],
       '/inquilino/contratos/c1/panel': {
@@ -599,12 +497,12 @@ describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', (
     const t = todo(raiz);
     expect(t).toContain('Tu contrato finalizó.');
     expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.700.000');
-    expect(t).toContain('Tu próximo pago · Agosto');
+    expect(t).toContain('Agosto está vencido');
     expect(t).toContain('REF-AGO00-BBBBB');
-    expect(t).toContain('Cómo pagar');
+    expect(t).toContain('Datos de recaudo');
     expect(t).toContain('@marta.rios');
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
-    await pulsar(raiz, 'Reportar pago');
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/reportar-pago',
       params: { contratoId: 'c1', periodo: '2026-08-01' },
@@ -625,85 +523,31 @@ describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', (
     const t = todo(raiz);
     expect(t).toContain('Tu contrato terminó de forma anticipada.');
     expect(t).not.toContain('períodos vencidos');
-    expect(t).not.toContain('Cómo pagar');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
-    expect(bloques(raiz)).not.toContain('proximo-pago');
+    expect(t).not.toContain('Datos de recaudo');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
+    expect(bloques(raiz)).not.toContain('bloque-mes');
   });
 });
 
 // ---------------------------------------------------------------------------------------------
-// P1-A2: puntualidad "N de M pagos a tiempo" (B-87). Viene del servidor; la app no la calcula.
+// P1-A2: la puntualidad (B-87) no está en el diseño v5 del Inicio (capturas 42–47): no se muestra.
 
-describe('P1-A2: puntualidad en Mi panel', () => {
+describe('P1-A2: el Inicio v5 no muestra la puntualidad', () => {
   const LINEA = /pagos a tiempo/;
-  const hayLinea = (raiz: Awaited<ReturnType<typeof montar>>) => LINEA.test(todo(raiz));
-  const cerrado = (estado: 'VENCIDO' | 'TERMINADO_ANTICIPADAMENTE', extra: object = {}) => ({
-    contratoFinalizado: true,
-    estado,
-    periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0, periodos: [] },
-    ...extra,
-  });
 
-  it('contrato ACTIVO: "N de M pagos a tiempo" dentro de "Tus pagos"', async () => {
+  it('contrato ACTIVO: aunque el panel la traiga, no hay línea de puntualidad', async () => {
     programar({
       '/inquilino/contratos/c1/panel': { ...PANEL, puntualidad: { a_tiempo: 8, total: 9 } },
     });
-    const raiz = await montar();
-    expect(todo(raiz)).toContain('8 de 9 pagos a tiempo');
-    const tusPagos = raiz.root.findAll(
-      (n) => typeof n.type === 'string' && n.props.testID === 'tus-pagos',
-    );
-    expect(tusPagos).toHaveLength(1);
-    expect(
-      tusPagos[0].findAll((n) => n.props.children === '8 de 9 pagos a tiempo').length,
-    ).toBeGreaterThan(0);
+    expect(todo(await montar())).not.toMatch(LINEA);
   });
 
-  it('total 0: no se muestra la línea (nada de "0 de 0")', async () => {
-    programar({
-      '/inquilino/contratos/c1/panel': { ...PANEL, puntualidad: { a_tiempo: 0, total: 0 } },
-    });
-    const raiz = await montar();
-    expect(hayLinea(raiz)).toBe(false);
-    expect(todo(raiz)).not.toContain('0 de 0');
-  });
-
-  it('un 0 de 3 sí se muestra (hay períodos vencidos y ninguno a tiempo)', async () => {
-    programar({
-      '/inquilino/contratos/c1/panel': { ...PANEL, puntualidad: { a_tiempo: 0, total: 3 } },
-    });
-    expect(todo(await montar())).toContain('0 de 3 pagos a tiempo');
-  });
-
-  it('si la API no manda puntualidad, no se muestra', async () => {
-    const raiz = await montar();
-    expect(hayLinea(raiz)).toBe(false);
-  });
-
-  it('si el estado de cuenta falla, la puntualidad del panel se sigue mostrando', async () => {
-    programar({
-      '/inquilino/contratos/c1/panel': { ...PANEL, puntualidad: { a_tiempo: 8, total: 9 } },
-      '/inquilino/contratos/c1/estado-cuenta': new Error('sin conexión'),
-    });
-    expect(todo(await montar())).toContain('8 de 9 pagos a tiempo');
-  });
-
-  it('contrato cerrado sin deuda: también muestra la puntualidad', async () => {
-    programar({
-      '/inquilino/contratos': [resumen({ estado: 'VENCIDO', estado_pago: null })],
-      '/inquilino/contratos/c1/panel': cerrado('VENCIDO', {
-        puntualidad: { a_tiempo: 11, total: 12 },
-      }),
-    });
-    const t = todo(await montar());
-    expect(t).toContain('Tu contrato finalizó.');
-    expect(t).toContain('11 de 12 pagos a tiempo');
-  });
-
-  it('contrato cerrado con deuda: la puntualidad junto a los vencidos', async () => {
+  it('contrato cerrado con deuda: quedan los vencidos, sin la puntualidad', async () => {
     programar({
       '/inquilino/contratos': [resumen({ estado: 'TERMINADO_ANTICIPADAMENTE', estado_pago: null })],
-      '/inquilino/contratos/c1/panel': cerrado('TERMINADO_ANTICIPADAMENTE', {
+      '/inquilino/contratos/c1/panel': {
+        contratoFinalizado: true,
+        estado: 'TERMINADO_ANTICIPADAMENTE',
         periodos_vencidos: {
           cantidad: 1,
           total_pendiente_centavos: 185_000_000,
@@ -718,36 +562,13 @@ describe('P1-A2: puntualidad en Mi panel', () => {
           ],
         },
         puntualidad: { a_tiempo: 5, total: 6 },
-      }),
+      },
       '/inquilino/contratos/c1': DETALLE,
     });
-    const t = todo(await montar());
-    expect(t).toContain('1 período vencido · Total pendiente $ 1.850.000');
-    expect(t).toContain('5 de 6 pagos a tiempo');
-  });
-
-  it('contrato cerrado con total 0: no se muestra la línea', async () => {
-    programar({
-      '/inquilino/contratos': [resumen({ estado: 'VENCIDO', estado_pago: null })],
-      '/inquilino/contratos/c1/panel': cerrado('VENCIDO', {
-        puntualidad: { a_tiempo: 0, total: 0 },
-      }),
-    });
-    expect(hayLinea(await montar())).toBe(false);
-  });
-
-  it('PROGRAMADO queda igual: sin puntualidad ni "Tus pagos"', async () => {
-    programar({
-      '/inquilino/contratos': [resumen({ estado: 'PROGRAMADO', estado_pago: null })],
-      '/inquilino/contratos/c1/panel': {
-        contratoFinalizado: false,
-        estado: 'PROGRAMADO',
-        fecha_inicio: '2027-01-01T00:00:00.000Z',
-        fecha_fin: '2027-12-31T00:00:00.000Z',
-      },
-    });
     const raiz = await montar();
-    expect(hayLinea(raiz)).toBe(false);
-    expect(todo(raiz)).not.toContain('Tus pagos');
+    await esperar();
+    const t = todo(raiz);
+    expect(t).toContain('1 período vencido · Total pendiente $ 1.850.000');
+    expect(t).not.toMatch(LINEA);
   });
 });
