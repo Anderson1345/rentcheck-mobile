@@ -38,6 +38,7 @@ import { SesionProvider } from '../sesion/SesionProvider';
 import { fuentes, v2 } from '../tema';
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }),
   useLocalSearchParams: () => ({ correo: 'marta@ejemplo.com' }),
   useFocusEffect: () => undefined,

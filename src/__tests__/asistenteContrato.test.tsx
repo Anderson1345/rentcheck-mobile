@@ -748,7 +748,12 @@ describe('Asistente v5 (RD5-5)', () => {
     await pulsar(raiz, 'Efectivo');
     expect(campoDe(raiz, 'Datos de recaudo')?.props.value).toBe('');
     expect(textosDe(raiz)).toContain(
-      'Cuando te pague, tú registras el pago y el recibo le llega al inquilino.',
+      'Cuando te pague, Camilo sube el comprobante en RentCheck y tú lo apruebas.',
+    );
+    // RD5-7: la nota vale para cualquier forma de pago.
+    await pulsar(raiz, 'Transferencia');
+    expect(textosDe(raiz)).toContain(
+      'Cuando te pague, Camilo sube el comprobante en RentCheck y tú lo apruebas.',
     );
   });
 });

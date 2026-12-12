@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useInquilinos } from '../../../consultas/contratos';
 import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas';
 import { v5 } from '../../../tema';
 import { BotonTexto } from '../BotonTexto';
 import { TarjetaLlave } from '../TarjetaLlave';
 import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from './Controles';
-import { NOTA_EFECTIVO, textoDeLlave } from './textos';
+import { notaDePago, primerNombre, textoDeLlave } from './textos';
 
 interface Props {
   valores: BorradorContrato;
@@ -30,6 +31,12 @@ export function PasoPagaV5({ valores, errores, llave, nombreArrendador, cambiar 
   const deLlave = llave ? textoDeLlave(llave) : null;
   const usaLlave = !efectivo && deLlave !== null && valores.datosRecaudo === deLlave;
   const [otraCuenta, setOtraCuenta] = useState(false);
+  // El inquilino ya registrado sale de la misma lista (y caché) del paso «Inquilino».
+  const inquilinos = useInquilinos();
+  const nombreInquilino =
+    valores.modoInquilino === 'existente'
+      ? inquilinos.data?.find((q) => q.id === valores.inquilinoId)?.nombre
+      : valores.nombre;
 
   function elegirForma(formaPago: string) {
     if (formaPago === EFECTIVO && deLlave && valores.datosRecaudo === deLlave) {
@@ -102,7 +109,7 @@ export function PasoPagaV5({ valores, errores, llave, nombreArrendador, cambiar 
           }
         />
       )}
-      {efectivo ? <Ayuda>{NOTA_EFECTIVO}</Ayuda> : null}
+      <Ayuda>{notaDePago(primerNombre(nombreInquilino ?? '') || 'el inquilino')}</Ayuda>
     </View>
   );
 }

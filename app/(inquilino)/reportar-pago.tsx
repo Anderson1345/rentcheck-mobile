@@ -1,31 +1,41 @@
-import { Fila } from '@/componentes/v2/Fila';
-import { Ventana } from '@/componentes/v2/Ventana';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
-import { DeslizarParaConfirmar } from '@/componentes/v2/DeslizarParaConfirmar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { PeriodoCuenta } from '@/api/contratos';
+import type { ContratoInquilinoResumen } from '@/api/inquilino';
+import type { RespuestaLecturaComprobante } from '@/api/lectorComprobante';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { CampoDinero } from '@/componentes/CampoDinero';
-import { OpcionesRadio } from '@/componentes/contratos/AccionesContrato';
 import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { ContratoNoEncontrado, ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { NOTA_REFERENCIA_COMPROBANTE, ReferenciaPago } from '@/componentes/pagos/ReferenciaPago';
-import { RevisionComprobanteIa } from '@/componentes/pagos/RevisionComprobanteIa';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
+import { Boton } from '@/componentes/v5/Boton';
+import { BotonTexto } from '@/componentes/v5/BotonTexto';
+import { CasillaAMano } from '@/componentes/v5/inquilino/CasillaAMano';
+import { ComprobanteElegido } from '@/componentes/v5/inquilino/ComprobanteElegido';
+import { ComprobanteEnviado } from '@/componentes/v5/inquilino/ComprobanteEnviado';
+import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
+import { nombreDelMes } from '@/componentes/v5/inquilino/formato';
+import { LecturaDelComprobante } from '@/componentes/v5/inquilino/LecturaDelComprobante';
+import { MarcoReporte } from '@/componentes/v5/inquilino/MarcoReporte';
+import { PasoMes } from '@/componentes/v5/inquilino/PasoMes';
+import { Titular } from '@/componentes/v5/Titular';
 import {
+  useContratoInquilino,
   useEstadoCuentaInquilino,
   usePanelInquilino,
   useRefrescarSiNoEncontrado,
 } from '@/consultas/inquilino';
-import { mesDePeriodo } from '@/contratos/acciones';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
-import { datosLeidosAplicables, esFotoParaIa } from '@/pagos/lecturaComprobante';
+import { fraseContraLoQueFalta } from '@/inquilino/mesQueManda';
+import {
+  datosLeidosAplicables,
+  esFotoParaIa,
+  NOTA_PRIVACIDAD_IA,
+} from '@/pagos/lecturaComprobante';
+import { primerNombre } from '@/pagos/presentacion';
 import {
   AVISO_MAYOR,
   AVISO_PARCIAL,
@@ -38,13 +48,15 @@ import {
 } from '@/pagos/reglas';
 import { useReportarPago } from '@/pagos/useReportarPago';
 import { useRevisionComprobante } from '@/pagos/useRevisionComprobante';
-import { colores, espaciado, radios, v2 } from '@/tema';
+import { useLectorIa } from '@/preferencias/lectorIa';
 import type { Comprobante } from '@/utilidades/comprobante';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
-import { formatearFechaCorta, formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
+import { hoyBogota } from '@/utilidades/fechas';
 
-// Pantalla de pila propia (el reporte necesita todo el ancho y el teclado; dos grupos de rutas no
-// pueden compartir URL, por eso no se llama "pago"). Recibe el contrato y, opcionalmente, el período.
+const SIN_MES = 'Tu comprobante';
+
+// Reportar pago (v5, RD5-7): mes y foto, datos (leídos por la IA o a mano) y enviado. Pantalla de pila
+// propia; recibe el contrato y, opcionalmente, el período.
 export default function ReportarPago() {
   const router = useRouter();
   const { contratoId, periodo } = useLocalSearchParams<{ contratoId?: string; periodo?: string }>();
@@ -58,33 +70,33 @@ export default function ReportarPago() {
   const contrato = lista.data?.find((c) => c.id === contratoId);
   if (lista.data === undefined) {
     return (
-      <PantallaPila>
+      <MarcoReporte titulo={SIN_MES} onCerrar={volver}>
         {lista.isPending ? (
           <EsqueletoCarga filas={3} />
         ) : (
           <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
         )}
-      </PantallaPila>
+      </MarcoReporte>
     );
   }
   if (!contrato) {
     return (
-      <PantallaPila>
+      <MarcoReporte titulo={SIN_MES} onCerrar={volver}>
         <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />
-      </PantallaPila>
+      </MarcoReporte>
     );
   }
-  return <Formulario contrato={contrato} periodoParam={periodo} onListo={volver} />;
+  return <Formulario contrato={contrato} periodoParam={periodo} onCerrar={volver} />;
 }
 
 function Formulario({
   contrato,
   periodoParam,
-  onListo,
+  onCerrar,
 }: {
   contrato: ContratoInquilinoResumen;
   periodoParam: string | undefined;
-  onListo: () => void;
+  onCerrar: () => void;
 }) {
   const router = useRouter();
   const id = contrato.id;
@@ -92,55 +104,50 @@ function Formulario({
   // El panel solo sirve para sugerir el período cuando no llegó uno por parámetro.
   const necesitaPanel = !periodoParam && contrato.estado === 'ACTIVO';
   const panel = usePanelInquilino(id, necesitaPanel);
+  // Solo para decir para quién es el comprobante; si falla, la barra lo omite.
+  const detalle = useContratoInquilino(id, true);
   const noEncontrado = useRefrescarSiNoEncontrado(cuenta.error);
+  const marco = (contenido: ReactNode) => (
+    <MarcoReporte titulo={SIN_MES} onCerrar={onCerrar}>
+      {contenido}
+    </MarcoReporte>
+  );
 
   if (noEncontrado) {
-    return (
-      <PantallaPila>
-        <ContratoNoEncontrado
-          textoBoton="Ver mis contratos"
-          onPress={() => router.push('/mis-contratos')}
-        />
-      </PantallaPila>
+    return marco(
+      <ContratoNoEncontrado
+        textoBoton="Ver mis contratos"
+        onPress={() => router.push('/mis-contratos')}
+      />,
     );
   }
   if (cuenta.data === undefined) {
-    return (
-      <PantallaPila>
-        {cuenta.isPending ? (
-          <EsqueletoCarga filas={3} />
-        ) : (
-          <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
-        )}
-      </PantallaPila>
-    );
-  }
-  if (necesitaPanel && panel.isPending) {
-    return (
-      <PantallaPila>
+    return marco(
+      cuenta.isPending ? (
         <EsqueletoCarga filas={3} />
-      </PantallaPila>
+      ) : (
+        <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
+      ),
     );
   }
+  if (necesitaPanel && panel.isPending) return marco(<EsqueletoCarga filas={3} />);
 
   const proximo =
     panel.data && 'proximo_periodo' in panel.data ? panel.data.proximo_periodo?.periodo : undefined;
   const inicial = periodoInicial(cuenta.data.periodos, contrato.estado, [periodoParam, proximo]);
   if (inicial === null) {
-    return (
-      <PantallaPila>
-        <Texto variante="cuerpo" color={colores.textoSecundario}>
-          Este contrato no tiene períodos para reportar.
-        </Texto>
-      </PantallaPila>
+    return marco(
+      <Text style={estilosInquilino.parrafo}>Este contrato no tiene períodos para reportar.</Text>,
     );
   }
+  const arrendador = detalle.data?.arrendador;
   return (
     <Campos
       contrato={contrato}
       periodos={periodosReportables(cuenta.data.periodos, contrato.estado)}
       inicial={inicial}
-      onListo={onListo}
+      arrendador={arrendador ? primerNombre(arrendador.nombre) : null}
+      onCerrar={onCerrar}
     />
   );
 }
@@ -149,328 +156,296 @@ function Campos({
   contrato,
   periodos,
   inicial,
-  onListo,
+  arrendador,
+  onCerrar,
 }: {
   contrato: ContratoInquilinoResumen;
   periodos: PeriodoCuenta[];
   inicial: PeriodoCuenta;
-  onListo: () => void;
+  /** Primer nombre del arrendador, si el detalle lo trae. */
+  arrendador: string | null;
+  onCerrar: () => void;
 }) {
+  const router = useRouter();
   const reporte = useReportarPago(contrato.id);
+  const lector = useLectorIa();
   const hoy = useMemo(() => hoyBogota(), []);
   const [periodoElegido, setPeriodoElegido] = useState(inicial.periodo);
   const [monto, setMonto] = useState<number | null>(montoSugerido(inicial));
   const [fecha, setFecha] = useState(hoy);
   const [comprobante, setComprobante] = useState<Comprobante | null>(null);
-  const [errores, setErrores] = useState<{ comprobante?: string; monto?: string; fecha?: string }>(
-    {},
-  );
-  // La lista de períodos que ya existía se abre con "Cambiar" (maqueta Formulario).
-  const [reinicio, setReinicio] = useState(0);
-  const [opcionesAdjunto, setOpcionesAdjunto] = useState(false);
-  const [cambiando, setCambiando] = useState(false);
-  // RP20-B: "Usar datos leídos" solo llena lo que la persona no ha escrito (vacío o valor automático).
+  const [errores, setErrores] = useState<{ monto?: string; fecha?: string }>({});
+  // La lectura solo llena lo que la persona no ha escrito (vacío o valor automático).
   const [montoEscrito, setMontoEscrito] = useState(false);
   const [fechaEscrita, setFechaEscrita] = useState(false);
+  // La casilla arranca según la preferencia guardada; lo que se toque aquí manda.
+  const [casilla, setCasilla] = useState<boolean | null>(null);
+  const aMano = casilla ?? lector.activo === false;
+  // Volvió al primer paso a cambiar el mes, sin soltar la foto.
+  const [enMes, setEnMes] = useState(false);
+  const [aplicado, setAplicado] = useState<RespuestaLecturaComprobante | null>(null);
 
   const periodo = periodos.find((p) => p.periodo === periodoElegido) ?? inicial;
+  const falta = montoSugerido(periodo);
   const aviso = avisoDeMonto(monto, periodo);
   const minimo = diaDePeriodo(contrato.fecha_inicio);
   const revision = useRevisionComprobante({
     comprobante,
     periodo: diaDePeriodo(periodo.periodo),
   });
-  const datosLeidos = revision.resultado
-    ? datosLeidosAplicables({
-        lectura: revision.resultado.lectura,
-        monto,
-        montoEscrito,
-        fecha,
-        fechaEscrita,
-        minimo,
-        hoy,
-      })
-    : null;
+  const mes = nombreDelMes(periodo.periodo);
+  const enviando = reporte.fase === 'enviando';
 
-  function cambiarPeriodo(clave: string) {
-    const nuevo = periodos.find((p) => p.periodo === clave);
-    if (!nuevo) return;
-    setPeriodoElegido(clave);
-    setMonto(montoSugerido(nuevo));
-    setMontoEscrito(false);
-    // Lo esperado cambia con el período: la revisión anterior ya no aplica.
-    revision.reiniciar();
-  }
-
-  function revisarConIa() {
-    if (!esFotoParaIa(comprobante)) return;
-    revision.revisar({
-      contratoId: contrato.id,
-      comprobante,
-      periodo: diaDePeriodo(periodo.periodo),
-      montoCentavos: monto,
-      fechaReportada: fecha,
+  // Llegó una lectura: monto y fecha quedan prellenados (se ajusta al pintar, una vez por respuesta).
+  if (revision.resultado && revision.resultado !== aplicado) {
+    setAplicado(revision.resultado);
+    const leidos = datosLeidosAplicables({
+      lectura: revision.resultado.lectura,
+      monto,
+      montoEscrito,
+      fecha,
+      fechaEscrita,
+      minimo,
+      hoy,
     });
-  }
-
-  // Nunca envía el reporte: solo llena los campos, que la persona puede editar.
-  function usarDatosLeidos() {
-    if (!datosLeidos) return;
-    if (datosLeidos.monto !== undefined) {
-      setMonto(datosLeidos.monto);
+    if (leidos?.monto !== undefined) {
+      setMonto(leidos.monto);
       setErrores((e) => ({ ...e, monto: undefined }));
     }
-    if (datosLeidos.fecha !== undefined) {
-      setFecha(datosLeidos.fecha);
+    if (leidos?.fecha !== undefined) {
+      setFecha(leidos.fecha);
       setErrores((e) => ({ ...e, fecha: undefined }));
     }
   }
 
+  /** Lee la foto con IA (solo JPEG o PNG; un PDF va a mano). Nunca envía el reporte. */
+  function leer(foto: Comprobante, datos: { monto: number | null; fecha: string }) {
+    if (aMano || !esFotoParaIa(foto)) return;
+    revision.revisar({
+      contratoId: contrato.id,
+      comprobante: foto,
+      periodo: diaDePeriodo(periodo.periodo),
+      montoCentavos: datos.monto,
+      fechaReportada: datos.fecha,
+    });
+  }
+
+  /** Lo que llenó la lectura anterior no se queda para otra foto u otro mes. */
+  function sinLectura() {
+    revision.reiniciar();
+    setAplicado(null);
+    if (!fechaEscrita) setFecha(hoy);
+  }
+
+  function cambiarFoto(foto: Comprobante | null) {
+    sinLectura();
+    const limpio = montoEscrito ? monto : falta;
+    setMonto(limpio);
+    setComprobante(foto);
+    setEnMes(false);
+    if (foto) leer(foto, { monto: limpio, fecha: fechaEscrita ? fecha : hoy });
+  }
+
+  function cambiarPeriodo(clave: string) {
+    const nuevo = periodos.find((p) => p.periodo === clave);
+    if (!nuevo) return;
+    sinLectura();
+    setPeriodoElegido(clave);
+    setMonto(montoSugerido(nuevo));
+    setMontoEscrito(false);
+  }
+
+  function continuar() {
+    setEnMes(false);
+    if (comprobante && !revision.resultado && !revision.revisando) {
+      leer(comprobante, { monto, fecha });
+    }
+  }
+
+  function escribirAMano() {
+    setCasilla(true);
+    sinLectura();
+  }
+
   function enviar() {
+    if (!comprobante) return;
     const nuevos: typeof errores = {};
-    if (!comprobante) nuevos.comprobante = 'Adjunta el comprobante del pago.';
     if (monto === null || monto < 1) nuevos.monto = 'Escribe el monto pagado.';
     if (fecha > hoy || fecha < minimo) {
       nuevos.fecha = 'La fecha del pago debe estar entre el inicio del contrato y hoy.';
     }
     setErrores(nuevos);
-    if (!comprobante || monto === null || monto < 1 || nuevos.fecha) {
-      setReinicio((actual) => actual + 1);
-      return;
-    }
-
-    const tipo = comprobante.type === 'application/pdf' ? 'PDF' : 'foto';
-    Alert.alert(
-      'Reportar pago',
-      `Período: ${mesDePeriodo(periodo.periodo)}. Monto: ${centavosAPesosTexto(monto)}. Fecha del pago: ${formatearFechaLarga(fecha)}. Comprobante: ${tipo}.`,
-      [
-        { text: 'Cancelar', style: 'cancel', onPress: () => setReinicio((actual) => actual + 1) },
-        { text: 'Enviar', onPress: () => {
-          void reporte.enviar({
-          periodo: diaDePeriodo(periodo.periodo),
-          montoCentavos: monto,
-          fechaReportada: fecha,
-          comprobante,
-        }).finally(() => setReinicio((actual) => actual + 1));
-        } },
-      ],
-    );
+    if (monto === null || monto < 1 || nuevos.fecha) return;
+    // El doble toque y la clave de idempotencia los resuelve useReportarPago.
+    void reporte.enviar({
+      periodo: diaDePeriodo(periodo.periodo),
+      montoCentavos: monto,
+      fechaReportada: fecha,
+      comprobante,
+    });
   }
+
+  const barra = {
+    titulo: `Comprobante de ${mes.toLowerCase()}`,
+    subtitulo: arrendador ? `para ${arrendador} · ${contrato.unidad.nombre}` : null,
+    onCerrar,
+  };
+  const reemplazo =
+    periodo.estado === 'EN_REVISION' ? (
+      <Aviso tono="advertencia" mensaje={AVISO_REEMPLAZO} />
+    ) : null;
 
   if (reporte.fase === 'exito') {
     return (
-      <PantallaPila>
-        <View style={estilos.grupo}>
-          <Ventana estado="revision" tamano="seleccion" />
-          <TextoV2 variante="tituloPantalla" accessibilityRole="header">Listo. Tu pago quedó en revisión.</TextoV2>
-          <Aviso tono="exito" mensaje="Pago reportado. Tu arrendador lo revisará." />
-          <Boton titulo="Listo" ancho="completo" onPress={onListo} />
-        </View>
-      </PantallaPila>
+      <MarcoReporte {...barra}>
+        <ComprobanteEnviado
+          mes={mes}
+          anio={periodo.periodo.slice(0, 4)}
+          nombre={arrendador ?? 'tu arrendador'}
+          onVerReporte={() => router.dismissTo('/pagos')}
+          onInicio={() => router.dismissTo('/mi-panel')}
+        />
+      </MarcoReporte>
     );
   }
 
-  const enviando = reporte.fase === 'enviando';
-  // El botón queda fijo abajo (maqueta Formulario); el error del envío va justo encima.
-  const accionFija = (
-    <View style={estilos.grupo}>
-      {reporte.error ? <Aviso mensaje={reporte.error} /> : null}
-      <DeslizarParaConfirmar
-        texto={enviando ? "Enviando pago…" : "Desliza para enviar"}
-        accessibilityLabel="Enviar comprobante"
-        onConfirmar={enviar}
-        deshabilitado={enviando}
-        reinicio={reinicio}
-      />
-    </View>
-  );
-  return (
-    <PantallaPila accionFija={accionFija}>
-      <View style={estilos.formulario}>
-        <TextoV2 variante="tituloPantalla" accessibilityRole="header">Cuéntale a tu arrendador que ya pagaste.</TextoV2>
-        <ResumenPeriodo
-          periodo={periodo}
-          puedeCambiar={periodos.length > 1}
-          cambiando={cambiando}
-          onCambiar={() => setCambiando((actual) => !actual)}
-        />
-        {cambiando ? (
-          <OpcionesRadio
-            opciones={periodos.map((p) => ({
-              valor: p.periodo,
-              etiqueta: mesDePeriodo(p.periodo),
-            }))}
-            valor={periodo.periodo}
-            onCambio={(clave) => {
-              cambiarPeriodo(clave);
-              setCambiando(false);
-            }}
-          />
-        ) : null}
-        {periodo.estado === 'EN_REVISION' ? (
-          <Aviso tono="advertencia" mensaje={AVISO_REEMPLAZO} />
-        ) : null}
-
-        <View style={estilos.columnas}>
-        <View style={estilos.flex}>
-        <CampoDinero
-          etiqueta="Monto pagado"
-          valorCentavos={monto}
-          onCambio={(valor) => {
-            setMonto(valor);
-            setMontoEscrito(true);
-            setErrores((e) => ({ ...e, monto: undefined }));
-          }}
-          error={errores.monto}
-          ayuda={`Saldo del período: ${centavosAPesosTexto(montoSugerido(periodo))}`}
-        />
-        </View>
-        <View style={estilos.flex}>
-        <SelectorFecha
-          etiqueta="Fecha en que pagaste"
-          valor={fecha}
-          hoy={hoy}
-          minimo={minimo}
-          maximo={hoy}
-          error={errores.fecha}
-          onCambio={(f) => {
-            setFecha(f);
-            setFechaEscrita(true);
-            setErrores((e) => ({ ...e, fecha: undefined }));
-          }}
-        />
-
-        </View>
-        </View>
-        {aviso === 'parcial' ? <Aviso tono="advertencia" mensaje={AVISO_PARCIAL} /> : null}
-        {aviso === 'mayor' ? <Aviso tono="informacion" mensaje={AVISO_MAYOR} /> : null}
-
-        <View style={estilos.campo}>
-          <Texto variante="etiqueta" color={colores.textoFuerte}>
-            Comprobante
-          </Texto>
-          {!opcionesAdjunto && !comprobante ? (
-            <Fila titulo="Adjuntar comprobante" derecha="+" onPress={() => setOpcionesAdjunto(true)} />
+  if (comprobante === null || enMes) {
+    return (
+      <MarcoReporte
+        {...barra}
+        pie={
+          comprobante ? (
+            <Boton titulo="Continuar" onPress={continuar} />
           ) : (
+            <Text style={estilosInquilino.nota}>
+              Elige el mes y toma o sube la foto para seguir.
+            </Text>
+          )
+        }
+      >
+        <PasoMes periodos={periodos} periodo={periodo} hoy={hoy} onCambiar={cambiarPeriodo} />
+        {reemplazo}
+        <View style={estilos.grupo}>
+          <Titular nivel="seccion">Foto del comprobante</Titular>
+          <Text style={estilosInquilino.nota}>
+            El pantallazo de la transferencia o la foto del recibo de consignación.
+          </Text>
           <SelectorComprobante
             valor={comprobante}
-            onCambio={(c) => {
-              setComprobante(c);
-              if (!c) setOpcionesAdjunto(false);
-              setErrores((e) => ({ ...e, comprobante: undefined }));
-              // Otra foto (o ninguna): el resultado anterior de la IA se borra.
-              revision.reiniciar();
-            }}
-            deshabilitado={enviando}
-            error={errores.comprobante}
+            onCambio={cambiarFoto}
+            deshabilitado={lector.activo === null}
           />
+          <CasillaAMano
+            marcada={aMano}
+            deshabilitada={lector.activo === null}
+            onCambiar={(marcada) => {
+              setCasilla(marcada);
+              if (marcada) sinLectura();
+            }}
+          />
+          {aMano ? null : (
+            <View>
+              <Text style={estilosInquilino.nota}>
+                {`${arrendador ?? 'Tu arrendador'} verá la foto al revisar tu pago.`}
+              </Text>
+              <Text style={estilosInquilino.nota}>{NOTA_PRIVACIDAD_IA}</Text>
+            </View>
           )}
-          {errores.comprobante && !opcionesAdjunto && !comprobante ? <Aviso mensaje={errores.comprobante} /> : null}
-          {esFotoParaIa(comprobante) ? (
-            <RevisionComprobanteIa
-              revisando={revision.revisando}
-              resultado={revision.resultado}
-              error={revision.error}
-              deshabilitado={enviando}
-              onRevisar={revisarConIa}
-              puedeUsarDatos={datosLeidos !== null}
-              onUsarDatos={usarDatosLeidos}
-            />
-          ) : null}
         </View>
-      </View>
-    </PantallaPila>
-  );
-}
+      </MarcoReporte>
+    );
+  }
 
-/**
- * Resumen del período arriba (maqueta Formulario): el mes, "Cambiar" (si hay otro período reportable),
- * en dos columnas el canon del período y su fecha límite, y la referencia de pago del período que se
- * reporta (P1-A1: debe verse en el comprobante). Todo del servidor.
- */
-function ResumenPeriodo({
-  periodo,
-  puedeCambiar,
-  cambiando,
-  onCambiar,
-}: {
-  periodo: PeriodoCuenta;
-  puedeCambiar: boolean;
-  cambiando: boolean;
-  onCambiar: () => void;
-}) {
+  const leyendo = revision.revisando;
+  const leido = revision.resultado !== null && revision.resultado.semaforo !== 'SIN_LECTURA';
+  const frase = fraseContraLoQueFalta(monto, falta, mes.toLowerCase());
   return (
-    <View testID="resumen-periodo" style={estilos.resumen}>
-      <View style={estilos.filaResumen}>
-        <View style={estilos.flex}>
-          <Texto variante="secundario" color={v2.colores.textoTer}>
-            Período
-          </Texto>
-          <Texto variante="tituloSeccion" color={v2.colores.tinta} accessibilityRole="header">
-            {mesDePeriodo(periodo.periodo)}
-          </Texto>
-        </View>
-        {puedeCambiar ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Muestra los períodos que puedes reportar"
-            accessibilityState={{ expanded: cambiando }}
-            onPress={onCambiar}
-            style={estilos.cambiar}
-          >
-            <Texto variante="etiqueta" color={v2.colores.tinta}>
-              Cambiar
-            </Texto>
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={estilos.columnas}>
-        <View style={estilos.flex}>
-          <Texto variante="secundario" color={v2.colores.textoTer}>
-            Canon
-          </Texto>
-          <Texto variante="valor" color={v2.colores.tinta} cifras>
-            {centavosAPesosTexto(periodo.canonVigenteCentavos)}
-          </Texto>
-        </View>
-        <View style={estilos.flex}>
-          <Texto variante="secundario" color={v2.colores.textoTer}>
-            Fecha límite
-          </Texto>
-          <Texto variante="valor" color={v2.colores.tinta} cifras>
-            {formatearFechaCorta(periodo.fechaLimite)}
-          </Texto>
-        </View>
-      </View>
-      <ReferenciaPago
-        referencia={periodo.referencia}
-        nota={NOTA_REFERENCIA_COMPROBANTE}
+    <MarcoReporte
+      {...barra}
+      pie={
+        leyendo ? undefined : (
+          <>
+            {reporte.error ? <Aviso mensaje={reporte.error} /> : null}
+            <Boton
+              titulo="Enviar comprobante"
+              tituloCargando="Enviando…"
+              variante="ambar"
+              cargando={enviando}
+              onPress={enviar}
+            />
+          </>
+        )
+      }
+    >
+      <ComprobanteElegido
+        comprobante={comprobante}
+        leyendo={leyendo}
+        deshabilitado={enviando}
+        onCambiarFoto={() => cambiarFoto(null)}
+        onCambiarMes={periodos.length > 1 ? () => setEnMes(true) : undefined}
       />
-    </View>
+      {leyendo ? (
+        <View accessibilityLiveRegion="polite" style={estilos.grupo}>
+          <Titular>Leyendo el comprobante…</Titular>
+          <Text style={estilosInquilino.parrafo}>
+            Tarda unos segundos. Después revisas y corriges lo que haga falta.
+          </Text>
+          <Text style={estilosInquilino.nota}>{NOTA_PRIVACIDAD_IA}</Text>
+          <BotonTexto titulo="Escribir los datos a mano" onPress={escribirAMano} />
+        </View>
+      ) : (
+        <View style={estilos.grupo}>
+          <Titular>{leido ? 'Esto leímos. Revísalo' : 'Escribe los datos del pago'}</Titular>
+          <Text style={estilosInquilino.parrafo}>
+            {leido
+              ? 'Si algo no coincide con tu comprobante, corrígelo aquí.'
+              : `${arrendador ?? 'Tu arrendador'} verá la foto junto con estos datos.`}
+          </Text>
+          {revision.error ? (
+            <>
+              <Aviso tono="advertencia" mensaje={revision.error} />
+              <BotonTexto
+                titulo="Volver a leer la foto"
+                deshabilitado={enviando}
+                onPress={() => leer(comprobante, { monto, fecha })}
+              />
+            </>
+          ) : null}
+          {revision.resultado ? <LecturaDelComprobante resultado={revision.resultado} /> : null}
+          {reemplazo}
+          <CampoDinero
+            etiqueta="Monto pagado"
+            valorCentavos={monto}
+            onCambio={(valor) => {
+              setMonto(valor);
+              setMontoEscrito(true);
+              setErrores((e) => ({ ...e, monto: undefined }));
+            }}
+            error={errores.monto}
+            ayuda={`Saldo del período: ${centavosAPesosTexto(falta)}`}
+          />
+          {frase ? <Text style={estilosInquilino.fuerte}>{frase}</Text> : null}
+          {aviso === 'parcial' ? <Aviso tono="advertencia" mensaje={AVISO_PARCIAL} /> : null}
+          {aviso === 'mayor' ? <Aviso tono="informacion" mensaje={AVISO_MAYOR} /> : null}
+          <SelectorFecha
+            etiqueta="Fecha en que pagaste"
+            valor={fecha}
+            hoy={hoy}
+            minimo={minimo}
+            maximo={hoy}
+            error={errores.fecha}
+            onCambio={(f) => {
+              setFecha(f);
+              setFechaEscrita(true);
+              setErrores((e) => ({ ...e, fecha: undefined }));
+            }}
+          />
+        </View>
+      )}
+    </MarcoReporte>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.sm },
-  formulario: { gap: espaciado.xl },
-  campo: { gap: 10 },
-  flex: { flex: 1, minWidth: 0 },
-  resumen: {
-    gap: 14,
-    paddingVertical: 14,
-    borderTopWidth: 1.5,
-    borderBottomWidth: 1,
-    borderTopColor: v2.colores.tinta,
-    borderBottomColor: v2.colores.linea,
-  },
-  filaResumen: { flexDirection: 'row', alignItems: 'flex-start', gap: espaciado.sm },
-  cambiar: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: espaciado.sm,
-    borderRadius: radios.pildora,
-    borderWidth: 1,
-    borderColor: v2.colores.lineaFuerte,
-  },
-  columnas: { flexDirection: 'row', gap: espaciado.sm },
+  grupo: { gap: 12 },
 });

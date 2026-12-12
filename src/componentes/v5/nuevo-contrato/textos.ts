@@ -6,8 +6,9 @@ import { formatearFechaLarga } from '../../../utilidades/fechas';
 export const REGLA_PRIMER_COBRO =
   'Se cobra el arriendo completo, sin dividir por días. El primer cobro es el primer día de pago desde que empieza el contrato.';
 
-export const NOTA_EFECTIVO =
-  'Cuando te pague, tú registras el pago y el recibo le llega al inquilino.';
+/** Quién hace qué cuando llegue el pago (regla 12): vale para cualquier forma de pago. */
+export const notaDePago = (nombre: string) =>
+  `Cuando te pague, ${nombre} sube el comprobante en RentCheck y tú lo apruebas.`;
 
 export const AVISO_PLANTILLAS =
   'Las plantillas de RentCheck son modelos. Verifica que el contrato se ajuste a tu caso antes de firmarlo.';

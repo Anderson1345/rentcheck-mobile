@@ -40,13 +40,16 @@ const mockDescargar = jest.fn();
 const mockCompartir = jest.fn();
 const mockBorrar = jest.fn();
 const mockCopiar = jest.fn();
+const mockDismissTo = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
     back: mockBack,
+    dismissTo: mockDismissTo,
     canGoBack: () => true,
   }),
   useLocalSearchParams: () => mockParams,
@@ -212,18 +215,9 @@ const esperar = () =>
     await new Promise<void>((r) => setTimeout(r, 10));
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
-  if (["Cámara", "Galería", "PDF"].includes(titulo) && hayBoton(raiz, "Adjuntar comprobante")) {
-    await act(async () => botonDe(raiz, "Adjuntar comprobante").props.onPress());
-  }
   await act(async () => {
-    const boton = titulo === "Enviar comprobante"
-      ? raiz.root.find((n) => typeof n.type === "string" && n.props.testID === "deslizar-para-confirmar-perilla")
-      : (raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo));
-    if (titulo === "Enviar comprobante") {
-      boton.props.onAccessibilityAction({ nativeEvent: { actionName: "activate" } });
-    } else {
-      boton.props.onPress();
-    }
+    const boton = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo);
+    boton.props.onPress();
   });
   await esperar();
 };
@@ -234,13 +228,6 @@ const abrirPago = async (raiz: Raiz, id: string) => {
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
 const cuantos = (raiz: Raiz, texto: string) => textosDe(raiz).filter((t) => t === texto).length;
 let alerta: jest.SpyInstance;
-const confirmarAlerta = async (n = 0) => {
-  await act(async () => {
-    alerta.mock.calls[n][2][1].onPress();
-  });
-  await esperar();
-};
-
 const PDF = {
   canceled: false,
   assets: [
@@ -273,10 +260,16 @@ beforeEach(() => {
     mockElegirFoto,
     mockDocumento,
     mockManipular,
+    mockDismissTo,
   ])
     m.mockReset();
   mockGet.mockImplementation(responder);
-  mockSubir.mockResolvedValue(pago('nuevo'));
+  // Con una foto, la pantalla pide la lectura con IA: aquí falla (sus casos tienen sus propias pruebas).
+  mockSubir.mockImplementation((ruta: string) =>
+    ruta === '/pagos/leer-comprobante'
+      ? Promise.reject(new ErrorSinConexion())
+      : Promise.resolve(pago('nuevo')),
+  );
   mockParams = { contratoId: 'c1', periodo: '2026-10-01' };
   datos.estadoContrato = 'ACTIVO';
   datos.cuenta = CUENTA;
@@ -561,29 +554,31 @@ describe('pestaña Pagos del inquilino', () => {
 // ---------------------------------------------------------------------------------------------
 
 describe('formulario de reporte de pago', () => {
-  it('U8: el título lo pone solo el encabezado de la pila y "Enviar comprobante" queda en la barra fija', async () => {
+  it('U8: la barra propia dice el mes (sin repetir "Reportar pago") y "Enviar comprobante" queda en la barra fija', async () => {
     const { raiz } = await montar(<ReportarPago />);
-    // El cuerpo no repite "Reportar pago" (lo muestra el encabezado nativo).
     expect(textosDe(raiz)).not.toContain('Reportar pago');
+    expect(todo(raiz)).toContain('Comprobante de octubre');
+    await elegirElPdf(raiz);
     // El botón principal vive en la barra fija, no dentro del contenido que se desplaza.
     const barra = raiz.root.findByProps({ testID: 'accion-fija' });
-    expect(barra.findAll((n) => n.props.children === 'Desliza para enviar').length).toBeGreaterThan(
+    expect(barra.findAll((n) => n.props.children === 'Enviar comprobante').length).toBeGreaterThan(
       0,
     );
     const desplazable = raiz.root.findAll(
       (n) => n.props.keyboardShouldPersistTaps === 'handled',
     )[0];
-    expect(desplazable.findAll((n) => n.props.children === 'Desliza para enviar').length).toBe(0);
+    expect(desplazable.findAll((n) => n.props.children === 'Enviar comprobante').length).toBe(0);
   });
 
   it('preselecciona el período del parámetro y precarga el monto con el saldo del período', async () => {
     const { raiz } = await montar(<ReportarPago />);
     expect(todo(raiz)).toContain('Octubre de 2026');
+    await elegirElPdf(raiz);
     expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.500.000');
     expect(todo(raiz)).toContain('Saldo del período: $ 1.500.000');
   });
 
-  it('R4-A: resumen del período arriba con canon y fecha límite; la lista de períodos se abre con "Cambiar"', async () => {
+  it('R4-A: el mes arriba con su saldo y fecha límite; la lista de períodos se abre con "Cambiar"', async () => {
     const { raiz } = await montar(<ReportarPago />);
     const [resumen] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-periodo',
@@ -591,12 +586,9 @@ describe('formulario de reporte de pago', () => {
     const textos = resumen.findAllByType(Text).map((n) => n.props.children);
     expect(textos).toEqual(
       expect.arrayContaining([
-        'Período',
         'Octubre de 2026',
-        'Canon',
         '$ 1.500.000',
-        'Fecha límite',
-        '05/10/2026',
+        expect.stringContaining('5 de octubre'),
       ]),
     );
     const opcionDiciembre = () =>
@@ -610,15 +602,14 @@ describe('formulario de reporte de pago', () => {
     expect(opcionDiciembre().length).toBeGreaterThan(0);
   });
 
-  it('R4-A: campos con etiqueta fuera: "Monto pagado", "Fecha en que pagaste" y "Comprobante" (Cámara, Galería, PDF)', async () => {
+  it('R4-A: la foto se elige con Cámara, Galería o PDF; después salen "Monto pagado" y "Fecha en que pagaste"', async () => {
     const { raiz } = await montar(<ReportarPago />);
-    expect(raiz.root.findAllByType(SelectorFecha)[0].props.etiqueta).toBe('Fecha en que pagaste');
-    const t = textosDe(raiz);
-    expect(t).toEqual(expect.arrayContaining(['Monto pagado', 'Comprobante']));
-    expect(hayBoton(raiz, 'Adjuntar comprobante')).toBe(true);
-    await pulsar(raiz, 'Adjuntar comprobante');
+    expect(textosDe(raiz)).toContain('Foto del comprobante');
     for (const opcion of ['Cámara', 'Galería', 'PDF']) expect(hayBoton(raiz, opcion)).toBe(true);
-    // Sin campo de referencia (llega en P1).
+    await elegirElPdf(raiz);
+    expect(raiz.root.findAllByType(SelectorFecha)[0].props.etiqueta).toBe('Fecha en que pagaste');
+    expect(textosDe(raiz)).toContain('Monto pagado');
+    // Sin referencia en el estado de cuenta, no se inventa ninguna.
     expect(todo(raiz)).not.toMatch(/Referencia/);
   });
 
@@ -645,7 +636,7 @@ describe('formulario de reporte de pago', () => {
     expect(
       raiz.root.findAll(
         (n) =>
-          n.props.accessibilityState?.selected === true &&
+          n.props.accessibilityState?.checked === true &&
           n.props.accessibilityLabel === 'Diciembre de 2026',
       ).length,
     ).toBeGreaterThan(0);
@@ -670,39 +661,41 @@ describe('formulario de reporte de pago', () => {
         )[0]
         .props.onPress();
     });
-    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.500.000');
     expect(todo(raiz)).toContain('Diciembre de 2026');
+    await elegirElPdf(raiz);
+    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.500.000');
   });
 
   it('fecha: por defecto hoy, máximo hoy y mínimo el inicio del contrato', async () => {
     const { raiz } = await montar(<ReportarPago />);
+    await elegirElPdf(raiz);
     const selector = raiz.root.findAllByType(SelectorFecha)[0];
     expect(selector.props.valor).toBe(hoyBogota());
     expect(selector.props.maximo).toBe(hoyBogota());
     expect(selector.props.minimo).toBe('2026-01-01');
   });
 
-  it('sin comprobante no se envía ni se pide confirmación', async () => {
+  it('sin comprobante no hay botón de envío ni se envía nada', async () => {
     const { raiz } = await montar(<ReportarPago />);
-    await pulsar(raiz, 'Enviar comprobante');
-    expect(alerta).not.toHaveBeenCalled();
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
     expect(mockSubir).not.toHaveBeenCalled();
-    expect(todo(raiz)).toContain('Adjunta el comprobante del pago.');
+    expect(todo(raiz)).toContain('Elige el mes y toma o sube la foto para seguir.');
   });
 
   it('monto menor al canon: aviso de pago parcial (no bloquea)', async () => {
     const { raiz } = await montar(<ReportarPago />);
+    await elegirElPdf(raiz);
     await escribirEn(raiz, 'Monto pagado', '1000000');
     expect(todo(raiz)).toContain(
       'Este monto es menor al canon: el período quedará como pago parcial al aprobarse.',
     );
-    await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    expect(alerta).toHaveBeenCalledTimes(1);
+    expect(mockSubir).toHaveBeenCalledTimes(1);
   });
 
   it('monto mayor al canon: aviso de que no cubre otros meses', async () => {
     const { raiz } = await montar(<ReportarPago />);
+    await elegirElPdf(raiz);
     await escribirEn(raiz, 'Monto pagado', '2000000');
     expect(todo(raiz)).toContain(
       'Un monto mayor no cubre otros meses; cada período se reporta por separado.',
@@ -720,17 +713,17 @@ describe('formulario de reporte de pago', () => {
     expect(todo(otro.raiz)).not.toContain('Ya enviaste un comprobante');
   });
 
-  it('con PDF: muestra nombre y tamaño; "Quitar" lo borra', async () => {
+  it('con PDF: muestra nombre y tamaño; "Cambiar archivo" lo suelta', async () => {
     const { raiz } = await montar(<ReportarPago />);
     expect(mockDocumento).not.toHaveBeenCalled();
     await elegirElPdf(raiz);
     expect(todo(raiz)).toContain('recibo.pdf');
     expect(todo(raiz)).toContain('244 KB');
-    await pulsar(raiz, 'Quitar');
+    await pulsar(raiz, 'Cambiar archivo');
     expect(todo(raiz)).not.toContain('recibo.pdf');
   });
 
-  it('R4-A: con foto de la galería: vista previa ampliable, nombre y "Quitar"', async () => {
+  it('R4-A: con foto de la galería: vista previa ampliable, nombre y "Cambiar foto"', async () => {
     mockElegirFoto.mockResolvedValue({
       tipo: 'elegida',
       archivo: { uri: 'file:///cache/g.jpg', name: 'g.jpg', type: 'image/jpeg' },
@@ -757,7 +750,7 @@ describe('formulario de reporte de pago', () => {
           typeof n.props.onPress === 'function',
       ).length,
     ).toBeGreaterThan(0);
-    await pulsar(raiz, 'Quitar');
+    await pulsar(raiz, 'Cambiar foto');
     expect(todo(raiz)).not.toContain('comprobante.jpg');
   });
 
@@ -782,30 +775,18 @@ describe('formulario de reporte de pago', () => {
     expect(referencia.saveAsync).toHaveBeenCalledWith({ compress: 0.75, format: 'jpeg' });
 
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta();
-    expect(mockSubir.mock.calls[0][2]).toMatchObject({
+    expect(mockSubir.mock.calls.find(([ruta]) => ruta === '/pagos')?.[2]).toMatchObject({
       uri: 'file:///cache/reducida.jpg',
       type: 'image/jpeg',
     });
   });
 
-  it('deslizamiento, confirmación con el resumen y envío con cabecera, período, monto en centavos y fecha', async () => {
+  it('envío sin diálogo aparte: cabecera, período, monto en centavos y fecha', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
-    await act(async () => {
-      const perilla = raiz.root.find((n) => typeof n.type === "string" && n.props.testID === "deslizar-para-confirmar-perilla");
-      perilla.props.onResponderGrant({ nativeEvent: { pageX: 20 } });
-      perilla.props.onResponderMove({ nativeEvent: { pageX: 304 } });
-      perilla.props.onResponderRelease({ nativeEvent: { pageX: 304 } });
-    });
-    expect(alerta).toHaveBeenCalledTimes(1);
-    const mensaje = alerta.mock.calls[0][1] as string;
-    expect(mensaje).toContain('Octubre de 2026');
-    expect(mensaje).toContain('$ 1.500.000');
-    expect(mensaje).toContain('PDF');
     expect(mockSubir).not.toHaveBeenCalled();
-
-    await confirmarAlerta();
+    await pulsar(raiz, 'Enviar comprobante');
+    expect(alerta).not.toHaveBeenCalled();
     expect(mockSubir).toHaveBeenCalledTimes(1);
     const [ruta, campo, archivo, extras, opciones] = mockSubir.mock.calls[0];
     expect(ruta).toBe('/pagos');
@@ -820,33 +801,37 @@ describe('formulario de reporte de pago', () => {
     expect(opciones.encabezados['Idempotency-Key']).toMatch(FORMATO_CLAVE_IDEMPOTENCIA);
   });
 
-  it('éxito: mensaje, invalida pagos, estado de cuenta y panel del contrato, y "Listo" regresa', async () => {
+  it('éxito: mensaje, invalida pagos, estado de cuenta y panel del contrato, y "Ver mi reporte" lleva a Pagos', async () => {
     const { raiz, cliente } = await montar(<ReportarPago />);
     await esperar();
     const invalidar = jest.spyOn(cliente, 'invalidateQueries');
     const antesCuenta = llamadasA('/inquilino/contratos/c1/estado-cuenta');
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta();
-    expect(todo(raiz)).toContain('Pago reportado. Tu arrendador lo revisará.');
+    expect(todo(raiz)).toContain('Comprobante enviado');
+    expect(todo(raiz)).toContain('Octubre queda en revisión.');
     const claves = invalidar.mock.calls.map(([filtro]) => JSON.stringify(filtro?.queryKey));
     expect(claves).toContain(JSON.stringify(['inquilino', 'contrato', 'c1', 'pagos']));
     expect(claves).toContain(JSON.stringify(['inquilino', 'contrato', 'c1', 'estado-cuenta']));
     expect(claves).toContain(JSON.stringify(['inquilino', 'contrato', 'c1', 'panel']));
     // El estado de cuenta está montado: se vuelve a pedir de inmediato.
     expect(llamadasA('/inquilino/contratos/c1/estado-cuenta')).toBeGreaterThan(antesCuenta);
-    await pulsar(raiz, 'Listo');
-    expect(mockBack).toHaveBeenCalled();
+    await pulsar(raiz, 'Ver mi reporte');
+    expect(mockDismissTo).toHaveBeenCalledWith('/pagos');
   });
 
-  it('doble toque en la confirmación: una sola llamada', async () => {
+  it('doble toque en "Enviar comprobante": una sola llamada', async () => {
     mockSubir.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
-    await pulsar(raiz, 'Enviar comprobante');
     await act(async () => {
-      alerta.mock.calls[0][2][1].onPress();
-      alerta.mock.calls[0][2][1].onPress();
+      const enviar = raiz.root.findAll(
+        (n) =>
+          n.props.accessibilityLabel === 'Enviar comprobante' &&
+          typeof n.props.onPress === 'function',
+      )[0];
+      enviar.props.onPress();
+      enviar.props.onPress();
     });
     expect(mockSubir).toHaveBeenCalledTimes(1);
   });
@@ -856,14 +841,12 @@ describe('formulario de reporte de pago', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta(0);
     expect(mockSubir).toHaveBeenCalledTimes(1);
     expect(todo(raiz)).toContain(
       'No sabemos si el pago se envió. Puedes volver a enviarlo: no se duplicará.',
     );
 
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta(1);
     expect(mockSubir).toHaveBeenCalledTimes(2);
     expect(mockSubir.mock.calls[1][4].encabezados['Idempotency-Key']).toBe(
       mockSubir.mock.calls[0][4].encabezados['Idempotency-Key'],
@@ -875,10 +858,8 @@ describe('formulario de reporte de pago', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta(0);
     await escribirEn(raiz, 'Monto pagado', '1400000');
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta(1);
     expect(mockSubir.mock.calls[1][4].encabezados['Idempotency-Key']).not.toBe(
       mockSubir.mock.calls[0][4].encabezados['Idempotency-Key'],
     );
@@ -893,12 +874,10 @@ describe('formulario de reporte de pago', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta(0);
     expect(todo(raiz)).toContain(
       'Los datos del pago cambiaron mientras se enviaba. Revísalos y vuelve a enviar.',
     );
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta(1);
     expect(mockSubir.mock.calls[1][4].encabezados['Idempotency-Key']).not.toBe(
       mockSubir.mock.calls[0][4].encabezados['Idempotency-Key'],
     );
@@ -911,7 +890,6 @@ describe('formulario de reporte de pago', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta();
     expect(todo(raiz)).toContain(
       'Tu pago se está procesando. Espera unos segundos y revisa Mis pagos.',
     );
@@ -939,17 +917,16 @@ describe('formulario de reporte de pago', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta();
     expect(todo(raiz)).toContain(mensaje);
     expect(todo(raiz)).not.toContain('técnico');
-    expect(raiz.root.findAllByProps({ testID: 'deslizar-para-confirmar-perilla' }).length > 0).toBe(true);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
   });
 
   it('contrato PROGRAMADO: no hay períodos reportables', async () => {
     datos.estadoContrato = 'PROGRAMADO';
     const { raiz } = await montar(<ReportarPago />);
     expect(todo(raiz)).toContain('Este contrato no tiene períodos para reportar.');
-    expect(raiz.root.findAllByProps({ testID: 'deslizar-para-confirmar-perilla' }).length > 0).toBe(false);
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
   it('contrato que no es del inquilino (404 del estado de cuenta): "No encontramos este contrato"', async () => {
@@ -1296,7 +1273,6 @@ describe('P1-A1: reportar pago muestra la referencia del período', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirElPdf(raiz);
     await pulsar(raiz, 'Enviar comprobante');
-    await confirmarAlerta();
     expect(mockSubir).toHaveBeenCalledTimes(1);
     const [ruta, campo, , extras, opciones] = mockSubir.mock.calls[0];
     expect(ruta).toBe('/pagos');

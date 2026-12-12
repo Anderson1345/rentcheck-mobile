@@ -2,14 +2,15 @@ import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
 import { Fila } from '@/componentes/v2/Fila';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { SeccionInquilino as Superficie } from '@/componentes/v2/inquilino/BaseInquilino';
 import { VersionApp } from '@/componentes/VersionApp';
 import { useIaActiva } from '@/consultas/capacidades';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
+import { useLectorIa } from '@/preferencias/lectorIa';
 import { useSesion } from '@/sesion/SesionProvider';
-import { espaciado, v2 } from '@/tema';
+import { espaciado, fuentes, v2, v5 } from '@/tema';
 
 // "Más" del inquilino (rediseño R4-B): filas agrupadas con icono (tu cuenta: Mi perfil y Mis contratos)
 // y "Cerrar sesión" al final, en su propio grupo. Cerrar sesión no pide confirmación (hoy no la pide).
@@ -17,6 +18,7 @@ import { espaciado, v2 } from '@/tema';
 export default function MasInquilino() {
   const router = useRouter();
   const iaActiva = useIaActiva();
+  const lector = useLectorIa();
   const { cerrarSesion } = useSesion();
   const { limpiar } = useContratoSeleccionado();
 
@@ -53,6 +55,29 @@ export default function MasInquilino() {
             />
           </Superficie>
         </View>
+        {iaActiva ? (
+          <View testID="grupo-lector-ia" style={estilos.grupo}>
+            <EtiquetaGrupo>Comprobantes</EtiquetaGrupo>
+            <Superficie relleno="ninguno">
+              <View style={estilos.fila}>
+                <View style={estilos.textos}>
+                  <Text style={estilos.titulo}>Leer comprobantes con IA</Text>
+                  <Text style={estilos.detalle}>
+                    Llena el monto y la fecha a partir de la foto
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Leer comprobantes con IA"
+                  value={lector.activo ?? true}
+                  disabled={lector.activo === null}
+                  onValueChange={lector.cambiar}
+                  trackColor={{ true: v5.colores.tinta, false: v5.colores.campoBorde }}
+                  style={estilos.interruptor}
+                />
+              </View>
+            </Superficie>
+          </View>
+        ) : null}
         <View testID="grupo-sesion">
           <Superficie relleno="ninguno">
             <Fila
@@ -76,4 +101,16 @@ const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
   cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16, gap: espaciado.lg },
   grupo: { gap: espaciado.xs },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    minHeight: 64,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.sm,
+  },
+  textos: { flex: 1, minWidth: 0, gap: 2 },
+  titulo: { fontFamily: fuentes.negrita, fontSize: 16, color: v2.colores.tinta },
+  detalle: { fontFamily: fuentes.media, fontSize: 14, color: v2.colores.textoTer },
+  interruptor: { minHeight: v5.medidas.areaTactil, minWidth: v5.medidas.areaTactil },
 });
