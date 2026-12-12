@@ -93,7 +93,14 @@ export interface ContratoDetalle {
     correo?: string | null;
   };
   /** La unidad completa; la app usa estos campos (inmueble_id para leer la dirección de la caché). */
-  unidad: { id: string; nombre: string; tipo: TipoUnidad; inmueble_id?: string };
+  unidad: {
+    id: string;
+    nombre: string;
+    tipo: TipoUnidad;
+    inmueble_id?: string;
+    /** URL firmada; no se guarda. */
+    foto_principal_url?: string | null;
+  };
   codigo_acceso: { codigo: string; expira_en: string } | null;
   incrementos_ipc?: IncrementoIpc[];
   aviso_no_renovacion?: ResumenAviso;

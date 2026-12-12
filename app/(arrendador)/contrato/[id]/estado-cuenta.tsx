@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,13 +49,10 @@ export default function EstadoCuenta() {
     }
   }
 
-  // La pantalla dibuja su propia cabecera (la foto de la unidad, con atrás); en cada estado hay cómo volver.
-  const sinCabecera = <Stack.Screen options={{ headerShown: false }} />;
-
+  // La ruta no trae cabecera nativa (la foto de la unidad, con atrás); en cada estado hay cómo volver.
   if (error instanceof ErrorApi && error.status === 404) {
     return (
       <PantallaPila>
-        {sinCabecera}
         <NoEncontradoContrato />
       </PantallaPila>
     );
@@ -64,7 +61,6 @@ export default function EstadoCuenta() {
   if (data === undefined) {
     return (
       <PantallaPila>
-        {sinCabecera}
         <BotonTexto titulo="Volver" icono="atras" onPress={volver} />
         {isPending ? (
           <EsqueletoV2 filas={4} />
@@ -84,7 +80,6 @@ export default function EstadoCuenta() {
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
       contentContainerStyle={{ paddingBottom: bottom + 32 }}
     >
-      {sinCabecera}
       <FranjaFoto
         uri={fotoDeUnidad(detalle)}
         alto={210}

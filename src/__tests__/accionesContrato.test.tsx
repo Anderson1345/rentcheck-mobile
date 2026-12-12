@@ -32,7 +32,6 @@ const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
