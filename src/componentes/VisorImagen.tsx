@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   type StyleProp,
+  Text,
   useWindowDimensions,
   View,
   type ViewStyle,
@@ -17,8 +18,11 @@ import {
   alMover,
   alSoltar,
   alTocar,
+  ESCALA_MAXIMA,
+  ESCALA_MINIMA,
   type EstadoZoom,
   estadoInicial,
+  limitarDesplazamiento,
   type Toque,
 } from '../utilidades/zoomImagen';
 import { Boton } from './Boton';
@@ -40,6 +44,11 @@ function aToques(evento: GestureResponderEvent): Toque[] {
   return evento.nativeEvent.touches.map((t) => ({ x: t.pageX, y: t.pageY }));
 }
 const marcaDeTiempo = (evento: GestureResponderEvent) => evento.nativeEvent.timestamp || Date.now();
+
+/** Cuánto acercan o alejan los botones + y −: los gestos no son la única manera (WCAG 2.5.1). */
+const PASO_ZOOM = 0.5;
+/** Por debajo de esto, un zoom de botones vuelve a 1× (igual que al soltar un pellizco). */
+const ESCALA_DESPRECIABLE = 1.05;
 
 /** "2.5" para 2,5×; "2" para 2×. */
 const textoDeZoom = (escala: number) => `Zoom ${Number(escala.toFixed(1))}×`;
@@ -80,6 +89,26 @@ function ContenidoVisor({
   }
 
   const medidas = { ancho: caja.width, alto: caja.height };
+
+  /** Acerca (+) o aleja (−) un paso, con un solo toque y sin gestos. El desplazamiento se mantiene dentro. */
+  function cambiarZoom(paso: number) {
+    const actual = estadoRef.current;
+    const pedida = Math.round((actual.escala + paso) * 10) / 10;
+    const escala = Math.min(ESCALA_MAXIMA, Math.max(ESCALA_MINIMA, pedida));
+    if (escala < ESCALA_DESPRECIABLE) {
+      fijar({ ...actual, escala: ESCALA_MINIMA, x: 0, y: 0, cierreDy: 0, gesto: null });
+      return;
+    }
+    fijar({
+      ...actual,
+      escala,
+      ...limitarDesplazamiento(actual.x, actual.y, escala, medidas),
+      cierreDy: 0,
+      gesto: null,
+    });
+  }
+  const enMinimo = estado.escala <= ESCALA_MINIMA;
+  const enMaximo = estado.escala >= ESCALA_MAXIMA;
 
   return (
     <View
@@ -128,8 +157,54 @@ function ContenidoVisor({
           />
         ) : null}
       </View>
+      {uri ? (
+        <View style={estilos.zoom}>
+          <BotonZoom
+            testID="visor-alejar"
+            signo="−"
+            etiqueta="Alejar"
+            deshabilitado={enMinimo}
+            onPress={() => cambiarZoom(-PASO_ZOOM)}
+          />
+          <BotonZoom
+            testID="visor-acercar"
+            signo="+"
+            etiqueta="Acercar"
+            deshabilitado={enMaximo}
+            onPress={() => cambiarZoom(PASO_ZOOM)}
+          />
+        </View>
+      ) : null}
       <Boton titulo="Cerrar" variante="sobreTinta" ancho="completo" onPress={onCerrar} />
     </View>
+  );
+}
+
+function BotonZoom({
+  signo,
+  etiqueta,
+  deshabilitado,
+  onPress,
+  testID,
+}: {
+  signo: string;
+  etiqueta: string;
+  deshabilitado: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={etiqueta}
+      accessibilityState={{ disabled: deshabilitado }}
+      disabled={deshabilitado}
+      onPress={onPress}
+      style={[estilos.botonZoom, deshabilitado && estilos.botonZoomApagado]}
+    >
+      <Text style={estilos.signoZoom}>{signo}</Text>
+    </Pressable>
   );
 }
 
@@ -188,5 +263,17 @@ const estilos = StyleSheet.create({
     gap: espaciado.md,
   },
   gestos: { flex: 1, overflow: 'hidden' },
+  zoom: { flexDirection: 'row', justifyContent: 'center', gap: espaciado.md },
+  botonZoom: {
+    width: 56,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: colores.sobreTinta,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botonZoomApagado: { opacity: 0.35 },
+  signoZoom: { fontSize: 26, lineHeight: 30, color: colores.sobreTinta },
   imagen: { flex: 1, width: '100%' },
 });

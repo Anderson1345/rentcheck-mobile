@@ -32,6 +32,7 @@ const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
@@ -165,8 +166,19 @@ describe('Estado de cuenta', () => {
     await esperar();
     return r;
   };
+  /** Toca el renglón del cuaderno cuyo nombre accesible empieza así (se abre en el sitio). */
+  const abrirMes = async (raiz: Awaited<ReturnType<typeof montar>>['raiz'], mes: string) => {
+    const fila = raiz.root.find(
+      (n) =>
+        typeof n.props.accessibilityLabel === 'string' &&
+        n.props.accessibilityLabel.startsWith(mes) &&
+        typeof n.props.onPress === 'function',
+    );
+    await act(async () => fila.props.onPress());
+    await esperar();
+  };
 
-  it('encabezado con el estado de pago y los períodos con su estado', async () => {
+  it('el cuaderno dice cómo va (Debe 2 meses) y cada período con su estado; al abrirlo, su detalle', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [
@@ -210,20 +222,24 @@ describe('Estado de cuenta', () => {
     const { raiz } = await montar();
     expect(mockGet).toHaveBeenCalledWith('/contratos/c1/estado-cuenta');
     const textos = textosDe(raiz);
-    expect(textos).toContain('En mora');
-    for (const t of ['Pagado', 'Parcial', 'Vencido', 'En revisión', 'Por vencer']) {
+    expect(textos).toContain('Debe 2 meses');
+    for (const t of ['Pagado', 'Pago parcial', 'Vencido', 'En revisión', 'Por pagar']) {
       expect(textos).toContain(t);
     }
     expect(textos).toContain('Agosto de 2026');
-    expect(textos).toContain('Fecha límite 05/08/2026');
-    expect(textos).toContain('Aprobado $ 500.000 de $ 1.000.000');
     expect(textos).toContain('$ 1.000.000');
+    // El detalle de cada mes solo se ve al abrirlo.
+    expect(textos).not.toContain('Aprobado $ 500.000 de $ 1.000.000');
+    await abrirMes(raiz, 'Septiembre de 2026');
+    expect(textosDe(raiz)).toContain('Aprobado $ 500.000 de $ 1.000.000');
+    await abrirMes(raiz, 'Octubre de 2026');
+    expect(textosDe(raiz)).toContain('Fecha límite: 5 de octubre de 2026');
   });
 
   it('sin períodos: texto vacío', async () => {
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('Este contrato aún no tiene períodos');
-    expect(textosDe(raiz)).toContain('Al día');
+    expect(textosDe(raiz)).toContain('Sin períodos todavía');
   });
 
   it('error con Reintentar', async () => {
