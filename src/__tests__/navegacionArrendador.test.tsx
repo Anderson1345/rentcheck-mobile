@@ -326,8 +326,9 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     for (const etiqueta of ['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']) {
       expect(m.textos()).toContain(etiqueta);
     }
-    // RD2: el Panel v2 ya no saluda; el encabezado trae las iniciales de la sesión (el círculo del perfil).
-    expect(m.textos()).toContain('CR');
+    // RD5-3: el Inicio v5 no trae el círculo de iniciales (el perfil está en Cuenta); aquí el Panel no
+    // alcanza a cargar y la cabecera dice «Tu panel».
+    expect(m.textos()).toContain('Tu panel');
   });
 
   it('las pestañas navegan por el nombre de ruta que declara el layout (sin rutas huérfanas)', async () => {

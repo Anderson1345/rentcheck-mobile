@@ -1,6 +1,7 @@
-// Ingresos y cartera del arrendador (RD2): gráfica de 3, 6 o 12 meses, detalle del mes que se toca, lo que
-// va del año, ingresos por inmueble, cartera en mora y ocupación por unidad. Todo sale del Panel del
-// servidor (la API y el router son dobles); lo que el servidor no entrega no se dibuja.
+// Ingresos del arrendador v5 (RD5-3): el total del año y su comparación, rango de 3, 6 o 12 meses como
+// gráfico (con el detalle del mes que se toca) o como lista, y el año por inmueble. Todo sale del Panel del
+// servidor (la API y el router son dobles); lo que el servidor no entrega no se dibuja. La mora vive en
+// Cobrar y la ocupación en Inmuebles.
 import { RefreshControl } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -10,7 +11,7 @@ import { MENSAJE_SIN_CONEXION } from '../api/errores';
 import type { PanelArrendador } from '../api/panel';
 import { crearToken } from '../pruebas/crearToken';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
-import { botonDe, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
 
 jest.setTimeout(60_000);
@@ -36,6 +37,11 @@ jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: { get: (...a: unknown[]) => mockGet(...a), patch: jest.fn(), post: jest.fn() },
 }));
+
+const INMUEBLES = [
+  { id: 'i1', direccion: 'Inmueble 1', ciudad: 'Bogotá', foto_portada_url: 'https://fotos/i1.jpg' },
+  { id: 'i2', direccion: 'Inmueble 2', ciudad: 'Bogotá', foto_portada_url: null },
+];
 
 const sesion: DatosSesion = {
   token: crearToken({ id: 'a1', exp: 4_102_444_800 }),
@@ -126,6 +132,7 @@ function programar(panel: PanelArrendador | Error) {
       if (panel instanceof Error) throw panel;
       return panel;
     }
+    if (url === '/inmuebles') return INMUEBLES;
     throw new Error(`ruta inesperada ${url}`);
   });
 }
@@ -147,7 +154,7 @@ const barras = (raiz: ReactTestRenderer) =>
 const pestana = (raiz: ReactTestRenderer, etiqueta: string) =>
   raiz.root.find(
     (n) =>
-      n.props.accessibilityRole === 'tab' &&
+      n.props.accessibilityRole === 'radio' &&
       typeof n.props.onPress === 'function' &&
       n.findAll((h) => h.props.children === etiqueta).length > 0,
   );
@@ -170,7 +177,7 @@ describe('gráfica de ingresos', () => {
     const { raiz } = await montar();
     expect(barras(raiz)).toHaveLength(6);
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Ingresos y cartera', 'Millones de pesos · COP', 'Corte 3 dic. 2026']),
+      expect.arrayContaining(['jul – dic 2026', 'Millones de pesos · COP', 'Corte 3 dic. 2026']),
     );
     const sel = barras(raiz).map((b) => b.props.accessibilityState.selected);
     expect(sel).toEqual([false, false, false, false, false, true]);
@@ -184,15 +191,17 @@ describe('gráfica de ingresos', () => {
     expect(barras(raiz)).toHaveLength(3);
     await act(async () => pestana(raiz, '12 meses').props.onPress());
     expect(barras(raiz)).toHaveLength(12);
-    expect(pestana(raiz, '12 meses').props.accessibilityState.selected).toBe(true);
+    expect(pestana(raiz, '12 meses').props.accessibilityState.checked).toBe(true);
   });
 
   it('con menos meses de datos que el período, dibuja los que hay (sin inventar)', async () => {
+    // La tendencia trae meses de 2025 que no están en `anio.meses`: no entran en el rango.
     const { raiz } = await montar(
       panelEjemplo({
         mes: '2026-02',
         calculado_para: '2026-02-10',
         tendencia: [
+          { mes: '2025-12', ingresos_centavos: 9 * M },
           { mes: '2026-01', ingresos_centavos: 3 * M },
           { mes: '2026-02', ingresos_centavos: 4 * M },
         ],
@@ -207,6 +216,7 @@ describe('gráfica de ingresos', () => {
     );
     await act(async () => pestana(raiz, '12 meses').props.onPress());
     expect(barras(raiz)).toHaveLength(2);
+    expect(textosDe(raiz)).toContain('ene – feb 2026');
   });
 
   it('tocar una barra muestra su mes: sin revisión ni esperado en un mes cerrado, con el año anterior', async () => {
@@ -245,99 +255,82 @@ describe('gráfica de ingresos', () => {
   });
 });
 
-describe('año, inmuebles, cartera y ocupación', () => {
-  it('lo que va del año: total, mismo tramo del año anterior y variación del servidor', async () => {
+describe('lista, año e inmuebles', () => {
+  const filasMes = (raiz: ReactTestRenderer) => porTestId(raiz, 'fila-mes');
+
+  it('«Lista»: una fila por mes del rango, del más nuevo al más antiguo, con este año y el anterior', async () => {
     const { raiz } = await montar();
-    const t = textosDe(raiz);
-    expect(t).toEqual(
-      expect.arrayContaining([
-        'Lo que va del año',
-        'Ingresos 2026',
-        '$ 130.650.000',
-        'Mismo tramo de 2025',
-        '$ 110.000.000',
-        '↑ Frente a 2025',
-        '+12%',
-      ]),
-    );
-  });
-
-  it('por inmueble: máximo 5 y «Ver todos» despliega el resto', async () => {
-    const { raiz } = await montar();
-    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(5);
-    const verTodos = () =>
-      raiz.root.findAll(
-        (n) =>
-          n.props.accessibilityRole === 'link' &&
-          n.findAll((h) => h.props.children === 'Ver todos').length > 0,
-      );
-    expect(verTodos().length).toBeGreaterThan(0);
-    await act(async () => verTodos()[0].props.onPress());
-    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(7);
-    expect(verTodos()).toHaveLength(0);
-  });
-
-  it('cartera en mora: total, contratos y períodos, quién debe y el acceso a contratos en mora', async () => {
-    const { raiz } = await montar();
-    const t = textosDe(raiz);
-    expect(t).toEqual(
-      expect.arrayContaining([
-        'Cartera en mora',
-        '$ 21.000.000',
-        'Andrés Villa',
-        'Apto 501 · Los Almendros · 29 días',
-        '$ 15.000.000',
-        'Se muestran 1 de 3 contratos, los de más deuda.',
-      ]),
-    );
-    await act(async () => botonDe(raiz, 'Andrés Villa').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contrato/[id]', params: { id: 'm1' } });
-    await act(async () =>
-      raiz.root
-        .find((n) => n.props.accessibilityLabel === 'Ver cartera' && !!n.props.onPress)
-        .props.onPress(),
-    );
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/contratos-arrendador',
-      params: { filtro: 'EN_MORA' },
-    });
-  });
-
-  it('sin mora: «Nadie te debe»', async () => {
-    const { raiz } = await montar({
-      ...PANEL,
-      morosos: [],
-      mora: { contratos: 0, periodos: 0, total_centavos: 0 },
-    });
-    expect(textosDe(raiz)).toContain('Nadie te debe');
-  });
-
-  it('ocupación: una ventana por unidad con su estado, agrupadas por inmueble', async () => {
-    const { raiz } = await montar();
-    const unidades = porTestId(raiz, 'ventana-unidad').map((n) => n.props.accessibilityLabel);
-    expect(unidades).toEqual(['Apto 101: al día', 'Apto 102: en mora', 'Casa: libre']);
-    expect(porTestId(raiz, 'grupo-ocupacion')).toHaveLength(2);
-    expect(textosDe(raiz)).toContain('2 de 3 unidades ocupadas · 67%');
-  });
-
-  it('arrendador nuevo en cero: sin barras inventadas, sin ingresos, nadie debe y sin unidades', async () => {
-    const { raiz } = await montar(panelEjemplo());
+    await act(async () => pestana(raiz, 'Lista').props.onPress());
     expect(barras(raiz)).toHaveLength(0);
+    expect(filasMes(raiz).map((f) => f.props.accessibilityLabel)).toEqual([
+      'Diciembre, en curso: $ 5.850.000 en 2026, $ 12.000.000 en 2025',
+      'Noviembre: $ 14.000.000 en 2026, $ 11.000.000 en 2025',
+      'Octubre: $ 13.000.000 en 2026, $ 10.000.000 en 2025',
+      'Septiembre: $ 12.000.000 en 2026, $ 10.000.000 en 2025',
+      'Agosto: $ 11.000.000 en 2026, $ 9.000.000 en 2025',
+      'Julio: $ 10.000.000 en 2026, $ 9.000.000 en 2025',
+    ]);
+    await act(async () => pestana(raiz, '3 meses').props.onPress());
+    expect(filasMes(raiz)).toHaveLength(3);
+    expect(textosDe(raiz)).toContain('oct – dic 2026');
+  });
+
+  it('el total del año como titular, con la comparación del servidor y qué se cuenta', async () => {
+    const { raiz } = await montar();
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
-        'Aún no hay ingresos para mostrar.',
-        'Aún no hay ingresos este año',
-        'Nadie te debe',
-        'Aún no tienes unidades',
+        'Ingresos de 2026',
+        '$ 130.650.000',
+        '+12% frente a $ 110.000.000 del mismo tramo de 2025',
+        'Son pagos aprobados, según la fecha en que el inquilino dice haber pagado.',
       ]),
     );
+  });
+
+  it('sin variación del servidor lo dice', async () => {
+    const { raiz } = await montar({
+      ...PANEL,
+      anio: { ...PANEL.anio, variacion_porcentual: null },
+    });
+    expect(textosDe(raiz)).toContain('Sin dato para comparar con 2025');
+  });
+
+  it('por inmueble: el año, máximo 5 y «Ver todos» despliega el resto', async () => {
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Por inmueble', 'En 2026']));
+    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(5);
+    expect(
+      raiz.root.findAll((n) => n.props.source?.uri === 'https://fotos/i1.jpg').length,
+    ).toBeGreaterThan(0);
+    await act(async () => botonDe(raiz, 'Ver todos').props.onPress());
+    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(7);
+    expect(hayBoton(raiz, 'Ver todos')).toBe(false);
+  });
+
+  it('ya no trae la cartera en mora ni la ocupación', async () => {
+    const { raiz } = await montar();
+    const t = textosDe(raiz);
+    expect(t).not.toContain('Cartera en mora');
+    expect(t).not.toContain('Ocupación');
+    expect(t).not.toContain('Andrés Villa');
+  });
+
+  it('arrendador nuevo en cero: sin barras inventadas y sin inmuebles', async () => {
+    const { raiz } = await montar(panelEjemplo());
+    expect(barras(raiz)).toHaveLength(0);
+    expect(textosDe(raiz)).toContain('Aún no hay ingresos para mostrar.');
+    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(0);
   });
 });
 
 describe('navegación, carga y error', () => {
-  it('«← Panel» vuelve atrás', async () => {
+  it('«Volver» vuelve atrás', async () => {
     const { raiz } = await montar();
-    await act(async () => botonDe(raiz, '← Panel').props.onPress());
+    await act(async () =>
+      raiz.root
+        .find((n) => n.props.accessibilityLabel === 'Volver' && !!n.props.onPress)
+        .props.onPress(),
+    );
     expect(mockBack).toHaveBeenCalled();
   });
 

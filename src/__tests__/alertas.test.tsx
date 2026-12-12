@@ -566,12 +566,10 @@ describe('la campana está en la cabecera de cada rol', () => {
     });
     const { raiz } = await renderizarPantalla(<PanelArrendador />, sesionArrendador);
     expect(mockGet).toHaveBeenCalledWith('/alertas/conteo');
-    // RD2: el Panel v2 ya no lleva la campana de tinta; es el enlace «Alertas» con la ventana de «sin leer».
-    const enlace = raiz.root.find(
-      (n) => n.props.testID === 'enlace-alertas' && typeof n.props.onPress === 'function',
-    );
-    expect(enlace.props.accessibilityLabel).toBe('Alertas, hay sin leer');
-    expect(raiz.root.findAll((n) => n.props.testID === 'alertas-sin-leer').length).toBeGreaterThan(0);
+    // RD5-3: la cabecera del Inicio v5 es de tinta y vuelve a llevar la campana (con punto si hay sin leer).
+    const campana = raiz.root.findByType(BotonIcono);
+    expect(campana.props.etiqueta).toBe('Alertas, hay sin leer');
+    expect(campana.props.conPunto).toBe(true);
   });
 
   it('Mi panel del inquilino: campana con el punto del conteo de alertas del inquilino', async () => {

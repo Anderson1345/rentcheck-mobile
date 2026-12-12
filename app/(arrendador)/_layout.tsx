@@ -19,6 +19,8 @@ export default function LayoutArrendador() {
       {/* RD2 (v2): Alertas, Ingresos y Revisar pago dibujan su propia cabecera (con «← Atrás»). */}
       <Stack.Screen name="alertas-arrendador" options={{ headerShown: false }} />
       <Stack.Screen name="ingresos" options={{ headerShown: false }} />
+      {/* RD5-3: Cobrar dibuja su propia cabecera. */}
+      <Stack.Screen name="cobrar" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/nuevo" options={{ title: 'Nuevo contrato' }} />
       <Stack.Screen name="pago/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="mantenimiento/index" options={{ title: 'Mantenimiento' }} />
@@ -27,7 +29,8 @@ export default function LayoutArrendador() {
       <Stack.Screen name="contrato/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/[id]/documentos" options={{ title: 'Documentos' }} />
       <Stack.Screen name="contrato/[id]/acceso" options={{ title: 'Código de acceso' }} />
-      <Stack.Screen name="contrato/[id]/estado-cuenta" options={{ title: 'Estado de cuenta' }} />
+      {/* RD5: el cuaderno dibuja su propia cabecera (la foto de la unidad, con atrás). */}
+      <Stack.Screen name="contrato/[id]/estado-cuenta" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/[id]/incremento" options={{ title: 'Incremento anual' }} />
       <Stack.Screen name="contrato/[id]/prorroga" options={{ title: 'Prórroga' }} />
       <Stack.Screen name="contrato/[id]/aviso" options={{ title: 'Aviso de no renovación' }} />

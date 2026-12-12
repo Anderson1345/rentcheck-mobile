@@ -35,13 +35,11 @@ export function primerNombre(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] ?? '';
 }
 
-/**
- * La foto de la unidad del detalle del contrato (el servidor la trae firmada; la app no la guarda). El tipo
- * escrito a mano de `ContratoDetalle.unidad` todavía no la declara (PETICIÓN DE CAMBIO de RD5-1).
- */
-export function fotoDeUnidad(detalle: { unidad?: object } | null | undefined): string | null {
-  const unidad = detalle?.unidad as { foto_principal_url?: string | null } | undefined;
-  return unidad?.foto_principal_url ?? null;
+/** La foto de la unidad del detalle del contrato (el servidor la trae firmada; la app no la guarda). */
+export function fotoDeUnidad(
+  detalle: { unidad?: { foto_principal_url?: string | null } } | null | undefined,
+): string | null {
+  return detalle?.unidad?.foto_principal_url ?? null;
 }
 
 // ---- Revisar comprobante ----
