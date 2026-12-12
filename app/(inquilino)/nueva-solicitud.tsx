@@ -1,12 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { UrgenciaSolicitud } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
 import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
-import { ControlSegmentado } from '@/componentes/ControlSegmentado';
+import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
+import { Boton as BotonV5 } from '@/componentes/v5/Boton';
+import { Titular } from '@/componentes/v5/Titular';
+import { urgenciaArreglo } from '@/componentes/v5/arreglos/textos';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
@@ -104,7 +107,7 @@ function Formulario({
     return (
       <PantallaPila>
         <View style={estilos.grupo}>
-          <Aviso tono="exito" mensaje="Solicitud enviada. Tu arrendador la verá en su lista." />
+          <Aviso tono="exito" mensaje="Solicitud enviada · sin iniciar" />
           <Boton titulo="Volver a Solicitudes" ancho="completo" onPress={onListo} />
         </View>
       </PantallaPila>
@@ -118,13 +121,12 @@ function Formulario({
       {envio.cancelado ? <Aviso tono="informacion" mensaje="Envío cancelado." /> : null}
       {envio.error ? <Aviso mensaje={envio.error} /> : null}
       {enviando && envio.progreso !== null ? <Progreso fraccion={envio.progreso} /> : null}
-      <Boton
+      <BotonV5
         titulo="Enviar solicitud"
         tituloCargando="Enviando…"
         cargando={enviando}
         deshabilitado={'error' in validacion}
-        variante="acento"
-        ancho="completo"
+        variante="ambar"
         onPress={enviar}
       />
       {enviando ? (
@@ -139,63 +141,73 @@ function Formulario({
   );
 
   return (
-    <PantallaPila hoja accionFija={accionFija}>
-      <View style={estilos.formulario}>
-        <Texto variante="tituloSeccion" accessibilityRole="header">Nueva solicitud</Texto>
-        <Texto variante="secundario">{descripcionContrato(contrato)}</Texto>
+    <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <PantallaPila hoja accionFija={accionFija}>
+        <View style={estilos.formulario}>
+          <Titular>Nueva solicitud</Titular>
+          <Texto variante="secundario">{descripcionContrato(contrato)}</Texto>
 
-        <View style={estilos.campo}>
-          <Texto variante="etiqueta" color={colores.textoFuerte}>
-            ¿Qué necesita arreglo?
-          </Texto>
-          <TextInput
-            accessibilityLabel="Descripción"
-            value={descripcion}
-            onChangeText={setDescripcion}
-            editable={!enviando}
-            multiline
-            textAlignVertical="top"
-            placeholder="Cuéntale a tu arrendador qué pasa y dónde."
-            placeholderTextColor={colores.textoSecundario}
-            cursorColor={colores.tintaCapa}
-            selectionColor={colores.lima}
-            style={[tipografia.cuerpo, estilos.entrada, errorDescripcion ? estilos.conError : null]}
-          />
-          <Texto
-            variante="secundario"
-            color={errorDescripcion ? colores.peligroTexto : colores.textoSecundario}
-          >
-            {errorDescripcion ?? `${descripcion.trim().length} / ${MAXIMO_DESCRIPCION}`}
-          </Texto>
-        </View>
-
-        <View style={estilos.campo}>
-          <Texto variante="etiqueta" color={colores.textoFuerte}>
-            Urgencia
-          </Texto>
-          <ControlSegmentado
-            opciones={OPCIONES_URGENCIA.map((o) => ({ valor: o.valor, etiqueta: o.etiqueta }))}
-            valor={urgencia}
-            onCambio={setUrgencia}
-          />
-          {ayudaUrgencia ? (
-            <Texto variante="secundario" color={colores.textoSecundario}>
-              {ayudaUrgencia}
+          <View style={estilos.campo}>
+            <Texto variante="etiqueta" color={colores.textoFuerte}>
+              ¿Qué necesita arreglo?
             </Texto>
-          ) : null}
-        </View>
+            <TextInput
+              accessibilityLabel="Descripción"
+              value={descripcion}
+              onChangeText={setDescripcion}
+              editable={!enviando}
+              multiline
+              textAlignVertical="top"
+              placeholder="Cuéntale a tu arrendador qué pasa y dónde."
+              placeholderTextColor={colores.textoSecundario}
+              cursorColor={colores.tintaCapa}
+              selectionColor={colores.lima}
+              style={[tipografia.cuerpo, estilos.entrada, errorDescripcion ? estilos.conError : null]}
+            />
+            <Texto
+              variante="secundario"
+              color={errorDescripcion ? colores.peligroTexto : colores.textoSecundario}
+            >
+              {errorDescripcion ?? `${descripcion.trim().length} / ${MAXIMO_DESCRIPCION}`}
+            </Texto>
+          </View>
 
-        <View style={estilos.campo}>
-          <Texto variante="etiqueta" color={colores.textoFuerte}>
-            Adjunto (opcional)
-          </Texto>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            Una foto o un video MP4 de hasta 20 MB. Los videos cortos suben más rápido.
-          </Texto>
-          <SelectorAdjunto valor={adjunto} onCambio={setAdjunto} deshabilitado={enviando} />
+          <View style={estilos.campo}>
+            <Texto variante="etiqueta" color={colores.textoFuerte}>
+              Urgencia
+            </Texto>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Urgencia" style={estilos.campo}>
+              {OPCIONES_URGENCIA.map(({ valor }) => (
+                <Pressable key={valor} accessibilityRole="radio"
+                  accessibilityLabel={urgenciaArreglo[valor]}
+                  accessibilityState={{ checked: urgencia === valor }}
+                  disabled={enviando}
+                  onPress={() => setUrgencia(valor)}
+                  style={[estilos.radio, urgencia === valor && estilos.radioElegido]}>
+                  <Texto variante="etiqueta">{urgenciaArreglo[valor]}</Texto>
+                </Pressable>
+              ))}
+            </View>
+            {urgencia === 'ALTO' ? <AvisoEmergencia /> : null}
+            {ayudaUrgencia ? (
+              <Texto variante="secundario" color={colores.textoSecundario}>
+                {ayudaUrgencia}
+              </Texto>
+            ) : null}
+          </View>
+
+          <View style={estilos.campo}>
+            <Texto variante="etiqueta" color={colores.textoFuerte}>
+              Adjunto (opcional)
+            </Texto>
+            <Texto variante="secundario" color={colores.textoSecundario}>
+              Una foto o un video MP4 de hasta 20 MB. Los videos cortos suben más rápido.
+            </Texto>
+            <SelectorAdjunto valor={adjunto} onCambio={setAdjunto} deshabilitado={enviando} />
+          </View>
         </View>
-      </View>
-    </PantallaPila>
+      </PantallaPila>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -218,6 +230,9 @@ function Progreso({ fraccion }: { fraccion: number }) {
 }
 
 const estilos = StyleSheet.create({
+  pantalla: { flex: 1 },
+  radio: { minHeight: 50, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: v2.colores.lineaFuerte, borderRadius: 12 },
+  radioElegido: { borderWidth: 2, borderColor: v2.colores.tinta },
   grupo: { gap: espaciado.md },
   formulario: { gap: espaciado.xl },
   campo: { gap: espaciado.xs },

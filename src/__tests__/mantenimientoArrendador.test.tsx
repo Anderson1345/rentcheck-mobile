@@ -9,7 +9,9 @@ import DetalleMantenimiento from '../../app/(arrendador)/mantenimiento/[id]';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import type { SolicitudArrendador } from '../api/mantenimiento';
 import { Icono } from '../componentes/iconos/Icono';
-import { Texto } from '../componentes/Texto';
+import { FilaCola } from '../componentes/v5/FilaCola';
+import { Titular } from '../componentes/v5/Titular';
+import { Ceja } from '../componentes/v5/Ceja';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
@@ -301,10 +303,10 @@ describe('lista de mantenimiento del arrendador', () => {
     expect(mockGet).toHaveBeenCalledWith(LISTA_BASE);
     expect(JSON.stringify(mockGet.mock.calls)).not.toContain('estado=');
     expect(
-      pestana(raiz, 'Pendiente, ordenado por urgencia, 2').props.accessibilityState.selected,
+      pestana(raiz, 'Sin iniciar · 2').props.accessibilityState.selected,
     ).toBe(true);
-    expect(pestana(raiz, 'En proceso, 1').props.accessibilityState.selected).toBe(false);
-    expect(pestana(raiz, 'Resuelta, 1').props.accessibilityState.selected).toBe(false);
+    expect(pestana(raiz, 'En arreglo · 1').props.accessibilityState.selected).toBe(false);
+    expect(pestana(raiz, 'Resuelto · 1').props.accessibilityState.selected).toBe(false);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
     expect(t).toContain('Humedad en el techo.');
@@ -314,16 +316,16 @@ describe('lista de mantenimiento del arrendador', () => {
   it('cambiar de segmento no pide nada y no cambia los contadores', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'En proceso, 1');
+    await tocarPestana(raiz, 'En arreglo · 1');
     expect(todo(raiz)).toContain('Se dañó la cerradura.');
     expect(todo(raiz)).not.toContain('Humedad en el techo.');
-    await tocarPestana(raiz, 'Resuelta, 1');
+    await tocarPestana(raiz, 'Resuelto · 1');
     expect(todo(raiz)).toContain('Cambio de bombillo.');
     expect(llamadasLista()).toBe(1);
     for (const etiqueta of [
-      'Pendiente, ordenado por urgencia, 2',
-      'En proceso, 1',
-      'Resuelta, 1',
+      'Sin iniciar · 2',
+      'En arreglo · 1',
+      'Resuelto · 1',
     ]) {
       expect(pestana(raiz, etiqueta)).toBeTruthy();
     }
@@ -334,14 +336,12 @@ describe('lista de mantenimiento del arrendador', () => {
     const { raiz } = await montar(<ListaMantenimiento />);
     const t = todo(raiz);
     // Creadas el 1 de octubre; hoy es el 2 (reloj fijo).
-    expect(t).toContain('Apto 101 · Urgencia alta · ayer');
-    expect(t).toContain('Apto 101 · Urgencia media · ayer');
+    expect(t).toContain('Apto 101 · Camilo Pardo\nSin iniciar · ayer');
+    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.distintivo))
+      .toEqual(['Urgente', undefined]);
     expect(t).toContain('Camilo Pardo');
-    expect(t).toContain('Pendiente');
-    const descripcion = raiz.root
-      .findAllByType(Texto)
-      .find((n) => n.props.children === 'La llave del lavamanos gotea.');
-    expect(descripcion?.props.numberOfLines).toBe(2);
+    expect(t).toContain('Sin iniciar');
+    expect(textosDe(raiz)).toContain('La llave del lavamanos gotea.');
     expect(
       raiz.root.findAll(
         (n) => typeof n.type === 'string' && n.props.testID === 'miniatura-solicitud',
@@ -352,7 +352,7 @@ describe('lista de mantenimiento del arrendador', () => {
   it('R4-C (a8): un video tiene su icono propio (no el de la cámara)', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'En proceso, 1');
+    await tocarPestana(raiz, 'En arreglo · 1');
     const video = raiz.root.find(
       (n) => typeof n.type === 'string' && n.props.accessibilityLabel === 'Tiene video',
     );
@@ -387,7 +387,7 @@ describe('lista de mantenimiento del arrendador', () => {
     const orden = textosDe(raiz).filter((x) => / (nueva|vieja)\.$/.test(x));
     expect(orden).toEqual(['Alta vieja.', 'Alta nueva.', 'Media vieja.', 'Baja nueva.']);
     // El segmento lo anuncia.
-    expect(pestana(raiz, 'Pendiente, ordenado por urgencia, 4')).toBeTruthy();
+    expect(pestana(raiz, 'Sin iniciar · 4')).toBeTruthy();
   });
 
   it('R4-C (a8): al cambiar un filtro se conserva la lista mientras llega la nueva', async () => {
@@ -396,7 +396,7 @@ describe('lista de mantenimiento del arrendador', () => {
     mockGet.mockImplementation((url: string) =>
       url === `${LISTA_BASE}?urgencia=BAJO` ? new Promise(() => undefined) : responder(url),
     );
-    await tocarPestana(raiz, 'Baja');
+    await tocarPestana(raiz, 'Puede esperar');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?urgencia=BAJO`);
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
     expect(raiz.root.findAll((n) => n.props.accessibilityLabel === 'Cargando')).toHaveLength(0);
@@ -429,13 +429,13 @@ describe('lista de mantenimiento del arrendador', () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     datos.listas[`${LISTA_BASE}?urgencia=ALTO`] = [variasSolicitudes()[0]];
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Alta');
+    await tocarPestana(raiz, 'Urgente');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?urgencia=ALTO`);
-    expect(pestana(raiz, 'Pendiente, ordenado por urgencia, 1')).toBeTruthy();
-    expect(pestana(raiz, 'En proceso, 0')).toBeTruthy();
-    expect(pestana(raiz, 'Resuelta, 0')).toBeTruthy();
+    expect(pestana(raiz, 'Sin iniciar · 1')).toBeTruthy();
+    expect(pestana(raiz, 'En arreglo · 0')).toBeTruthy();
+    expect(pestana(raiz, 'Resuelto · 0')).toBeTruthy();
     await tocarPestana(raiz, 'Todas');
-    expect(pestana(raiz, 'Pendiente, ordenado por urgencia, 2')).toBeTruthy();
+    expect(pestana(raiz, 'Sin iniciar · 2')).toBeTruthy();
   });
 
   it('filtro de unidad: ofrece solo las unidades de los inmuebles del arrendador y pide ?unidadId=', async () => {
@@ -462,7 +462,7 @@ describe('lista de mantenimiento del arrendador', () => {
   it('urgencia y unidad juntas van en la misma petición', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Baja');
+    await tocarPestana(raiz, 'Puede esperar');
     await pulsar(raiz, 'Unidad: Todas las unidades');
     await act(async () => opcionUnidad(raiz, 'Apto 102 · Calle 45 # 12-30').props.onPress());
     await esperar();
@@ -479,9 +479,9 @@ describe('lista de mantenimiento del arrendador', () => {
   it('un segmento vacío (sin filtros) lo dice con su estado', async () => {
     datos.listas[LISTA_BASE] = [solicitud('s1')];
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'En proceso, 0');
+    await tocarPestana(raiz, 'En arreglo · 0');
     expect(todo(raiz)).toContain('No hay solicitudes en proceso');
-    await tocarPestana(raiz, 'Resuelta, 0');
+    await tocarPestana(raiz, 'Resuelto · 0');
     expect(todo(raiz)).toContain('No hay solicitudes resueltas');
     expect(hayBoton(raiz, 'Quitar filtros')).toBe(false);
   });
@@ -490,7 +490,7 @@ describe('lista de mantenimiento del arrendador', () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     datos.listas[`${LISTA_BASE}?urgencia=BAJO`] = [];
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Baja');
+    await tocarPestana(raiz, 'Puede esperar');
     expect(todo(raiz)).toContain('No hay solicitudes con estos filtros');
     expect(todo(raiz)).not.toContain('Aún no hay solicitudes de mantenimiento');
     await pulsar(raiz, 'Quitar filtros');
@@ -502,8 +502,8 @@ describe('lista de mantenimiento del arrendador', () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     datos.listas[`${LISTA_BASE}?urgencia=ALTO`] = [variasSolicitudes()[0]];
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Alta');
-    await tocarPestana(raiz, 'En proceso, 0');
+    await tocarPestana(raiz, 'Urgente');
+    await tocarPestana(raiz, 'En arreglo · 0');
     expect(todo(raiz)).toContain('No hay solicitudes con estos filtros');
     expect(hayBoton(raiz, 'Quitar filtros')).toBe(true);
   });
@@ -551,14 +551,10 @@ describe('detalle de la solicitud (arrendador)', () => {
     const { raiz } = await montar(<DetalleMantenimiento />);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
-    expect(t).toContain('alta');
-    expect(t).toContain('Pendiente');
-    expect(t).toContain('Está esperando que la atiendas');
-    expect(t).toContain('Creada el 01/10/2026');
-    expect(t).toContain('Última actualización: 02/10/2026');
+    expect(t).toContain('Urgente');
+    expect(t).toContain('Sin iniciar');
     expect(t).toContain('Apto 101 · Calle 45 # 12-30');
     expect(t).toContain('Camilo Pardo');
-    expect(t).toContain('Teléfono 3001234567');
     expect(t).not.toContain('Adjunto');
   });
 
@@ -575,8 +571,8 @@ describe('detalle de la solicitud (arrendador)', () => {
     const [protagonista] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'protagonista-solicitud',
     );
-    expect(protagonista.findAllByType(Texto).map((n) => n.props.children)).toEqual(
-      expect.arrayContaining(['Está esperando que la atiendas', 'La llave del lavamanos gotea.']),
+    expect([...protagonista.findAllByType(Ceja), ...protagonista.findAllByType(Titular)].map((n) => n.props.children)).toEqual(
+      expect.arrayContaining(['Sin iniciar', 'La llave del lavamanos gotea.']),
     );
     expect(enBarraFija(raiz, 'Marcar en proceso')).toBe(true);
     expect(enBarraFija(raiz, 'Marcar resuelta')).toBe(true);
@@ -608,14 +604,13 @@ describe('detalle de la solicitud (arrendador)', () => {
     const b = await montar(<DetalleMantenimiento />);
     expect(hayBoton(b.raiz, 'Marcar en proceso')).toBe(false);
     expect(hayBoton(b.raiz, 'Marcar resuelta')).toBe(true);
-    expect(todo(b.raiz)).toContain('La estás atendiendo');
+    expect(todo(b.raiz)).toContain('En arreglo');
 
     datos.detalle = [solicitud('s1', { estado: 'RESUELTO' })];
     const c = await montar(<DetalleMantenimiento />);
     expect(hayBoton(c.raiz, 'Marcar en proceso')).toBe(false);
     expect(hayBoton(c.raiz, 'Marcar resuelta')).toBe(false);
     expect(todo(c.raiz)).toContain('Esta solicitud ya está resuelta');
-    expect(todo(c.raiz)).toContain('La marcaste como resuelta');
   });
 
   describe('cambio de estado', () => {
@@ -632,7 +627,7 @@ describe('detalle de la solicitud (arrendador)', () => {
         estado: 'EN_PROCESO',
       });
       expect(todo(raiz)).toContain('Solicitud marcada en proceso.');
-      expect(todo(raiz)).toContain('La estás atendiendo');
+      expect(todo(raiz)).toContain('En arreglo');
       expect(hayBoton(raiz, 'Marcar en proceso')).toBe(false);
       expect(hayBoton(raiz, 'Marcar resuelta')).toBe(true);
     });
@@ -694,7 +689,6 @@ describe('detalle de la solicitud (arrendador)', () => {
       expect(todo(raiz)).toContain(
         'La solicitud ya cambió de estado. Te mostramos el estado actual.',
       );
-      expect(todo(raiz)).toContain('La marcaste como resuelta');
       expect(hayBoton(raiz, 'Marcar en proceso')).toBe(false);
       expect(hayBoton(raiz, 'Marcar resuelta')).toBe(false);
     });

@@ -10,7 +10,7 @@ import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilin
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { ListaSolicitudes } from '@/componentes/v2/inquilino/ListaSolicitudes';
+import { ListaSolicitudes } from '@/componentes/v5/arreglos/ListaSolicitudes';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';

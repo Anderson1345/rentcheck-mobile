@@ -1,3 +1,4 @@
+import { TEXTO_EMERGENCIA } from '../componentes/v5/AvisoEmergencia';
 // Mantenimiento del inquilino (E8-A): pestaña Solicitudes (lista por segmentos), detalle con foto o
 // video y formulario de nueva solicitud (adjunto, progreso, cancelación e idempotencia).
 import type { ReactNode } from 'react';
@@ -181,7 +182,7 @@ const pulsar = async (raiz: Raiz, titulo: string) => {
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
 const pestana = (raiz: Raiz, etiqueta: string) =>
   raiz.root.find(
-    (n) => n.props.accessibilityRole === 'tab' && n.findAll((h) => h.props.children === etiqueta).length > 0,
+    (n) => (n.props.accessibilityRole === 'tab' || n.props.accessibilityRole === 'radio') && n.props.accessibilityLabel === etiqueta,
   );
 const tocarPestana = async (raiz: Raiz, etiqueta: string) => {
   await act(async () => pestana(raiz, etiqueta).props.onPress());
@@ -287,11 +288,10 @@ describe('pestaña Solicitudes', () => {
     datos.lista = variasSolicitudes();
     const { raiz } = await montar(<SolicitudesInquilino />);
     const t = todo(raiz);
-    expect(t).toContain('Pendiente');
-    expect(t).toContain('En proceso');
+    expect(t).toContain('Sin iniciar · ayer');
+    expect(t).toContain('En arreglo · ayer');
     // Creadas el 1 de octubre; hoy es el 2 (reloj fijo).
-    expect(t).toContain('Urgencia alta · ayer');
-    expect(t).toContain('Urgencia media · ayer');
+    expect(textosDe(raiz).filter((texto) => texto === 'Urgente')).toHaveLength(1);
     const miniaturas = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'miniatura-solicitud',
     );
@@ -305,7 +305,7 @@ describe('pestaña Solicitudes', () => {
     const descripcion = raiz.root
       .findAllByType(TextoNativo)
       .find((n) => n.props.children === 'Se dañó la cerradura.');
-    expect(descripcion?.props.numberOfLines).toBe(2);
+    expect(descripcion).toBeDefined();
   });
 
   it('un cambio de segmento muestra las resueltas', async () => {
@@ -416,7 +416,7 @@ describe('detalle de la solicitud', () => {
     );
     const textos = protagonista.findAllByType(TextoNativo).map((n) => n.props.children);
     expect(textos).toEqual(
-      expect.arrayContaining(['El arrendador la está atendiendo', 'La llave del lavamanos gotea.']),
+      expect.arrayContaining(['Enviado · en arreglo', 'La llave del lavamanos gotea.']),
     );
     expect(todo(raiz)).toContain('Adjunto');
     // La foto se amplía al tocarla (con la URL recién pedida).
@@ -440,11 +440,8 @@ describe('detalle de la solicitud', () => {
     const { raiz } = await montar(<DetalleSolicitudInquilino />);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
-    expect(t).toContain('En proceso');
-    expect(t).toContain('alta');
-    expect(t).toContain('El arrendador la está atendiendo');
+    expect(t).toContain('Enviado · en arreglo');
     expect(t).toContain('Creada el 01/10/2026');
-    expect(t).toContain('Última actualización: 02/10/2026');
     expect(t).not.toContain('Adjunto');
     for (const accion of ['Cancelar solicitud', 'Editar', 'Agregar foto']) {
       expect(hayBoton(raiz, accion)).toBe(false);
@@ -452,8 +449,8 @@ describe('detalle de la solicitud', () => {
   });
 
   it.each([
-    ['PENDIENTE', 'El arrendador aún no la ha atendido'],
-    ['RESUELTO', 'El arrendador la marcó como resuelta'],
+    ['PENDIENTE', 'Enviado · sin iniciar'],
+    ['RESUELTO', 'Enviado · resuelto'],
   ] as const)('estado %s: "%s"', async (estado, frase) => {
     datos.detalle = [solicitud('s1', { estado })];
     const { raiz } = await montar(<DetalleSolicitudInquilino />);
@@ -593,18 +590,21 @@ describe('nueva solicitud', () => {
 
   it('urgencia con tres niveles, MEDIO por defecto y una frase por nivel', async () => {
     const { raiz } = await montar(<NuevaSolicitud />);
-    expect(pestana(raiz, 'Media').props.accessibilityState.selected).toBe(true);
+    expect(pestana(raiz, 'Pronto').props.accessibilityState.checked).toBe(true);
     expect(todo(raiz)).toContain('Conviene arreglarlo pronto.');
-    await tocarPestana(raiz, 'Alta');
+    await tocarPestana(raiz, 'Urgente');
     expect(todo(raiz)).toContain('Es urgente');
-    await tocarPestana(raiz, 'Baja');
+    const aviso = () => raiz.root.findAll((n) => n.props.accessibilityLabel === TEXTO_EMERGENCIA);
+    expect(aviso().length).toBeGreaterThan(0);
+    await tocarPestana(raiz, 'Puede esperar');
     expect(todo(raiz)).toContain('Puede esperar unos días.');
+    expect(aviso()).toHaveLength(0);
   });
 
   it('sin adjunto: manda la unidad del contrato, la descripción recortada y la urgencia, con clave válida', async () => {
     const { raiz } = await montar(<NuevaSolicitud />);
     await escribirDescripcion(raiz, '  La llave gotea  ');
-    await tocarPestana(raiz, 'Alta');
+    await tocarPestana(raiz, 'Urgente');
     await enviar(raiz);
     expect(mockSubir).toHaveBeenCalledTimes(1);
     expect(mockSubir.mock.calls[0][0]).toBe('/solicitudes-mantenimiento');
@@ -622,7 +622,7 @@ describe('nueva solicitud', () => {
     const invalidar = jest.spyOn(cliente, 'invalidateQueries');
     await escribirDescripcion(raiz);
     await enviar(raiz);
-    expect(todo(raiz)).toContain('Solicitud enviada. Tu arrendador la verá en su lista.');
+    expect(todo(raiz)).toContain('Solicitud enviada · sin iniciar');
     expect(invalidar).toHaveBeenCalled();
     await pulsar(raiz, 'Volver a Solicitudes');
     expect(mockBack).toHaveBeenCalled();
@@ -652,7 +652,7 @@ describe('nueva solicitud', () => {
     await enviar(raiz);
     expect(mockSubir).toHaveBeenCalledTimes(2);
     expect(claveDe(1)).toBe(claveDe(0));
-    expect(todo(raiz)).toContain('Solicitud enviada.');
+    expect(todo(raiz)).toContain('Solicitud enviada · sin iniciar');
   });
 
   it('cambiar la descripción, la urgencia o el adjunto cambia la clave; volver atrás no la recupera', async () => {
@@ -666,7 +666,7 @@ describe('nueva solicitud', () => {
     await enviar(raiz);
     await escribirDescripcion(raiz, 'Otra descripción distinta.');
     await enviar(raiz);
-    await tocarPestana(raiz, 'Alta');
+    await tocarPestana(raiz, 'Urgente');
     await enviar(raiz);
     await pulsar(raiz, 'Tomar foto');
     await enviar(raiz);

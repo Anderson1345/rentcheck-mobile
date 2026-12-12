@@ -5,7 +5,7 @@ import { Boton } from '@/componentes/Boton';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { DetalleSolicitudArrendador } from '@/componentes/mantenimiento/DetalleSolicitudArrendador';
+import { DetalleSolicitudArrendador } from '@/componentes/v5/arreglos/DetalleSolicitudArrendador';
 import { PantallaPila } from '@/componentes/PantallaPila';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useSolicitud } from '@/consultas/mantenimiento';
