@@ -6,7 +6,7 @@ import { BotonInquilino as Boton, PantallaInquilino as PantallaPila } from '@/co
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { DetalleSolicitud } from '@/componentes/mantenimiento/DetalleSolicitud';
+import { DetalleSolicitud } from '@/componentes/v5/arreglos/DetalleSolicitud';
 import { esNoEncontrado } from '@/consultas/inquilino';
 import { useMiSolicitud } from '@/consultas/mantenimiento';
 

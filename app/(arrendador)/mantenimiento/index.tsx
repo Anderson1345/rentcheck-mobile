@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
-import { ColaSolicitudes } from '@/componentes/mantenimiento/ColaSolicitudes';
+import { ColaSolicitudes } from '@/componentes/v5/arreglos/ColaSolicitudes';
 import { PantallaPila } from '@/componentes/PantallaPila';
 import { clavesSolicitudes } from '@/consultas/mantenimiento';
 
