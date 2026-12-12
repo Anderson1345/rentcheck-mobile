@@ -1,25 +1,22 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { prorrogar } from '@/api/contratos';
 import { mensajeDeErrorAccion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
-  CargaContrato,
-  confirmarAccion,
   MensajeAccion,
-  NoEncontradoContrato,
   OpcionesRadio,
   ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
 import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Superficie } from '@/componentes/Superficie';
 import { Texto } from '@/componentes/Texto';
+import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
+import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
 import { useVistaPreviaProrroga } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, parsearMeses } from '@/contratos/acciones';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
@@ -48,18 +45,18 @@ function textoProrroga(opcion: Opcion, texto: string): string {
   return 'error' in resultado ? 'Revisa los meses' : textoMeses(resultado.valor);
 }
 
-// Prórroga (rediseño R4-E, vista previa P1-A2): arriba el resumen (fecha de fin actual, la duración y la
-// nueva fecha de fin, que calcula el servidor con la vista previa antes de confirmar; el canon no cambia),
-// las opciones con su etiqueta y "Prorrogar" en la barra fija. Al escribir los meses se vuelve a pedir la
-// vista previa con un pequeño retraso; mientras carga, o si el servidor la rechaza, no se puede confirmar.
-// Solo con el contrato ACTIVO, como en el detalle (accionesDisponibles). El POST no cambia.
+// Prórroga (v5, mesa de decisión; vista previa P1-A2): el contrato arriba, el resumen (fecha de fin actual,
+// la duración y la nueva fecha de fin, que calcula el servidor antes de confirmar; el canon no cambia), las
+// opciones y el pie fijo con la casilla. Al escribir los meses se vuelve a pedir la vista previa con un
+// pequeño retraso; mientras carga, o si el servidor la rechaza, no se puede confirmar. Solo con el contrato
+// ACTIVO, como en el detalle (accionesDisponibles). El POST no cambia.
 export default function ProrrogaContrato() {
-  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const accion = useAccionContrato<Awaited<ReturnType<typeof prorrogar>>>(id, 'prorroga');
   const [opcion, setOpcion] = useState<Opcion>('inicial');
   const [texto, setTexto] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [marcada, setMarcada] = useState(false);
   const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
 
   // Lo que se le pide al servidor: undefined = el término inicial; un número; null = lo escrito no se
@@ -85,26 +82,19 @@ export default function ProrrogaContrato() {
   const sinVistaPrevia = legible && (calculando || errorVista !== null);
 
   return (
-    <CargaContrato id={id} sinMarco noEncontrado={() => <NoEncontradoContrato />}>
+    <CargaDecision id={id}>
       {(contrato) => {
         if (accion.fase === 'exito') {
           const fin = accion.resultado?.prorroga.fecha_fin_nueva ?? accion.despues?.fecha_fin;
           return (
-            <PantallaPila
-              accionFija={<Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />}
-            >
-              <Texto variante="titulo" accessibilityRole="header">
-                Contrato prorrogado
-              </Texto>
-              <Superficie style={estilos.grupo}>
-                {fin ? (
-                  <Texto variante="cuerpoFuerte">{`Nueva fecha de fin: ${formatearFechaLarga(fin)}`}</Texto>
-                ) : null}
-                <Texto variante="secundario" color={colores.textoSecundario}>
-                  Se generó un otrosí: lo verás en los documentos del contrato.
-                </Texto>
-              </Superficie>
-            </PantallaPila>
+            <ResultadoAccion sello titulo="Contrato prorrogado">
+              {fin ? (
+                <LineaResultado>{`Nueva fecha de fin: ${formatearFechaLarga(fin)}`}</LineaResultado>
+              ) : null}
+              <LineaResultado>
+                Se generó un otrosí: lo verás en los documentos del contrato.
+              </LineaResultado>
+            </ResultadoAccion>
           );
         }
 
@@ -127,28 +117,25 @@ export default function ProrrogaContrato() {
           }
           setErrorLocal(null);
           // Sin la vista previa de ESTE valor no se confirma.
-          if (!previa) return;
-          const cuanto =
-            meses === undefined ? 'por el mismo término inicial' : `por ${meses} meses`;
-          confirmarAccion(
-            'Prorrogar contrato',
-            `Se prorrogará el contrato ${cuanto}. Se genera un otrosí; el canon no cambia.`,
-            'Prorrogar',
-            () => void accion.iniciar(() => prorrogar(id, meses)),
-          );
+          if (!previa || !marcada) return;
+          void accion.iniciar(() => prorrogar(id, meses));
         }
 
         return (
-          <PantallaPila
-            accionFija={
-              accion.fase === 'incierto' ? undefined : (
-                <Boton
+          <MesaDecision
+            contrato={contrato}
+            ceja="Cambiar el contrato"
+            titulo="Prórroga"
+            pie={
+              accion.fase === 'incierto' ? null : (
+                <PieDecision
                   titulo="Prorrogar"
-                  tituloCargando="Prorrogando…"
-                  cargando={ocupado}
-                  deshabilitado={sinVistaPrevia}
-                  ancho="completo"
-                  onPress={aplicar}
+                  variante="tinta"
+                  marcada={marcada}
+                  onMarcar={setMarcada}
+                  enviando={ocupado}
+                  bloqueado={sinVistaPrevia}
+                  onConfirmar={aplicar}
                 />
               )
             }
@@ -177,12 +164,23 @@ export default function ProrrogaContrato() {
 
             <View style={estilos.grupo}>
               <EncabezadoSeccion titulo="Duración" />
-              <OpcionesRadio opciones={OPCIONES} valor={opcion} onCambio={setOpcion} />
+              <OpcionesRadio
+                opciones={OPCIONES}
+                valor={opcion}
+                onCambio={(nueva) => {
+                  // Cambió lo que se acepta: hay que volver a marcar.
+                  setMarcada(false);
+                  setOpcion(nueva);
+                }}
+              />
               {opcion === 'otro' ? (
                 <CampoTexto
                   etiqueta="Meses"
                   valor={texto}
-                  onCambio={setTexto}
+                  onCambio={(nuevo) => {
+                    setMarcada(false);
+                    setTexto(nuevo);
+                  }}
                   error={errorLocal ?? undefined}
                   keyboardType="number-pad"
                   maxLength={2}
@@ -201,10 +199,10 @@ export default function ProrrogaContrato() {
               recargable={accion.recargable}
               onRecargar={() => void accion.recargar()}
             />
-          </PantallaPila>
+          </MesaDecision>
         );
       }}
-    </CargaContrato>
+    </CargaDecision>
   );
 }
 

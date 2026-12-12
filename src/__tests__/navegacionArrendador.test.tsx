@@ -18,6 +18,8 @@ const mockPush = jest.fn();
 let mockRuta: string[] = [];
 let mockArbol: Record<string, ComponentType> = {};
 let mockNombresTabs: string[] = [];
+/** Las opciones con que el layout declara cada pantalla. */
+const mockOpciones: Record<string, object | undefined> = {};
 
 jest.mock('expo-secure-store', () => ({
   setItemAsync: async (clave: string, valor: string) => void mockLlavero.set(clave, valor),
@@ -116,15 +118,12 @@ jest.mock('expo-router', () => {
   }) {
     return guard ? children : null;
   };
-  Stack.Screen = function Screen({ name }: { name?: string }) {
+  Stack.Screen = function Screen({ name, options }: { name?: string; options?: object }) {
     const nivel = React.useContext(Nivel);
     // Las dos pantallas de Unidad usan Screen sin nombre solo para declarar opciones.
     if (name === undefined) return null;
     const ruta = mockRuta.slice(nivel).join('/');
-    // El editor se descubre por su archivo aunque no figure en el layout.
-    if (name === 'inmueble/[id]/unidad/[unidadId]' && ruta === `${name}/editar`) {
-      return <Salida hasta={mockRuta.length} />;
-    }
+    mockOpciones[name] = options;
     // Un nombre como "inmueble/[id]/unidad/nueva" abarca varios segmentos de la ruta.
     if (name === mockRuta[nivel]) return <Salida />;
     return name === ruta ? <Salida hasta={mockRuta.length} /> : null;
@@ -535,6 +534,8 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
     expect(detalle.textos()).toContain('Editar unidad');
     const editar = await montar(ARRENDADOR(), [...rutaUnidad, 'editar']);
     expect(editar.textos()).toContain('Eliminar unidad');
+    // El editor dibuja su propio «Volver a la unidad»: sin cabecera nativa.
+    expect(mockOpciones['inmueble/[id]/unidad/[unidadId]/editar']).toEqual({ headerShown: false });
   });
 
   it('un inquilino NO accede al perfil ni a las unidades del arrendador', async () => {

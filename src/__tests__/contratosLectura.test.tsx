@@ -1,5 +1,5 @@
-// Contratos del arrendador (E5-A, R2-B): lista compacta con búsqueda y filtros, detalle con cabecera,
-// accesos y "Gestionar contrato", y las pantallas de documentos y de código de acceso.
+// Contratos del arrendador (E5-A, R2-B): lista con búsqueda y grupos, el contrato como documento,
+// accesos y "Cambiar o terminar" (v5, RD5-6), y las pantallas de documentos y de código de acceso.
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Linking, RefreshControl, ScrollView, Share, StyleSheet } from 'react-native';
 import { act } from 'react-test-renderer';
@@ -21,7 +21,7 @@ import { reiniciarRegistroEnMemoria } from '../cobro/registro';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
-import { v2 } from '../tema';
+import { v5 } from '../tema';
 
 jest.setTimeout(60_000);
 
@@ -160,6 +160,11 @@ const pulsar = async (raiz: Raiz, titulo: string) => {
   await esperar();
 };
 const qr = (raiz: Raiz) => raiz.root.findAll((n) => n.props.testID === 'codigo-qr')[0];
+/** Abre «Cambiar o terminar» si la pantalla la ofrece y todavía está cerrada. */
+const abrirHoja = async (raiz: Raiz) => {
+  const abierta = raiz.root.findAll((n) => n.props.testID === 'hoja-cambiar').length > 1;
+  if (!abierta && hayBoton(raiz, 'Cambiar o terminar')) await pulsar(raiz, 'Cambiar o terminar');
+};
 
 beforeEach(() => {
   jest.restoreAllMocks();
@@ -300,26 +305,27 @@ describe('Pestaña Contratos (R2-B)', () => {
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
   });
 
-  it('cabecera: "N contratos · M activos" y "Nuevo"', async () => {
+  it('cabecera: "N contratos" y "Nuevo"', async () => {
     datos.lista = LISTA;
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('6 contratos · 3 activos');
-    await pulsar(raiz, '+ Nuevo');
+    expect(textosDe(raiz)).toContain('6 contratos');
+    await pulsar(raiz, 'Nuevo');
     expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
   });
 
-  it('fila: unidad, inquilino, estado, barra de avance y «inicio · canon · fin»; abre el detalle', async () => {
+  it('fila: inquilino, unidad, estado de pago, vigencia y canon; abre el detalle', async () => {
     datos.lista = LISTA;
     const { raiz } = await montar();
     expect(textosDeFila(raiz, 'José Peña')).toEqual(
-      expect.arrayContaining(['Apto 302', 'Al día', '01/10/2026 · $ 2.500.000 · 30/09/2027']),
+      expect.arrayContaining(['Apto 302', 'Al día', 'oct 2026 → sep 2027', '$ 2.500.000']),
     );
-    expect(textosDeFila(raiz, 'Laura Mejía')).toEqual(expect.arrayContaining(['Local 5', 'En mora']));
+    expect(textosDeFila(raiz, 'Laura Mejía')).toEqual(
+      expect.arrayContaining(['Local 5', 'Con saldo vencido']),
+    );
     await act(async () => fila(raiz, 'Laura Mejía').props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'm' } });
-    expect(
-      fila(raiz, 'José Peña').findAll((n) => n.props.testID === 'barra-avance').length,
-    ).toBeGreaterThan(0);
+    // La lista no pide el estado de cuenta de cada contrato.
+    expect(mockGet.mock.calls.filter((c) => String(c[0]).includes('estado-cuenta'))).toEqual([]);
   });
 
   it('solo la mora va en ladrillo; los demás estados, en texto sobrio', async () => {
@@ -330,11 +336,11 @@ describe('Pestaña Contratos (R2-B)', () => {
         fila(raiz, nombre).findAll((n) => typeof n.type === 'string' && n.props.testID === 'estado-fila')[0]
           .props.style,
       ).color;
-    expect(colorEstado('Laura Mejía')).toBe(v2.colores.ladrilloTexto);
-    expect(colorEstado('José Peña')).toBe(v2.colores.textoTer);
+    expect(colorEstado('Laura Mejía')).toBe(v5.colores.ladrilloTexto);
+    expect(colorEstado('José Peña')).toBe(v5.colores.textoTer);
     await elegir(raiz, 'Programados');
     expect(textosDeFila(raiz, 'Paula Herrera')).toEqual(
-      expect.arrayContaining(['Programado', '01/10/2026 · $ 2.500.000 · 30/09/2027']),
+      expect.arrayContaining(['Sin cobros todavía', 'oct 2026 → sep 2027', '$ 2.500.000']),
     );
   });
 
@@ -342,10 +348,10 @@ describe('Pestaña Contratos (R2-B)', () => {
     datos.lista = LISTA;
     const { raiz } = await montar();
     await elegir(raiz, 'Sin vincular');
-    expect(textosDeFila(raiz, 'Andrés Velásquez')).toContain('Sin vincular');
+    expect(textosDeFila(raiz, 'Andrés Velásquez')).toContain('Aún no entra con su código');
     await elegir(raiz, 'Finalizados');
-    expect(textosDeFila(raiz, 'Marta Ríos')).toContain('En mora');
-    expect(textosDeFila(raiz, 'Comercial Norte')).toContain('Cerrado');
+    expect(textosDeFila(raiz, 'Marta Ríos')).toContain('Finalizado · Con saldo vencido');
+    expect(textosDeFila(raiz, 'Comercial Norte')).toContain('Cancelado');
     expect(
       raiz.root.findAll((n) => n.props.testID === 'seccion-cerrados' && typeof n.type !== 'string'),
     ).toHaveLength(1);
@@ -474,12 +480,12 @@ describe('Detalle del contrato (R2-B)', () => {
         !!n.props.onPress,
     );
 
-  it('cabecera: estado, unidad, plantilla e inquilino, avance con días restantes y franja de cifras', async () => {
+  it('cabecera: plantilla y estado, «Unidad · Inquilino», avance con días restantes y arriendo', async () => {
     const { raiz } = await montar();
     const textos = textosDe(raiz);
-    expect(textos).toContain('Sin vincular · Activo · Al día');
-    expect(textos).toContain('Vivienda urbana (Ley 820 de 2003) · Camilo Pardo');
-    expect(textos).toContain('Apto 302');
+    expect(textos).toContain('Vivienda urbana (Ley 820 de 2003) · Activo');
+    expect(textos).toContain('Apto 302 · Camilo Pardo');
+    expect(textos).toEqual(expect.arrayContaining(['Aún no entra con su código', 'Al día']));
     expect(textos).toEqual(
       expect.arrayContaining(['Canon', '$ 2.500.000', 'Paga el', '5 de cada mes']),
     );
@@ -491,13 +497,13 @@ describe('Detalle del contrato (R2-B)', () => {
     expect(raiz.root.findAll((n) => n.props.testID === 'marca-hoy').length).toBeGreaterThan(0);
   });
 
-  it('en mora: el chip lo dice; si no está activo, el estado reemplaza a los días restantes', async () => {
+  it('en mora: la fila «Pagos» lo dice; si no está activo, el estado reemplaza a los días restantes', async () => {
     datos.detalle = { ...DETALLE, estado_pago: 'EN_MORA' };
     let { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Sin vincular · Activo · En mora');
+    expect(textosDe(raiz)).toContain('Con saldo vencido');
     datos.detalle = { ...DETALLE, estado: 'PROGRAMADO', estado_pago: 'PENDIENTE' };
     ({ raiz } = await montar());
-    expect(textosDe(raiz)).toContain('Programado');
+    expect(textosDe(raiz)).toContain('Vivienda urbana (Ley 820 de 2003) · Programado');
     expect(textosDe(raiz).join(' ')).not.toContain('días restantes');
     expect(textosDe(raiz).join(' ')).toContain('Empieza el 01/10/2026');
   });
@@ -515,7 +521,7 @@ describe('Detalle del contrato (R2-B)', () => {
     expect(textos).toEqual(
       expect.arrayContaining(['Camilo Pardo', 'Cédula 1020304050']),
     );
-    expect(textos.join('|')).toContain('Sin vincular');
+    expect(textos).toContain('Aún no entra con su código');
     await pulsar(raiz, 'Llamar');
     expect(abrir).toHaveBeenCalledWith('tel:3001234567');
 
@@ -526,13 +532,13 @@ describe('Detalle del contrato (R2-B)', () => {
     };
     const sin = await montar();
     expect(hayBoton(sin.raiz, 'Llamar')).toBe(false);
-    expect(textosDe(sin.raiz).join('|')).toContain('✓ Vinculado');
+    expect(textosDe(sin.raiz)).toContain('Ya entró con su código');
   });
 
-  it('accesos: Estado de cuenta, Documentos, Código de acceso e Inventario llevan a su pantalla', async () => {
+  it('accesos: Pagos, Documentos, Código de acceso e Inventario llevan a su pantalla', async () => {
     const { raiz } = await montar();
     for (const [etiqueta, pathname] of [
-      ['Estado de cuenta', '/contrato/[id]/estado-cuenta'],
+      ['Pagos', '/contrato/[id]/estado-cuenta'],
       ['Documentos', '/contrato/[id]/documentos'],
       ['Código de acceso', '/contrato/[id]/acceso'],
       ['Inventario', '/contrato/[id]/inventario'],
@@ -579,14 +585,14 @@ describe('Detalle del contrato (R2-B)', () => {
     expect(textosDe(otro.raiz)).not.toContain('No hay pagos pendientes.');
   });
 
-  it('condiciones y cifras: plantilla, día de pago, teléfono y datos de recaudo; vivienda sin depósito', async () => {
+  it('arriendo: plantilla, día de pago, teléfono y datos de recaudo; vivienda sin depósito', async () => {
     datos.detalle = { ...DETALLE, deposito_centavos: 500_000_000 };
     const { raiz } = await montar();
     const textos = textosDe(raiz);
     expect(textos).toEqual(
       expect.arrayContaining([
-        'Condiciones',
-        'Plantilla',
+        'Arriendo',
+        'Vivienda urbana (Ley 820 de 2003) · Activo',
         'Paga el',
         '5 de cada mes',
         'Teléfono del inquilino',
@@ -653,6 +659,7 @@ describe('Detalle del contrato (R2-B)', () => {
       },
     };
     const { raiz } = await montar();
+    await abrirHoja(raiz);
     const todo = textosDe(raiz).join('|');
     expect(todo).toContain('Aviso de no renovación dado por el inquilino el 01/12/2026');
     expect(todo).toContain('Me mudo');
@@ -668,7 +675,7 @@ describe('Detalle del contrato (R2-B)', () => {
     }
   });
 
-  describe('Gestionar contrato: filas según la disponibilidad existente', () => {
+  describe('Cambiar o terminar: filas según la disponibilidad existente', () => {
     const FILAS = [
       'Aplicar incremento',
       'Prorrogar contrato',
@@ -681,6 +688,7 @@ describe('Detalle del contrato (R2-B)', () => {
     const filas = async (detalle: ContratoDetalle) => {
       datos.detalle = detalle;
       const { raiz } = await montar();
+      await abrirHoja(raiz);
       return FILAS.filter((t) => hayBoton(raiz, t));
     };
     const conAviso = (extra: Partial<ContratoDetalle>): ContratoDetalle => ({
@@ -716,26 +724,26 @@ describe('Detalle del contrato (R2-B)', () => {
       ]);
     });
 
-    it('programado: corregir, y cancelar el contrato programado con «mantener presionado»', async () => {
+    it('programado: corregir, y cancelar el contrato programado con la casilla', async () => {
       datos.detalle = { ...DETALLE, estado: 'PROGRAMADO' };
       const { raiz } = await montar();
+      await abrirHoja(raiz);
       expect(FILAS.filter((t) => hayBoton(raiz, t))).toEqual([
         'Corregir datos',
         'Corregir datos del inquilino',
       ]);
-      // No hay botón de toque simple: la cancelación pide mantener presionado.
-      expect(hayBoton(raiz, 'Cancelar contrato programado')).toBe(false);
-      expect(
-        raiz.root.findAll(
-          (n) =>
-            n.props.testID === 'mantener-cancelar-programado' && typeof n.type === 'string',
-        ),
-      ).toHaveLength(1);
+      // Un toque en la fila no cancela: hace falta marcar la casilla.
+      await pulsar(raiz, 'Cancelar contrato');
+      expect(botonDe(raiz, 'Cancelar este contrato').props.accessibilityState.disabled).toBe(true);
+      await pulsar(raiz, 'Cancelar este contrato');
+      expect(mockPost).not.toHaveBeenCalled();
     });
 
     it('cerrado: ninguna fila (y sin las secciones)', async () => {
       expect(await filas({ ...DETALLE, estado: 'VENCIDO' })).toEqual([]);
-      const textos = textosDe((await montar()).raiz);
+      const { raiz } = await montar();
+      expect(hayBoton(raiz, 'Cambiar o terminar')).toBe(false);
+      const textos = textosDe(raiz);
       expect(textos).not.toContain('Cambiar el contrato');
       expect(textos).not.toContain('Acción con efecto legal');
     });
@@ -743,6 +751,7 @@ describe('Detalle del contrato (R2-B)', () => {
     it('cada fila explica la acción en una línea', async () => {
       datos.detalle = conAviso({});
       const { raiz } = await montar();
+      await abrirHoja(raiz);
       const textos = textosDe(raiz);
       expect(textos).toContain('Cambiar el contrato');
       expect(textos).toContain('Acción con efecto legal');

@@ -17,15 +17,13 @@ import { Titular } from '@/componentes/v5/Titular';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
-import { mesesDelAnio, textoComparacion, tituloDelRango } from '@/inicio/ingresos';
 import {
-  barrasDeIngresos,
-  type MesIngreso,
-  PERIODOS_INGRESOS,
-  type PeriodoIngresos,
-  tituloDelMes,
-  ventanaDeIngresos,
-} from '@/panel/ingresos';
+  mesesDelRango,
+  type RangoIngresos,
+  textoComparacion,
+  tituloDelRango,
+} from '@/inicio/ingresos';
+import { barrasDeIngresos, type MesIngreso, tituloDelMes } from '@/panel/ingresos';
 import { nombreDelMes } from '@/panel/presentacion';
 import { fuentes, v5 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -33,16 +31,16 @@ import { formatearFechaAbreviada } from '@/utilidades/fechas';
 
 type Vista = 'grafico' | 'lista';
 
-// Ingresos (rediseño v5, RD5-3): el total del año frente al mismo tramo del año anterior, los últimos 3, 6 o
-// 12 meses como gráfico o como lista, y el año por inmueble. Todo sale del Panel que ya entrega el servidor
-// (misma consulta y misma caché que el Inicio). El rango usa solo los meses de `anio.meses`.
+// Ingresos (rediseño v5, RD5-3 y RD5-6): el total del año frente al mismo tramo del año anterior, los últimos
+// 3 o 6 meses (la tendencia, que puede cruzar de año) o el año en curso como gráfico o como lista, y el año
+// por inmueble. Todo sale del Panel que ya entrega el servidor (misma consulta y misma caché que el Inicio).
 export default function Ingresos() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const consulta = usePanelArrendador();
   const inmuebles = useInmuebles();
   const { data: panel } = consulta;
-  const [periodo, setPeriodo] = useState<PeriodoIngresos>(6);
+  const [periodo, setPeriodo] = useState<RangoIngresos>(6);
   const [vista, setVista] = useState<Vista>('grafico');
   const [elegido, setElegido] = useState<string | null>(null);
   const [refrescando, setRefrescando] = useState(false);
@@ -63,7 +61,9 @@ export default function Ingresos() {
     else router.replace('/panel' as Href);
   }
 
-  const meses = panel ? ventanaDeIngresos(mesesDelAnio(panel), periodo) : [];
+  const meses = panel ? mesesDelRango(panel, periodo) : [];
+  // Las dos columnas («este año / el anterior») solo tienen sentido si todo el rango es del año del Panel.
+  const unSoloAnio = meses.every((m) => m.mes.startsWith(`${panel?.anio.anio}-`));
 
   return (
     <ScrollView
@@ -96,13 +96,14 @@ export default function Ingresos() {
               rol="radio"
               accessibilityLabel="Período"
               style={estilos.rango}
-              opciones={PERIODOS_INGRESOS.map((n) => ({
-                clave: String(n),
-                etiqueta: `${n} meses`,
-              }))}
+              opciones={[
+                { clave: '3', etiqueta: '3 meses' },
+                { clave: '6', etiqueta: '6 meses' },
+                { clave: 'anio', etiqueta: `Año ${panel.anio.anio}` },
+              ]}
               activa={String(periodo)}
               onCambiar={(clave) => {
-                setPeriodo(Number(clave) as PeriodoIngresos);
+                setPeriodo(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6));
                 setElegido(null);
               }}
             />
@@ -133,10 +134,16 @@ export default function Ingresos() {
                 <Grafico panel={panel} meses={meses} elegido={elegido} onElegir={setElegido} />
               ) : (
                 <View testID="ingresos-lista">
-                  <CabeceraMeses anio={panel.anio.anio} />
-                  {[...meses].reverse().map((m) => (
-                    <FilaMesIngreso key={m.mes} mes={m} />
-                  ))}
+                  {unSoloAnio ? <CabeceraMeses anio={panel.anio.anio} /> : null}
+                  {[...meses]
+                    .reverse()
+                    .map((m) =>
+                      unSoloAnio ? (
+                        <FilaMesIngreso key={m.mes} mes={m} />
+                      ) : (
+                        <FilaConAnio key={m.mes} mes={m} />
+                      ),
+                    )}
                 </View>
               )}
             </>
@@ -200,6 +207,34 @@ function Grafico({
           />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/** Un mes de un rango que cruza de año: el año va en el nombre y no en la cabecera de columnas. */
+function FilaConAnio({ mes }: { mes: MesIngreso }) {
+  const nombre = nombreDelMes(mes.mes);
+  const anio = Number(mes.mes.slice(0, 4));
+  const titulo = `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} de ${anio}`;
+  const actual = centavosAPesosTexto(mes.ingresosCentavos);
+  const anterior =
+    mes.anteriorCentavos === null
+      ? null
+      : `${centavosAPesosTexto(mes.anteriorCentavos)} en ${anio - 1}`;
+  return (
+    <View
+      testID="fila-mes"
+      accessible
+      accessibilityLabel={`${titulo}${mes.enCurso ? ', en curso' : ''}: ${actual}${anterior ? `; ${anterior}` : ''}`}
+      style={estilos.linea}
+    >
+      <View>
+        <Text style={estilos.texto}>{titulo}</Text>
+        {anterior ? <Text style={estilos.aclaracion}>{anterior}</Text> : null}
+      </View>
+      <Cifra tamano={15} fuerte>
+        {actual}
+      </Cifra>
     </View>
   );
 }

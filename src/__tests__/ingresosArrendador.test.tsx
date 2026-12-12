@@ -185,17 +185,17 @@ describe('gráfica de ingresos', () => {
     expect(textosDe(raiz)).toContain(' aprobados.');
   });
 
-  it('las pestañas cambian a 3 o 12 meses (12: los meses con datos del servidor)', async () => {
+  it('las pestañas cambian a 3 meses o al año (el año: los meses con datos del servidor)', async () => {
     const { raiz } = await montar();
     await act(async () => pestana(raiz, '3 meses').props.onPress());
     expect(barras(raiz)).toHaveLength(3);
-    await act(async () => pestana(raiz, '12 meses').props.onPress());
+    await act(async () => pestana(raiz, 'Año 2026').props.onPress());
     expect(barras(raiz)).toHaveLength(12);
-    expect(pestana(raiz, '12 meses').props.accessibilityState.checked).toBe(true);
+    expect(pestana(raiz, 'Año 2026').props.accessibilityState.checked).toBe(true);
   });
 
   it('con menos meses de datos que el período, dibuja los que hay (sin inventar)', async () => {
-    // La tendencia trae meses de 2025 que no están en `anio.meses`: no entran en el rango.
+    // La tendencia trae meses de 2025 que no están en `anio.meses`: no entran en «Año 2026».
     const { raiz } = await montar(
       panelEjemplo({
         mes: '2026-02',
@@ -214,9 +214,46 @@ describe('gráfica de ingresos', () => {
         },
       }),
     );
-    await act(async () => pestana(raiz, '12 meses').props.onPress());
+    await act(async () => pestana(raiz, 'Año 2026').props.onPress());
     expect(barras(raiz)).toHaveLength(2);
     expect(textosDe(raiz)).toContain('ene – feb 2026');
+    // «3 meses» y «6 meses» salen de la tendencia: solo los que trae, sin rellenar.
+    await act(async () => pestana(raiz, '6 meses').props.onPress());
+    expect(barras(raiz)).toHaveLength(3);
+    expect(textosDe(raiz)).toContain('dic 2025 – feb 2026');
+  });
+
+  it('en febrero, «6 meses» va de septiembre del año anterior a febrero, con sus ceros reales', async () => {
+    const { raiz } = await montar(
+      panelEjemplo({
+        mes: '2026-02',
+        calculado_para: '2026-02-10',
+        tendencia: ['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02'].map(
+          (mes, i) => ({ mes, ingresos_centavos: i === 1 ? 0 : (i + 1) * M }),
+        ),
+        anio: {
+          anio: 2026,
+          meses: [mensual('2026-01', 5, 2), mensual('2026-02', 6, 2)],
+          total_actual_centavos: 11 * M,
+          total_anterior_centavos: 4 * M,
+          variacion_porcentual: 175,
+        },
+      }),
+    );
+    expect(barras(raiz)).toHaveLength(6);
+    expect(textosDe(raiz)).toContain('sep 2025 – feb 2026');
+    // La lista dice el año de cada mes: ya no caben dos columnas «este año / el anterior».
+    await act(async () => pestana(raiz, 'Lista').props.onPress());
+    expect(porTestId(raiz, 'fila-mes').map((f) => f.props.accessibilityLabel)).toEqual([
+      'Febrero de 2026, en curso: $ 6.000.000; $ 2.000.000 en 2025',
+      'Enero de 2026: $ 5.000.000; $ 2.000.000 en 2025',
+      'Diciembre de 2025: $ 4.000.000',
+      'Noviembre de 2025: $ 3.000.000',
+      'Octubre de 2025: $ 0',
+      'Septiembre de 2025: $ 1.000.000',
+    ]);
+    await act(async () => pestana(raiz, '3 meses').props.onPress());
+    expect(textosDe(raiz)).toContain('dic 2025 – feb 2026');
   });
 
   it('tocar una barra muestra su mes: sin revisión ni esperado en un mes cerrado, con el año anterior', async () => {

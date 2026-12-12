@@ -1,7 +1,7 @@
-// Ingresos v5: el rango se arma solo con los meses de `anio.meses` (no se completan con ceros ni con
-// otras listas) y el título dice el rango que de verdad se ve.
+// Ingresos v5: «3 meses» y «6 meses» son los meses de la tendencia del Panel (cruza de año y sus ceros son
+// del servidor); «Año AAAA» son los de `anio.meses`. No se inventan meses y el título dice el rango que se ve.
 import type { PanelArrendador } from '../api/panel';
-import type { MesIngreso } from '../panel/ingresos';
+import { type MesIngreso, serieDeIngresos, ventanaDeIngresos } from '../panel/ingresos';
 import { etiquetaMesCorto, textoVariacion } from '../panel/presentacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
@@ -15,6 +15,20 @@ export function mesesDelAnio(panel: PanelArrendador): MesIngreso[] {
       enCurso: m.mes === panel.mes,
     }))
     .sort((a, b) => a.mes.localeCompare(b.mes));
+}
+
+/** Los últimos 3 o 6 meses, o el año en curso. */
+export type RangoIngresos = 3 | 6 | 'anio';
+
+/**
+ * Para 3 y 6 meses mandan los meses de `tendencia` (los últimos 6 que da el servidor); si `anio.meses` tiene
+ * alguno, se usa ese, que trae además el del año anterior.
+ */
+export function mesesDelRango(panel: PanelArrendador, rango: RangoIngresos): MesIngreso[] {
+  if (rango === 'anio') return mesesDelAnio(panel);
+  const deLaTendencia = new Set(panel.tendencia.map((t) => t.mes));
+  const serie = serieDeIngresos(panel).filter((m) => deLaTendencia.has(m.mes));
+  return ventanaDeIngresos(serie, rango);
 }
 
 /** «ene – mar 2026», «mar 2026» o «nov 2025 – ene 2026». */

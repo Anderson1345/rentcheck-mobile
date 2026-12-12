@@ -1,31 +1,31 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ContratoResumen } from '@/api/contratos';
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { FilaContrato } from '@/componentes/contratos/FilaContrato';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
 import { AccionTexto } from '@/componentes/v2/AccionTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { PestanasTexto } from '@/componentes/v2/PestanasTexto';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { Boton } from '@/componentes/v5/Boton';
+import { Ceja } from '@/componentes/v5/Ceja';
+import { FilaContratoV5 } from '@/componentes/v5/contratos/FilaContratoV5';
+import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { Segmento } from '@/componentes/v5/Segmento';
+import { Titular } from '@/componentes/v5/Titular';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
+import { useInmuebles } from '@/consultas/inmuebles';
 import {
   buscarContratos,
   conteosFiltros,
-  esActivo,
   FILTROS,
   filtroInicial,
   type FiltroContratos,
   filtrarContratos,
 } from '@/contratos/lectura';
-import { fuentes, v2 } from '@/tema';
-import { hoyBogota } from '@/utilidades/fechas';
+import { fuentes, v5 } from '@/tema';
 
 const VACIO: Record<FiltroContratos, string> = {
   ACTIVOS: 'No hay contratos activos.',
@@ -35,14 +35,16 @@ const VACIO: Record<FiltroContratos, string> = {
   FINALIZADOS: 'No hay contratos finalizados.',
 };
 
-// Contratos v2 (RD3-2): título con «+ Nuevo», resumen, búsqueda de una línea, pestañas de texto por grupo
-// (Activos, Sin vincular, Programados, Finalizados; «En mora» solo si hay) y una fila por contrato con su
-// barra de avance. «Ver cartera» del Panel llega con ?filtro=EN_MORA.
+// Contratos v5 (RD5-6): «N contratos», «Nuevo», búsqueda, los grupos de siempre en una barra (Activos, Sin
+// vincular, Programados, Finalizados; «En mora» solo si hay) y una fila por contrato, sin pedir el estado de
+// cuenta de cada uno. «Ver cartera» del Panel llega con ?filtro=EN_MORA.
 export default function ContratosArrendador() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const consulta = useContratos();
   const { data, isPending, isError, error, refetch } = consulta;
+  // Solo para decir la dirección de cada unidad; sin ella la fila dice la unidad.
+  const inmuebles = useInmuebles();
   // Un filtro que llega por la ruta manda sobre el elegido antes; luego se puede cambiar como siempre.
   const { filtro: filtroRuta } = useLocalSearchParams<{ filtro?: string }>();
   const deRuta = FILTROS.find((f) => f.valor === filtroRuta)?.valor;
@@ -53,13 +55,12 @@ export default function ContratosArrendador() {
   const setFiltro = (nuevo: FiltroContratos) => setEleccion({ filtro: nuevo, ruta: filtroRuta });
   const [busqueda, setBusqueda] = useState('');
   const [refrescando, setRefrescando] = useState(false);
-  const hoy = useMemo(() => hoyBogota(), []);
   useRefrescarAlEnfocar(consulta);
 
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await refetch();
+      await Promise.all([refetch(), inmuebles.refetch()]);
     } finally {
       setRefrescando(false);
     }
@@ -76,7 +77,8 @@ export default function ContratosArrendador() {
       ? deRuta
       : (eleccion.filtro ?? filtroInicial(conteosFiltros(contratos)));
   const visibles = filtrarContratos(encontrados, filtro);
-  const activos = contratos.filter(esActivo).length;
+  const direccionDe = (unidadId: string) =>
+    inmuebles.data?.find((i) => i.unidades?.some((u) => u.id === unidadId))?.direccion;
   const pestanas = FILTROS.filter((f) => f.valor !== 'EN_MORA' || conteos.EN_MORA > 0 || filtro === 'EN_MORA').map(
     (f) => ({
       clave: f.valor,
@@ -94,28 +96,16 @@ export default function ContratosArrendador() {
       contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
     >
       <View style={estilos.titulo}>
-        <TextoV2 variante="tituloPantalla" accessibilityRole="header" style={estilos.textoTitulo}>
-          Contratos
-        </TextoV2>
+        <View style={estilos.textosTitulo}>
+          {data ? (
+            <Ceja>{`${contratos.length} ${contratos.length === 1 ? 'contrato' : 'contratos'}`}</Ceja>
+          ) : null}
+          <Titular tamano={40}>Contratos</Titular>
+        </View>
         {contratos.length > 0 ? (
-          <Pressable
-            testID="nuevo-contrato"
-            accessibilityRole="button"
-            accessibilityLabel="Nuevo"
-            onPress={nuevo}
-            style={estilos.nuevo}
-          >
-            <TextoV2 variante="enlace" style={estilos.textoNuevo}>
-              + Nuevo
-            </TextoV2>
-          </Pressable>
+          <Boton testID="nuevo-contrato" titulo="Nuevo" onPress={nuevo} />
         ) : null}
       </View>
-      {data ? (
-        <TextoV2 variante="cuerpoMedio" color={v2.colores.textoSec} cifras>
-          {`${contratos.length} ${contratos.length === 1 ? 'contrato' : 'contratos'} · ${activos} ${activos === 1 ? 'activo' : 'activos'}`}
-        </TextoV2>
-      ) : null}
 
       {data === undefined && isPending ? (
         <View style={estilos.bloque}>
@@ -127,20 +117,18 @@ export default function ContratosArrendador() {
           <AccionTexto titulo="Reintentar" onPress={() => void refetch()} />
         </View>
       ) : contratos.length === 0 ? (
-        <View style={estilos.bloque}>
-          <EstadoMensaje
-            titulo="Aún no tienes contratos"
-            mensaje="Crea el primero para arrendar una de tus unidades."
-          >
-            <AccionPrincipal titulo="Nuevo contrato" onPress={nuevo} />
-          </EstadoMensaje>
-        </View>
+        <EstadoVacio
+          style={estilos.bloque}
+          titulo="Aún no tienes contratos"
+          detalle="Crea el primero para arrendar una de tus unidades."
+          accion={{ titulo: 'Nuevo contrato', onPress: nuevo }}
+        />
       ) : (
         <>
           <TextInput
             accessibilityLabel="Buscar contrato"
             placeholder="Buscar por unidad o inquilino"
-            placeholderTextColor={v2.colores.textoTer}
+            placeholderTextColor={v5.colores.textoTer}
             value={busqueda}
             onChangeText={setBusqueda}
             autoCorrect={false}
@@ -153,20 +141,27 @@ export default function ContratosArrendador() {
             style={estilos.pestanas}
             contentContainerStyle={estilos.pestanasContenido}
           >
-            <PestanasTexto
+            <Segmento<FiltroContratos>
+              accessibilityLabel="Grupo de contratos"
+              style={estilos.segmento}
+              opciones={pestanas}
               activa={filtro}
-              onCambio={(clave) => setFiltro(clave as FiltroContratos)}
-              pestanas={pestanas}
+              onCambiar={setFiltro}
             />
           </ScrollView>
           {visibles.length === 0 ? (
-            <TextoV2 variante="cuerpo" color={v2.colores.textoTer} style={estilos.vacio}>
+            <Text style={estilos.vacio}>
               {busqueda.trim() ? `Ningún contrato coincide con «${busqueda.trim()}».` : VACIO[filtro]}
-            </TextoV2>
+            </Text>
           ) : (
             <View testID={filtro === 'FINALIZADOS' ? 'seccion-cerrados' : 'lista-contratos'}>
               {visibles.map((c) => (
-                <FilaContrato key={c.id} contrato={c} hoy={hoy} onPress={() => abrir(c)} />
+                <FilaContratoV5
+                  key={c.id}
+                  contrato={c}
+                  direccion={direccionDe(c.unidad_id)}
+                  onPress={() => abrir(c)}
+                />
               ))}
             </View>
           )}
@@ -177,24 +172,28 @@ export default function ContratosArrendador() {
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   contenido: { paddingHorizontal: 22, flexGrow: 1 },
-  titulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  textoTitulo: { fontSize: 34, letterSpacing: -1.3 },
-  nuevo: { minHeight: v2.medidas.areaTactilMinima, justifyContent: 'center' },
-  textoNuevo: { fontSize: 15 },
+  titulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 },
+  textosTitulo: { flex: 1, minWidth: 0, gap: 4 },
   bloque: { marginTop: 20 },
   grupo: { gap: 8 },
   busqueda: {
     marginTop: 16,
-    minHeight: 44,
+    minHeight: v5.medidas.areaTactil,
     borderBottomWidth: 1,
-    borderBottomColor: v2.colores.lineaFuerte,
+    borderBottomColor: v5.colores.campoBorde,
     fontFamily: fuentes.media,
     fontSize: 15,
-    color: v2.colores.tinta,
+    color: v5.colores.tinta,
   },
-  pestanas: { marginTop: 8, flexGrow: 0 },
+  pestanas: { marginTop: 12, flexGrow: 0 },
   pestanasContenido: { flexGrow: 1 },
-  vacio: { marginTop: 24 },
+  segmento: { flexGrow: 1 },
+  vacio: {
+    marginTop: 24,
+    fontFamily: fuentes.media,
+    fontSize: 15,
+    color: v5.colores.textoTer,
+  },
 });
