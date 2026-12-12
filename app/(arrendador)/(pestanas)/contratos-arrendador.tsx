@@ -10,8 +10,9 @@ import { AccionTexto } from '@/componentes/v2/AccionTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { Boton } from '@/componentes/v5/Boton';
 import { Ceja } from '@/componentes/v5/Ceja';
-import { FilaContratoV5 } from '@/componentes/v5/contratos/FilaContratoV5';
+import { FilaBorradorV5, FilaContratoV5 } from '@/componentes/v5/contratos/FilaContratoV5';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
 import { Segmento } from '@/componentes/v5/Segmento';
 import { Titular } from '@/componentes/v5/Titular';
 import { useContratos } from '@/consultas/contratos';
@@ -56,6 +57,7 @@ export default function ContratosArrendador() {
   const [busqueda, setBusqueda] = useState('');
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(consulta);
+  const { borrador } = useBorradorContrato();
 
   async function arrastrar() {
     setRefrescando(true);
@@ -79,6 +81,9 @@ export default function ContratosArrendador() {
   const visibles = filtrarContratos(encontrados, filtro);
   const direccionDe = (unidadId: string) =>
     inmuebles.data?.find((i) => i.unidades?.some((u) => u.id === unidadId))?.direccion;
+  const unidadDelBorrador = inmuebles.data
+    ?.flatMap((i) => i.unidades ?? [])
+    .find((u) => u.id === borrador?.datos.unidadId)?.nombre;
   const pestanas = FILTROS.filter((f) => f.valor !== 'EN_MORA' || conteos.EN_MORA > 0 || filtro === 'EN_MORA').map(
     (f) => ({
       clave: f.valor,
@@ -106,6 +111,14 @@ export default function ContratosArrendador() {
           <Boton testID="nuevo-contrato" titulo="Nuevo" onPress={nuevo} />
         ) : null}
       </View>
+
+      {borrador ? (
+        <FilaBorradorV5
+          unidad={unidadDelBorrador}
+          paso={borrador.paso + 1}
+          onPress={() => router.push({ pathname: '/contrato/nuevo', params: { continuar: '1' } })}
+        />
+      ) : null}
 
       {data === undefined && isPending ? (
         <View style={estilos.bloque}>

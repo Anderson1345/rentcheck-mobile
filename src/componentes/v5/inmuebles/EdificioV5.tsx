@@ -73,6 +73,7 @@ export function UnidadElegida({
   onVerPagos,
   onVerContrato,
   onCrearContrato,
+  pasoBorrador,
   alFallarFoto,
 }: {
   valor: UnidadConEstado;
@@ -83,6 +84,8 @@ export function UnidadElegida({
   onVerPagos: (id: string) => void;
   onVerContrato: (id: string) => void;
   onCrearContrato: () => void;
+  /** Paso (1 a 6) del contrato a medias de esta unidad, si lo hay. */
+  pasoBorrador?: number;
   alFallarFoto: () => void;
 }) {
   const medidas = [
@@ -146,7 +149,9 @@ export function UnidadElegida({
         ) : null}
         {!contratoId && estado === 'LIBRE' ? (
           <Boton
-            titulo="Crear contrato"
+            titulo={
+              pasoBorrador ? `Continuar contrato · paso ${pasoBorrador} de 6` : 'Crear contrato'
+            }
             variante="linea"
             style={estilos.accion}
             onPress={onCrearContrato}

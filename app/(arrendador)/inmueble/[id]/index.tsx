@@ -22,6 +22,7 @@ import { FranjaFoto } from '@/componentes/v5/FranjaFoto';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
 import { Titular } from '@/componentes/v5/Titular';
 import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
 import { AccionTexto } from '@/componentes/v2/AccionTexto';
@@ -96,6 +97,7 @@ export default function DetalleInmueble() {
   // Llega por la ruta desde el formulario: se vuelve a sanear por si la ruta vino de otro lado.
   const detalleAviso = typeof detalle === 'string' ? (sanearCausa(detalle) ?? null) : null;
   useRefrescarAlEnfocar(consulta);
+  const { borrador } = useBorradorContrato();
 
   function volver() {
     if (router.canGoBack()) router.back();
@@ -202,6 +204,9 @@ export default function DetalleInmueble() {
     ? undefined
     : solicitudes.data?.filter((a) => unidadIds.has(a.unidad_id) && a.estado !== 'RESUELTO');
   const urgentes = arreglos?.filter((a) => a.urgencia === 'ALTO').length;
+  // El contrato a medias de la unidad elegida (RD5-5), si es de esa unidad.
+  const pasoBorrador =
+    actual && borrador?.datos.unidadId === actual.unidad.id ? borrador.paso + 1 : undefined;
 
   return (
     <ScrollView
@@ -282,10 +287,15 @@ export default function DetalleInmueble() {
               onVerContrato={(contratoId) =>
                 router.push({ pathname: '/contrato/[id]', params: { id: contratoId } })
               }
+              pasoBorrador={pasoBorrador}
               onCrearContrato={() =>
                 router.push({
                   pathname: '/contrato/nuevo',
-                  params: { inmuebleId: id, unidadId: actual.unidad.id },
+                  params: {
+                    inmuebleId: id,
+                    unidadId: actual.unidad.id,
+                    ...(pasoBorrador ? { continuar: '1' } : {}),
+                  },
                 })
               }
               alFallarFoto={() => void refetch({ cancelRefetch: false })}

@@ -18,7 +18,11 @@ import type {
 } from '../api/contratos';
 import { TEXTO_FUERA_DE_HORARIO } from '../cobro/horario';
 import { reiniciarRegistroEnMemoria } from '../cobro/registro';
+import { borradorInicial } from '../contratos/esquemas';
+import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
+import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
+import type { DatosSesion } from '../sesion/tipos';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { v5 } from '../tema';
@@ -1104,5 +1108,62 @@ describe('P1-A2: recordatorio por WhatsApp en el detalle del contrato', () => {
     expect(textosDe(raiz)).toContain('Hoy ya le enviaste un recordatorio a este inquilino');
     await pulsar(raiz, 'Recordar por WhatsApp');
     expect(abrir).toHaveBeenCalledTimes(1);
+  });
+});
+
+const SESION_BORRADOR: DatosSesion = {
+  token: crearToken({ id: 'a1', exp: 4_102_444_800 }),
+  rol: 'arrendador',
+  usuario: { id: 'a1', nombre: 'Marta', correo: 'm@x.co' },
+};
+
+describe('Pestaña Contratos: borrador (RD5-5)', () => {
+  const llavero = (SecureStore as unknown as { __datos: Map<string, string> }).__datos;
+  const guardarBorradorEnLlavero = (paso: number) =>
+    llavero.set(
+      'borrador_contrato_v1',
+      JSON.stringify({
+        version: 1,
+        arrendadorId: 'a1',
+        paso,
+        datos: { ...borradorInicial('2026-10-02'), inmuebleId: 'i1', unidadId: 'u1' },
+        canonEditado: false,
+        inicioManual: false,
+      }),
+    );
+  const montar = async () => {
+    const base = mockGet.getMockImplementation() as (ruta: string) => Promise<unknown>;
+    mockGet.mockImplementation(async (ruta: string) =>
+      ruta === '/inmuebles'
+        ? [inmuebleEjemplo({ unidades: [unidadEjemplo({ id: 'u1', nombre: 'Apto 302' })] })]
+        : base(ruta),
+    );
+    const r = await renderizarPantalla(<ContratosTab />, SESION_BORRADOR);
+    await esperar();
+    return r;
+  };
+
+  afterEach(() => llavero.clear());
+
+  it('fila «Continuar borrador · unidad · paso N de 6» arriba de la lista; retoma sin preguntar', async () => {
+    guardarBorradorEnLlavero(2);
+    datos.lista = [resumen({ id: 'a', vinculado: true })];
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toContain('Continuar borrador · Apto 302 · paso 3 de 6');
+    await pulsar(raiz, 'Continuar borrador · Apto 302 · paso 3 de 6');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/nuevo',
+      params: { continuar: '1' },
+    });
+  });
+
+  it('también sin ningún contrato; sin borrador no hay fila', async () => {
+    guardarBorradorEnLlavero(0);
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toContain('Continuar borrador · Apto 302 · paso 1 de 6');
+    expect(textosDe(raiz)).toContain('Aún no tienes contratos');
+    llavero.clear();
+    const otro = await montar();
+    expect(textosDe(otro.raiz).join('|')).not.toContain('Continuar borrador');
   });
 });

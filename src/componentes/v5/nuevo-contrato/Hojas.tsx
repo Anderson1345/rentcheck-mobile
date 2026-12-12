@@ -1,0 +1,107 @@
+// Las dos decisiones que se piden en hoja (salir y tope legal) y la de retomar un borrador.
+
+import { StyleSheet, Text, View } from 'react-native';
+
+import { fuentes, v5 } from '../../../tema';
+import { centavosAPesosTexto } from '../../../utilidades/dinero';
+import { HojaInferior } from '../../v2/HojaInferior';
+import { Boton } from '../Boton';
+import { BotonTexto } from '../BotonTexto';
+import { Ceja } from '../Ceja';
+import { Titular } from '../Titular';
+import { MensajeError } from './Controles';
+import { BotonSalir } from './Marco';
+
+export function HojaSalir({
+  paso,
+  error,
+  onGuardar,
+  onDescartar,
+  onSeguir,
+}: {
+  /** Número del paso (1 a 6). */
+  paso: number;
+  error: string | null;
+  onGuardar: () => void;
+  onDescartar: () => void;
+  onSeguir: () => void;
+}) {
+  return (
+    <HojaInferior visible onCerrar={onSeguir} accessibilityLabel="¿Salir del contrato?">
+      <View style={estilos.hoja}>
+        <Titular nivel="seccion">¿Salir del contrato?</Titular>
+        <Text style={estilos.texto}>
+          {`Puedes guardarlo como borrador y seguir en el paso ${paso} cuando vuelvas.`}
+        </Text>
+        {error ? <MensajeError mensaje={error} /> : null}
+        <Boton titulo="Guardar borrador y salir" onPress={onGuardar} />
+        <Boton titulo="Salir sin guardar" variante="linea" onPress={onDescartar} />
+        <BotonTexto titulo="Seguir editando" onPress={onSeguir} style={estilos.centrado} />
+      </View>
+    </HojaInferior>
+  );
+}
+
+/** D-23: el canon supera el tope legal de la vivienda; se advierte y se pide confirmación explícita. */
+export function HojaTope({
+  canonCentavos,
+  topeCentavos,
+  onConfirmar,
+  onCambiar,
+  onCerrar,
+}: {
+  canonCentavos: number;
+  topeCentavos: number | null;
+  onConfirmar: () => void;
+  onCambiar: () => void;
+  onCerrar: () => void;
+}) {
+  const maximo = topeCentavos === null ? '' : `: máximo ${centavosAPesosTexto(topeCentavos)}`;
+  return (
+    <HojaInferior visible onCerrar={onCerrar} accessibilityLabel="El arriendo supera el tope legal">
+      <View style={estilos.hoja}>
+        <Titular nivel="seccion">¿Crear con este arriendo?</Titular>
+        <Text style={estilos.texto}>
+          {`El arriendo de ${centavosAPesosTexto(canonCentavos)} supera el tope legal de esta vivienda, calculado con el avalúo del inmueble${maximo}.`}
+        </Text>
+        <Boton titulo="Crear con este canon" variante="ladrillo" onPress={onConfirmar} />
+        <Boton titulo="Cambiar el arriendo" variante="linea" onPress={onCambiar} />
+      </View>
+    </HojaInferior>
+  );
+}
+
+export function EleccionBorrador({
+  paso,
+  onContinuar,
+  onEmpezar,
+  onSalir,
+  arriba,
+}: {
+  /** Número del paso (1 a 6). */
+  paso: number;
+  onContinuar: () => void;
+  onEmpezar: () => void;
+  onSalir: () => void;
+  arriba: number;
+}) {
+  return (
+    <View style={[estilos.eleccion, { paddingTop: arriba + 8 }]}>
+      <BotonSalir onPress={onSalir} />
+      <Ceja>Nuevo contrato</Ceja>
+      <Titular>Tienes un contrato a medias</Titular>
+      <Text style={estilos.texto}>
+        Guardaste un borrador en este teléfono. Si empiezas de cero, el borrador se borra.
+      </Text>
+      <Boton titulo={`Continuar borrador · paso ${paso} de 6`} onPress={onContinuar} />
+      <Boton titulo="Empezar de cero" variante="linea" onPress={onEmpezar} />
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  hoja: { gap: 10 },
+  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
+  centrado: { alignSelf: 'center' },
+  eleccion: { flex: 1, paddingHorizontal: 20, gap: 14, backgroundColor: v5.colores.crema },
+});
