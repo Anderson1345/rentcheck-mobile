@@ -54,6 +54,11 @@ jest.mock('../api/inmuebles', () => ({
   listarInmuebles: (...a: unknown[]) => mockListar(...a),
   obtenerInmueble: (...a: unknown[]) => mockObtener(...a),
 }));
+// El detalle de Unidad también consulta los arreglos abiertos.
+jest.mock('../api/mantenimiento', () => ({
+  ...jest.requireActual('../api/mantenimiento'),
+  listarSolicitudes: async () => [],
+}));
 jest.mock('../api/contratos', () => ({
   ...jest.requireActual('../api/contratos'),
   listarContratos: async () => [],
@@ -111,11 +116,18 @@ jest.mock('expo-router', () => {
   }) {
     return guard ? children : null;
   };
-  Stack.Screen = function Screen({ name }: { name: string }) {
+  Stack.Screen = function Screen({ name }: { name?: string }) {
     const nivel = React.useContext(Nivel);
+    // Las dos pantallas de Unidad usan Screen sin nombre solo para declarar opciones.
+    if (name === undefined) return null;
+    const ruta = mockRuta.slice(nivel).join('/');
+    // El editor se descubre por su archivo aunque no figure en el layout.
+    if (name === 'inmueble/[id]/unidad/[unidadId]' && ruta === `${name}/editar`) {
+      return <Salida hasta={mockRuta.length} />;
+    }
     // Un nombre como "inmueble/[id]/unidad/nueva" abarca varios segmentos de la ruta.
     if (name === mockRuta[nivel]) return <Salida />;
-    return name === mockRuta.slice(nivel).join('/') ? <Salida hasta={mockRuta.length} /> : null;
+    return name === ruta ? <Salida hasta={mockRuta.length} /> : null;
   };
   function Tabs({
     tabBar,
@@ -219,6 +231,8 @@ async function montar(guardado: string | null, ruta: string[]): Promise<Montaje>
       require('../../app/(arrendador)/inmueble/[id]/unidad/nueva').default,
     '(arrendador)/inmueble/[id]/unidad/[unidadId]':
       require('../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]').default,
+    '(arrendador)/inmueble/[id]/unidad/[unidadId]/editar':
+      require('../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar').default,
     '(inquilino)': require('../../app/(inquilino)/_layout').default,
     '(inquilino)/(pestanas)': require('../../app/(inquilino)/(pestanas)/_layout').default,
     '(inquilino)/(pestanas)/mi-panel': require('../../app/(inquilino)/(pestanas)/mi-panel').default,
@@ -499,7 +513,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
     expect(m.etiquetasTabs()).toEqual([]);
   });
 
-  it('nueva unidad y editar unidad cargan sus pantallas', async () => {
+  it('nueva unidad, detalle y edición cargan en sus propias rutas', async () => {
     const nueva = await montar(ARRENDADOR(), [
       '(arrendador)',
       'inmueble',
@@ -508,13 +522,17 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'nueva',
     ]);
     expect(nueva.textos()).toContain('Podrás agregar la foto después de crearla.');
-    const editar = await montar(ARRENDADOR(), [
+    const rutaUnidad = [
       '(arrendador)',
       'inmueble',
       '[id]',
       'unidad',
       '[unidadId]',
-    ]);
+    ];
+    const detalle = await montar(ARRENDADOR(), rutaUnidad);
+    expect(detalle.textos()).toContain('Apto 302');
+    expect(detalle.textos()).toContain('Editar unidad');
+    const editar = await montar(ARRENDADOR(), [...rutaUnidad, 'editar']);
     expect(editar.textos()).toContain('Eliminar unidad');
   });
 

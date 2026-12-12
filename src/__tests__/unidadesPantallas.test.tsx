@@ -15,7 +15,7 @@ import {
   campoDe,
   escribirEn,
   hayBoton,
-  renderizarPantalla,
+  renderizarPantalla as montarConConsultas,
   textosDe,
 } from '../pruebas/pantallas';
 
@@ -68,11 +68,19 @@ jest.mock('../utilidades/foto', () => ({
 
 const FOTO = { uri: 'file:///cache/u.jpg', name: 'portada.jpg', type: 'image/jpeg' as const };
 type Raiz = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
+const montajes: Awaited<ReturnType<typeof montarConConsultas>>[] = [];
 
 const esperar = () =>
   act(async () => {
-    await new Promise<void>((r) => setTimeout(r, 10));
+    await jest.advanceTimersByTimeAsync(0);
   });
+
+async function renderizarPantalla(...args: Parameters<typeof montarConConsultas>) {
+  const montaje = await montarConConsultas(...args);
+  montajes.push(montaje);
+  await esperar();
+  return montaje;
+}
 const porEtiqueta = (raiz: Raiz, etiqueta: string) =>
   raiz.root.findAll((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress);
 const tocar = (raiz: Raiz, etiqueta: string) =>
@@ -98,6 +106,7 @@ async function llenarResidencial(raiz: Raiz) {
 }
 
 beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'setImmediate', 'nextTick'] });
   jest.restoreAllMocks();
   for (const m of [
     mockGet,
@@ -118,6 +127,16 @@ beforeEach(() => {
   mockPost.mockResolvedValue(unidadEjemplo());
   mockPatch.mockResolvedValue(unidadEjemplo());
   mockDelete.mockResolvedValue(unidadEjemplo());
+});
+
+afterEach(() => {
+  act(() => {
+    for (const { raiz, cliente } of montajes.splice(0)) {
+      raiz.unmount();
+      cliente.clear();
+    }
+  });
+  jest.useRealTimers();
 });
 
 describe('Detalle de la unidad v5', () => {
@@ -361,10 +380,20 @@ describe('Editar unidad', () => {
   it('la unidad principal "Por completar": al completar los 4 datos se envían y se vuelve', async () => {
     mockGet.mockResolvedValue(inmuebleEjemplo({ unidades: [unidadPrincipalNueva({ id: 'u1' })] }));
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    await escribirEn(raiz, 'Área (m²)', '50');
-    await escribirEn(raiz, 'Habitaciones', '2');
-    await escribirEn(raiz, 'Baños', '1');
-    await escribirEn(raiz, 'Ocupantes máximos', '3');
+    // Los cuatro campos son independientes. Un act entrega las cuatro ediciones
+    // sin ceder cuatro veces al scheduler de React bajo la carga de la suite.
+    await act(async () => {
+      for (const [etiqueta, valor] of [
+        ['Área (m²)', '50'],
+        ['Habitaciones', '2'],
+        ['Baños', '1'],
+        ['Ocupantes máximos', '3'],
+      ]) {
+        const campo = campoDe(raiz, etiqueta);
+        if (!campo) throw new Error(`No hay un campo "${etiqueta}"`);
+        campo.props.onChangeText(valor);
+      }
+    });
     await pulsar(raiz, 'Guardar cambios');
     await esperar();
     expect(mockPatch).toHaveBeenCalledWith('/inmuebles/i1/unidades/u1', {

@@ -10,7 +10,7 @@ import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
-import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { botonDe, hayBoton, renderizarPantalla as montarConConsultas, textosDe } from '../pruebas/pantallas';
 import { Ventana } from '../componentes/v2/Ventana';
 
 const mockPush = jest.fn();
@@ -36,6 +36,25 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+// Conservamos las props observables sin montar la infraestructura nativa de
+// scroll, gestos y modales. El flujo de fotos y su vista previa siguen siendo reales.
+jest.mock('react-native', () => {
+  const real = jest.requireActual<typeof import('react-native')>('react-native');
+  return Object.defineProperties(Object.create(real), {
+    Modal: { value: ({ visible, children }: import('react-native').ModalProps) =>
+      visible ? children : null },
+    Pressable: { value: 'Pressable' },
+    RefreshControl: { value: 'RefreshControl' },
+    ScrollView: { value: 'ScrollView' },
+  });
+});
+jest.mock('expo-image', () => ({ Image: 'ExpoImage' }));
+// Se conserva FranjaFoto real. El degradado nativo no participa en la navegación ni la renovación.
+jest.mock('expo-linear-gradient', () => {
+  const { View } = jest.requireActual('react-native');
+  return { LinearGradient: View };
+});
+jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 jest.mock('../componentes/Indicador', () => {
   const { View } = jest.requireActual('react-native');
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
@@ -69,11 +88,21 @@ jest.mock('../utilidades/foto', () => ({
 
 const FOTO = { uri: 'file:///cache/nueva.jpg', name: 'portada.jpg', type: 'image/jpeg' as const };
 type Raiz = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
+const montajes: Awaited<ReturnType<typeof montarConConsultas>>[] = [];
 
+// TanStack Query entrega sus notificaciones con setTimeout(0). Avanzamos ese turno
+// dentro de act, sin depender de cuánto tarde en despertar un worker de Jest.
 const esperar = () =>
   act(async () => {
-    await new Promise<void>((r) => setTimeout(r, 10));
+    await jest.advanceTimersByTimeAsync(0);
   });
+
+async function renderizarPantalla(...args: Parameters<typeof montarConConsultas>) {
+  const montaje = await montarConConsultas(...args);
+  montajes.push(montaje);
+  await esperar();
+  return montaje;
+}
 const pulsar = (raiz: Raiz, titulo: string) =>
   act(async () => {
     botonDe(raiz, titulo).props.onPress();
@@ -81,6 +110,7 @@ const pulsar = (raiz: Raiz, titulo: string) =>
 const imagenes = (raiz: Raiz) => raiz.root.findAllByType(Image);
 
 beforeEach(() => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'setImmediate', 'nextTick'] });
   jest.restoreAllMocks();
   for (const m of [
     mockPush,
@@ -99,6 +129,16 @@ beforeEach(() => {
   mockPanel.mockResolvedValue(panelEjemplo());
   mockContratos.mockReset();
   mockContratos.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  act(() => {
+    for (const { raiz, cliente } of montajes.splice(0)) {
+      raiz.unmount();
+      cliente.clear();
+    }
+  });
+  jest.useRealTimers();
 });
 
 /** La ventana tocable de una unidad en la fachada. */
