@@ -3,15 +3,14 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { iniciarSesionInquilino } from '@/api/auth';
-import { FormularioLogin } from '@/componentes/FormularioLogin';
-import { AvisoAcceso } from '@/componentes/v2/acceso/AvisoAcceso';
-import { PantallaAcceso } from '@/componentes/v2/acceso/PantallaAcceso';
-import { PieAcceso } from '@/componentes/v2/acceso/PieAcceso';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { FormularioIngreso } from '@/componentes/v5/acceso/FormularioIngreso';
+import { AvisoIngreso } from '@/componentes/v5/acceso/AvisoIngreso';
+import { PantallaAccesoV5 } from '@/componentes/v5/acceso/PantallaAccesoV5';
+import { PieIngreso } from '@/componentes/v5/acceso/PieIngreso';
+import { Titular } from '@/componentes/v5/Titular';
 import { validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente, limpiarCodigoPendiente } from '@/sesion/codigoPendiente';
 import { useSesion } from '@/sesion/SesionProvider';
-import { v2 } from '@/tema';
 
 export default function LoginInquilino() {
   const router = useRouter();
@@ -35,24 +34,24 @@ export default function LoginInquilino() {
   }, [codigoPendiente, leerEstado]);
 
   return (
-    <PantallaAcceso etiqueta="Inquilino">
-      <TextoV2 variante="tituloPantalla" color={v2.colores.yeso} accessibilityRole="header" style={estilos.titulo}>
+    <PantallaAccesoV5 etiqueta="Inquilino">
+      <Titular style={estilos.titulo}>
         Hola de nuevo.
-      </TextoV2>
+      </Titular>
       {codigoPendiente ? (
-        <AvisoAcceso
+        <AvisoIngreso
           tono="info"
           mensaje={`Al iniciar sesión agregaremos tu código ${codigoPendiente}.`}
         />
       ) : null}
       {/* G1: aquí irán "Continuar con Google" y el separador "o con tu correo" (aún no existen). */}
-      <FormularioLogin
+      <FormularioIngreso
         rol="inquilino"
         correoInicial={typeof correo === 'string' ? correo : ''}
         enviar={(datos) => iniciarSesionInquilino(datos.correo, datos.contrasena)}
         pie={
           // La activación con el código del arrendador es la otra forma de entrar.
-          <PieAcceso
+          <PieIngreso
             pregunta="¿Aún no tienes cuenta?"
             enlace="Tengo un código de activación"
             nota="Tu arrendador te dará un código de activación."
@@ -60,7 +59,7 @@ export default function LoginInquilino() {
           />
         }
       />
-    </PantallaAcceso>
+    </PantallaAccesoV5>
   );
 }
 

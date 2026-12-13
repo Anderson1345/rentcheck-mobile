@@ -9,6 +9,11 @@ import RegistroArrendador from '../../app/(auth)/registro-arrendador';
 import ElegirRol from '../../app/(auth)/rol';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 
+const mockMovimiento = jest.fn<boolean, []>(() => false);
+jest.mock('../componentes/v5/usePreferenciaMovimiento', () => ({
+  usePreferenciaMovimiento: () => mockMovimiento(),
+}));
+
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -61,16 +66,46 @@ describe('bienvenida', () => {
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'link')).toHaveLength(0);
   });
 
-  it('muestra la marca, la fachada y las dos entradas: "Empezar" (elige rol) y "Entrar"', async () => {
+  it('muestra la primera foto y conserva las rutas de acceso de ambos roles', async () => {
     const { raiz } = await renderizarPantalla(<Bienvenida />);
     expect(hayTexto(raiz, 'RentCheck')).toBe(true);
     expect(hayTexto(raiz, 'Arriendos en Colombia')).toBe(true);
-    expect(hayTexto(raiz, 'Cada ventana encendida es un arriendo al día.')).toBe(true);
-    expect(raiz.root.findAllByProps({ testID: 'fachada-bienvenida' }).length).toBeGreaterThan(0);
-    await act(async () => botonDe(raiz, 'Empezar').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith('/rol');
-    await act(async () => botonDe(raiz, 'Entrar').props.onPress());
+    expect(hayTexto(raiz, 'Cada mes, en una ventana: pagado, en revisión o vencido.')).toBe(true);
+    await act(async () => botonDe(raiz, 'Soy arrendador · Tengo inmuebles').props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith('/login-arrendador');
+    await act(async () => botonDe(raiz, 'Soy inquilino · Tengo un código').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/activar');
+    await act(async () => botonDe(raiz, 'Elegir rol').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/rol');
+  });
+
+  it.each([false, true])('avanza si se permite el movimiento y respeta la pausa (%s)', async (reducir) => {
+    mockMovimiento.mockReturnValue(reducir);
+    jest.useFakeTimers();
+    const { raiz } = await renderizarPantalla(<Bienvenida />);
+    const foto = (alt: string) => raiz.root.findAll((n) =>
+      n.props.accessible === true && n.props.accessibilityLabel === alt,
+    ).length > 0;
+    const primera = 'Calle con edificios de ladrillo';
+    const segunda = 'Edificio de apartamentos con balcones';
+    const tercera = 'Edificio de noche con ventanas encendidas';
+    try {
+      expect(foto(primera)).toBe(true);
+      await act(async () => jest.advanceTimersByTime(6000));
+      expect(foto(reducir ? primera : segunda)).toBe(true);
+      if (!reducir) {
+        await act(async () => botonDe(raiz, 'Pausar fotos').props.onPress());
+        await act(async () => jest.advanceTimersByTime(6000));
+        expect(foto(segunda)).toBe(true);
+        await act(async () => botonDe(raiz, 'Reanudar fotos').props.onPress());
+        await act(async () => jest.advanceTimersByTime(6000));
+        expect(foto(tercera)).toBe(true);
+      }
+    } finally {
+      act(() => raiz.unmount());
+      jest.useRealTimers();
+      mockMovimiento.mockReturnValue(false);
+    }
   });
 });
 
@@ -117,7 +152,7 @@ describe('registro del arrendador', () => {
     const pie = raiz.root.findByProps({ testID: 'pie-acceso' });
     expect(pie.findAll((n) => n.props.children === 'Crear cuenta').length).toBeGreaterThan(0);
     const campos = raiz.root.findAll(
-      (n) => typeof n.type === 'string' && n.props.testID === 'campo-subrayado',
+      (n) => typeof n.type === 'string' && n.props.testID === 'campo-acceso-v5',
     );
     expect(campos).toHaveLength(4);
     for (const campo of campos) {
