@@ -22,6 +22,7 @@ import { LecturaDelComprobante } from '@/componentes/v5/inquilino/LecturaDelComp
 import { MarcoReporte } from '@/componentes/v5/inquilino/MarcoReporte';
 import { PasoMes } from '@/componentes/v5/inquilino/PasoMes';
 import { Titular } from '@/componentes/v5/Titular';
+import { useIaActiva } from '@/consultas/capacidades';
 import {
   useContratoInquilino,
   useEstadoCuentaInquilino,
@@ -169,6 +170,8 @@ function Campos({
   const router = useRouter();
   const reporte = useReportarPago(contrato.id);
   const lector = useLectorIa();
+  // Sin lector con IA en el servidor, todo va a mano (RD5-8d).
+  const iaActiva = useIaActiva();
   const hoy = useMemo(() => hoyBogota(), []);
   const [periodoElegido, setPeriodoElegido] = useState(inicial.periodo);
   const [monto, setMonto] = useState<number | null>(montoSugerido(inicial));
@@ -180,7 +183,7 @@ function Campos({
   const [fechaEscrita, setFechaEscrita] = useState(false);
   // La casilla arranca según la preferencia guardada; lo que se toque aquí manda.
   const [casilla, setCasilla] = useState<boolean | null>(null);
-  const aMano = casilla ?? lector.activo === false;
+  const aMano = !iaActiva || (casilla ?? lector.activo === false);
   // Volvió al primer paso a cambiar el mes, sin soltar la foto.
   const [enMes, setEnMes] = useState(false);
   const [aplicado, setAplicado] = useState<RespuestaLecturaComprobante | null>(null);
@@ -337,7 +340,7 @@ function Campos({
           />
           <CasillaAMano
             marcada={aMano}
-            deshabilitada={lector.activo === null}
+            deshabilitada={!iaActiva || lector.activo === null}
             onCambiar={(marcada) => {
               setCasilla(marcada);
               if (marcada) sinLectura();

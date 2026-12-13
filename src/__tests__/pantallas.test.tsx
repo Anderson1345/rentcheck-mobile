@@ -207,7 +207,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    { texto: 'Pagos' },
+    { texto: 'Mis pagos' },
   ],
   [
     // El formulario ("Monto pagado", "Enviar") aparece cuando llegan los datos (se prueba en
