@@ -60,6 +60,12 @@
         "projectId": "f14d3ef9-fd7d-435c-aceb-9f180b61e286"
       }
     },
-    "owner": "anderson2212"
+    "owner": "anderson2212",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f14d3ef9-fd7d-435c-aceb-9f180b61e286"
+    }
   }
 }

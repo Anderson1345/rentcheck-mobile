@@ -1,0 +1,68 @@
+name: Publicar en EAS Update (Expo Go)
+
+# Publica cada versión de main en EAS Update para abrirla en Expo Go.
+# No corre en pull_request: el secreto EXPO_TOKEN nunca se usa con código sin revisar.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-expo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # URL pública del backend (la misma de .env.example). En CI no hay .env.
+      EXPO_PUBLIC_API_URL: https://rentcheck-backend-9zb6.onrender.com
+      EXPO_NO_DOTENV: "1"
+    steps:
+      - name: Comprobar EXPO_TOKEN
+        id: token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning title=Falta EXPO_TOKEN::No se publicó nada. Agrega el secreto EXPO_TOKEN en GitHub (Settings > Secrets and variables > Actions) y vuelve a correr este workflow. Guía: docs/expo-go-sin-pc.md"
+            echo "### Sin publicar: falta el secreto EXPO_TOKEN" >> "$GITHUB_STEP_SUMMARY"
+            echo "Agrégalo en GitHub (Settings > Secrets and variables > Actions) y corre de nuevo el workflow." >> "$GITHUB_STEP_SUMMARY"
+            echo "disponible=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "disponible=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.disponible == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.disponible == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        if: steps.token.outputs.disponible == 'true'
+        run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        if: steps.token.outputs.disponible == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Publicar update (Android)
+        if: steps.token.outputs.disponible == 'true'
+        env:
+          TITULO_COMMIT: ${{ github.event.head_commit.message }}
+        run: |
+          SHA_CORTO="${GITHUB_SHA::7}"
+          if [ -z "$TITULO_COMMIT" ]; then
+            TITULO_COMMIT="$(git log -1 --pretty=%s)"
+          fi
+          TITULO="$(printf '%s' "$TITULO_COMMIT" | head -n 1)"
+          npx eas update --branch main --platform android --message "$SHA_CORTO $TITULO" --non-interactive
