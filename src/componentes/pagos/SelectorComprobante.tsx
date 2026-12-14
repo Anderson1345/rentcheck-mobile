@@ -228,5 +228,5 @@ const estilos = StyleSheet.create({
   miniatura: { width: 56, height: 56, borderRadius: 12 },
   icono: { backgroundColor: tintaAlfa(0.06), alignItems: 'center', justifyContent: 'center' },
   textos: { flex: 1, minWidth: 0, gap: 2 },
-  quitar: { minHeight: 44, justifyContent: 'center', paddingHorizontal: espaciado.sm },
+  quitar: { minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: espaciado.sm },
 });

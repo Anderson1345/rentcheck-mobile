@@ -191,6 +191,9 @@ const datos: {
 
 function responder(url: string): Promise<unknown> {
   const mapa: Record<string, unknown> = {
+    // RD5-8d: con el lector apagado la app no lee la foto; aquí está activo, como se probaba antes.
+    '/auth/capacidades': { ia: { activa: true } },
+    '/inquilino/contratos/c1/recibos': [],
     '/inquilino/contratos': [resumen(datos.estadoContrato)],
     '/inquilino/contratos/c1': datos.detalle,
     '/inquilino/contratos/c1/estado-cuenta': datos.cuenta,
@@ -240,6 +243,16 @@ const PDF = {
     },
   ],
 };
+// Mis pagos v5 (RD5-8d): los meses del cuaderno se abren en el sitio y el historial va plegado.
+const filaDelMes = (raiz: Raiz, mes: string) =>
+  raiz.root.find(
+    (n) => typeof n.props.onPress === 'function' && n.props.testID === `fila-libro-${mes}-01`,
+  );
+const abrirMes = async (raiz: Raiz, mes: string) => {
+  await act(async () => filaDelMes(raiz, mes).props.onPress());
+  await esperar();
+};
+const abrirHistorial = (raiz: Raiz) => pulsar(raiz, 'Lo que he enviado');
 const elegirElPdf = (raiz: Raiz) => {
   mockDocumento.mockResolvedValue(PDF);
   return pulsar(raiz, 'PDF');
@@ -310,7 +323,21 @@ describe('pestaña Pagos del inquilino', () => {
         typeof n.props.onPress === 'function' &&
         /comprobantes? reemplazados?,/.test(String(n.props.accessibilityLabel ?? '')),
     )[0];
-  const meses = (raiz: Raiz) => textosDe(raiz).filter((t) => / de 2026$/.test(t));
+  const meses = (raiz: Raiz) =>
+    raiz.root
+      .find((n) => n.props.testID === 'historial-enviado' && typeof n.type === 'string')
+      .findAllByType(Text)
+      .map((n) => n.props.children)
+      .filter((t): t is string => typeof t === 'string' && / de 2026$/.test(t));
+  const conCuenta = (...periodos: PeriodoCuenta[]) => {
+    datos.cuenta = { estadoPago: 'al_dia', periodos };
+  };
+  const sinVencidos = () => {
+    datos.panel = {
+      ...(datos.panel as object),
+      periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0 },
+    };
+  };
 
   it('cabecera con la píldora del contrato (inmueble · unidad) que abre Mis contratos', async () => {
     const { raiz } = await montar(<PagosInquilino />);
@@ -324,42 +351,39 @@ describe('pestaña Pagos del inquilino', () => {
     expect(mockPush).toHaveBeenCalledWith('/mis-contratos');
   });
 
-  it('protagonista: el período del panel (el vencido más antiguo) con monto, estado y un solo "Reportar pago" con el período', async () => {
+  it('el mes vencido: monto, estado y un solo "Enviar comprobante" con su período', async () => {
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirMes(raiz, '2026-10');
     const t = todo(raiz);
-    expect(t).toContain('Tu próximo pago · Octubre');
+    expect(t).toContain('Octubre de 2026');
     expect(t).toContain('$ 1.500.000');
+    expect(t).toContain('Vencido');
     expect(t).toContain('1 período vencido · Total pendiente $ 1.500.000');
-    expect(cuantos(raiz, 'Reportar pago')).toBe(1);
-    await pulsar(raiz, 'Reportar pago');
+    expect(cuantos(raiz, 'Enviar comprobante')).toBe(1);
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/reportar-pago',
       params: { contratoId: 'c1', periodo: '2026-10-01' },
     });
   });
 
-  it('protagonista EN_REVISION: "En revisión", nunca como vencido, y "Reemplazar comprobante"', async () => {
-    datos.panel = {
-      ...(datos.panel as object),
-      proximo_periodo: {
-        periodo: '2026-09-01T00:00:00.000Z',
-        fecha_limite: '2026-09-05T00:00:00.000Z',
-        monto_centavos: 150_000_000,
-        estado: 'EN_REVISION',
-      },
-      periodos_vencidos: { cantidad: 0, total_pendiente_centavos: 0 },
-    };
+  it('un mes EN_REVISION: "En revisión", nunca como vencido, y "Reemplazar comprobante"', async () => {
+    conCuenta(periodo('2026-09-01', 'EN_REVISION'));
+    sinVencidos();
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirMes(raiz, '2026-09');
     expect(todo(raiz)).toContain('En revisión');
     expect(todo(raiz)).not.toContain('Vencido');
     expect(hayBoton(raiz, 'Reemplazar comprobante')).toBe(true);
   });
 
-  it('al día (sin período pendiente): "Estás al día" y sin "Reportar pago"', async () => {
-    datos.panel = { ...(datos.panel as object), proximo_periodo: null };
+  it('al día (todo pagado): "Al día hasta" y sin "Enviar comprobante"', async () => {
+    conCuenta(periodo('2026-09-01', 'PAGADO', 150_000_000));
+    sinVencidos();
     const { raiz } = await montar(<PagosInquilino />);
-    expect(todo(raiz)).toContain('Estás al día');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
+    expect(todo(raiz)).toContain('Al día hasta septiembre.');
+    await abrirMes(raiz, '2026-09');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
   it('recaudo en UNA línea con "Copiar" (copia el texto completo)', async () => {
@@ -404,6 +428,7 @@ describe('pestaña Pagos del inquilino', () => {
       pago('p-oct', { estado: 'RECHAZADO' }),
     ];
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     expect(meses(raiz)).toEqual(['Noviembre de 2026', 'Octubre de 2026', 'Septiembre de 2026']);
   });
 
@@ -420,6 +445,7 @@ describe('pestaña Pagos del inquilino', () => {
       pago('p5', { estado: 'PENDIENTE' }),
     ];
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     const t = todo(raiz);
     expect(t).toContain('Mis pagos');
     expect(t).toContain('$ 1.500.000');
@@ -448,6 +474,7 @@ describe('pestaña Pagos del inquilino', () => {
       pago('ago-rechazado', { estado: 'RECHAZADO', periodo: '2026-08-01T00:00:00.000Z' }),
     ];
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     expect(cuantos(raiz, 'Reemplazado')).toBe(0);
     expect(cuantos(raiz, 'En revisión')).toBeGreaterThan(0);
     expect(cuantos(raiz, 'Aprobado')).toBe(1);
@@ -465,22 +492,27 @@ describe('pestaña Pagos del inquilino', () => {
   it('un rechazo anterior a B0.6-A1 (sin motivo ni mensaje) no inventa nada', async () => {
     datos.pagos = [pago('p1', { estado: 'RECHAZADO' })];
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     const t = todo(raiz);
     expect(t).toContain('Rechazado');
     expect(t).not.toMatch(/El monto no coincide|No se ve el pago|no se lee|Motivo/);
   });
 
-  it('vacío: "Aún no has reportado pagos" y "Reportar pago" si hay período pendiente', async () => {
+  it('vacío: "Aún no has reportado pagos" y "Enviar comprobante" si hay un mes por pagar', async () => {
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     expect(todo(raiz)).toContain('Aún no has reportado pagos');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(true);
+    await abrirMes(raiz, '2026-10');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
   });
 
-  it('vacío y al día: el mensaje, sin "Reportar pago"', async () => {
-    datos.panel = { ...(datos.panel as object), proximo_periodo: null };
+  it('vacío y al día: el mensaje, sin "Enviar comprobante"', async () => {
+    conCuenta(periodo('2026-09-01', 'PAGADO', 150_000_000));
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     expect(todo(raiz)).toContain('Aún no has reportado pagos');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
+    await abrirMes(raiz, '2026-09');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
   it('error al cargar los pagos: aviso y "Reintentar"', async () => {
@@ -503,8 +535,8 @@ describe('pestaña Pagos del inquilino', () => {
     expect(mockPush).toHaveBeenCalledWith('/agregar-contrato');
   });
 
-  // B-88 (P1-A1): un contrato cerrado ya no sale del estado de cuenta; usa periodos_vencidos del panel.
-  it('contrato VENCIDO con deuda: el protagonista es el período más antiguo de periodos_vencidos del panel', async () => {
+  // RD5-8d: el cuaderno de un contrato cerrado sale del estado de cuenta; la deuda, del panel (B-88).
+  it('contrato VENCIDO con deuda: cada mes vencido se puede reportar con su período', async () => {
     datos.estadoContrato = 'VENCIDO';
     datos.panel = {
       contratoFinalizado: true,
@@ -530,12 +562,13 @@ describe('pestaña Pagos del inquilino', () => {
         ],
       },
     };
+    conCuenta(periodo('2026-10-01', 'VENCIDO'), periodo('2026-12-01', 'PARCIAL', 50_000_000));
     const { raiz } = await montar(<PagosInquilino />);
-    expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
+    expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
     expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1/panel');
-    expect(todo(raiz)).toContain('Tu próximo pago · Octubre');
-    expect(cuantos(raiz, 'Reportar pago')).toBe(1);
-    await pulsar(raiz, 'Reportar pago');
+    await abrirMes(raiz, '2026-10');
+    expect(cuantos(raiz, 'Enviar comprobante')).toBe(1);
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/reportar-pago',
       params: { contratoId: 'c1', periodo: '2026-10-01' },
@@ -546,8 +579,8 @@ describe('pestaña Pagos del inquilino', () => {
     datos.estadoContrato = 'PROGRAMADO';
     const { raiz } = await montar(<PagosInquilino />);
     expect(hayBoton(raiz, 'Copiar')).toBe(false);
-    expect(cuantos(raiz, 'Reportar pago')).toBe(0);
-    expect(todo(raiz)).toContain('Cuando tu contrato empiece podrás reportar tus pagos aquí.');
+    expect(cuantos(raiz, 'Enviar comprobante')).toBe(0);
+    expect(todo(raiz)).toContain('Tu contrato empieza el 1 de enero de 2026. Todavía no hay cobros.');
   });
 });
 
@@ -948,6 +981,7 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
       pago('p2', { comprobante_url: null, comprobante_tipo: 'IMAGEN' }),
     ];
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirHistorial(raiz);
     await abrirPago(raiz, 'p1');
     await abrirPago(raiz, 'p2');
     expect(cuantos(raiz, 'Ver comprobante')).toBe(1);
@@ -969,6 +1003,7 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
         comprobante_tipo: 'IMAGEN',
       }),
     ];
+    await abrirHistorial(raiz);
     const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
     if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
@@ -993,6 +1028,7 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
         comprobante_tipo: 'PDF',
       }),
     ];
+    await abrirHistorial(raiz);
     const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
     if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
@@ -1010,6 +1046,7 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
     ];
     const { raiz } = await montar(<PagosInquilino />);
     datos.pagos = [pago('p1', { comprobante_url: null, comprobante_tipo: 'IMAGEN' })];
+    await abrirHistorial(raiz);
     const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
     if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
@@ -1045,11 +1082,10 @@ describe('P1-A1: cómo pagar y referencia en la pestaña Pagos', () => {
       ...(arrendador ? { arrendador } : {}),
     };
   };
-  const conReferencia = (estado = 'VENCIDO') => {
-    const panel = datos.panel as { proximo_periodo: object };
-    datos.panel = {
-      ...panel,
-      proximo_periodo: { ...panel.proximo_periodo, estado, referencia: REF },
+  const conReferencia = (estado: PeriodoCuenta['estado'] = 'VENCIDO') => {
+    datos.cuenta = {
+      estadoPago: 'en_mora',
+      periodos: [{ ...periodo('2026-10-01', estado), referencia: REF }],
     };
   };
 
@@ -1065,7 +1101,7 @@ describe('P1-A1: cómo pagar y referencia en la pestaña Pagos', () => {
     await copiar(raiz, 'Copiar llave Bre-B');
     expect(mockCopiar).toHaveBeenCalledTimes(1);
     expect(mockCopiar).toHaveBeenCalledWith('@marta.rios');
-    expect(todo(raiz)).toContain('Llave copiada');
+    expect(todo(raiz)).toContain('Copiada');
   });
 
   it('el botón de los datos de recaudo sigue copiando los datos, no la llave', async () => {
@@ -1098,6 +1134,7 @@ describe('P1-A1: cómo pagar y referencia en la pestaña Pagos', () => {
   it('el período por pagar muestra su referencia con "Copiar" y la indicación de dónde escribirla', async () => {
     conReferencia();
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirMes(raiz, '2026-10');
     const t = todo(raiz);
     expect(t).toContain(REF);
     expect(t).toContain('Escríbela en la descripción de tu transferencia.');
@@ -1109,6 +1146,7 @@ describe('P1-A1: cómo pagar y referencia en la pestaña Pagos', () => {
   it('un período EN_REVISION (comprobante ya enviado) no pide escribir la referencia', async () => {
     conReferencia('EN_REVISION');
     const { raiz } = await montar(<PagosInquilino />);
+    await abrirMes(raiz, '2026-10');
     expect(todo(raiz)).not.toContain(REF);
     expect(porEtiquetaP1(raiz, 'Copiar referencia de pago')).toHaveLength(0);
   });
@@ -1135,6 +1173,14 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
   const octubre = periodoPanel('2026-10-01', 'REF-OCT00-BBBBB');
   const cerrado = (estado: string, cantidad: number, total: number, periodos: object[]) => {
     datos.estadoContrato = estado;
+    const delPanel = periodos as ReturnType<typeof periodoPanel>[];
+    datos.cuenta = {
+      estadoPago: cantidad > 0 ? 'en_mora' : 'al_dia',
+      periodos: delPanel.map((p) => ({
+        ...periodo(p.periodo.slice(0, 10), 'VENCIDO'),
+        referencia: p.referencia,
+      })),
+    };
     datos.panel = {
       contratoFinalizado: true,
       estado,
@@ -1143,7 +1189,7 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
   };
   const rutasPedidas = () => mockGet.mock.calls.map(([u]) => u as string);
 
-  it('VENCIDO con deuda: usa periodos_vencidos del panel (no el estado de cuenta), con cantidad y total', async () => {
+  it('VENCIDO con deuda: cuaderno del estado de cuenta, con cantidad y total del panel', async () => {
     cerrado('VENCIDO', 2, 300_000_000, [octubre, septiembre]);
     datos.detalle = {
       contratoId: 'c1',
@@ -1153,16 +1199,17 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
     };
     const { raiz } = await montar(<PagosInquilino />);
     expect(rutasPedidas()).toContain('/inquilino/contratos/c1/panel');
-    expect(rutasPedidas()).not.toContain('/inquilino/contratos/c1/estado-cuenta');
+    expect(rutasPedidas()).toContain('/inquilino/contratos/c1/estado-cuenta');
+    await abrirMes(raiz, '2026-09');
     const t = todo(raiz);
     expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.000.000');
-    // El más antiguo, sin importar el orden en que llegue la lista.
-    expect(t).toContain('Tu próximo pago · Septiembre');
+    expect(t).toContain('Debes 2 meses: septiembre y octubre.');
+    // Solo la referencia del mes abierto.
     expect(t).toContain('REF-SEPT0-AAAAA');
     expect(t).not.toContain('REF-OCT00-BBBBB');
   });
 
-  it('permite reportar el más antiguo y muestra cómo pagar con la llave', async () => {
+  it('permite reportar un mes vencido y muestra cómo pagar con la llave', async () => {
     cerrado('VENCIDO', 2, 300_000_000, [octubre, septiembre]);
     datos.detalle = {
       contratoId: 'c1',
@@ -1172,11 +1219,12 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
     };
     const { raiz } = await montar(<PagosInquilino />);
     await esperar(); // el detalle se pide después de leer el panel
+    await abrirMes(raiz, '2026-09');
     const t = todo(raiz);
     expect(t).toContain('Cómo pagar');
     expect(t).toContain('@marta.rios');
-    expect(cuantos(raiz, 'Reportar pago')).toBe(1);
-    await pulsar(raiz, 'Reportar pago');
+    expect(cuantos(raiz, 'Enviar comprobante')).toBe(1);
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/reportar-pago',
       params: { contratoId: 'c1', periodo: '2026-09-01' },
@@ -1199,8 +1247,12 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
     expect(t).toContain('Tu arrendador aún no registró su llave Bre-B; usa los datos de recaudo.');
   });
 
-  it('cerrado sin deuda: "Estás al día", sin reportar ni cómo pagar y sin pedir el detalle', async () => {
+  it('cerrado sin deuda: "Al día", sin reportar ni cómo pagar y sin pedir el detalle', async () => {
     cerrado('VENCIDO', 0, 0, []);
+    datos.cuenta = {
+      estadoPago: 'al_dia',
+      periodos: [periodo('2026-09-01', 'PAGADO', 150_000_000)],
+    };
     datos.detalle = {
       contratoId: 'c1',
       estado: 'VENCIDO',
@@ -1209,19 +1261,19 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
     };
     const { raiz } = await montar(<PagosInquilino />);
     const t = todo(raiz);
-    expect(t).toContain('Estás al día');
+    expect(t).toContain('Al día hasta septiembre.');
     expect(t).not.toContain('períodos vencidos');
     expect(t).not.toContain('Cómo pagar');
-    expect(cuantos(raiz, 'Reportar pago')).toBe(0);
+    await abrirMes(raiz, '2026-09');
+    expect(cuantos(raiz, 'Enviar comprobante')).toBe(0);
     expect(hayBoton(raiz, 'Copiar')).toBe(false);
     expect(rutasPedidas()).not.toContain('/inquilino/contratos/c1');
-    expect(rutasPedidas()).not.toContain('/inquilino/contratos/c1/estado-cuenta');
   });
 
   it('PROGRAMADO queda igual: no pide panel, detalle, estado de cuenta ni pagos', async () => {
     datos.estadoContrato = 'PROGRAMADO';
     const { raiz } = await montar(<PagosInquilino />);
-    expect(todo(raiz)).toContain('Cuando tu contrato empiece podrás reportar tus pagos aquí.');
+    expect(todo(raiz)).toContain('Todavía no hay cobros.');
     expect(rutasPedidas()).not.toContain('/inquilino/contratos/c1/panel');
     expect(rutasPedidas()).not.toContain('/inquilino/contratos/c1');
     expect(rutasPedidas()).not.toContain('/inquilino/contratos/c1/estado-cuenta');
