@@ -1,10 +1,12 @@
 // Reportar pago v5 (RD5-7): pasos, casilla «Escribir los datos yo» según la preferencia, lector IA
 // automático, PDF a mano y el final «Comprobante enviado». Reloj fijo: 2 de octubre de 2026.
 import * as SecureStore from 'expo-secure-store';
+import { StyleSheet } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import ReportarPago from '../../../../../app/(inquilino)/reportar-pago';
 import MasInquilino from '../../../../../app/(inquilino)/(pestanas)/mas';
+import { SelectorComprobante } from '../../../pagos/SelectorComprobante';
 import { ContratoSeleccionadoProvider } from '../../../../inquilino/ContratoSeleccionado';
 import { CLAVE_LECTOR_IA } from '../../../../preferencias/lectorIa';
 import { crearToken } from '../../../../pruebas/crearToken';
@@ -178,6 +180,13 @@ const montar = async (pantalla = <ReportarPago />) => {
   await esperar();
   return raiz;
 };
+const montarSelector = () =>
+  montar(
+    <SelectorComprobante
+      valor={{ uri: 'file:///cache/f.jpg', name: 'f.jpg', type: 'image/jpeg', nombreVisible: 'f.jpg' }}
+      onCambio={() => undefined}
+    />,
+  );
 const todo = (raiz: ReactTestRenderer) => textosDe(raiz).join(' | ');
 const botones = (raiz: ReactTestRenderer, etiqueta: string) =>
   raiz.root.findAll(
@@ -323,5 +332,38 @@ describe('Más: «Leer comprobantes con IA»', () => {
     mockIa.mockResolvedValue({ ia: { activa: false } });
     const raiz = await montar(<MasInquilino />);
     expect(todo(raiz)).not.toContain('Leer comprobantes con IA');
+  });
+});
+
+describe('Reportar pago: con el lector con IA apagado (RD5-8d)', () => {
+  beforeEach(() => mockIa.mockResolvedValue({ ia: { activa: false } }));
+
+  it('la casilla sale marcada y bloqueada, sin la nota de privacidad del lector', async () => {
+    const raiz = await montar();
+    expect(casilla(raiz).props.accessibilityState).toEqual({ checked: true, disabled: true });
+    expect(casilla(raiz).props.disabled).toBe(true);
+    expect(todo(raiz)).not.toContain('servicio de IA');
+  });
+
+  it('la foto va a mano, sin llamar a la lectura', async () => {
+    const raiz = await montar();
+    await pulsar(raiz, 'Galería');
+    await esperar();
+    expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(0);
+    expect(todo(raiz)).toContain('Escribe los datos del pago');
+    expect(todo(raiz)).not.toContain('servicio de IA');
+    expect(monto(raiz)).toBe('1.500.000');
+  });
+});
+
+describe('SelectorComprobante (RD5-8d)', () => {
+  it('«Quitar» mide al menos 48 dp', async () => {
+    const raiz = await montarSelector();
+    const quitar = raiz.root.findAll(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        n.props.accessibilityLabel === 'Quitar comprobante',
+    )[0];
+    expect(StyleSheet.flatten(quitar.props.style).minHeight).toBeGreaterThanOrEqual(48);
   });
 });

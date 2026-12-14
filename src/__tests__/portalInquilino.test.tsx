@@ -332,7 +332,7 @@ describe('pestañas Pagos y Solicitudes', () => {
   it('Pagos (E7-A) y Solicitudes (E8-A) ya son reales: ninguna es un "Próximamente"', async () => {
     const pagos = await montar(<PagosInquilino />);
     expect(todo(pagos.raiz)).not.toContain('Próximamente');
-    expect(todo(pagos.raiz)).toContain('Pagos');
+    expect(todo(pagos.raiz)).toContain('Mis pagos');
     const solicitudes = await montar(<SolicitudesInquilino />);
     expect(todo(solicitudes.raiz)).not.toContain('Próximamente');
     expect(todo(solicitudes.raiz)).toContain('Solicitudes');

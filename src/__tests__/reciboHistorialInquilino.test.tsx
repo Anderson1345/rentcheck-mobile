@@ -90,6 +90,9 @@ function responder(url: string): Promise<unknown> {
       },
     ],
     '/inquilino/contratos/c1': { contratoId: 'c1', estado: 'ACTIVO', datos_recaudo: null },
+    // RD5-8d: la pestaña se arma con el estado de cuenta y la lista de recibos.
+    '/inquilino/contratos/c1/estado-cuenta': { estadoPago: 'al_dia', periodos: [] },
+    '/inquilino/contratos/c1/recibos': [],
     '/inquilino/contratos/c1/panel': {
       contrato_id: 'c1',
       estado: 'ACTIVO',
@@ -162,6 +165,7 @@ afterEach(() => restaurarReloj());
 describe('"Ver recibo" en el historial de Pagos del inquilino', () => {
   it('solo el pago APROBADO tiene la acción', async () => {
     const { raiz } = await montar();
+    await pulsar(raiz, 'Lo que he enviado');
     await act(async () => {
       for (const fila of raiz.root.findAll((n) => typeof n.props.onPress === "function" && String(n.props.testID ?? "").startsWith("pago-historial-"))) {
         fila.props.onPress();
@@ -177,6 +181,7 @@ describe('"Ver recibo" en el historial de Pagos del inquilino', () => {
 
   it('abre la hoja: pide el recibo del pago y ofrece descargar, verificar y copiar la huella', async () => {
     const { raiz } = await montar();
+    await pulsar(raiz, 'Lo que he enviado');
     await act(async () => {
       for (const fila of raiz.root.findAll((n) => typeof n.props.onPress === "function" && String(n.props.testID ?? "").startsWith("pago-historial-"))) {
         fila.props.onPress();

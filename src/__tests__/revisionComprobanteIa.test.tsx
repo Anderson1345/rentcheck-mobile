@@ -113,6 +113,8 @@ const resumen = {
 
 function responderGet(url: string): Promise<unknown> {
   const mapa: Record<string, unknown> = {
+    // RD5-8d: con el lector apagado la app ya no lee la foto; estas pruebas son con el lector activo.
+    '/auth/capacidades': { ia: { activa: true } },
     '/inquilino/contratos': [resumen],
     '/inquilino/contratos/c1/estado-cuenta': CUENTA,
     '/inquilino/contratos/c1/panel': {},
