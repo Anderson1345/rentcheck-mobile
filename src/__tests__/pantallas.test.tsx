@@ -150,7 +150,7 @@ const hayEsperado = (raiz: ReactTestRenderer, esperado: Esperado) =>
     : raiz.root.findAll((n) => n.props.accessibilityLabel === esperado.etiqueta).length > 0;
 
 describe.each<[string, () => ReactElement, boolean, Esperado]>([
-  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Cada ventana encendida es un arriendo al día.' }],
+  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Cada mes, en una ventana: pagado, en revisión o vencido.' }],
   ['Diagnóstico', () => <Diagnostico />, false, { texto: 'Conectando con el servidor…' }],
   ['Galería', () => <Galeria />, false, { texto: 'Sistema visual Medianoche' }],
   ['Login del arrendador', () => <LoginArrendador />, false, { texto: 'Entrar' }],

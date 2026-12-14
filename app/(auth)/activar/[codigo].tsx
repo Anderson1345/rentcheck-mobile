@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ActivacionInquilino } from '@/componentes/ActivacionInquilino';
+import { ActivacionV5 } from '@/componentes/v5/acceso/ActivacionV5';
 import { validarCodigo } from '@/sesion/codigo';
 
 // Enlace rentcheck://activar/<codigo>: muestra el código ya escrito, pero NO llama al servidor sola
@@ -10,7 +10,7 @@ export default function ActivarConEnlace() {
   const resultado = validarCodigo(typeof codigo === 'string' ? codigo : '');
 
   if (!resultado.valido) {
-    return <ActivacionInquilino avisoInicial="El enlace no es válido. Escribe tu código." />;
+    return <ActivacionV5 avisoInicial="El enlace no es válido. Escribe tu código." />;
   }
-  return <ActivacionInquilino codigoInicial={resultado.codigo} />;
+  return <ActivacionV5 codigoInicial={resultado.codigo} />;
 }

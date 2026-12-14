@@ -6,14 +6,14 @@ import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
 import { registrarArrendador, requiereVerificacion } from '@/api/auth';
 import { mensajeDeErrorRegistro } from '@/api/errores';
-import { AvisoAcceso } from '@/componentes/v2/acceso/AvisoAcceso';
-import { CampoSubrayado } from '@/componentes/v2/acceso/CampoSubrayado';
-import { PantallaAcceso } from '@/componentes/v2/acceso/PantallaAcceso';
-import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { AvisoIngreso } from '@/componentes/v5/acceso/AvisoIngreso';
+import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
+import { PantallaAccesoV5 } from '@/componentes/v5/acceso/PantallaAccesoV5';
+import { Boton } from '@/componentes/v5/Boton';
+import { useEnvioExclusivo } from '@/componentes/v5/acceso/usarEnvioExclusivo';
+import { Titular } from '@/componentes/v5/Titular';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
-import { v2 } from '@/tema';
 
 export default function RegistroArrendador() {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function RegistroArrendador() {
     defaultValues: { nombre: '', correo: '', telefono: '', contrasena: '' },
   });
 
-  const alEnviar = handleSubmit(async (datos) => {
+  const alEnviar = useEnvioExclusivo(handleSubmit(async (datos) => {
     setErrorServidor(null);
     try {
       const respuesta = await registrarArrendador(datos);
@@ -47,14 +47,14 @@ export default function RegistroArrendador() {
     } catch (error) {
       setErrorServidor(mensajeDeErrorRegistro(error));
     }
-  });
+  }));
 
   return (
-    <PantallaAcceso
+    <PantallaAccesoV5
       etiqueta="Arrendador"
       pie={
-        <AccionPrincipal
-          variante="clara"
+        <Boton
+          variante="tinta"
           titulo="Crear cuenta"
           tituloCargando="Creando cuenta…"
           cargando={isSubmitting}
@@ -62,12 +62,12 @@ export default function RegistroArrendador() {
         />
       }
     >
-      <TextoV2 variante="tituloPantalla" color={v2.colores.yeso} accessibilityRole="header" style={estilos.titulo}>
+      <Titular style={estilos.titulo}>
         Crea tu cuenta
-      </TextoV2>
+      </Titular>
       {errorServidor ? (
         <View style={estilos.error}>
-          <AvisoAcceso mensaje={errorServidor} />
+          <AvisoIngreso mensaje={errorServidor} />
         </View>
       ) : null}
 
@@ -76,7 +76,7 @@ export default function RegistroArrendador() {
         control={control}
         name="nombre"
         render={({ field }) => (
-          <CampoSubrayado
+          <CampoAcceso
             etiqueta="Nombre completo"
             valor={field.value}
             onCambio={field.onChange}
@@ -94,7 +94,7 @@ export default function RegistroArrendador() {
         control={control}
         name="correo"
         render={({ field }) => (
-          <CampoSubrayado
+          <CampoAcceso
             etiqueta="Correo"
             valor={field.value}
             onCambio={field.onChange}
@@ -114,7 +114,7 @@ export default function RegistroArrendador() {
         control={control}
         name="telefono"
         render={({ field }) => (
-          <CampoSubrayado
+          <CampoAcceso
             etiqueta="Teléfono"
             valor={field.value}
             onCambio={field.onChange}
@@ -133,7 +133,7 @@ export default function RegistroArrendador() {
         control={control}
         name="contrasena"
         render={({ field }) => (
-          <CampoSubrayado
+          <CampoAcceso
             etiqueta="Contraseña"
             valor={field.value}
             onCambio={field.onChange}
@@ -151,7 +151,7 @@ export default function RegistroArrendador() {
         )}
       />
       </View>
-    </PantallaAcceso>
+    </PantallaAccesoV5>
   );
 }
 

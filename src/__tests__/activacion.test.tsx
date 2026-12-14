@@ -28,10 +28,21 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+// Conserva las props de los controles sin montar el desplazamiento ni los gestos nativos.
+jest.mock('react-native', () => {
+  const real = jest.requireActual<typeof import('react-native')>('react-native');
+  return Object.defineProperties(Object.create(real), {
+    Pressable: { value: 'Pressable' },
+    ScrollView: { value: 'ScrollView' },
+  });
+});
 jest.mock('../componentes/Indicador', () => {
   const { View } = jest.requireActual('react-native');
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
 });
+jest.mock('expo-clipboard', () => ({
+  getStringAsync: async () => 'rc ab3d 9kpx',
+}));
 const mockValidar = jest.fn();
 const mockCompletar = jest.fn();
 jest.mock('../api/auth', () => ({
@@ -72,7 +83,7 @@ const enBarraFija = (raiz: RaizActivacion, titulo: string) => {
   const tiene = (n: (typeof pies)[number]) =>
     n.findAll((h) => h.props.children === titulo).length > 0;
   const camposEnPantalla = raiz.root.findAll(
-    (n) => typeof n.type === 'string' && n.props.testID === 'campo-subrayado',
+    (n) => typeof n.type === 'string' && n.props.testID === 'campo-acceso-v5',
   );
   return tiene(pies[0]) && camposEnPantalla.every((campo) => !tiene(campo));
 };
@@ -108,6 +119,13 @@ afterEach(() => {
 });
 
 describe('activar: paso 1 (el código)', () => {
+  it('Pegar código llena el campo y espera el envío explícito', async () => {
+    const { raiz } = await renderizarPantalla(<Activar />);
+    await pulsar(raiz, 'Pegar código');
+    expect(campoDe(raiz, 'Código de activación')?.props.value).toBe('RC-AB3D-9KPX');
+    expect(mockValidar).not.toHaveBeenCalled();
+  });
+
   it('campo con el autofill y el teclado correctos y botón "Abrir mi contrato"', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
     expect(campoDe(raiz, 'Código de activación')?.props).toMatchObject({
@@ -186,7 +204,7 @@ describe('activar: paso 1 (el código)', () => {
     const { raiz } = await renderizarPantalla(<Activar />);
     await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
     await pulsar(raiz, 'Abrir mi contrato');
-    const bloqueado = botonDe(raiz, 'Validando…');
+    const bloqueado = botonDe(raiz, 'Entrando…');
     expect(bloqueado.props.disabled).toBe(true);
     expect(bloqueado.props.accessibilityState).toMatchObject({ busy: true });
     expect(mockValidar).toHaveBeenCalledTimes(1);

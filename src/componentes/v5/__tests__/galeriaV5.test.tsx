@@ -111,7 +111,7 @@ describe('enlace «Galería v5» en la bienvenida', () => {
     const raiz = await montar(<Bienvenida />);
     const enlace = raiz.root.find(
       (n) =>
-        n.props.accessibilityRole === 'link' &&
+        n.props.accessibilityRole === 'button' &&
         typeof n.props.onPress === 'function' &&
         n.findAll((h) => h.props.children === 'Galería v5').length > 0,
     );
