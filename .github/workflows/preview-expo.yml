@@ -65,4 +65,4 @@ jobs:
             TITULO_COMMIT="$(git log -1 --pretty=%s)"
           fi
           TITULO="$(printf '%s' "$TITULO_COMMIT" | head -n 1)"
-          npx eas update --branch main --platform android --message "$SHA_CORTO $TITULO" --non-interactive
+          eas update --branch main --platform android --message "$SHA_CORTO $TITULO" --non-interactive
