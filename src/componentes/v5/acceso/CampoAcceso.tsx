@@ -3,6 +3,7 @@ import {
   Pressable,
   type StyleProp,
   StyleSheet,
+  Text,
   TextInput,
   type TextInputInstance,
   type TextInputProps,
@@ -10,8 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { tipografiaV2, v5 } from '@/tema';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { fuentes, tipografiaV5, v5 } from '@/tema';
 
 interface Props extends Pick<
   TextInputProps,
@@ -29,18 +29,23 @@ interface Props extends Pick<
   valor: string;
   onCambio: (texto: string) => void;
   onBlur?: () => void;
-  /** Texto de ayuda debajo de la línea. */
+  /** Texto de ayuda debajo del campo. */
   ayuda?: string;
-  /** Mensaje de error debajo de la línea; reemplaza a la ayuda. */
+  /** Mensaje de error debajo del campo; reemplaza a la ayuda. */
   error?: string;
   /** Campo de contraseña: oculta el texto y muestra «Mostrar» / «Ocultar» a la derecha. */
   contrasena?: boolean;
+  /** Lo que se ve mientras está vacío (el correo trae el suyo). */
+  placeholder?: string;
+  /** `codigo`: el código de activación, en Plex Mono grande (maqueta v5, captura 04). */
+  variante?: 'normal' | 'codigo';
   /** A la derecha de la etiqueta, en su misma fila. */
   etiquetaDerecha?: ReactNode;
   inputRef?: RefObject<TextInputInstance | null>;
   style?: StyleProp<ViewStyle>;
 }
 
+/** Campo de la maqueta v5: etiqueta arriba en Manrope, caja de 56 con borde de 1,5 y esquinas de 16. */
 export function CampoAcceso({
   etiqueta,
   valor,
@@ -49,6 +54,8 @@ export function CampoAcceso({
   ayuda,
   error,
   contrasena = false,
+  placeholder,
+  variante = 'normal',
   etiquetaDerecha,
   inputRef,
   style,
@@ -56,16 +63,18 @@ export function CampoAcceso({
 }: Props) {
   const [enfocado, setEnfocado] = useState(false);
   const [visible, setVisible] = useState(false);
+  const esCodigo = variante === 'codigo';
   const linea = error ? v5.colores.ladrilloTexto : enfocado ? v5.colores.tinta : v5.colores.campoBorde;
   return (
     <View style={[estilos.contenedor, style]}>
       <View style={estilos.filaEtiqueta}>
-        <TextoV2 variante="etiquetaGrupo" mayusculas color={v5.colores.texto}>
-          {etiqueta}
-        </TextoV2>
+        <Text style={estilos.etiqueta}>{etiqueta}</Text>
         {etiquetaDerecha}
       </View>
-      <View testID="campo-acceso-v5" style={[estilos.caja, { borderColor: linea }]}>
+      <View
+        testID="campo-acceso-v5"
+        style={[estilos.caja, esCodigo && estilos.cajaCodigo, { borderColor: linea }]}
+      >
         <TextInput
           {...entrada}
           ref={inputRef}
@@ -80,11 +89,11 @@ export function CampoAcceso({
           autoCorrect={false}
           spellCheck={false}
           accessibilityLabel={etiqueta}
-          placeholder={etiqueta === 'Correo' ? 'nombre@correo.com' : undefined}
-          placeholderTextColor={v5.colores.texto}
+          placeholder={placeholder ?? (etiqueta === 'Correo' ? 'nombre@correo.com' : undefined)}
+          placeholderTextColor={v5.colores.textoTer}
           cursorColor={v5.colores.ambar}
           selectionColor={v5.colores.ambar}
-          style={estilos.entrada}
+          style={[estilos.entrada, esCodigo && estilos.entradaCodigo]}
         />
         {contrasena ? (
           <Pressable
@@ -94,46 +103,53 @@ export function CampoAcceso({
             hitSlop={8}
             style={estilos.accion}
           >
-            <TextoV2 variante="enlace" color={v5.colores.texto}>
-              {visible ? 'Ocultar' : 'Mostrar'}
-            </TextoV2>
+            <Text style={estilos.accionTexto}>{visible ? 'Ocultar' : 'Mostrar'}</Text>
           </Pressable>
         ) : null}
       </View>
       {error ? (
-        <TextoV2 variante="filaSubtitulo" color={v5.colores.ladrilloTexto} accessibilityLiveRegion="polite">
+        <Text accessibilityLiveRegion="polite" style={[estilos.nota, { color: v5.colores.ladrilloTexto }]}>
           {error}
-        </TextoV2>
+        </Text>
       ) : ayuda ? (
-        <TextoV2 variante="filaSubtitulo" color={v5.colores.texto}>
-          {ayuda}
-        </TextoV2>
+        <Text style={estilos.nota}>{ayuda}</Text>
       ) : null}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { gap: 6 },
+  contenedor: { gap: 7 },
   filaEtiqueta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  etiqueta: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.texto },
   caja: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 52,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    minHeight: 56,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    paddingHorizontal: 16,
     backgroundColor: v5.colores.campoFondo,
   },
+  cajaCodigo: { minHeight: 64 },
   entrada: {
-    ...tipografiaV2.campo,
+    fontFamily: fuentes.seminegrita,
+    fontSize: 17,
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 0,
-    height: 52,
+    minHeight: 52,
     padding: 0,
     margin: 0,
     color: v5.colores.tinta,
   },
+  entradaCodigo: {
+    fontFamily: tipografiaV5.cifra.fontFamily,
+    fontSize: 24,
+    letterSpacing: 2,
+    minHeight: 60,
+  },
   accion: { minHeight: 48, justifyContent: 'center', paddingLeft: 12 },
+  accionTexto: { fontFamily: fuentes.extranegrita, fontSize: 14, color: v5.colores.tinta },
+  nota: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
 });
