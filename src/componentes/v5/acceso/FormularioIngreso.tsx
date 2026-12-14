@@ -24,7 +24,7 @@ interface Props {
   enviar: (datos: DatosLogin) => Promise<RespuestaAutenticacion>;
   /** Correo ya escrito (al volver de verificar el correo o de restablecer la contraseña). */
   correoInicial?: string;
-  /** Va debajo de «Entrar» (el pie de la pantalla: «¿Primera vez? Crea tu cuenta»). */
+  /** Va debajo de «Entrar» y «Olvidé mi contraseña» (la fila «¿Primera vez?» y el cambio de rol). */
   pie?: ReactNode;
 }
 
@@ -33,8 +33,11 @@ export function FormularioIngreso({ rol, enviar, correoInicial = '', pie }: Prop
   const { aviso, iniciarSesion } = useSesion();
   // Si el servidor no responde, la recuperación queda oculta; nunca se bloquea el acceso.
   const { recuperacion_contrasena: hayRecuperacion } = useCapacidades();
-  const [errorServidor, setErrorServidor] = useState<string | null>(null);
-  const [correoSinVerificar, setCorreoSinVerificar] = useState(false);
+  // Lo que dijo el servidor vale solo para el rol con el que se intentó: al cambiar de rol (enlace
+  // «¿Eres inquilino?…») deja de verse.
+  const [fallo, setFallo] = useState<{ rol: RolSesion; mensaje: string; sinVerificar: boolean } | null>(null);
+  const errorServidor = fallo?.rol === rol ? fallo.mensaje : null;
+  const correoSinVerificar = fallo?.rol === rol && fallo.sinVerificar;
   const contrasena = useRef<TextInputInstance>(null);
   const {
     control,
@@ -49,14 +52,16 @@ export function FormularioIngreso({ rol, enviar, correoInicial = '', pie }: Prop
   const correoEscrito = () => getValues('correo').trim().toLowerCase();
 
   const alEnviar = useEnvioExclusivo(handleSubmit(async (datos) => {
-    setErrorServidor(null);
-    setCorreoSinVerificar(false);
+    setFallo(null);
     try {
       await iniciarSesion(await enviar(datos));
       // Al iniciar sesión, GruposPorSesion (redirectTo + rutaInicioPorRol) lleva solo al inicio del rol.
     } catch (error) {
-      setCorreoSinVerificar(error instanceof ErrorApi && error.codigo === 'CORREO_NO_VERIFICADO');
-      setErrorServidor(mensajeDeError(error));
+      setFallo({
+        rol,
+        mensaje: mensajeDeError(error),
+        sinVerificar: error instanceof ErrorApi && error.codigo === 'CORREO_NO_VERIFICADO',
+      });
     }
   }));
 
@@ -78,10 +83,12 @@ export function FormularioIngreso({ rol, enviar, correoInicial = '', pie }: Prop
 
   return (
     <>
-      {aviso === 'SESION_VENCIDA' ? (
-        <AvisoIngreso tono="info" mensaje={MENSAJE_SESION_VENCIDA} />
+      {aviso === 'SESION_VENCIDA' || errorServidor ? (
+        <View style={estilos.avisos}>
+          {aviso === 'SESION_VENCIDA' ? <AvisoIngreso tono="info" mensaje={MENSAJE_SESION_VENCIDA} /> : null}
+          {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
+        </View>
       ) : null}
-      {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
       {correoSinVerificar ? (
         <Pressable accessibilityRole="button" onPress={irAVerificar} style={estilos.verificar}>
           <TextoV2 variante="enlace" color={v5.colores.tinta} style={estilos.subrayado}>
@@ -131,6 +138,14 @@ export function FormularioIngreso({ rol, enviar, correoInicial = '', pie }: Prop
           )}
         />
       </View>
+      <Boton
+        variante="tinta"
+        titulo="Entrar"
+        tituloCargando="Entrando…"
+        cargando={isSubmitting}
+        style={estilos.entrar}
+        onPress={() => void alEnviar()}
+      />
       {hayRecuperacion ? (
         <Pressable
           accessibilityRole="link"
@@ -144,24 +159,17 @@ export function FormularioIngreso({ rol, enviar, correoInicial = '', pie }: Prop
           </TextoV2>
         </Pressable>
       ) : null}
-      <View style={estilos.accion}>
-        <Boton
-          variante={rol === 'arrendador' ? 'tinta' : 'ambar'}
-          titulo="Entrar"
-          tituloCargando="Entrando…"
-          cargando={isSubmitting}
-          onPress={() => void alEnviar()}
-        />
-        {pie}
-      </View>
+      {pie ? <View style={estilos.pie}>{pie}</View> : null}
     </>
   );
 }
 
 const estilos = StyleSheet.create({
-  campos: { gap: 26 },
-  olvido: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center' },
+  avisos: { gap: 10, marginBottom: 14 },
+  campos: { gap: 14 },
+  entrar: { marginTop: 18 },
+  olvido: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', marginTop: 6 },
   verificar: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center' },
   subrayado: { textDecorationLine: 'underline' },
-  accion: { marginTop: 'auto', paddingTop: 24, gap: 14 },
+  pie: { marginTop: 14 },
 });

@@ -11,7 +11,6 @@ import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
 import { PantallaAccesoV5 } from '@/componentes/v5/acceso/PantallaAccesoV5';
 import { Boton } from '@/componentes/v5/Boton';
 import { useEnvioExclusivo } from '@/componentes/v5/acceso/usarEnvioExclusivo';
-import { Titular } from '@/componentes/v5/Titular';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 
@@ -52,6 +51,7 @@ export default function RegistroArrendador() {
   return (
     <PantallaAccesoV5
       etiqueta="Arrendador"
+      titulo="Crea tu cuenta"
       pie={
         <Boton
           variante="tinta"
@@ -62,9 +62,6 @@ export default function RegistroArrendador() {
         />
       }
     >
-      <Titular style={estilos.titulo}>
-        Crea tu cuenta
-      </Titular>
       {errorServidor ? (
         <View style={estilos.error}>
           <AvisoIngreso mensaje={errorServidor} />
@@ -156,7 +153,6 @@ export default function RegistroArrendador() {
 }
 
 const estilos = StyleSheet.create({
-  titulo: { marginTop: 26, marginBottom: 28 },
-  error: { marginBottom: 20 },
-  campos: { gap: 26 },
+  error: { marginBottom: 16 },
+  campos: { gap: 14 },
 });

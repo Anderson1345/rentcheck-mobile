@@ -76,6 +76,13 @@ const enlace = (raiz: Parameters<typeof textosDe>[0], texto: string) =>
       n.findAll((h) => h.props.children === texto).length > 0,
   );
 
+const pestana = (raiz: Parameters<typeof textosDe>[0], etiqueta: string) =>
+  raiz.root.find(
+    (n) =>
+      n.props.accessibilityRole === 'tab' &&
+      n.findAll((h) => h.props.children === etiqueta).length > 0,
+  );
+
 const error = (status: number, codigo: string) =>
   new ErrorApi({ status, codigo, mensaje: 'técnico' });
 const sesionInquilino: DatosSesion = {
@@ -237,12 +244,15 @@ describe('login: correo precargado y correo sin verificar', () => {
 });
 
 describe('login del inquilino: activación y código pendiente', () => {
-  it('trae el enlace "Tengo un código de activación" y la nota', async () => {
+  it('RD5-2-d: la activación con código es la pestaña «Con código de inquilino» de la misma pantalla', async () => {
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
-    expect(textosDe(raiz).join(' ')).toContain('Tu arrendador te dará un código de activación');
-    // R1-B: ahora es un enlace del pie (antes un botón secundario).
-    await act(async () => enlace(raiz, 'Tengo un código de activación').props.onPress());
-    expect(mockPush).toHaveBeenCalledWith('/activar');
+    // Ya no hay enlace a /activar: el selector cambia de pestaña sin navegar.
+    expect(hayEnlace(raiz, 'Tengo un código de activación')).toBe(false);
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')).toBeUndefined();
+    await act(async () => pestana(raiz, 'Con código de inquilino').props.onPress());
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')).toBeDefined();
+    expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('con el parámetro `codigo` guarda el código pendiente en memoria y avisa que se agregará', async () => {

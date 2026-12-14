@@ -11,8 +11,8 @@ import {
   validarCodigoAcceso,
 } from '@/api/auth';
 import { ErrorApi } from '@/api/cliente';
-import { MENSAJES_ERROR, mensajeDeErrorActivacion } from '@/api/errores';
-import { formatearCodigoEscrito, validarCodigo } from '@/sesion/codigo';
+import { mensajeDeErrorActivacion } from '@/api/errores';
+import { formatearCodigoEscrito, normalizarCodigo, validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente } from '@/sesion/codigoPendiente';
 import { type DatosActivacionForm, esquemaActivacion } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
@@ -20,9 +20,7 @@ import { v5 } from '@/tema';
 import { AvisoIngreso } from './AvisoIngreso';
 import { CampoAcceso } from './CampoAcceso';
 import * as Clipboard from 'expo-clipboard';
-import { Titular } from '../Titular';
 import { PantallaAccesoV5 } from './PantallaAccesoV5';
-import { PieIngreso } from './PieIngreso';
 import { Boton } from '../Boton';
 import { useEnvioExclusivo } from './usarEnvioExclusivo';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
@@ -30,61 +28,35 @@ import { TextoV2 } from '@/componentes/v2/TextoV2';
 const ETIQUETA_PASO = 'Inquilino';
 const MENSAJE_FORMATO = 'Revisa el código: tiene el formato RC-XXXX-XXXX.';
 
-type Paso =
+/** Lo que sigue a «Ver mi contrato» cuando el código es válido. */
+export type PasoActivacion =
   | { tipo: 'codigo' }
   | { tipo: 'cuenta'; codigo: string; datos: RespuestaValidarCodigo }
   | { tipo: 'iniciarSesion'; codigo: string; mensaje: string };
 
-interface Props {
-  /** Código ya escrito (enlace rentcheck://activar/<codigo>): se muestra, pero NO se envía solo. */
-  codigoInicial?: string;
-  /** Aviso al abrir (enlace con un código mal formado). */
-  avisoInicial?: string;
+/** El paso del servidor que corresponde a un código válido (la persona ya tiene cuenta, o no). */
+export function pasoTrasValidar(codigo: string, datos: RespuestaValidarCodigo): PasoActivacion {
+  return datos.requiere_inicio_sesion
+    ? { tipo: 'iniciarSesion', codigo, mensaje: datos.mensaje }
+    : { tipo: 'cuenta', codigo, datos };
 }
 
-export function ActivacionV5({ codigoInicial = '', avisoInicial }: Props) {
-  const [paso, setPaso] = useState<Paso>({ tipo: 'codigo' });
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  if (paso.tipo === 'cuenta') {
-    return (
-      <PasoCuenta
-        codigo={paso.codigo}
-        datos={paso.datos}
-        onYaTieneCuenta={() =>
-          setPaso({
-            tipo: 'iniciarSesion',
-            codigo: paso.codigo,
-            mensaje: MENSAJES_ERROR.REQUIERE_INICIO_SESION,
-          })
-        }
-        onCodigoInvalido={(mensaje) => {
-          setAviso(mensaje);
-          setPaso({ tipo: 'codigo' });
-        }}
-      />
-    );
-  }
-
-  if (paso.tipo === 'iniciarSesion') {
-    return <PasoYaTengoCuenta codigo={paso.codigo} mensaje={paso.mensaje} />;
-  }
-  return (
-    <PasoCodigo
-      codigoInicial={codigoInicial}
-      aviso={aviso ?? avisoInicial ?? null}
-      onValidado={(codigo, datos) =>
-        setPaso(
-          datos.requiere_inicio_sesion
-            ? { tipo: 'iniciarSesion', codigo, mensaje: datos.mensaje }
-            : { tipo: 'cuenta', codigo, datos },
-        )
-      }
-    />
-  );
+/** Los 8 caracteres escritos, sin el «RC-» ni separadores (solo para el conteo «n de 8»). */
+function caracteresEscritos(valor: string): number {
+  return normalizarCodigo(valor).replace(/^RC/, '').length;
 }
 
-function PasoCodigo({
+function textoConteo(valor: string): string {
+  if (valor === '') return 'Puedes escribirlo con o sin «RC-».';
+  if (validarCodigo(valor).valido) return 'Listo. Lo revisamos al tocar «Ver mi contrato».';
+  return `${caracteresEscritos(valor)} de 8`;
+}
+
+/**
+ * La pestaña «Con código de inquilino» de Entrar (maqueta v5, captura 04): el campo y «Pegar código»
+ * primero, la ayuda, «Ver mi contrato» y la nota del plazo.
+ */
+export function FormularioCodigo({
   codigoInicial,
   aviso,
   onValidado,
@@ -93,7 +65,6 @@ function PasoCodigo({
   aviso: string | null;
   onValidado: (codigo: string, datos: RespuestaValidarCodigo) => void;
 }) {
-  const router = useRouter();
   const [valor, setValor] = useState(formatearCodigoEscrito(codigoInicial));
   const pegando = useRef(false);
   const codigoEditado = useRef(0);
@@ -139,6 +110,7 @@ function PasoCodigo({
     pegando.current = true;
     try {
       const texto = await Clipboard.getStringAsync();
+      // Solo llena el campo: la persona decide cuándo enviarlo.
       if (texto && revision === codigoEditado.current) cambiarCodigo(texto);
     } catch {
       if (revision === codigoEditado.current) setErrorCampo('No pudimos pegar el código. Puedes escribirlo.');
@@ -148,36 +120,16 @@ function PasoCodigo({
   }
 
   return (
-    <PantallaAccesoV5
-      etiqueta={ETIQUETA_PASO}
-      pie={
-        <>
-          <Boton
-            variante="ambar"
-            titulo={mensajeError ? 'Probar otro código' : 'Abrir mi contrato'}
-            tituloCargando="Entrando…"
-            cargando={enviando}
-            onPress={() => void continuar()}
-          />
-          <PieIngreso
-            pregunta="¿Ya vinculaste tu contrato?"
-            enlace="Entrar con correo"
-            onPress={() => router.push('/login-inquilino')}
-          />
-        </>
-      }
-    >
-      <Titular style={estilos.titulo}>Abre tu puerta con el código.</Titular>
-      {aviso ? (
-        <View style={estilos.aviso}>
-          <AvisoIngreso tono="info" mensaje={aviso} />
-        </View>
-      ) : null}
+    <View style={estilos.codigo}>
+      {aviso ? <AvisoIngreso tono="info" mensaje={aviso} /> : null}
       <CampoAcceso
-        etiqueta="Código de activación"
+        etiqueta="Código que te dio tu arrendador"
+        variante="codigo"
+        placeholder="RC-0000-0000"
         valor={valor}
         onCambio={cambiarCodigo}
         error={mensajeError ?? undefined}
+        ayuda={textoConteo(valor)}
         autoCapitalize="characters"
         autoComplete="off"
         keyboardType="default"
@@ -186,15 +138,22 @@ function PasoCodigo({
         onSubmitEditing={() => void continuar()}
       />
       <Boton titulo="Pegar código" icono="copiar" variante="linea"
-        style={estilos.pegar} deshabilitado={enviando} onPress={() => void pegar()} />
+        deshabilitado={enviando} onPress={() => void pegar()} />
+      <Boton
+        variante="ambar"
+        titulo={mensajeError ? 'Probar otro código' : 'Ver mi contrato'}
+        tituloCargando="Entrando…"
+        cargando={enviando}
+        onPress={() => void continuar()}
+      />
       <TextoV2 variante="filaSubtitulo" color={v5.colores.texto} style={estilos.pista}>
-        El código sirve por 7 días. Si ya venció, pídele uno nuevo a tu arrendador.
+        El código tiene 8 letras o números y sirve por 7 días. Si ya venció, pídele uno nuevo a tu arrendador.
       </TextoV2>
-    </PantallaAccesoV5>
+    </View>
   );
 }
 
-function PasoCuenta({
+export function PasoCuenta({
   codigo,
   datos,
   onYaTieneCuenta,
@@ -250,6 +209,7 @@ function PasoCuenta({
   return (
     <PantallaAccesoV5
       etiqueta={ETIQUETA_PASO}
+      titulo={`Hola, ${datos.nombreInquilino}`}
       pie={
         <Boton
           variante="ambar"
@@ -260,9 +220,6 @@ function PasoCuenta({
         />
       }
     >
-      <Titular style={estilos.titulo}>
-        Hola, {datos.nombreInquilino}
-      </Titular>
       {datos.nombreUnidad || datos.direccionInmueble ? (
         <View style={estilos.datos}>
           {datos.nombreUnidad ? <DatoContrato etiqueta="Unidad" valor={datos.nombreUnidad} /> : null}
@@ -347,7 +304,7 @@ function PasoCuenta({
   );
 }
 
-function PasoYaTengoCuenta({ codigo, mensaje }: { codigo: string; mensaje: string }) {
+export function PasoYaTengoCuenta({ codigo, mensaje }: { codigo: string; mensaje: string }) {
   const router = useRouter();
 
   function iniciarSesion() {
@@ -359,11 +316,9 @@ function PasoYaTengoCuenta({ codigo, mensaje }: { codigo: string; mensaje: strin
   return (
     <PantallaAccesoV5
       etiqueta={ETIQUETA_PASO}
+      titulo="Ya tienes una cuenta"
       pie={<Boton variante="ambar" titulo="Iniciar sesión" onPress={iniciarSesion} />}
     >
-      <Titular style={estilos.titulo}>
-        Ya tienes una cuenta
-      </Titular>
       <TextoV2 variante="cuerpo" color={v5.colores.texto} style={estilos.subtitulo}>
         {mensaje}
       </TextoV2>
@@ -386,12 +341,10 @@ function DatoContrato({ etiqueta, valor }: { etiqueta: string; valor: string }) 
 }
 
 const estilos = StyleSheet.create({
-  titulo: { marginTop: 26, marginBottom: 10 },
-  subtitulo: { marginBottom: 24, lineHeight: 22 },
-  aviso: { marginBottom: 20 },
+  subtitulo: { marginBottom: 20, lineHeight: 22 },
   error: { marginTop: 18 },
-  pegar: { marginTop: 12 },
-  pista: { marginTop: 18 },
+  codigo: { gap: 12, marginTop: 4 },
+  pista: { marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
   datos: { marginTop: 8, marginBottom: 18 },
   dato: {
     gap: 4,
@@ -399,5 +352,5 @@ const estilos = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: v5.colores.divisor,
   },
-  campos: { gap: 26, marginTop: 8 },
+  campos: { gap: 14, marginTop: 8 },
 });

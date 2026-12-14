@@ -88,10 +88,16 @@ const enBarraFija = (raiz: RaizActivacion, titulo: string) => {
   return tiene(pies[0]) && camposEnPantalla.every((campo) => !tiene(campo));
 };
 
+/** Etiqueta de la pestaña elegida del selector «Con correo / Con código de inquilino». */
+const pestanaElegida = (raiz: RaizActivacion) =>
+  raiz.root
+    .find((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected === true)
+    .findAll((n) => typeof n.props.children === 'string')[0].props.children;
+
 async function irAlPaso2(raiz: Awaited<ReturnType<typeof renderizarPantalla>>['raiz']) {
   mockValidar.mockResolvedValueOnce(SIN_CUENTA);
-  await escribirEn(raiz, 'Código de activación', 'rc ab3d 9kpx');
-  await pulsar(raiz, 'Abrir mi contrato');
+  await escribirEn(raiz, 'Código que te dio tu arrendador', 'rc ab3d 9kpx');
+  await pulsar(raiz, 'Ver mi contrato');
 }
 
 async function llenarPaso2(
@@ -122,39 +128,63 @@ describe('activar: paso 1 (el código)', () => {
   it('Pegar código llena el campo y espera el envío explícito', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
     await pulsar(raiz, 'Pegar código');
-    expect(campoDe(raiz, 'Código de activación')?.props.value).toBe('RC-AB3D-9KPX');
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')?.props.value).toBe('RC-AB3D-9KPX');
     expect(mockValidar).not.toHaveBeenCalled();
   });
 
-  it('campo con el autofill y el teclado correctos y botón "Abrir mi contrato"', async () => {
+  it('campo con el autofill y el teclado correctos y botón "Ver mi contrato"', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
-    expect(campoDe(raiz, 'Código de activación')?.props).toMatchObject({
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')?.props).toMatchObject({
       autoCapitalize: 'characters',
       autoCorrect: false,
     });
-    expect(hayBoton(raiz, 'Abrir mi contrato')).toBe(true);
+    expect(hayBoton(raiz, 'Ver mi contrato')).toBe(true);
   });
 
-  it('R4-D: "Abrir mi contrato" queda en el pie de la pantalla de acceso, con el título del paso arriba', async () => {
+  it('RD5-2-d: «Entrar» con la pestaña de código elegida; el campo y «Pegar código» van antes de «Ver mi contrato»', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
-    expect(enBarraFija(raiz, 'Abrir mi contrato')).toBe(true);
-    expect(textosDe(raiz)).toContain('Abre tu puerta con el código.');
+    expect(textosDe(raiz)).toContain('Entrar');
+    expect(pestanaElegida(raiz)).toBe('Con código de inquilino');
+    // Orden en la pantalla: campo → «Pegar código» → «Ver mi contrato» → nota del plazo.
+    const orden = ['Código que te dio tu arrendador', 'Pegar código', 'Ver mi contrato', 'sirve por 7 días'];
+    const posiciones = orden.map((fragmento) =>
+      textosDe(raiz).findIndex((texto) => texto.includes(fragmento)),
+    );
+    expect(posiciones.every((p) => p >= 0)).toBe(true);
+    expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones);
+    // «Ver mi contrato» ya no va anclado al pie ni dentro del campo (captura 04 de la maqueta v5).
+    expect(enBarraFija(raiz, 'Ver mi contrato')).toBe(false);
+    const campos = raiz.root.findAll(
+      (n) => typeof n.type === 'string' && n.props.testID === 'campo-acceso-v5',
+    );
+    for (const campo of campos) {
+      expect(campo.findAll((n) => n.props.children === 'Ver mi contrato')).toHaveLength(0);
+    }
+  });
+
+  it('muestra la ayuda del campo según lo escrito: vacío, conteo y «Listo»', async () => {
+    const { raiz } = await renderizarPantalla(<Activar />);
+    expect(textosDe(raiz)).toContain('Puedes escribirlo con o sin «RC-».');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'rc ab3d');
+    expect(textosDe(raiz)).toContain('4 de 8');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'rc ab3d 9kpx');
+    expect(textosDe(raiz)).toContain('Listo. Lo revisamos al tocar «Ver mi contrato».');
   });
 
   it('mientras se escribe, muestra el valor como RC-XXXX-XXXX', async () => {
     const { raiz } = await renderizarPantalla(<Activar />);
-    await escribirEn(raiz, 'Código de activación', 'rcab3d9kpx');
-    expect(campoDe(raiz, 'Código de activación')?.props.value).toBe('RC-AB3D-9KPX');
-    await escribirEn(raiz, 'Código de activación', 'rc ab3d');
-    expect(campoDe(raiz, 'Código de activación')?.props.value).toBe('RC-AB3D');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'rcab3d9kpx');
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')?.props.value).toBe('RC-AB3D-9KPX');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'rc ab3d');
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')?.props.value).toBe('RC-AB3D');
   });
 
   it.each(['', '   ', 'hola', 'RC-AB3D', 'RC-AB3D-9KP0', 'RC-AB3D-9KPXZ', '12345678'])(
     'un código mal formado (%j) NO se envía al servidor',
     async (malo) => {
       const { raiz } = await renderizarPantalla(<Activar />);
-      await escribirEn(raiz, 'Código de activación', malo);
-      await pulsar(raiz, 'Abrir mi contrato');
+      await escribirEn(raiz, 'Código que te dio tu arrendador', malo);
+      await pulsar(raiz, 'Ver mi contrato');
       expect(mockValidar).not.toHaveBeenCalled();
       expect(textosDe(raiz).join(' ')).toContain(
         'Revisa el código: tiene el formato RC-XXXX-XXXX.',
@@ -172,8 +202,8 @@ describe('activar: paso 1 (el código)', () => {
   it('un código inexistente (404) muestra "Código de acceso no válido." y se queda en el paso 1', async () => {
     mockValidar.mockRejectedValueOnce(error(404, 'NO_ENCONTRADO'));
     const { raiz } = await renderizarPantalla(<Activar />);
-    await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Abrir mi contrato');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'RC-AB3D-9KPX');
+    await pulsar(raiz, 'Ver mi contrato');
     expect(textosDe(raiz)).toContain('Código de acceso no válido.');
     expect(hayBoton(raiz, 'Probar otro código')).toBe(true);
     expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
@@ -182,8 +212,8 @@ describe('activar: paso 1 (el código)', () => {
   it('429: "Demasiados intentos con códigos inválidos. Espera 15 minutos e inténtalo de nuevo."', async () => {
     mockValidar.mockRejectedValueOnce(error(429, 'DEMASIADOS_INTENTOS'));
     const { raiz } = await renderizarPantalla(<Activar />);
-    await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Abrir mi contrato');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'RC-AB3D-9KPX');
+    await pulsar(raiz, 'Ver mi contrato');
     expect(textosDe(raiz)).toContain(
       'Demasiados intentos con códigos inválidos. Espera 15 minutos e inténtalo de nuevo.',
     );
@@ -192,8 +222,8 @@ describe('activar: paso 1 (el código)', () => {
   it('sin conexión muestra su mensaje y no reintenta solo', async () => {
     mockValidar.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Activar />);
-    await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Abrir mi contrato');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'RC-AB3D-9KPX');
+    await pulsar(raiz, 'Ver mi contrato');
     expect(textosDe(raiz).join(' ')).toMatch(/conexión a internet/);
     expect(mockValidar).toHaveBeenCalledTimes(1);
   });
@@ -202,8 +232,8 @@ describe('activar: paso 1 (el código)', () => {
     let terminar!: (v: unknown) => void;
     mockValidar.mockReturnValueOnce(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<Activar />);
-    await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Abrir mi contrato');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'RC-AB3D-9KPX');
+    await pulsar(raiz, 'Ver mi contrato');
     const bloqueado = botonDe(raiz, 'Entrando…');
     expect(bloqueado.props.disabled).toBe(true);
     expect(bloqueado.props.accessibilityState).toMatchObject({ busy: true });
@@ -342,7 +372,7 @@ describe('activar: paso 2 (crear la cuenta)', () => {
     await llenarPaso2(raiz);
     await pulsar(raiz, 'Crear mi cuenta');
     expect(textosDe(raiz)).toContain('Código de acceso no válido.');
-    expect(campoDe(raiz, 'Código de activación')).toBeDefined();
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')).toBeDefined();
   });
 
   it('429 muestra el mensaje de espera de 15 minutos', async () => {
@@ -371,8 +401,8 @@ describe('activar: la persona ya tiene cuenta (lo dice validar-codigo)', () => {
   it('muestra el mensaje del servidor y "Iniciar sesión" lleva al login con el código pendiente', async () => {
     mockValidar.mockResolvedValueOnce(CON_CUENTA);
     const { raiz } = await renderizarPantalla(<Activar />);
-    await escribirEn(raiz, 'Código de activación', 'RC-AB3D-9KPX');
-    await pulsar(raiz, 'Abrir mi contrato');
+    await escribirEn(raiz, 'Código que te dio tu arrendador', 'RC-AB3D-9KPX');
+    await pulsar(raiz, 'Ver mi contrato');
     expect(textosDe(raiz)).toContain('Inicia sesión y agrega este código desde la app.');
     expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
     expect(enBarraFija(raiz, 'Iniciar sesión')).toBe(true);
@@ -389,16 +419,16 @@ describe('activar/[codigo]: el enlace rentcheck://activar/<codigo>', () => {
   it('rellena el código ya escrito y NO llama al servidor por sí sola', async () => {
     mockParams = { codigo: 'rc-ab3d-9kpx' };
     const { raiz } = await renderizarPantalla(<ActivarConEnlace />);
-    expect(campoDe(raiz, 'Código de activación')?.props.value).toBe('RC-AB3D-9KPX');
+    expect(campoDe(raiz, 'Código que te dio tu arrendador')?.props.value).toBe('RC-AB3D-9KPX');
     expect(mockValidar).not.toHaveBeenCalled();
     expect(mockCompletar).not.toHaveBeenCalled();
   });
 
-  it('el usuario toca "Abrir mi contrato" para enviarlo', async () => {
+  it('el usuario toca "Ver mi contrato" para enviarlo', async () => {
     mockParams = { codigo: 'RC-AB3D-9KPX' };
     mockValidar.mockResolvedValueOnce(SIN_CUENTA);
     const { raiz } = await renderizarPantalla(<ActivarConEnlace />);
-    await pulsar(raiz, 'Abrir mi contrato');
+    await pulsar(raiz, 'Ver mi contrato');
     expect(mockValidar).toHaveBeenCalledWith('RC-AB3D-9KPX');
     expect(textosDe(raiz).join(' ')).toContain('Hola, Camilo Pardo');
   });
@@ -409,7 +439,7 @@ describe('activar/[codigo]: el enlace rentcheck://activar/<codigo>', () => {
       mockParams = { codigo: malo };
       const { raiz } = await renderizarPantalla(<ActivarConEnlace />);
       expect(textosDe(raiz)).toContain('El enlace no es válido. Escribe tu código.');
-      expect(campoDe(raiz, 'Código de activación')?.props.value).toBe('');
+      expect(campoDe(raiz, 'Código que te dio tu arrendador')?.props.value).toBe('');
       expect(mockValidar).not.toHaveBeenCalled();
     },
   );

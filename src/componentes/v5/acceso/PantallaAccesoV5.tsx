@@ -1,27 +1,34 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { v5 } from '@/tema';
-import { BotonTexto } from '../BotonTexto';
+import { conAlfa, v5 } from '@/tema';
 import { Ceja } from '../Ceja';
+import { IconoV5 } from '../iconos/IconoV5';
+import { Titular } from '../Titular';
 
 interface Props {
-  /** Etiqueta mono a la derecha de «← Atrás» («Paso 1 de 2», «Arrendador»). */
+  /** La ceja mono sobre el titular («RentCheck», «Arrendador»). */
   etiqueta?: string;
-  /** Qué hace «← Atrás»; por defecto, volver a la pantalla anterior. */
+  /** El titular de la pantalla. */
+  titulo?: string;
+  /** Qué hace «Atrás»; por defecto, volver a la pantalla anterior. */
   onVolver?: () => void;
-  /** Sin «← Atrás» (la bienvenida). */
-  sinVolver?: boolean;
   /** Lo que va pegado abajo: la acción principal y su pie. */
   pie?: ReactNode;
   children: ReactNode;
   testID?: string;
 }
 
-export function PantallaAccesoV5({ etiqueta, onVolver, sinVolver = false, pie, children, testID }: Props) {
+const ALTO_FRANJA = 150;
+
+/**
+ * El marco de Entrar (maqueta v5, capturas 03 y 04): franja de foto arriba con el botón «Atrás», y
+ * debajo el panel crema con la ceja, el titular y el contenido de cada pantalla.
+ */
+export function PantallaAccesoV5({ etiqueta, titulo, onVolver, pie, children, testID }: Props) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   return (
@@ -31,28 +38,35 @@ export function PantallaAccesoV5({ etiqueta, onVolver, sinVolver = false, pie, c
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          estilos.contenido,
-          { paddingBottom: bottom + 24 },
-        ]}
+        contentContainerStyle={estilos.contenido}
       >
-        {sinVolver ? null : (
-          <>
-            <View style={[estilos.foto, { paddingTop: top + 10 }]}>
-              <Image source={require('../../../../assets/bienvenida/2.jpg')} resizeMode="cover"
-                accessible={false} style={StyleSheet.absoluteFill} />
-              <View style={estilos.volver}>
-                <BotonTexto titulo="Atrás" icono="atras" color={v5.colores.crema}
-                  onPress={onVolver ?? (() => router.back())} />
-              </View>
+        <View testID="franja-acceso" style={[estilos.foto, { height: ALTO_FRANJA + top }]}>
+          <Image
+            source={require('../../../../assets/bienvenida/2.jpg')}
+            resizeMode="cover"
+            accessible={false}
+            style={[StyleSheet.absoluteFill, estilos.imagen]}
+          />
+          <Pressable
+            testID="atras-acceso"
+            accessibilityRole="button"
+            accessibilityLabel="Atrás"
+            onPress={onVolver ?? (() => router.back())}
+            style={({ pressed }) => [estilos.atras, { top: top + 14 }, pressed && estilos.presionado]}
+          >
+            <IconoV5 nombre="atras" tamano={22} color={v5.colores.crema} grosor={2.2} />
+          </Pressable>
+        </View>
+        <View style={[estilos.panel, { paddingBottom: bottom + 30 }]}>
+          {etiqueta ? <Ceja>{etiqueta}</Ceja> : null}
+          {titulo ? <Titular style={estilos.titulo}>{titulo}</Titular> : null}
+          {children}
+          {pie ? (
+            <View testID="pie-acceso" style={estilos.pie}>
+              {pie}
             </View>
-            {etiqueta ? <Ceja>{etiqueta}</Ceja> : null}
-          </>
-        )}
-        {children}
-        {pie ? <View testID="pie-acceso" style={estilos.pie}>
-            {pie}
-          </View> : null}
+          ) : null}
+        </View>
       </ScrollView>
     </View>
   );
@@ -60,11 +74,23 @@ export function PantallaAccesoV5({ etiqueta, onVolver, sinVolver = false, pie, c
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { flexGrow: 1, paddingHorizontal: 24 },
-  foto: {
-    minHeight: 132, marginHorizontal: -24, marginBottom: 18,
-    backgroundColor: v5.colores.tinta, paddingHorizontal: 16,
+  contenido: { flexGrow: 1 },
+  foto: { backgroundColor: v5.colores.tinta, overflow: 'hidden' },
+  imagen: { width: '100%', height: '100%', opacity: 0.85 },
+  atras: {
+    position: 'absolute',
+    left: 14,
+    width: v5.medidas.areaTactil,
+    height: v5.medidas.areaTactil,
+    borderRadius: 16,
+    backgroundColor: v5.colores.tinta,
+    borderWidth: 1,
+    borderColor: conAlfa(v5.colores.crema, 0.25),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  volver: { alignSelf: 'flex-start', backgroundColor: v5.colores.tinta, borderRadius: 14, paddingHorizontal: 12 },
+  presionado: { opacity: 0.7 },
+  panel: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 20 },
+  titulo: { marginTop: 6, marginBottom: 16 },
   pie: { marginTop: 'auto', paddingTop: 24, gap: 14 },
 });
