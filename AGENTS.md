@@ -90,3 +90,12 @@ Termina con código 1 si hay algún archivo `FUERA DE ZONA`: corrígelo (reviert
 
 ### (i) Lo que B/C/D nunca hacen
 Nunca corren Expo/Metro (`npx expo start`, `npm start`, `npm run android`) ni hacen push, merge o force-push (eso es de Jesús, con `integrar.ps1`).
+
+## Trabajo en la nube
+Desde ahora cada entrega se hace en una sesión en la nube (Ubuntu, Node 22) y llega como un PR a `main`; el CI de `.github/workflows/ci.yml` (tsc, lint, jest) reemplaza la integración local. Lo de «Trabajo en paralelo» (carriles, `carril.ps1`, `verificar-zona.ps1`, `integrar.ps1`, rutas `C:\…`) **vale solo en el PC**.
+- **Dependencias:** el hook SessionStart (`.claude/settings.json`) corre `scripts/instalar-dependencias.sh`, que solo actúa si `CLAUDE_CODE_REMOTE=true` y hace `npm ci` solo si cambió `package.json`, `package-lock.json` o el propio script.
+- **Modo autónomo:** no preguntar ni esperar confirmaciones. Ante una duda, decidir lo más conservador (lo que cambie menos y no rompa nada) y anotarlo en «Dudas» del reporte.
+- **Reporte:** `docs/reportes/<código>.md` dentro de la rama, con el formato de siempre.
+- **Antes de subir:** `npx tsc --noEmit`, `npm run lint` y `npx jest --maxWorkers=2` (suite completa).
+- **Zona:** comprobarla con `git diff --stat origin/main...HEAD` contra la lista del prompt (`verificar-zona.ps1` es solo para el PC).
+- **Git:** nunca push a `main` ni merge; solo la rama de la tarea. Si la rama queda vieja: `git merge origin/main`, resolver y volver a probar.
