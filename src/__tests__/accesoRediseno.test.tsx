@@ -81,7 +81,8 @@ describe('bienvenida', () => {
 
   it.each([false, true])('avanza si se permite el movimiento y respeta la pausa (%s)', async (reducir) => {
     mockMovimiento.mockReturnValue(reducir);
-    jest.useFakeTimers();
+    // Solo setTimeout/Date: falsear microtareas y nextTick dejaría colgado el `await` del arnés de pantallas.
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'setImmediate', 'nextTick'] });
     const { raiz } = await renderizarPantalla(<Bienvenida />);
     const foto = (alt: string) => raiz.root.findAll((n) =>
       n.props.accessible === true && n.props.accessibilityLabel === alt,
