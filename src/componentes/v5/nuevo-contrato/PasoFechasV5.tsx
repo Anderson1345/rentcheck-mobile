@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { CampoTexto } from '../../CampoTexto';
 import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas';
 import { v5 } from '../../../tema';
 import { compararFechas, formatearFechaLarga } from '../../../utilidades/fechas';
-import { SelectorFecha } from '../../contratos/PasoFechas';
+import { SelectorFecha } from '../../contratos/SelectorFecha';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
-import { Ayuda, CampoV5, estilosPaso, Fichas, MensajeError } from '../formulario/Controles';
+import { Ayuda, estilosPaso, Fichas, MensajeError } from '../formulario/Controles';
 import { opcionesInicio } from './pasos';
 import { REGLA_PRIMER_COBRO } from './textos';
 
@@ -102,7 +103,7 @@ export function PasoFechasV5({ valores, errores, hoy, sugerida, cambiar }: Props
         elegida={valores.diaPago}
         onElegir={(diaPago) => cambiar({ diaPago })}
       />
-      <CampoV5
+      <CampoTexto
         etiqueta="Día de pago (1 a 31)"
         valor={valores.diaPago}
         onCambio={(diaPago) => cambiar({ diaPago })}

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 
 import type { DatosActualizarInmueble, DatosCrearInmueble } from '../api/inmuebles';
+import { hoyBogota } from '../utilidades/fechas';
 
 const texto = (mensaje: string) => z.string().trim().min(1, mensaje);
 
@@ -13,7 +14,29 @@ const campos = {
   matricula_inmobiliaria: texto('Escribe la matrícula inmobiliaria.'),
   /** Estrato 1 a 6; null mientras no se elija. */
   estrato: z.number().int().min(1).max(6).nullable(),
+  /** Opcional: null si se deja vacío. */
+  avaluoCentavos: z
+    .number()
+    .int()
+    .min(1, 'El avalúo debe ser mayor que cero.')
+    .nullable()
+    .default(null),
+  /** Texto del campo; vacío si no se sabe. */
+  avaluoAnio: z
+    .string()
+    .trim()
+    .refine(
+      (anio) =>
+        anio === '' || (/^\d{4}$/.test(anio) && Number(anio) >= 2000 && anio <= anioActual()),
+      'Escribe un año entre 2000 y el actual.',
+    )
+    .default(''),
 };
+
+/** El año de hoy en Bogotá («2026»): el servidor no acepta un avalúo de un año futuro. */
+const anioActual = () => hoyBogota().slice(0, 4);
+
+const anioDe = (texto: string): number | null => (texto === '' ? null : Number(texto));
 
 export const MENSAJE_ESTRATO = 'Elige el estrato (1 a 6).';
 
@@ -49,6 +72,8 @@ export function armarCuerpoCrear(datos: DatosFormularioCrear): DatosCrearInmuebl
   if (datos.uso_unidad_principal === 'RESIDENCIAL' && datos.estrato !== null) {
     cuerpo.estrato = datos.estrato;
   }
+  if (datos.avaluoCentavos !== null) cuerpo.avaluo_catastral_centavos = datos.avaluoCentavos;
+  if (datos.avaluoAnio !== '') cuerpo.avaluo_anio = Number(datos.avaluoAnio);
   return cuerpo;
 }
 
@@ -67,5 +92,9 @@ export function camposCambiados(
     cambios.matricula_inmobiliaria = nuevos.matricula_inmobiliaria;
   }
   if (nuevos.estrato !== original.estrato) cambios.estrato = nuevos.estrato;
+  if (nuevos.avaluoCentavos !== original.avaluoCentavos) {
+    cambios.avaluo_catastral_centavos = nuevos.avaluoCentavos;
+  }
+  if (nuevos.avaluoAnio !== original.avaluoAnio) cambios.avaluo_anio = anioDe(nuevos.avaluoAnio);
   return cambios;
 }

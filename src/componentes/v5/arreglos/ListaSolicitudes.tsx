@@ -20,7 +20,7 @@ import { Segmento } from '../Segmento';
 import { EstadoVacio } from '../EstadoVacio';
 import { FilaArreglo } from './FilaArreglo';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 
 const VACIO: Record<SegmentoSolicitudes, { titulo: string; mensaje: string }> = {
   abiertas: {
@@ -43,8 +43,14 @@ export function ListaSolicitudes({ contrato }: { contrato: ContratoInquilinoResu
   return (
     <View style={estilos.grupo}>
       {puedeCrearSolicitud(contrato.estado) ? (
-        <Boton variante="ambar" titulo="Nueva solicitud" onPress={() => router.push('/nueva-solicitud')} />
-      ) : motivoSinCrear ? <Aviso tono="informacion" mensaje={motivoSinCrear} /> : null}
+        <Boton
+          variante="ambar"
+          titulo="Nueva solicitud"
+          onPress={() => router.push('/nueva-solicitud')}
+        />
+      ) : motivoSinCrear ? (
+        <Aviso tono="informacion" mensaje={motivoSinCrear} />
+      ) : null}
       {consulta.data === undefined ? (
         consulta.isPending ? (
           <EsqueletoCarga filas={3} />
@@ -59,7 +65,6 @@ export function ListaSolicitudes({ contrato }: { contrato: ContratoInquilinoResu
           onSegmento={setSegmento}
         />
       )}
-
     </View>
   );
 }
@@ -90,12 +95,25 @@ function ListaConSegmentos({
         onCambiar={onSegmento}
       />
       {visibles.length === 0 ? (
-        <EstadoVacio testID="solicitudes-vacias" titulo={VACIO[segmento].titulo} detalle={VACIO[segmento].mensaje} />
+        <EstadoVacio
+          testID="solicitudes-vacias"
+          titulo={VACIO[segmento].titulo}
+          detalle={VACIO[segmento].mensaje}
+        />
       ) : (
-        <View>{visibles.map((solicitud, indice) => (
-          <FilaArreglo key={solicitud.id} solicitud={solicitud} numero={indice + 1} contexto={unidad}
-            onPress={() => router.push({ pathname: '/solicitud/[id]', params: { id: solicitud.id } })} />
-        ))}</View>
+        <View>
+          {visibles.map((solicitud, indice) => (
+            <FilaArreglo
+              key={solicitud.id}
+              solicitud={solicitud}
+              numero={indice + 1}
+              contexto={unidad}
+              onPress={() =>
+                router.push({ pathname: '/solicitud/[id]', params: { id: solicitud.id } })
+              }
+            />
+          ))}
+        </View>
       )}
     </>
   );

@@ -9,7 +9,7 @@ import {
   MensajeAccion,
   ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
-import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
+import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { Texto } from '@/componentes/Texto';
 import {
   CargaDecision,
@@ -63,9 +63,7 @@ export default function TerminacionAnticipada() {
           );
         }
         if (confirmacion.fase === 'exito') {
-          return (
-            <ResultadoAccion sello titulo={textoConfirmada(confirmacion, contrato)} />
-          );
+          return <ResultadoAccion sello titulo={textoConfirmada(confirmacion, contrato)} />;
         }
 
         // Una vez intentada, la confirmación se queda a la vista aunque el detalle cambie: hay que leer

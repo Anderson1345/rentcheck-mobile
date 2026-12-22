@@ -1,3 +1,4 @@
+import { hoyBogota } from '../../utilidades/fechas';
 import {
   armarCuerpoCrear,
   camposCambiados,
@@ -72,6 +73,12 @@ describe('esquemaCrearInmueble', () => {
   });
 });
 
+/** El avalúo se dejó vacío. */
+const SIN_AVALUO: { avaluoCentavos: number | null; avaluoAnio: string } = {
+  avaluoCentavos: null,
+  avaluoAnio: '',
+};
+
 describe('armarCuerpoCrear', () => {
   it('residencial: envía el estrato y el uso', () => {
     expect(
@@ -81,6 +88,7 @@ describe('armarCuerpoCrear', () => {
         matricula_inmobiliaria: 'M',
         uso_unidad_principal: 'RESIDENCIAL',
         estrato: 3,
+        ...SIN_AVALUO,
       }),
     ).toEqual({
       direccion: 'D',
@@ -98,6 +106,7 @@ describe('armarCuerpoCrear', () => {
       matricula_inmobiliaria: 'M',
       uso_unidad_principal: 'COMERCIAL',
       estrato: 3,
+      ...SIN_AVALUO,
     });
     expect(cuerpo).toEqual({
       direccion: 'D',
@@ -115,6 +124,7 @@ describe('esquemaEditarInmueble y camposCambiados', () => {
     ciudad: 'Bogotá',
     matricula_inmobiliaria: 'M-1',
     estrato: 3 as number | null,
+    ...SIN_AVALUO,
   };
 
   it('el estrato puede quedar vacío en el formulario (el servidor decide)', () => {
@@ -140,6 +150,53 @@ describe('esquemaEditarInmueble y camposCambiados', () => {
   it('poner estrato donde no había', () => {
     expect(camposCambiados({ ...ORIGINAL, estrato: null }, { ...ORIGINAL, estrato: 5 })).toEqual({
       estrato: 5,
+    });
+  });
+});
+
+describe('Avalúo catastral (opcional)', () => {
+  const EDITAR = {
+    direccion: 'Calle 1',
+    ciudad: 'Bogotá',
+    matricula_inmobiliaria: 'M-1',
+    estrato: 3 as number | null,
+    ...SIN_AVALUO,
+  };
+  const anioSiguiente = String(Number(hoyBogota().slice(0, 4)) + 1);
+
+  it('vacío es válido y no se envía', () => {
+    expect(esquemaEditarInmueble.safeParse(EDITAR).success).toBe(true);
+    const cuerpo = armarCuerpoCrear({ ...EDITAR, uso_unidad_principal: 'COMERCIAL' });
+    expect('avaluo_catastral_centavos' in cuerpo).toBe(false);
+    expect('avaluo_anio' in cuerpo).toBe(false);
+  });
+
+  it('escrito: viaja en centavos y con su año', () => {
+    expect(
+      armarCuerpoCrear({
+        ...EDITAR,
+        uso_unidad_principal: 'COMERCIAL',
+        avaluoCentavos: 18_000_000_000,
+        avaluoAnio: '2025',
+      }),
+    ).toMatchObject({ avaluo_catastral_centavos: 18_000_000_000, avaluo_anio: 2025 });
+  });
+
+  it.each([
+    ['cero', { avaluoCentavos: 0 }],
+    ['año anterior a 2000', { avaluoAnio: '1999' }],
+    ['año futuro', { avaluoAnio: anioSiguiente }],
+    ['año incompleto', { avaluoAnio: '202' }],
+  ])('%s: no es válido', (_caso, extra) => {
+    expect(esquemaEditarInmueble.safeParse({ ...EDITAR, ...extra }).success).toBe(false);
+  });
+
+  it('al editar solo viaja lo que cambió, y borrarlo se envía como null', () => {
+    const con = { ...EDITAR, avaluoCentavos: 100, avaluoAnio: '2025' };
+    expect(camposCambiados(con, { ...con, avaluoAnio: '2024' })).toEqual({ avaluo_anio: 2024 });
+    expect(camposCambiados(con, EDITAR)).toEqual({
+      avaluo_catastral_centavos: null,
+      avaluo_anio: null,
     });
   });
 });

@@ -1,9 +1,9 @@
-// Botones v2 (RD3): la acción principal es la barra de tinta con texto yeso; la secundaria es texto
-// subrayado sin fondo ni borde. El texto conserva contraste AA.
+// Botones con el dibujo de la v5: la acción principal es la barra de tinta; la secundaria, una línea de
+// tinta sin fondo. El texto conserva contraste AA.
 import { StyleSheet, Text, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { v2 } from '../../tema';
+import { v2, v5 } from '../../tema';
 import { Boton } from '../Boton';
 
 jest.mock('../Indicador', () => {
@@ -40,15 +40,14 @@ const contraste = (a: string, b: string) => {
 };
 
 describe('Boton secundario (v2)', () => {
-  it('es texto subrayado: sin borde ni fondo', () => {
+  it('es una línea de tinta sin fondo', () => {
     const raiz = renderizar(
       <Boton titulo="Cómo pagar" variante="secundario" onPress={() => undefined} />,
     );
     const e = estiloDeBoton(raiz);
-    expect(e.borderWidth).toBeUndefined();
+    expect(e.borderColor).toBe(v5.colores.tinta);
     expect(e.backgroundColor).toBe('transparent');
-    const texto = raiz.root.findAllByType(Text)[0];
-    expect(StyleSheet.flatten(texto.props.style).textDecorationLine).toBe('underline');
+    expect(e.minHeight).toBeGreaterThanOrEqual(48);
   });
 
   it('presionado baja un poco la opacidad, sin fondo nuevo', () => {

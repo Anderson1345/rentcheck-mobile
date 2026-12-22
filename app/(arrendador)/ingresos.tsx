@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PanelArrendador } from '@/api/panel';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { GraficaBarrasPeriodo } from '@/componentes/v2/GraficaBarrasPeriodo';
 import { Ceja } from '@/componentes/v5/Ceja';
@@ -70,7 +70,10 @@ export default function Ingresos() {
       showsVerticalScrollIndicator={false}
       style={estilos.pantalla}
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={[estilos.contenido, { paddingTop: top + 8, paddingBottom: bottom + 32 }]}
+      contentContainerStyle={[
+        estilos.contenido,
+        { paddingTop: top + 8, paddingBottom: bottom + 32 },
+      ]}
     >
       <BotonAtras onPress={volver} />
       {panel === undefined ? (
@@ -78,7 +81,10 @@ export default function Ingresos() {
           {consulta.isPending ? (
             <EsqueletoV2 filas={4} />
           ) : (
-            <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+            <ErrorConReintento
+              error={consulta.error}
+              onReintentar={() => void consulta.refetch()}
+            />
           )}
         </View>
       ) : (

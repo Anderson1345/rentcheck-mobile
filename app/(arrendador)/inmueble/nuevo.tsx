@@ -9,7 +9,7 @@ export default function NuevoInmueble() {
   const router = useRouter();
   const crear = useCrearInmueble();
 
-  // El formulario pone su propia pantalla, con "Crear inmueble" en la barra fija (R4-E).
+  // El formulario pone su propia pantalla, con "Crear inmueble" fijo abajo.
   return (
     <FormularioInmueble
       modo="crear"

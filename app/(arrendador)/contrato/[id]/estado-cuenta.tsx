@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorApi } from '@/api/cliente';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
 import { PantallaPila } from '@/componentes/PantallaPila';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { Ceja } from '@/componentes/v5/Ceja';

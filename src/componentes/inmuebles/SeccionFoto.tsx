@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { ArchivoFoto } from '../../api/inmuebles';
-import { colores, espaciado } from '../../tema';
+import { fuentes, v5 } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
 import type { NombreIcono } from '../iconos/Icono';
 import { DetalleTecnico } from '../DetalleTecnico';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
-import { Superficie } from '../Superficie';
-import { Texto } from '../Texto';
+import { Boton } from '../v5/Boton';
+import { Titular } from '../v5/Titular';
 import { OpcionesFoto } from './OpcionesFoto';
 import { PortadaInmueble } from './PortadaInmueble';
 import type { useSubidaFoto } from './useSubidaFoto';
@@ -71,14 +69,14 @@ export function SeccionFoto({
   if (elegirSinFoto && vista === null) {
     return (
       <View style={estilos.grupo}>
-        <EncabezadoSeccion titulo={titulo} />
+        <Titular nivel="seccion">{titulo}</Titular>
         {opciones}
       </View>
     );
   }
   return (
     <View style={estilos.grupo}>
-      <EncabezadoSeccion titulo={titulo} />
+      <Titular nivel="seccion">{titulo}</Titular>
       <PortadaInmueble
         url={vista}
         variante="grande"
@@ -89,24 +87,15 @@ export function SeccionFoto({
         alFallarUrl={alFallarUrl}
         ampliable
       />
-      {nota ? (
-        <Texto variante="secundario" color={colores.textoSecundario}>
-          {nota}
-        </Texto>
-      ) : null}
-      {subida?.subiendo ? (
-        <Texto variante="secundario" color={colores.textoSecundario}>
-          Subiendo foto…
-        </Texto>
-      ) : null}
+      {nota ? <Text style={estilos.nota}>{nota}</Text> : null}
+      {subida?.subiendo ? <Text style={estilos.nota}>Subiendo foto…</Text> : null}
       {subida?.error && subida.pendiente ? (
         <View style={estilos.grupo}>
           <Aviso mensaje={subida.error.mensaje} />
           <DetalleTecnico detalle={subida.error.detalle} />
           <Boton
             titulo="Reintentar"
-            variante="secundario"
-            ancho="completo"
+            variante="linea"
             deshabilitado={subida.subiendo}
             onPress={() => void subida.reintentar()}
           />
@@ -115,24 +104,18 @@ export function SeccionFoto({
       <Boton
         titulo="Cambiar foto"
         icono="camara"
-        variante="secundario"
-        ancho="completo"
+        variante="linea"
         onPress={() => setVerOpciones((visible) => !visible)}
       />
-      {verOpciones ? <Superficie>{opciones}</Superficie> : null}
+      {verOpciones ? opciones : null}
       {onQuitar ? (
-        <Boton
-          titulo="Quitar foto"
-          variante="secundario"
-          ancho="completo"
-          deshabilitado={ocupado}
-          onPress={onQuitar}
-        />
+        <Boton titulo="Quitar foto" variante="linea" deshabilitado={ocupado} onPress={onQuitar} />
       ) : null}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
+  grupo: { gap: 10 },
+  nota: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
 });

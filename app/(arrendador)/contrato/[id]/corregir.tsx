@@ -1,44 +1,47 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { ErrorApi } from '@/api/cliente';
 import { type ContratoDetalle, corregirContrato, type RespuestaCorreccion } from '@/api/contratos';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoDinero } from '@/componentes/CampoDinero';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
   CargaContrato,
   MensajeAccion,
-  NoEncontradoContrato,
 } from '@/componentes/contratos/AccionesContrato';
-import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
+import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
-import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Texto } from '@/componentes/Texto';
+import { Boton } from '@/componentes/v5/Boton';
+import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
+import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { puedeCorregir } from '@/contratos/acciones';
 import {
   camposCambiadosContrato,
+  type CuerpoCorregirContrato,
   erroresCorreccion,
   type ErroresCorreccion,
   valoresDeContrato,
   type ValoresCorreccion,
 } from '@/contratos/correccion';
+import { numeroDe } from '@/contratos/detallesError';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { useEnvioReintentable } from '@/contratos/useAccionContrato';
-import { colores, espaciado } from '@/tema';
 import { hoyBogota } from '@/utilidades/fechas';
 
-// Corregir datos del contrato (rediseño R4-E): secciones Pago, Fechas y Garantía y condiciones con la
-// etiqueta afuera; solo se envía lo que cambió y, sin cambios, no se llama al servidor; el depósito solo
-// fuera de vivienda; "Guardar correcciones" en la barra fija. Solo sin vincular y PROGRAMADO o ACTIVO,
-// como en el detalle (puedeCorregir).
+const TITULO = 'Corregir el contrato';
+
+// Corregir datos del contrato (v5): grupos Pago, Fechas y Garantía y condiciones; solo se envía lo que
+// cambió y, sin cambios, no se llama al servidor; el depósito solo fuera de vivienda. Solo sin vincular y
+// PROGRAMADO o ACTIVO, como en el detalle (puedeCorregir). Si el arriendo nuevo supera el tope legal, se
+// advierte y se pide confirmación (D-23), igual que al crear.
 export default function CorregirContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <CargaContrato id={id} sinMarco noEncontrado={() => <NoEncontradoContrato />}>
+    <CargaContrato id={id} titulo={TITULO}>
       {(contrato) => <Formulario contrato={contrato} />}
     </CargaContrato>
   );
@@ -51,19 +54,24 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
   const [errores, setErrores] = useState<ErroresCorreccion>({});
   const [sinCambios, setSinCambios] = useState(false);
   const envio = useEnvioReintentable<RespuestaCorreccion>(contrato.id);
+  const [tope, setTope] = useState<{
+    canonCentavos: number;
+    topeCentavos: number | null;
+    cambios: CuerpoCorregirContrato;
+  } | null>(null);
   const vivienda = esPlantillaVivienda(contrato.tipo_plantilla);
   const poner = (parcial: Partial<ValoresCorreccion>) => setValores((v) => ({ ...v, ...parcial }));
 
   if (envio.fase === 'exito' && envio.resultado) {
     return (
-      <PantallaPila
-        accionFija={<Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />}
+      <PantallaV5
+        ceja={contrato.unidad.nombre}
+        titulo="Datos corregidos"
+        respaldo="/contratos-arrendador"
+        pie={<Boton titulo="Listo" onPress={() => router.back()} />}
       >
-        <Texto variante="titulo" accessibilityRole="header">
-          Datos corregidos
-        </Texto>
         <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
@@ -80,28 +88,50 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
       setSinCambios(true);
       return;
     }
-    void envio.enviar(() => corregirContrato(contrato.id, cambios));
+    enviar(cambios);
+  }
+
+  function enviar(cambios: CuerpoCorregirContrato) {
+    void envio.enviar(
+      () => corregirContrato(contrato.id, cambios),
+      (falla) => {
+        if (!(falla instanceof ErrorApi) || falla.codigo !== 'CANON_SUPERA_TOPE_LEGAL')
+          return false;
+        setTope({
+          canonCentavos: numeroDe(falla.detalles, 'canon_centavos') ?? cambios.canon_centavos ?? 0,
+          topeCentavos: numeroDe(falla.detalles, 'tope_centavos'),
+          cambios,
+        });
+        return true;
+      },
+    );
   }
 
   return (
-    <PantallaPila
-      accionFija={
-        <Boton
-          titulo="Guardar correcciones"
-          tituloCargando="Guardando…"
-          cargando={envio.fase === 'enviando'}
-          ancho="completo"
-          onPress={guardar}
-        />
+    <FormularioV5
+      ceja={`${contrato.unidad.nombre} · ${contrato.inquilino.nombre}`}
+      titulo={TITULO}
+      respaldo="/contratos-arrendador"
+      accion={{ titulo: 'Guardar correcciones', onPress: guardar }}
+      enviando={envio.fase === 'enviando'}
+      sobreElBoton={
+        <>
+          {sinCambios ? <Aviso tono="informacion" mensaje="No hiciste ningún cambio." /> : null}
+          <MensajeAccion
+            fase="inactivo"
+            error={envio.error}
+            onVerificar={() => undefined}
+            recargable={envio.recargable}
+            onRecargar={() => void envio.recargar()}
+          />
+        </>
       }
     >
-      <Texto variante="secundario" color={colores.textoSecundario}>
-        Solo se envían los datos que cambies. Cada cambio genera una versión nueva del contrato.
-      </Texto>
-      {sinCambios ? <Aviso tono="informacion" mensaje="No hiciste ningún cambio." /> : null}
+      <GrupoCampos
+        explicacion={`Puedes corregirlo porque ${primerNombre(contrato.inquilino.nombre)} todavía no ha vinculado el contrato con su código. Después de eso, un cambio se hace con un otrosí. Cada corrección genera una versión nueva del contrato.`}
+      />
 
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo="Pago" />
+      <GrupoCampos titulo="Pago">
         <CampoDinero
           etiqueta="Canon mensual"
           valorCentavos={valores.canonCentavos}
@@ -143,10 +173,9 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
             error={errores.depositoCentavos}
           />
         )}
-      </View>
+      </GrupoCampos>
 
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo="Fechas" />
+      <GrupoCampos titulo="Fechas">
         <SelectorFecha
           etiqueta="Fecha de inicio"
           valor={valores.fechaInicio}
@@ -161,10 +190,9 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
           error={errores.fechaFin}
           onCambio={(fechaFin) => poner({ fechaFin })}
         />
-      </View>
+      </GrupoCampos>
 
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo="Garantía y condiciones" />
+      <GrupoCampos titulo="Garantía y condiciones">
         <CampoTexto
           etiqueta="Fiador, codeudor o póliza"
           valor={valores.datosFiador}
@@ -179,21 +207,24 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
           onCambio={(condiciones) => poner({ condiciones })}
           keyboardType="default"
           autoCapitalize="sentences"
-          returnKeyType="done"
+          multiline
         />
-      </View>
+      </GrupoCampos>
 
-      <MensajeAccion
-        fase="inactivo"
-        error={envio.error}
-        onVerificar={() => undefined}
-        recargable={envio.recargable}
-        onRecargar={() => void envio.recargar()}
-      />
-    </PantallaPila>
+      {tope ? (
+        <HojaTope
+          titulo="¿Guardar con este arriendo?"
+          confirmar="Guardar con este canon"
+          canonCentavos={tope.canonCentavos}
+          topeCentavos={tope.topeCentavos}
+          onConfirmar={() => {
+            setTope(null);
+            enviar({ ...tope.cambios, confirmar_supera_tope: true });
+          }}
+          onCambiar={() => setTope(null)}
+          onCerrar={() => setTope(null)}
+        />
+      ) : null}
+    </FormularioV5>
   );
 }
-
-const estilos = StyleSheet.create({
-  seccion: { gap: espaciado.sm },
-});

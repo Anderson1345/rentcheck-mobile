@@ -121,7 +121,8 @@ describe('Crear inmueble: formulario', () => {
 
   it('todos los campos de texto siguen siendo TextInput visibles (sin reubicarlos al enfocar)', async () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
-    expect(raiz.root.findAllByType(TextInput)).toHaveLength(3);
+    // Dirección, ciudad y matrícula, más los dos del avalúo opcional.
+    expect(raiz.root.findAllByType(TextInput)).toHaveLength(5);
   });
 
   it('Comercial oculta el selector de estrato; volver a Residencial lo muestra', async () => {

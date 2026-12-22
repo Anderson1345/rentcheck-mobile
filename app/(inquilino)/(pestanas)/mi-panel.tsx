@@ -9,9 +9,9 @@ import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilin
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import {
   AvisoVinculacionPendiente,
-  ErrorConReintento,
   EsqueletoMiPanel,
 } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { InicioContrato } from '@/componentes/v5/inquilino/InicioContrato';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';

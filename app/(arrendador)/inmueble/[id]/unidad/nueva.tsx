@@ -3,9 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Aviso } from '@/componentes/Aviso';
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { FormularioUnidad } from '@/componentes/inmuebles/FormularioUnidad';
-import { Texto } from '@/componentes/Texto';
+import { Ayuda } from '@/componentes/v5/formulario/Controles';
 import { useCrearUnidad } from '@/consultas/inmuebles';
-import { colores } from '@/tema';
 import { valoresDeUnidad } from '@/unidades/esquemas';
 
 /**
@@ -20,7 +19,7 @@ export default function NuevaUnidad() {
   const crear = useCrearUnidad(id);
 
   return (
-    <ConInmueble id={id}>
+    <ConInmueble id={id} titulo="Nueva unidad">
       {(inmueble) => {
         const origen =
           typeof desde === 'string' ? inmueble.unidades.find((u) => u.id === desde) : undefined;
@@ -45,9 +44,7 @@ export default function NuevaUnidad() {
                     mensaje="No encontramos la unidad para duplicar. Completa los datos de la nueva unidad."
                   />
                 ) : null}
-                <Texto variante="secundario" color={colores.textoSecundario}>
-                  Podrás agregar la foto después de crearla.
-                </Texto>
+                <Ayuda>Podrás agregar la foto después de crearla.</Ayuda>
               </>
             }
             onEditarInmueble={() =>

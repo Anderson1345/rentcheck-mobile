@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilino';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { MisPagosContrato } from '@/componentes/v5/inquilino/MisPagosContrato';

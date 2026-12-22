@@ -4,7 +4,7 @@ import { ErrorApi } from '@/api/cliente';
 import { Boton } from '@/componentes/Boton';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { DetalleSolicitudArrendador } from '@/componentes/v5/arreglos/DetalleSolicitudArrendador';
 import { PantallaPila } from '@/componentes/PantallaPila';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';

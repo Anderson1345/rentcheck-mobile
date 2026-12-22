@@ -1,18 +1,29 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { UrgenciaSolicitud } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
+import {
+  BotonInquilino as Boton,
+  PantallaInquilino as PantallaPila,
+  TextoInquilino as Texto,
+} from '@/componentes/v2/inquilino/BaseInquilino';
 import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
 import { Boton as BotonV5 } from '@/componentes/v5/Boton';
 import { Titular } from '@/componentes/v5/Titular';
 import { urgenciaArreglo } from '@/componentes/v5/arreglos/textos';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { SelectorAdjunto } from '@/componentes/mantenimiento/SelectorAdjunto';
 import { descripcionContrato } from '@/inquilino/seleccion';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
@@ -141,7 +152,10 @@ function Formulario({
   );
 
   return (
-    <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={estilos.pantalla}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <PantallaPila hoja accionFija={accionFija}>
         <View style={estilos.formulario}>
           <Titular>Nueva solicitud</Titular>
@@ -162,7 +176,11 @@ function Formulario({
               placeholderTextColor={colores.textoSecundario}
               cursorColor={colores.tintaCapa}
               selectionColor={colores.lima}
-              style={[tipografia.cuerpo, estilos.entrada, errorDescripcion ? estilos.conError : null]}
+              style={[
+                tipografia.cuerpo,
+                estilos.entrada,
+                errorDescripcion ? estilos.conError : null,
+              ]}
             />
             <Texto
               variante="secundario"
@@ -176,14 +194,21 @@ function Formulario({
             <Texto variante="etiqueta" color={colores.textoFuerte}>
               Urgencia
             </Texto>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Urgencia" style={estilos.campo}>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Urgencia"
+              style={estilos.campo}
+            >
               {OPCIONES_URGENCIA.map(({ valor }) => (
-                <Pressable key={valor} accessibilityRole="radio"
+                <Pressable
+                  key={valor}
+                  accessibilityRole="radio"
                   accessibilityLabel={urgenciaArreglo[valor]}
                   accessibilityState={{ checked: urgencia === valor }}
                   disabled={enviando}
                   onPress={() => setUrgencia(valor)}
-                  style={[estilos.radio, urgencia === valor && estilos.radioElegido]}>
+                  style={[estilos.radio, urgencia === valor && estilos.radioElegido]}
+                >
                   <Texto variante="etiqueta">{urgenciaArreglo[valor]}</Texto>
                 </Pressable>
               ))}
@@ -231,7 +256,14 @@ function Progreso({ fraccion }: { fraccion: number }) {
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1 },
-  radio: { minHeight: 50, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: v2.colores.lineaFuerte, borderRadius: 12 },
+  radio: {
+    minHeight: 50,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: v2.colores.lineaFuerte,
+    borderRadius: 12,
+  },
   radioElegido: { borderWidth: 2, borderColor: v2.colores.tinta },
   grupo: { gap: espaciado.md },
   formulario: { gap: espaciado.xl },

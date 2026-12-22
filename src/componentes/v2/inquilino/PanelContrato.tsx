@@ -1,7 +1,8 @@
 import { CampanaAlertas } from '@/componentes/alertas/CampanaAlertas';
 import { AccionTexto } from '@/componentes/v2/AccionTexto';
 import { Casa } from '@/componentes/v2/Casa';
-import { ContratoNoEncontrado, ErrorConReintento, EsqueletoMiPanel } from '@/componentes/inquilino/PortalInquilino';
+import { ContratoNoEncontrado, EsqueletoMiPanel } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { mensajeFinalizado, variantePanel } from '@/inquilino/seleccion';
 // Piezas del portal del inquilino (E6-A, solo lectura; Mi panel rediseñado en R3-B): selector de
 // contrato, panel por variante, fotos de entrega y los estados de error. Todo valor
@@ -32,7 +33,10 @@ import { diaDePeriodo } from '@/pagos/reglas';
 import { colores, espaciado, v2 } from '@/tema';
 import { formatearFechaAbreviada, formatearFechaLarga } from '@/utilidades/fechas';
 import { ChipEstado } from '@/componentes/ChipEstado';
-import { SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
+import {
+  SeccionInquilino as Superficie,
+  TextoInquilino as Texto,
+} from '@/componentes/v2/inquilino/BaseInquilino';
 import {
   AccesosPanel,
   ComoPagar,
@@ -237,17 +241,35 @@ export function PanelDelContrato({ contrato }: { contrato: ContratoInquilinoResu
   }
 }
 
-export function CabeceraContrato({ contrato, nombre, mostrarCampana = false }: { contrato: ContratoInquilinoResumen | null; nombre?: string; mostrarCampana?: boolean }) {
+export function CabeceraContrato({
+  contrato,
+  nombre,
+  mostrarCampana = false,
+}: {
+  contrato: ContratoInquilinoResumen | null;
+  nombre?: string;
+  mostrarCampana?: boolean;
+}) {
   const router = useRouter();
   const texto = contrato ? contrato.inmueble.direccion + ' · ' + contrato.unidad.nombre : null;
   return (
     <View style={estilos.cabecera}>
       {texto ? <Casa ancho={26} alto={16} ventanas={[]} animar={false} /> : null}
       <View style={estilos.flex}>
-        {texto ? <Texto variante="cuerpoFuerte" accessibilityRole="header">{texto}</Texto> : null}
+        {texto ? (
+          <Texto variante="cuerpoFuerte" accessibilityRole="header">
+            {texto}
+          </Texto>
+        ) : null}
         {nombre ? <Texto variante="secundario">{'Hola, ' + nombre}</Texto> : null}
       </View>
-      {texto ? <AccionTexto titulo="Mis contratos" accessibilityLabel={'Cambiar de contrato. ' + texto} onPress={() => router.push('/mis-contratos')} /> : null}
+      {texto ? (
+        <AccionTexto
+          titulo="Mis contratos"
+          accessibilityLabel={'Cambiar de contrato. ' + texto}
+          onPress={() => router.push('/mis-contratos')}
+        />
+      ) : null}
       {mostrarCampana ? <CampanaAlertas rol="inquilino" /> : null}
     </View>
   );
@@ -256,6 +278,11 @@ export function CabeceraContrato({ contrato, nombre, mostrarCampana = false }: {
 const estilos = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
-  tarjeta: { gap: espaciado.xs, borderTopWidth: 1.5, borderColor: v2.colores.tinta, paddingTop: 16 },
+  tarjeta: {
+    gap: espaciado.xs,
+    borderTopWidth: 1.5,
+    borderColor: v2.colores.tinta,
+    paddingTop: 16,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.xs },
 });

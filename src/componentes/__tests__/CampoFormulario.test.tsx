@@ -3,7 +3,7 @@
 import { StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import { alturas, colores, v2 } from '../../tema';
+import { fuentes, v5 } from '../../tema';
 import { CampoCodigoSeisDigitos } from '../CampoCodigoSeisDigitos';
 import { CampoDinero } from '../CampoDinero';
 import { CampoTexto } from '../CampoTexto';
@@ -56,14 +56,13 @@ describe.each([
     expect(textos(raiz.root)).toContain('Correo');
   });
 
-  it('la etiqueta es mono de 11 sp, en mayúsculas, color textoTer, y no es flotante (sin posición absoluta)', () => {
+  it('la etiqueta es de 14 sp en negrita, en tinta, y no es flotante (sin posición absoluta)', () => {
     const raiz = renderizar(campo());
     const etiqueta = raiz.root.findAllByType(Text).find((t) => t.props.children === 'Correo');
     const e = estilo(etiqueta as ReactTestInstance);
-    expect(e.fontSize).toBe(11);
-    expect(e.fontFamily).toBe(v2.fuentes.mono);
-    expect(e.textTransform).toBe('uppercase');
-    expect(e.color).toBe(v2.colores.textoTer);
+    expect(e.fontSize).toBe(14);
+    expect(e.fontFamily).toBe(fuentes.negrita);
+    expect(e.color).toBe(v5.colores.tinta);
     expect(e.position).toBeUndefined();
   });
 
@@ -75,36 +74,40 @@ describe.each([
     expect(textos(hijos[2])).toEqual(['Ayuda del campo']);
   });
 
-  it('el error va DEBAJO de la caja, en peligroTexto y anunciado, y reemplaza a la ayuda', () => {
+  it('el error va DEBAJO de la caja, en ladrillo y anunciado, y reemplaza a la ayuda', () => {
     const raiz = renderizar(campo({ ayuda: 'Ayuda', error: 'Escribe un correo válido' }));
     const hijos = hijosDelCampo(raiz);
     expect(hijos).toHaveLength(3);
     expect(hijos[1].props.testID).toBe('campo-caja');
     const error = hijos[2].findByType(Text);
     expect(error.props.children).toBe('Escribe un correo válido');
-    expect(estilo(error).color).toBe(colores.peligroTexto);
+    expect(estilo(error).color).toBe(v5.colores.ladrilloTexto);
     expect(error.props.accessibilityLiveRegion).toBe('polite');
     expect(textos(raiz.root)).not.toContain('Ayuda');
   });
 
-  it('la caja mide lo que dice alturas.campo (56) y es un campo subrayado: sin fondo ni radio', () => {
+  it('la caja mide 56 y tiene fondo claro, borde y esquinas redondeadas', () => {
     const raiz = renderizar(campo());
     const c = estilo(caja(raiz));
-    expect(alturas.campo).toBe(56);
-    expect(c.minHeight ?? c.height).toBe(alturas.campo);
-    expect(c.backgroundColor).toBeUndefined();
-    expect(c.borderRadius).toBeUndefined();
-    expect(c.borderBottomWidth).toBe(v2.medidas.lineaGruesa);
+    expect(c.minHeight).toBe(56);
+    expect(c.backgroundColor).toBe(v5.colores.campoFondo);
+    expect(c.borderColor).toBe(v5.colores.campoBorde);
+    expect(c.borderRadius).toBe(14);
   });
 
-  it('al enfocar solo cambia la línea de abajo: 3 dp de tinta; al salir vuelve', () => {
+  it('al enfocar solo cambia el borde, a tinta, sin mover el texto; al salir vuelve', () => {
     const raiz = renderizar(campo());
-    expect(estilo(caja(raiz)).borderBottomWidth).toBe(v2.medidas.lineaGruesa);
+    /** Del borde de la pantalla al texto: el borde más grueso se descuenta del relleno. */
+    const sangria = () => {
+      const c = estilo(caja(raiz));
+      return Number(c.borderWidth) + Number(c.paddingHorizontal);
+    };
+    const antes = sangria();
     act(() => entrada(raiz).props.onFocus());
-    expect(estilo(caja(raiz)).borderBottomWidth).toBe(3);
-    expect(estilo(caja(raiz)).borderBottomColor).toBe(v2.colores.tinta);
+    expect(estilo(caja(raiz)).borderColor).toBe(v5.colores.tinta);
+    expect(sangria()).toBe(antes);
     act(() => entrada(raiz).props.onBlur());
-    expect(estilo(caja(raiz)).borderBottomWidth).toBe(v2.medidas.lineaGruesa);
+    expect(estilo(caja(raiz)).borderColor).toBe(v5.colores.campoBorde);
   });
 
   it('el TextInput tiene la etiqueta como accessibilityLabel y no cambia de sitio al enfocar', () => {
@@ -115,12 +118,10 @@ describe.each([
     expect(JSON.stringify(estilo(entrada(raiz)))).toBe(antes);
   });
 
-  it('texto de 16 sp (20 en dinero) y sin relleno horizontal: el campo subrayado llega al borde', () => {
+  it('texto de 17 sp (20 en dinero)', () => {
     const raiz = renderizar(campo());
     const e = estilo(entrada(raiz));
-    expect([16, 20]).toContain(e.fontSize);
-    const c = estilo(caja(raiz));
-    expect(c.paddingHorizontal).toBe(0);
+    expect([17, 20]).toContain(e.fontSize);
   });
 });
 
@@ -188,7 +189,7 @@ describe('CampoTexto', () => {
     );
     const fila = hijosDelCampo(raiz)[0];
     expect(textos(fila)).toEqual(['Contraseña', '¿La olvidaste?']);
-    expect(estilo(fila).flexDirection).toBe('row');
+    expect(estilo(fila.findAllByType(View)[0]).flexDirection).toBe('row');
   });
 
   it('conserva la API de siempre: onCambio, onBlur, ref, maxLength, teclado y editable', () => {

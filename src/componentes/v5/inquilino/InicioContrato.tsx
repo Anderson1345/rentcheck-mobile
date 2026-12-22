@@ -21,22 +21,15 @@ import {
   useRefrescarSiNoEncontrado,
 } from '../../../consultas/inquilino';
 import { useMisPagos } from '../../../consultas/pagos';
-import {
-  type MesQueManda,
-  mesQueManda,
-  puedeVerDatosDePago,
-} from '../../../inquilino/mesQueManda';
+import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
 import { plazoDePago, textoVencidosPanel } from '../../../inquilino/miPanel';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
 import { primerNombre, ventanaDePeriodo } from '../../../pagos/presentacion';
 import { diaDePeriodo, montoSugerido } from '../../../pagos/reglas';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import {
-  ContratoNoEncontrado,
-  ErrorConReintento,
-  EsqueletoMiPanel,
-} from '../../inquilino/PortalInquilino';
+import { ContratoNoEncontrado, EsqueletoMiPanel } from '../../inquilino/PortalInquilino';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Cifra } from '../Cifra';
 import { FranjaFoto } from '../FranjaFoto';
 import { Titular } from '../Titular';
@@ -285,7 +278,9 @@ function DelMes({
           ventana={ventanaDePeriodo(periodo.estado)}
           frase={`${mes}: paga antes del ${diaYMes(periodo.fechaLimite)}`}
         >
-          <Text style={estilosInquilino.parrafo}>{`${plazoDePago(periodo.fechaLimite).texto}.`}</Text>
+          <Text
+            style={estilosInquilino.parrafo}
+          >{`${plazoDePago(periodo.fechaLimite).texto}.`}</Text>
           {porPagar}
           {vencidos}
           {pasos}
@@ -335,7 +330,11 @@ function DelMes({
           </Text>
           {vencidos}
           {pago ? (
-            <MotivoRechazo pago={pago} nombre={nombre} onEnviar={puedePagar ? onEnviar : undefined} />
+            <MotivoRechazo
+              pago={pago}
+              nombre={nombre}
+              onEnviar={puedePagar ? onEnviar : undefined}
+            />
           ) : null}
         </BloqueMes>
       );

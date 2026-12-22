@@ -4,7 +4,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { type ContratoInquilinoDetalle, solicitarTerminacionInquilino } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
+import {
+  BotonInquilino as Boton,
+  PantallaInquilino as PantallaPila,
+  TextoInquilino as Texto,
+} from '@/componentes/v2/inquilino/BaseInquilino';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   CargaContrato,
@@ -12,7 +16,7 @@ import {
   MensajeAccion,
 } from '@/componentes/contratos/AccionesContrato';
 import { AvisosContrato } from '@/componentes/contratos/LecturaContrato';
-import { SelectorFecha } from '@/componentes/contratos/PasoFechas';
+import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { BotonesTerminacion } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
@@ -43,9 +47,10 @@ export default function TerminacionInquilino() {
   return (
     <CargaContrato
       id={id}
+      titulo="Terminación anticipada"
+      respaldo="/mi-panel"
       usar={useDetalleInquilino}
       noEncontrado={() => <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />}
-      sinMarco
     >
       {(contrato) => <Contenido contrato={contrato} />}
     </CargaContrato>

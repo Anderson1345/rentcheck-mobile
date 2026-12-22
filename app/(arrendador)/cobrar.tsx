@@ -11,7 +11,7 @@ import {
   NotaRecordatorio,
   useAhora,
 } from '@/componentes/cobro/BotonRecordatorio';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
@@ -119,7 +119,10 @@ export default function Cobrar() {
           {consulta.isPending ? (
             <EsqueletoV2 filas={3} />
           ) : (
-            <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+            <ErrorConReintento
+              error={consulta.error}
+              onReintentar={() => void consulta.refetch()}
+            />
           )}
         </View>
       ) : morosos.length === 0 ? (

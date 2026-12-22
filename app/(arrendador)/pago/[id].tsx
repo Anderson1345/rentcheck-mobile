@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorApi } from '@/api/cliente';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { TextoV2 } from '@/componentes/v2/TextoV2';

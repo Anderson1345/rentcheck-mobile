@@ -195,7 +195,8 @@ export function useEnvioReintentable<R = unknown>(contratoId: string) {
   const [recargable, setRecargable] = useState(false);
   const enCurso = useRef(false);
 
-  async function enviar(ejecutar: () => Promise<R>) {
+  /** `atender` recibe el fallo primero; si devuelve true (p. ej. pide una confirmación), no hay mensaje. */
+  async function enviar(ejecutar: () => Promise<R>, atender?: (falla: unknown) => boolean) {
     if (enCurso.current) return;
     enCurso.current = true;
     setFase('enviando');
@@ -208,6 +209,7 @@ export function useEnvioReintentable<R = unknown>(contratoId: string) {
       setFase('exito');
     } catch (falla) {
       setFase('inactivo');
+      if (atender?.(falla)) return;
       if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) {
         setError('No sabemos si se aplicó. Puedes reintentar: no se duplica nada.');
       } else {

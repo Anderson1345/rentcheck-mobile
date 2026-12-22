@@ -9,7 +9,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { obtenerEstadoCuenta } from '../../../api/contratos';
 import type { PagoRespuesta } from '../../../api/pagos';
-import { clavesContratos, STALE_TIME_CONTRATOS_MS, useContratos } from '../../../consultas/contratos';
+import {
+  clavesContratos,
+  STALE_TIME_CONTRATOS_MS,
+  useContratos,
+} from '../../../consultas/contratos';
 import { usePagos } from '../../../consultas/pagos';
 import { mesDePeriodo } from '../../../contratos/acciones';
 import {
@@ -23,7 +27,7 @@ import {
 import { textoMotivoRechazo } from '../../../pagos/reglas';
 import { fuentes, v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { ErrorConReintento } from '../../inquilino/PortalInquilino';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { EsqueletoV2 } from '../../v2/EsqueletoV2';
 import { Ventana } from '../../v2/Ventana';
 import { BotonTexto } from '../BotonTexto';
@@ -173,7 +177,8 @@ export function ListaPorInquilino() {
         const periodos = cuenta?.data?.periodos;
         const titular = periodos ? titularCuaderno(periodos) : null;
         const nombre = c.inquilino.nombre;
-        const texto = titular?.texto ?? (cuenta?.isError ? 'No pudimos cargar su estado' : 'Cargando…');
+        const texto =
+          titular?.texto ?? (cuenta?.isError ? 'No pudimos cargar su estado' : 'Cargando…');
         return (
           <Pressable
             key={c.id}
@@ -328,7 +333,12 @@ const estilos = StyleSheet.create({
   nombre: { fontFamily: fuentes.extranegrita, fontSize: 17, color: v5.colores.tinta },
   unidad: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
   motivo: { fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, color: v5.colores.tinta },
-  estadoTexto: { fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  estadoTexto: {
+    fontFamily: fuentes.negrita,
+    fontSize: 14,
+    lineHeight: 20,
+    color: v5.colores.texto,
+  },
   ventanas: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   masContratos: { paddingTop: 12, gap: 2 },
 });

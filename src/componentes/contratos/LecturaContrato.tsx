@@ -2,7 +2,7 @@
 // documentos con "Ver y compartir" y el estado de cuenta. Cada rol pasa su consulta y su ruta.
 
 import { type ReactNode, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type {
   DocumentoContrato,
@@ -12,21 +12,26 @@ import type {
   ResumenTerminacionContrato,
   RolContrato,
 } from '../../api/contratos';
-import { detalleTecnico, mensajeDeError } from '../../api/errores';
+import { detalleTecnico } from '../../api/errores';
 import { ETIQUETA_DOCUMENTO, nombreArchivoDocumento } from '../../contratos/lectura';
 import { mesDePeriodo } from '../../contratos/acciones';
-import { colores, espaciado } from '../../tema';
+import { colores, espaciado, fuentes, v5 } from '../../tema';
 import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { descargarYCompartir } from '../../utilidades/documentos';
 import { formatearFechaCorta } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
 import { ChipEstado } from '../ChipEstado';
 import { DetalleTecnico } from '../DetalleTecnico';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { FilaLista } from '../FilaLista';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
+import { Ceja } from '../v5/Ceja';
+import { ErrorConReintento } from '../v5/ErrorConReintento';
+import { EstadoVacio } from '../v5/EstadoVacio';
+import { IconoV5 } from '../v5/iconos/IconoV5';
+import { Papel } from '../v5/Papel';
+import { Titular } from '../v5/Titular';
 
 type EstadoDoc = 'descargando' | 'noDisponible' | 'error';
 
@@ -44,20 +49,23 @@ interface PropsDocumentos {
   pedirLista: (contratoId: string) => Promise<DocumentoContrato[]>;
   /** Debajo de la lista (el arrendador pone aquí "¿Falta un documento? Generar"). */
   pie?: ReactNode;
-  /**
-   * Inquilino (R4-B): todos los documentos como filas de un mismo contenedor, con "Ver y compartir" a la
-   * derecha. Sin esta opción (arrendador) se ve como siempre.
-   */
-  enFilas?: boolean;
 }
 
-export function SeccionDocumentos({
-  contratoId,
-  consulta,
-  pedirLista,
-  pie,
-  enFilas = false,
-}: PropsDocumentos) {
+/**
+ * El contrato vigente (la última versión del original; las correcciones generan otra) y el resto, del más
+ * reciente al más antiguo. Un otrosí no reemplaza a otro: solo el original tiene versiones reemplazadas.
+ */
+export function ordenarDocumentos(documentos: readonly DocumentoContrato[]) {
+  const recientes = [...documentos].sort((x, y) => y.version - x.version);
+  const vigente = recientes.find((d) => d.tipo === 'CONTRATO_ORIGINAL') ?? null;
+  return { vigente, demas: recientes.filter((d) => d !== vigente) };
+}
+
+/**
+ * Documentos del contrato de los dos roles: el contrato vigente como papel y los demás en filas, cada uno
+ * con «Ver y compartir».
+ */
+export function SeccionDocumentos({ contratoId, consulta, pedirLista, pie }: PropsDocumentos) {
   const documentos = consulta;
   const [estados, setEstados] = useState<Record<string, EstadoDoc | undefined>>({});
   const [fallos, setFallos] = useState<Record<string, string | null>>({});
@@ -95,112 +103,79 @@ export function SeccionDocumentos({
     }
   }
 
+  const { vigente, demas } = ordenarDocumentos(documentos.data ?? []);
+  const linea = (doc: DocumentoContrato) =>
+    `Versión ${doc.version} · ${formatearFechaCorta(doc.generado_en)}`;
+
+  /** La acción de un documento: descargar, reintentar o decir que el archivo no está. */
+  function accion(doc: DocumentoContrato) {
+    const estado = estados[doc.id];
+    if (doc.url_firmada === null || estado === 'noDisponible') {
+      return <Text style={estilos.nota}>Archivo no disponible</Text>;
+    }
+    const descargando = estado === 'descargando';
+    const titulo = descargando
+      ? 'Descargando…'
+      : estado === 'error'
+        ? 'Reintentar'
+        : 'Ver y compartir';
+    return (
+      <>
+        {estado === 'error' ? (
+          <>
+            <Aviso mensaje="No pudimos descargar el documento. Inténtalo de nuevo." />
+            <DetalleTecnico detalle={fallos[doc.id] ?? null} />
+          </>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${titulo}: ${ETIQUETA_DOCUMENTO[doc.tipo]}, versión ${doc.version}`}
+          accessibilityState={{ busy: descargando, disabled: descargando }}
+          disabled={descargando}
+          onPress={() => void verYCompartir(doc)}
+          style={estilos.abrir}
+        >
+          <IconoV5 nombre="descarga" tamano={18} />
+          <Text style={estilos.textoAbrir}>{titulo}</Text>
+        </Pressable>
+      </>
+    );
+  }
+
   return (
     <View style={estilos.grupo}>
-      <Texto variante="tituloSeccion" accessibilityRole="header">
-        Documentos
-      </Texto>
-      {documentos.isPending ? <EsqueletoCarga filas={1} /> : null}
+      {documentos.isPending ? <EsqueletoCarga filas={2} /> : null}
       {documentos.isError && documentos.data === undefined ? (
-        <>
-          <Aviso mensaje={mensajeDeError(documentos.error)} />
-          <Boton
-            titulo="Reintentar"
-            variante="secundario"
-            ancho="completo"
-            onPress={() => void documentos.refetch()}
-          />
-        </>
+        <ErrorConReintento
+          error={documentos.error}
+          onReintentar={() => void documentos.refetch()}
+        />
       ) : null}
-      {documentos.data?.length === 0 ? (
-        <Texto variante="cuerpo" color={colores.textoSecundario}>
-          Aún no hay documentos.
-        </Texto>
-      ) : null}
-      {enFilas && documentos.data && documentos.data.length > 0 ? (
-        <View testID="lista-documentos">
-          <Superficie relleno="ninguno">
-            {documentos.data.map((doc, indice) => {
-              const estado = estados[doc.id];
-              const noDisponible = doc.url_firmada === null || estado === 'noDisponible';
-              return (
-                <View key={doc.id}>
-                  <FilaLista
-                    icono="documento"
-                    titulo={ETIQUETA_DOCUMENTO[doc.tipo]}
-                    subtitulo={`Versión ${doc.version} · ${formatearFechaCorta(doc.generado_en)}`}
-                    separador={indice > 0}
-                    valor={
-                      noDisponible ? (
-                        <Texto variante="secundario" color={colores.textoSecundario}>
-                          Archivo no disponible
-                        </Texto>
-                      ) : (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityState={{ busy: estado === 'descargando' }}
-                          disabled={estado === 'descargando'}
-                          onPress={() => void verYCompartir(doc)}
-                          style={estilos.abrir}
-                        >
-                          <Texto variante="etiqueta" color={colores.tintaCapa}>
-                            {estado === 'descargando'
-                              ? 'Descargando…'
-                              : estado === 'error'
-                                ? 'Reintentar'
-                                : 'Ver y compartir'}
-                          </Texto>
-                        </Pressable>
-                      )
-                    }
-                  />
-                  {estado === 'error' ? (
-                    <View style={estilos.errorFila}>
-                      <Aviso mensaje="No pudimos descargar el documento. Inténtalo de nuevo." />
-                      <DetalleTecnico detalle={fallos[doc.id] ?? null} />
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </Superficie>
-        </View>
-      ) : null}
-      {(enFilas ? [] : (documentos.data ?? [])).map((doc) => {
-        const estado = estados[doc.id];
-        const noDisponible = doc.url_firmada === null || estado === 'noDisponible';
-        return (
-          <Superficie key={doc.id} style={estilos.tarjeta}>
-            <FilaLista
-              icono="documento"
-              titulo={ETIQUETA_DOCUMENTO[doc.tipo]}
-              subtitulo={`Versión ${doc.version} · ${formatearFechaCorta(doc.generado_en)}`}
-            />
-            {noDisponible ? (
-              <Texto variante="cuerpo" color={colores.textoSecundario}>
-                Archivo no disponible
-              </Texto>
-            ) : (
-              <>
-                {estado === 'error' ? (
-                  <>
-                    <Aviso mensaje="No pudimos descargar el documento. Inténtalo de nuevo." />
-                    <DetalleTecnico detalle={fallos[doc.id] ?? null} />
-                  </>
+      {documentos.data?.length === 0 ? <EstadoVacio titulo="Aún no hay documentos." /> : null}
+      <View testID="lista-documentos" style={estilos.grupo}>
+        {vigente ? (
+          <Papel testID="documento-vigente" estiloContenido={estilos.papel}>
+            <Ceja>Versión vigente</Ceja>
+            <Titular nivel="seccion">{ETIQUETA_DOCUMENTO[vigente.tipo]}</Titular>
+            <Text style={estilos.nota}>{linea(vigente)}</Text>
+            {accion(vigente)}
+          </Papel>
+        ) : null}
+        {demas.length > 0 ? (
+          <View>
+            {demas.map((doc) => (
+              <View key={doc.id} style={estilos.fila}>
+                <Text style={estilos.tituloFila}>{ETIQUETA_DOCUMENTO[doc.tipo]}</Text>
+                <Text style={estilos.nota}>{linea(doc)}</Text>
+                {doc.tipo === 'CONTRATO_ORIGINAL' ? (
+                  <Text style={estilos.nota}>La reemplazó una versión posterior</Text>
                 ) : null}
-                <Boton
-                  titulo={estado === 'error' ? 'Reintentar' : 'Ver y compartir'}
-                  tituloCargando="Descargando…"
-                  cargando={estado === 'descargando'}
-                  variante="secundario"
-                  ancho="completo"
-                  onPress={() => void verYCompartir(doc)}
-                />
-              </>
-            )}
-          </Superficie>
-        );
-      })}
+                {accion(doc)}
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
       {pie}
     </View>
   );
@@ -321,10 +296,19 @@ export function VistaEstadoCuenta({
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { gap: espaciado.xs },
-  grupo: { gap: espaciado.xs },
+  grupo: { gap: 16 },
   encabezado: { gap: espaciado.xs },
   detalle: { gap: 4, flexShrink: 1 },
-  abrir: { minHeight: 44, justifyContent: 'center' },
-  errorFila: { gap: espaciado.xs, paddingHorizontal: espaciado.md, paddingBottom: espaciado.sm },
+  papel: { gap: 6 },
+  fila: { gap: 2, paddingVertical: 12, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
+  tituloFila: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
+  nota: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  abrir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    minHeight: v5.medidas.areaTactil,
+  },
+  textoAbrir: { fontFamily: fuentes.extranegrita, fontSize: 15, color: v5.colores.tinta },
 });

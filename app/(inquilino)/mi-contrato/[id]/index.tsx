@@ -18,7 +18,11 @@ import {
   listarDocumentosInquilino,
 } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
+import {
+  BotonInquilino as Boton,
+  SeccionInquilino as Superficie,
+  TextoInquilino as Texto,
+} from '@/componentes/v2/inquilino/BaseInquilino';
 import { BotonIcono } from '@/componentes/BotonIcono';
 import { AvisosContrato, SeccionDocumentos } from '@/componentes/contratos/LecturaContrato';
 import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
@@ -26,11 +30,8 @@ import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { FilaLista } from '@/componentes/FilaLista';
 import { type Acceso, GrillaAccesos } from '@/componentes/GrillaAccesos';
 import { AccionesInquilino } from '@/componentes/inquilino/AccionesInquilino';
-import {
-  ContratoNoEncontrado,
-  ErrorConReintento,
-  FotosEntrega,
-} from '@/componentes/inquilino/PortalInquilino';
+import { ContratoNoEncontrado, FotosEntrega } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { PazYSalvoInquilino } from '@/componentes/recibos/PazYSalvo';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useContratoInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
@@ -172,7 +173,6 @@ export default function MiContrato() {
           refetch,
         }}
         pedirLista={listarDocumentosInquilino}
-        enFilas
       />
       {/* N1-A: los recibos de mis pagos aprobados y el paz y salvo (solo lectura: el inquilino no emite). */}
       <Superficie relleno="ninguno">

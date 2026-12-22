@@ -73,7 +73,7 @@ export function GrupoCampos({
 }: {
   titulo?: string;
   explicacion?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <View style={estilos.grupo}>
@@ -85,7 +85,12 @@ export function GrupoCampos({
 }
 
 const estilos = StyleSheet.create({
-  error: { fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, color: v5.colores.ladrilloTexto },
+  error: {
+    fontFamily: fuentes.negrita,
+    fontSize: 14,
+    lineHeight: 20,
+    color: v5.colores.ladrilloTexto,
+  },
   grupo: { gap: 14 },
   explicacion: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
 });

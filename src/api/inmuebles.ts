@@ -43,6 +43,9 @@ export interface Inmueble {
   /** 1 a 6, o null si todas las unidades son comerciales. */
   estrato: number | null;
   matricula_inmobiliaria: string;
+  /** Avalúo catastral en centavos y su año: opcionales, solo los ve el arrendador. */
+  avaluo_catastral_centavos?: number | null;
+  avaluo_anio?: number | null;
   /** URL firmada de la portada (expira en 1 hora) o null. Nunca la ruta interna ni se guarda. */
   foto_portada_url: string | null;
   creado_en: string;

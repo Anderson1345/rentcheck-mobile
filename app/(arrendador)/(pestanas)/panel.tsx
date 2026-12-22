@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
@@ -119,5 +119,11 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 22,
     gap: 22,
   },
-  barraEstado: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: v5.colores.tinta },
+  barraEstado: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: v5.colores.tinta,
+  },
 });

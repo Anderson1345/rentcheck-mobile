@@ -1,16 +1,14 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { claveCachePortada } from '../../inmuebles/claveImagen';
-import { colores, radios, tintaAlfa } from '../../tema';
+import { fuentes, v5 } from '../../tema';
 import { Icono, type NombreIcono } from '../iconos/Icono';
-import { MotivoCurvas } from '../motivo/MotivoCurvas';
-import { Texto } from '../Texto';
 import { ImagenAmpliable } from '../VisorImagen';
 
-/** miniatura 56 dp; tarjeta 150 dp de alto (lista de inmuebles, sin radio: lo pone la tarjeta); grande 200 dp. */
-export type VariantePortada = 'miniatura' | 'tarjeta' | 'grande';
+/** miniatura 56 dp; cuadro: el ancho de su celda, cuadrado (inventario); grande 200 dp de alto. */
+export type VariantePortada = 'miniatura' | 'cuadro' | 'grande';
 
 interface Props {
   /** URL firmada de la portada (expira en 1 hora), una imagen local de vista previa o null. */
@@ -39,8 +37,8 @@ interface Props {
 const REFRESCOS_AUTOMATICOS = 1;
 
 /**
- * Portada del inmueble. Sin foto, o si la imagen no carga, se ve el marcador con el motivo de
- * curvas (nunca un cuadro roto). Cuando llega una URL distinta, se vuelve a intentar con la imagen.
+ * Foto de un inmueble, una unidad o el inventario. Sin foto, o si la imagen no carga, se ve el marcador
+ * con su icono (nunca un cuadro roto). Cuando llega una URL distinta, se vuelve a intentar con la imagen.
  */
 export function PortadaInmueble({
   url,
@@ -68,17 +66,7 @@ export function PortadaInmueble({
   }
 
   const marco = (
-    <View
-      style={[
-        estilos.base,
-        variante === 'grande'
-          ? estilos.grande
-          : variante === 'tarjeta'
-            ? estilos.tarjeta
-            : estilos.miniatura,
-        mostrarImagen ? estilos.cargando : estilos.marco,
-      ]}
-    >
+    <View style={[estilos.base, FORMAS[variante]]}>
       {mostrarImagen ? (
         <Image
           source={cacheKey ? { uri: url, cacheKey } : { uri: url }}
@@ -92,13 +80,13 @@ export function PortadaInmueble({
         />
       ) : (
         <View testID="portada-marcador" style={estilos.marcador}>
-          <MotivoCurvas opacidad={grande ? 0.16 : 0.22} />
-          <Icono nombre={icono} tamano={grande ? 40 : 24} color={colores.lima} grosor={1.7} />
-          {textoSinFoto ? (
-            <Texto variante="secundario" color={colores.sobreTinta} style={estilos.textoSinFoto}>
-              {textoSinFoto}
-            </Texto>
-          ) : null}
+          <Icono
+            nombre={icono}
+            tamano={grande ? 34 : 22}
+            color={v5.colores.textoTer}
+            grosor={1.7}
+          />
+          {textoSinFoto ? <Text style={estilos.textoSinFoto}>{textoSinFoto}</Text> : null}
         </View>
       )}
     </View>
@@ -120,18 +108,18 @@ export function PortadaInmueble({
 
 const estilos = StyleSheet.create({
   anchoCompleto: { width: '100%' },
-  base: { overflow: 'hidden' },
-  // Fondo neutro mientras la imagen carga; la tinta queda para el marcador sin foto.
-  cargando: { backgroundColor: tintaAlfa(0.06) },
-  marco: { backgroundColor: colores.tinta },
-  miniatura: { width: 56, height: 56, borderRadius: radios.medio, flexShrink: 0 },
-  grande: { width: '100%', height: 200, borderRadius: radios.grande },
-  tarjeta: { width: '100%', height: 150 },
-  textoSinFoto: { marginTop: 6 },
-  marcador: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
+  base: { overflow: 'hidden', backgroundColor: v5.colores.segmentoFondo },
+  textoSinFoto: {
+    marginTop: 6,
+    fontFamily: fuentes.seminegrita,
+    fontSize: 14,
+    color: v5.colores.texto,
   },
+  marcador: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });
+
+const FORMAS: Record<VariantePortada, StyleProp<ViewStyle>> = {
+  miniatura: { width: 56, height: 56, borderRadius: 14, flexShrink: 0 },
+  cuadro: { width: '100%', aspectRatio: 1, borderRadius: 14 },
+  grande: { width: '100%', height: 200, borderRadius: 18 },
+};

@@ -1,53 +1,49 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, type TextInputInstance, View } from 'react-native';
+import { StyleSheet, Text, type TextInputInstance, View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import { detalleTecnico, mensajeDeError } from '@/api/errores';
 import type { PerfilArrendador } from '@/api/perfil';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { Boton } from '@/componentes/v5/Boton';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { Ayuda } from '@/componentes/v5/formulario/Controles';
+import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { TarjetaLlave } from '@/componentes/v5/TarjetaLlave';
 import { useActualizarPerfil, usePerfil, useSubirFotoCedula } from '@/consultas/perfil';
 import { camposCambiadosPerfil, esquemaPerfil, type ValoresPerfil } from '@/perfil/esquemas';
-import { espaciado, v2 } from '@/tema';
+import { fuentes, v5 } from '@/tema';
 
-// Mi perfil del arrendador (rediseño R4-C, como el del inquilino en R4-B): el correo es una fila de solo
-// lectura; nombre, teléfono y cédula se editan con sus validaciones de siempre; "Guardar cambios" (con
-// sus avisos) va en la barra fija; la foto de la cédula no cambia.
+const TITULO = 'Mi perfil';
+
+// Mi perfil del arrendador (v5): el correo es una fila de solo lectura; nombre, teléfono y cédula se editan
+// con sus validaciones de siempre; «Dónde te pagan» muestra la llave guardada como la tarjeta que ve el
+// inquilino, con su campo debajo; «Guardar cambios» (con sus avisos) va fijo abajo.
 export default function MiPerfil() {
-  const { data: perfil, isPending, isError, error, refetch } = usePerfil();
+  const { data: perfil, isPending, error, refetch } = usePerfil();
 
   if (perfil === undefined) {
     return (
-      <PantallaPila>
+      <PantallaV5 titulo={TITULO} respaldo="/mas-arrendador">
         {isPending ? (
           <EsqueletoCarga filas={3} />
+        ) : error instanceof ErrorApi && error.status === 404 ? (
+          <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil.">
+            <Boton titulo="Reintentar" variante="linea" onPress={() => void refetch()} />
+          </EstadoMensaje>
         ) : (
-          <>
-            {error instanceof ErrorApi && error.status === 404 ? (
-              <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil." />
-            ) : (
-              <Aviso mensaje={mensajeDeError(isError ? error : null)} />
-            )}
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => void refetch()}
-            />
-          </>
+          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
@@ -118,40 +114,22 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
     }
   }
 
-  // La acción principal queda fija abajo; lo que pasó al guardar va justo encima.
-  const accionFija = (
-    <View style={estilos.barra}>
-      {errorServidor ? (
-        <>
-          <Aviso mensaje={errorServidor.mensaje} />
-          <DetalleTecnico detalle={errorServidor.detalle} />
-        </>
-      ) : null}
-      {guardado ? <Aviso mensaje="Cambios guardados." tono="exito" /> : null}
-      {sinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
-      <Boton
-        titulo="Guardar cambios"
-        tituloCargando="Guardando…"
-        cargando={isSubmitting}
-        ancho="completo"
-        onPress={() => void enviar()}
-      />
-    </View>
-  );
-
   return (
-    <PantallaPila accionFija={accionFija}>
-      <View style={estilos.grupo}>
-        <View style={estilos.soloLectura}>
-          <View testID="dato-perfil" style={estilos.dato}>
-            <EtiquetaGrupo>Correo</EtiquetaGrupo>
-            <TextoV2 variante="filaTitulo">{perfil.correo}</TextoV2>
-          </View>
-          <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer}>
-            No se puede cambiar.
-          </TextoV2>
-        </View>
-
+    <FormularioV5
+      titulo={TITULO}
+      respaldo="/mas-arrendador"
+      accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
+      enviando={isSubmitting}
+      error={errorServidor?.mensaje}
+      sobreElBoton={
+        <>
+          <DetalleTecnico detalle={errorServidor?.detalle ?? null} />
+          {guardado ? <Aviso mensaje="Cambios guardados." tono="exito" /> : null}
+          {sinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
+        </>
+      }
+    >
+      <GrupoCampos titulo="Tus datos">
         <Controller
           control={control}
           name="nombre"
@@ -205,6 +183,22 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
             />
           )}
         />
+        <View>
+          <View testID="dato-perfil" style={estilos.dato}>
+            <Text style={estilos.etiqueta}>Correo</Text>
+            <Text style={estilos.valor}>{perfil.correo}</Text>
+          </View>
+          <Ayuda>No se puede cambiar.</Ayuda>
+        </View>
+      </GrupoCampos>
+
+      <GrupoCampos
+        titulo="Dónde te pagan"
+        explicacion="Tu inquilino copia esta llave para pagarte el arriendo."
+      >
+        {perfil.llave_breb ? (
+          <TarjetaLlave llave={perfil.llave_breb} titular={perfil.nombre} />
+        ) : null}
         <Controller
           control={control}
           name="llave_breb"
@@ -231,9 +225,9 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
             mensaje="Si no registras tu llave, tu inquilino solo verá los datos de recaudo."
           />
         ) : null}
-      </View>
+      </GrupoCampos>
       <FotoCedula perfil={perfil} />
-    </PantallaPila>
+    </FormularioV5>
   );
 }
 
@@ -247,33 +241,22 @@ function FotoCedula({ perfil }: { perfil: PerfilArrendador }) {
   const subida = useSubidaFoto((foto) => subirFoto.mutateAsync(foto));
   const { refetch } = usePerfil();
   return (
-    <View style={estilos.foto}>
-      <SeccionFoto
-        titulo="Foto de la cédula o NIT"
-        url={perfil.foto_cedula_nit_url}
-        cachePolicy="memory"
-        icono="documento"
-        descripcion="Foto de tu cédula o NIT"
-        nota="Es un documento privado: solo se usa para tus contratos."
-        subida={subida}
-        onElegida={(foto) => void subida.elegir(foto)}
-        alFallarUrl={() => void refetch({ cancelRefetch: false })}
-      />
-    </View>
+    <SeccionFoto
+      titulo="Foto de la cédula o NIT"
+      url={perfil.foto_cedula_nit_url}
+      cachePolicy="memory"
+      icono="documento"
+      descripcion="Foto de tu cédula o NIT"
+      nota="Es un documento privado: solo se usa para tus contratos."
+      subida={subida}
+      onElegida={(foto) => void subida.elegir(foto)}
+      alFallarUrl={() => void refetch({ cancelRefetch: false })}
+    />
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.md },
-  barra: { gap: espaciado.sm },
-  soloLectura: { gap: espaciado.xs },
-  dato: {
-    gap: 2,
-    paddingVertical: 10,
-    borderTopWidth: v2.medidas.lineaGruesa,
-    borderTopColor: v2.colores.tinta,
-    borderBottomWidth: 1,
-    borderBottomColor: v2.colores.linea,
-  },
-  foto: { marginTop: espaciado.lg },
+  dato: { gap: 3, paddingBottom: 6 },
+  etiqueta: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.tinta },
+  valor: { fontFamily: fuentes.media, fontSize: 17, lineHeight: 24, color: v5.colores.tinta },
 });

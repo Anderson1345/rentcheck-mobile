@@ -7,13 +7,14 @@ import { obtenerReciboInquilino, type PagoConReciboVista } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { FilaLista } from '@/componentes/FilaLista';
-import { ContratoNoEncontrado, ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
-import { PantallaInquilino as PantallaPila, SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
+import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import {
-  HojaRecibo,
-  nombreArchivoRecibo,
-  useDescarga,
-} from '@/componentes/recibos/Recibos';
+  PantallaInquilino as PantallaPila,
+  SeccionInquilino as Superficie,
+  TextoInquilino as Texto,
+} from '@/componentes/v2/inquilino/BaseInquilino';
+import { HojaRecibo, nombreArchivoRecibo, useDescarga } from '@/componentes/recibos/Recibos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
 import { clavesRecibos, useRecibosInquilino } from '@/consultas/recibos';

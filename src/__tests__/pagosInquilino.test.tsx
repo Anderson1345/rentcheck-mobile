@@ -10,7 +10,7 @@ import ReportarPago from '../../app/(inquilino)/reportar-pago';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import type { EstadoCuenta, PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta } from '../api/pagos';
-import { SelectorFecha } from '../componentes/contratos/PasoFechas';
+import { SelectorFecha } from '../componentes/contratos/SelectorFecha';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { FORMATO_CLAVE_IDEMPOTENCIA } from '../utilidades/idempotencia';
 import { crearToken } from '../pruebas/crearToken';
@@ -219,13 +219,21 @@ const esperar = () =>
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
   await act(async () => {
-    const boton = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo);
+    const boton =
+      raiz.root.findAll(
+        (n) =>
+          typeof n.props.onPress === 'function' &&
+          n.props.accessibilityRole === 'button' &&
+          n.props.accessibilityLabel === titulo,
+      )[0] ?? botonDe(raiz, titulo);
     boton.props.onPress();
   });
   await esperar();
 };
 const abrirPago = async (raiz: Raiz, id: string) => {
-  const fila = raiz.root.find((n) => typeof n.props.onPress === "function" && n.props.testID === "pago-historial-" + id);
+  const fila = raiz.root.find(
+    (n) => typeof n.props.onPress === 'function' && n.props.testID === 'pago-historial-' + id,
+  );
   await act(async () => fila.props.onPress());
 };
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
@@ -580,7 +588,9 @@ describe('pestaña Pagos del inquilino', () => {
     const { raiz } = await montar(<PagosInquilino />);
     expect(hayBoton(raiz, 'Copiar')).toBe(false);
     expect(cuantos(raiz, 'Enviar comprobante')).toBe(0);
-    expect(todo(raiz)).toContain('Tu contrato empieza el 1 de enero de 2026. Todavía no hay cobros.');
+    expect(todo(raiz)).toContain(
+      'Tu contrato empieza el 1 de enero de 2026. Todavía no hay cobros.',
+    );
   });
 });
 
@@ -662,9 +672,7 @@ describe('formulario de reporte de pago', () => {
     const [resumen] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-periodo',
     );
-    expect(resumen.findAllByType(Text).map((n) => n.props.children)).toContain(
-      'Diciembre de 2026',
-    );
+    expect(resumen.findAllByType(Text).map((n) => n.props.children)).toContain('Diciembre de 2026');
     await pulsar(raiz, 'Cambiar');
     expect(
       raiz.root.findAll(
@@ -1004,7 +1012,11 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
       }),
     ];
     await abrirHistorial(raiz);
-    const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
+    const [fila] = raiz.root.findAll(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        String(n.props.testID ?? '').startsWith('pago-historial-'),
+    );
     if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
     expect(llamadasA('/pagos/mios?contratoId=c1')).toBeGreaterThan(antes);
@@ -1029,7 +1041,11 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
       }),
     ];
     await abrirHistorial(raiz);
-    const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
+    const [fila] = raiz.root.findAll(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        String(n.props.testID ?? '').startsWith('pago-historial-'),
+    );
     if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
     expect(llamadasA('/pagos/mios?contratoId=c1')).toBeGreaterThan(antes);
@@ -1047,7 +1063,11 @@ describe('"Ver comprobante" en Mis pagos del inquilino', () => {
     const { raiz } = await montar(<PagosInquilino />);
     datos.pagos = [pago('p1', { comprobante_url: null, comprobante_tipo: 'IMAGEN' })];
     await abrirHistorial(raiz);
-    const [fila] = raiz.root.findAll((n) => typeof n.props.onPress === 'function' && String(n.props.testID ?? '').startsWith('pago-historial-'));
+    const [fila] = raiz.root.findAll(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        String(n.props.testID ?? '').startsWith('pago-historial-'),
+    );
     if (!fila.props.accessibilityState.expanded) await act(async () => fila.props.onPress());
     await pulsar(raiz, 'Ver comprobante');
     expect(todo(raiz)).toContain('Comprobante no disponible');

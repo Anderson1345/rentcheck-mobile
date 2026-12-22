@@ -337,8 +337,9 @@ describe('Pestaña Contratos (R2-B)', () => {
     const { raiz } = await montar();
     const colorEstado = (nombre: string) =>
       StyleSheet.flatten(
-        fila(raiz, nombre).findAll((n) => typeof n.type === 'string' && n.props.testID === 'estado-fila')[0]
-          .props.style,
+        fila(raiz, nombre).findAll(
+          (n) => typeof n.type === 'string' && n.props.testID === 'estado-fila',
+        )[0].props.style,
       ).color;
     expect(colorEstado('Laura Mejía')).toBe(v5.colores.ladrilloTexto);
     expect(colorEstado('José Peña')).toBe(v5.colores.textoTer);
@@ -522,9 +523,7 @@ describe('Detalle del contrato (R2-B)', () => {
     const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { raiz } = await montar();
     const textos = textosDe(raiz);
-    expect(textos).toEqual(
-      expect.arrayContaining(['Camilo Pardo', 'Cédula 1020304050']),
-    );
+    expect(textos).toEqual(expect.arrayContaining(['Camilo Pardo', 'Cédula 1020304050']));
     expect(textos).toContain('Aún no entra con su código');
     await pulsar(raiz, 'Llamar');
     expect(abrir).toHaveBeenCalledWith('tel:3001234567');
@@ -920,14 +919,16 @@ describe('Código de acceso (pantalla)', () => {
   };
 
   it('sin vincular y vigente: texto, QR solo con el código, copiar y compartir', async () => {
-    const compartir = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    const compartir = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('RC-AB3D-9KPX');
     expect(qr(raiz).props.value).toBe('RC-AB3D-9KPX');
     await pulsar(raiz, 'Copiar código');
     expect(mockCopiar).toHaveBeenCalledWith('RC-AB3D-9KPX');
     expect(textosDe(raiz)).toContain('Copiado');
-    await pulsar(raiz, 'Compartir código');
+    await pulsar(raiz, 'Enviar por WhatsApp');
     expect(compartir.mock.calls[0][0].message).toContain('Hola Camilo Pardo');
     expect(compartir.mock.calls[0][0].message).toContain('RC-AB3D-9KPX');
   });

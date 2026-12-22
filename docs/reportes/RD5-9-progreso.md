@@ -6,12 +6,12 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 |---|---|
 | 1 · Limpieza | hecha |
 | 2 · Arreglos y piezas | hecha |
-| 3 · Arrendador (11 pantallas) | pendiente |
+| 3 · Arrendador (11 pantallas) | hecha |
 | 4 · Acceso (3 pantallas) | pendiente |
 | 5 · Inquilino (10 pantallas) | pendiente |
 | 6 · Barrido y cierre | pendiente |
 
-**Siguiente paso:** fase 3, pantallas del arrendador.
+**Siguiente paso:** fase 4, recuperar, restablecer y verificar correo.
 
 ## Fase 1
 - 47 archivos sin uso (6.970 líneas), la misma cuenta del chat guía. Otros 6 (986 líneas) solo los usaba la galería vieja: `AnilloRecaudo`, `GraficaAreaIngresos`, `MiniPlanoOcupacion`, `geometria`, `NavInferior` y `v2/acceso/PantallaAcceso` (esta la usaba `rol.tsx`).
@@ -31,3 +31,13 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 - 2.9 Ya funcionaba: `unidad/[unidadId]` envía inmueble y unidad y el contrato nuevo los elige; lo cubren pruebas existentes.
 - 2.11 `PantallaV5` (cabecera, contenido, pie sobre el teclado), `formulario/FormularioV5`, `formulario/Controles` (movido de `nuevo-contrato/`) y `FilaDato`.
 - Pruebas ajustadas por textos o rol: mantenimientoInquilino y mantenimientoArrendador (línea de estado y fecha), asistenteV2 (cabecera), textosYFilas y navegacionArrendador (filas de navegación son enlaces). `botonDe` y `hayBoton` aceptan también enlaces.
+
+## Fase 3
+- Piezas compartidas pasadas a v5 sin cambiar su API: `Boton`, `CampoTexto` (absorbe `CampoV5`), `CampoDinero`, `SelectorFecha` (antes `PasoFechas`), `ControlSegmentado`, `SelectorEstrato`, `SelectorTipoUnidad`, `EstadoMensaje`, `PortadaInmueble`, `SeccionFoto`. Nueva `v5/ErrorConReintento`.
+- `v5/alertas/PantallaAlertas` sirve a los dos roles y reemplaza tres versiones y `FilaAlerta`. La alerta sin leer lleva la palabra «Nueva».
+- Acceso y contrato creado comparten `CodigoAcceso`. Documentos: contrato vigente en papel y el resto en filas. Inventario: Entrega y Devolución; cada foto por subir se queda en el momento en que se agregó.
+- Corregir contrato: si el servidor responde `CANON_SUPERA_TOPE_LEGAL`, se advierte y se reenvía con `confirmar_supera_tope` (campo ya existente).
+- Avalúo catastral opcional al crear y editar un inmueble (`avaluo_catastral_centavos` y `avaluo_anio`, campos ya existentes): vacío no se envía; borrado viaja como null.
+- Pruebas ajustadas: `Boton`, `CampoFormulario` y `PortadaInmueble` (aspecto v5); `contratosLectura` y `terminacionCorreccion` («Compartir código» es «Enviar por WhatsApp»); `inmuebleCrear` (5 campos, por el avalúo); `pazYSalvoArrendador` (el contrato simulado trae unidad e inquilino); `esquemas` (avalúo vacío en los datos).
+- Pruebas nuevas: tope legal al corregir, avalúo, cambio de momento del inventario, tarjeta de la llave en el perfil.
+- Suite completa: 171 suites y 3.378 pruebas en verde.

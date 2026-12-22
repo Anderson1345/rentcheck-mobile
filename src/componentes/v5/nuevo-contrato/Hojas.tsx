@@ -46,12 +46,17 @@ export function HojaSalir({
 export function HojaTope({
   canonCentavos,
   topeCentavos,
+  titulo = '¿Crear con este arriendo?',
+  confirmar = 'Crear con este canon',
   onConfirmar,
   onCambiar,
   onCerrar,
 }: {
   canonCentavos: number;
   topeCentavos: number | null;
+  /** La pregunta y el botón, según lo que se esté haciendo (crear o corregir). */
+  titulo?: string;
+  confirmar?: string;
   onConfirmar: () => void;
   onCambiar: () => void;
   onCerrar: () => void;
@@ -60,11 +65,11 @@ export function HojaTope({
   return (
     <HojaInferior visible onCerrar={onCerrar} accessibilityLabel="El arriendo supera el tope legal">
       <View style={estilos.hoja}>
-        <Titular nivel="seccion">¿Crear con este arriendo?</Titular>
+        <Titular nivel="seccion">{titulo}</Titular>
         <Text style={estilos.texto}>
           {`El arriendo de ${centavosAPesosTexto(canonCentavos)} supera el tope legal de esta vivienda, calculado con el avalúo del inmueble${maximo}.`}
         </Text>
-        <Boton titulo="Crear con este canon" variante="ladrillo" onPress={onConfirmar} />
+        <Boton titulo={confirmar} variante="ladrillo" onPress={onConfirmar} />
         <Boton titulo="Cambiar el arriendo" variante="linea" onPress={onCambiar} />
       </View>
     </HojaInferior>

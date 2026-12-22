@@ -2,10 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila } from '@/componentes/v2/inquilino/BaseInquilino';
+import {
+  BotonInquilino as Boton,
+  PantallaInquilino as PantallaPila,
+} from '@/componentes/v2/inquilino/BaseInquilino';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { DetalleSolicitud } from '@/componentes/v5/arreglos/DetalleSolicitud';
 import { esNoEncontrado } from '@/consultas/inquilino';
 import { useMiSolicitud } from '@/consultas/mantenimiento';

@@ -4,7 +4,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { type ContratoInquilinoDetalle, darAvisoInquilino } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
+import {
+  BotonInquilino as Boton,
+  PantallaInquilino as PantallaPila,
+  TextoInquilino as Texto,
+} from '@/componentes/v2/inquilino/BaseInquilino';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   CargaContrato,
@@ -34,9 +38,10 @@ export default function AvisoInquilino() {
   return (
     <CargaContrato
       id={id}
+      titulo="Aviso de no renovación"
+      respaldo="/mi-panel"
       usar={useDetalleInquilino}
       noEncontrado={() => <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />}
-      sinMarco
     >
       {(contrato) => <Contenido contrato={contrato} />}
     </CargaContrato>

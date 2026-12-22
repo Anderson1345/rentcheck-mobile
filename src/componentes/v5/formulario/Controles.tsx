@@ -1,61 +1,10 @@
-// Controles de los formularios v5: campo de caja, opciones en fichas y fila de elección con punto.
+// Controles de los formularios v5: opciones en fichas y fila de elección con punto. El campo de texto es
+// CampoTexto y el de dinero, CampoDinero.
 
-import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { cifras, fuentes, v5 } from '../../../tema';
-
-interface PropsCampo extends Pick<
-  TextInputProps,
-  | 'keyboardType'
-  | 'autoCapitalize'
-  | 'autoComplete'
-  | 'returnKeyType'
-  | 'maxLength'
-  | 'multiline'
-  | 'placeholder'
-  | 'editable'
-> {
-  etiqueta: string;
-  valor: string;
-  onCambio: (texto: string) => void;
-  error?: string;
-  ayuda?: string;
-  onBlur?: () => void;
-}
-
-/** Etiqueta arriba y caja de 56 px; el error reemplaza a la ayuda. No corrige lo que escribe la persona. */
-export function CampoV5({ etiqueta, valor, onCambio, error, ayuda, onBlur, ...entrada }: PropsCampo) {
-  const [enfocado, setEnfocado] = useState(false);
-  return (
-    <View style={estilos.campo}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      <TextInput
-        {...entrada}
-        value={valor}
-        onChangeText={onCambio}
-        onFocus={() => setEnfocado(true)}
-        onBlur={() => {
-          setEnfocado(false);
-          onBlur?.();
-        }}
-        placeholderTextColor={v5.colores.textoTer}
-        autoCorrect={false}
-        spellCheck={false}
-        accessibilityLabel={etiqueta}
-        cursorColor={v5.colores.tinta}
-        selectionColor={v5.colores.ambar}
-        style={[
-          estilos.caja,
-          entrada.multiline && estilos.varias,
-          enfocado && estilos.enfocada,
-          error ? estilos.conError : null,
-        ]}
-      />
-      {error ? <MensajeError mensaje={error} /> : ayuda ? <Ayuda>{ayuda}</Ayuda> : null}
-    </View>
-  );
-}
+import { fuentes, v5 } from '../../../tema';
 
 export function MensajeError({ mensaje }: { mensaje: string }) {
   return (
@@ -103,7 +52,9 @@ export function Fichas<C extends string | number>({
             onPress={() => onElegir(opcion.clave)}
             style={[estilos.ficha, activa && estilos.fichaElegida]}
           >
-            <Text style={[estilos.textoFicha, activa && estilos.sobreTinta]}>{opcion.etiqueta}</Text>
+            <Text style={[estilos.textoFicha, activa && estilos.sobreTinta]}>
+              {opcion.etiqueta}
+            </Text>
             {opcion.sub ? (
               <Text style={[estilos.subFicha, activa && estilos.sobreTinta]}>{opcion.sub}</Text>
             ) : null}
@@ -152,24 +103,6 @@ export const estilosPaso = StyleSheet.create({
 });
 
 const estilos = StyleSheet.create({
-  campo: { gap: 6 },
-  etiqueta: estilosPaso.etiqueta,
-  caja: {
-    minHeight: 56,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: v5.colores.campoBorde,
-    backgroundColor: v5.colores.campoFondo,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    fontFamily: fuentes.media,
-    fontSize: 17,
-    color: v5.colores.tinta,
-    ...cifras,
-  },
-  varias: { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 },
-  enfocada: { borderColor: v5.colores.tinta, borderWidth: 2 },
-  conError: { borderColor: v5.colores.ladrillo, borderWidth: 2 },
   error: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.ladrilloTexto },
   ayuda: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
   fichas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

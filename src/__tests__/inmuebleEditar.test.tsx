@@ -94,6 +94,34 @@ describe('Editar inmueble', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('el avalúo opcional: escribirlo envía centavos y año', async () => {
+    const { raiz } = await renderizarPantalla(<Editar />);
+    await escribirEn(raiz, 'Avalúo catastral', '180000000');
+    await escribirEn(raiz, 'Año del avalúo', '2025');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledWith('/inmuebles/i1', {
+      avaluo_catastral_centavos: 18_000_000_000,
+      avaluo_anio: 2025,
+    });
+  });
+
+  it('avalúo guardado y borrado: se envía null', async () => {
+    mockGet.mockResolvedValue({
+      ...inmuebleEjemplo(),
+      avaluo_catastral_centavos: 18_000_000_000,
+      avaluo_anio: 2025,
+    });
+    const { raiz } = await renderizarPantalla(<Editar />);
+    expect(campoDe(raiz, 'Avalúo catastral')?.props.value).toBe('180.000.000');
+    await escribirEn(raiz, 'Avalúo catastral', '');
+    await escribirEn(raiz, 'Año del avalúo', '');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledWith('/inmuebles/i1', {
+      avaluo_catastral_centavos: null,
+      avaluo_anio: null,
+    });
+  });
+
   it('cambiar el estrato envía solo el estrato', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
     await tocar(raiz, 'Estrato 6');

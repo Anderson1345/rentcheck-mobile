@@ -18,7 +18,6 @@ import type {
   PanelContratoProgramado,
   PuntualidadPanel,
 } from '../../api/inquilino';
-import { mensajeDeError } from '../../api/errores';
 import { useRefrescarAlEnfocar } from '../../consultas/enfoque';
 import {
   useContratoInquilino,
@@ -43,6 +42,7 @@ import { EstadoMensaje } from '../EstadoMensaje';
 import { Icono } from '../iconos/Icono';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
+import { ErrorConReintento } from '../v5/ErrorConReintento';
 import { ImagenAmpliable } from '../VisorImagen';
 import {
   AccesosPanel,
@@ -53,22 +53,6 @@ import {
   TusPagos,
   UltimaSolicitud,
 } from './BloquesMiPanel';
-
-/** Error de una consulta de lectura: mensaje en español y "Reintentar". */
-export function ErrorConReintento({
-  error,
-  onReintentar,
-}: {
-  error: unknown;
-  onReintentar: () => void;
-}) {
-  return (
-    <View style={estilos.grupo}>
-      <Aviso mensaje={mensajeDeError(error)} />
-      <Boton titulo="Reintentar" variante="secundario" ancho="completo" onPress={onReintentar} />
-    </View>
-  );
-}
 
 /** El servidor responde 404 igual para un contrato ajeno, desvinculado o cancelado. */
 export function ContratoNoEncontrado({
