@@ -159,6 +159,11 @@ function Cuaderno({ contrato }: { contrato: ContratoInquilinoResumen }) {
       {detalle.data?.datos_recaudo ? (
         <ComoPagar datos={detalle.data.datos_recaudo} arrendador={arrendador} />
       ) : null}
+      {activo || reportables.size > 0 ? (
+        <Text style={estilosInquilino.parrafo}>
+          Reportar aquí no mueve dinero: solo le avisa a tu arrendador que ya pagaste.
+        </Text>
+      ) : null}
 
       <View>
         {pagos.data ? (

@@ -5,13 +5,13 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 | Fase | Estado |
 |---|---|
 | 1 · Limpieza | hecha |
-| 2 · Arreglos y piezas | pendiente |
+| 2 · Arreglos y piezas | hecha |
 | 3 · Arrendador (11 pantallas) | pendiente |
 | 4 · Acceso (3 pantallas) | pendiente |
 | 5 · Inquilino (10 pantallas) | pendiente |
 | 6 · Barrido y cierre | pendiente |
 
-**Siguiente paso:** fase 2.1, actualizar `openapi.json` y regenerar los tipos.
+**Siguiente paso:** fase 3, pantallas del arrendador.
 
 ## Fase 1
 - 47 archivos sin uso (6.970 líneas), la misma cuenta del chat guía. Otros 6 (986 líneas) solo los usaba la galería vieja: `AnilloRecaudo`, `GraficaAreaIngresos`, `MiniPlanoOcupacion`, `geometria`, `NavInferior` y `v2/acceso/PantallaAcceso` (esta la usaba `rol.tsx`).
@@ -21,3 +21,13 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
   - `recordatorioCobro` probaba `BotonRecordatorio` a través de `QuienTeDebe`; ahora lo monta directamente. «Si el contrato no carga» y «la nota sale una vez» pasaron a `cobrar.test`.
   - `apkDemo`: los casos de la galería vieja comprueban ahora `galeria-v5`.
 - Pruebas borradas, porque solo cubrían código borrado: `AccionLegalMantener`, `DeslizarParaConfirmar`, `MantenerParaConfirmar`, `inmuebles/cobro`, `geometria`, y los bloques `CeldasCodigo` (componentesV2), `CifraAnimada` (piezasRD2), «elección de rol» (accesoRediseno) y «Galería» (pantallas).
+
+## Fase 2
+- 2.1 `openapi.json` y tipos regenerados (95 rutas). `lectorComprobante.ts` usa los tipos generados. Los campos de IA2-BV5 solo se agregaron a datos simulados.
+- 2.2 `alCerrarAMano` en el controlador de sesión borra el borrador; un 401 lo conserva.
+- 2.3 `AvisoSinConexion` (`consultas/conexion.ts` lee la caché, sin sondeos) en Inicio, Pagos, Inmuebles, Contratos y Cuenta, y en Inicio, Pagos y Solicitudes del inquilino. Falta «Más» del inquilino (fase 5).
+- 2.4 `FilaCola`: `lineasTitulo` y `lineasSubtitulo`. 2.5 `FilaLibro` sin detalle es un enlace; `FilaNavegacion` para menús. 2.6 `TarjetaLlave`: `ceja`.
+- 2.7 Arreglos: una sola línea «estado · creado el …» en los dos detalles. 2.8 Asistente con cabecera v5. 2.10 Mis pagos: línea «Reportar aquí no mueve dinero…».
+- 2.9 Ya funcionaba: `unidad/[unidadId]` envía inmueble y unidad y el contrato nuevo los elige; lo cubren pruebas existentes.
+- 2.11 `PantallaV5` (cabecera, contenido, pie sobre el teclado), `formulario/FormularioV5`, `formulario/Controles` (movido de `nuevo-contrato/`) y `FilaDato`.
+- Pruebas ajustadas por textos o rol: mantenimientoInquilino y mantenimientoArrendador (línea de estado y fecha), asistenteV2 (cabecera), textosYFilas y navegacionArrendador (filas de navegación son enlaces). `botonDe` y `hayBoton` aceptan también enlaces.

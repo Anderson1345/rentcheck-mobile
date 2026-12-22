@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { FichaInmuebleV5 } from '@/componentes/v5/inmuebles/FichaInmuebleV5';
 import { Boton } from '@/componentes/v5/Boton';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
@@ -81,6 +82,7 @@ export default function Inmuebles() {
         />
       </View>
 
+      <AvisoSinConexion hayDatos={data !== undefined} style={estilos.sinSenal} />
       {data === undefined && isPending ? (
         <View style={estilos.bloque}>
           <EsqueletoV2 filas={4} />
@@ -193,6 +195,7 @@ const estilos = StyleSheet.create({
   titulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   encabezado: { flex: 1, gap: 4 },
   bloque: { marginTop: 20 },
+  sinSenal: { marginTop: 14 },
   grupo: { gap: 8 },
   pestanas: { marginTop: 14 },
   vacio: { marginTop: 24 },

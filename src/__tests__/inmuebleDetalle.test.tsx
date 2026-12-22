@@ -348,6 +348,8 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
           periodos: 1,
           monto_centavos: 125_000_000,
           dias_mora: 28,
+          telefono: null,
+          periodos_detalle: [],
           periodo_mas_antiguo: '2031-02-01',
         },
       ],

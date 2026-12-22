@@ -140,6 +140,8 @@ describe('contrato y moroso de una unidad', () => {
           periodos: 1,
           monto_centavos: 100,
           dias_mora: 3,
+          telefono: null,
+          periodos_detalle: [],
           periodo_mas_antiguo: '2031-02-01',
         },
       ],

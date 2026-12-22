@@ -1,5 +1,4 @@
 import { CabeceraContrato } from '@/componentes/v2/inquilino/PanelContrato';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -10,6 +9,8 @@ import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilin
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
+import { Titular } from '@/componentes/v5/Titular';
 import { ListaSolicitudes } from '@/componentes/v5/arreglos/ListaSolicitudes';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
@@ -39,8 +40,8 @@ export default function SolicitudesInquilino() {
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.cabecera}>
-        <TextoV2 variante="tituloPantalla" accessibilityRole="header">Solicitudes</TextoV2>
         {contrato ? <CabeceraContrato contrato={contrato} /> : null}
+        <Titular>Solicitudes</Titular>
       </View>
       <View style={estilos.cuerpo}>
         <ScrollView
@@ -49,6 +50,7 @@ export default function SolicitudesInquilino() {
           refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
           contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
         >
+          <AvisoSinConexion hayDatos={contrato !== null} />
           {lista.data === undefined && lista.isPending ? (
             <EsqueletoCarga filas={3} />
           ) : lista.data === undefined ? (

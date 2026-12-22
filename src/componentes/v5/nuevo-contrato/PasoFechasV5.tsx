@@ -7,7 +7,7 @@ import { compararFechas, formatearFechaLarga } from '../../../utilidades/fechas'
 import { SelectorFecha } from '../../contratos/PasoFechas';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
-import { Ayuda, CampoV5, estilosPaso, Fichas, MensajeError } from './Controles';
+import { Ayuda, CampoV5, estilosPaso, Fichas, MensajeError } from '../formulario/Controles';
 import { opcionesInicio } from './pasos';
 import { REGLA_PRIMER_COBRO } from './textos';
 

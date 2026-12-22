@@ -65,10 +65,13 @@ export function textosDe(raiz: ReactTestRenderer): string[] {
 export const campoDe = (raiz: ReactTestRenderer, etiqueta: string) =>
   raiz.root.findAllByType(TextInput).find((n) => n.props.accessibilityLabel === etiqueta);
 
+/** Botones y filas que abren otra pantalla (enlaces). */
+const esTocable = (rol: unknown) => rol === 'button' || rol === 'link';
+
 export function botonDe(raiz: ReactTestRenderer, titulo: string) {
   return raiz.root.find(
     (n) =>
-      n.props.accessibilityRole === 'button' &&
+      esTocable(n.props.accessibilityRole) &&
       n.findAll(
         (h) =>
           h.props.children === titulo ||
@@ -80,7 +83,7 @@ export function botonDe(raiz: ReactTestRenderer, titulo: string) {
 export const hayBoton = (raiz: ReactTestRenderer, titulo: string) =>
   raiz.root.findAll(
     (n) =>
-      n.props.accessibilityRole === 'button' &&
+      esTocable(n.props.accessibilityRole) &&
       n.findAll((h) => h.props.children === titulo).length > 0,
   ).length > 0;
 

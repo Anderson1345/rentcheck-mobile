@@ -1,4 +1,4 @@
-// Controles del contrato nuevo v5: campo de caja, opciones en fichas y fila de elección con punto.
+// Controles de los formularios v5: campo de caja, opciones en fichas y fila de elección con punto.
 
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
@@ -7,17 +7,25 @@ import { cifras, fuentes, v5 } from '../../../tema';
 
 interface PropsCampo extends Pick<
   TextInputProps,
-  'keyboardType' | 'autoCapitalize' | 'returnKeyType' | 'maxLength' | 'multiline'
+  | 'keyboardType'
+  | 'autoCapitalize'
+  | 'autoComplete'
+  | 'returnKeyType'
+  | 'maxLength'
+  | 'multiline'
+  | 'placeholder'
+  | 'editable'
 > {
   etiqueta: string;
   valor: string;
   onCambio: (texto: string) => void;
   error?: string;
   ayuda?: string;
+  onBlur?: () => void;
 }
 
 /** Etiqueta arriba y caja de 56 px; el error reemplaza a la ayuda. No corrige lo que escribe la persona. */
-export function CampoV5({ etiqueta, valor, onCambio, error, ayuda, ...entrada }: PropsCampo) {
+export function CampoV5({ etiqueta, valor, onCambio, error, ayuda, onBlur, ...entrada }: PropsCampo) {
   const [enfocado, setEnfocado] = useState(false);
   return (
     <View style={estilos.campo}>
@@ -27,7 +35,11 @@ export function CampoV5({ etiqueta, valor, onCambio, error, ayuda, ...entrada }:
         value={valor}
         onChangeText={onCambio}
         onFocus={() => setEnfocado(true)}
-        onBlur={() => setEnfocado(false)}
+        onBlur={() => {
+          setEnfocado(false);
+          onBlur?.();
+        }}
+        placeholderTextColor={v5.colores.textoTer}
         autoCorrect={false}
         spellCheck={false}
         accessibilityLabel={etiqueta}

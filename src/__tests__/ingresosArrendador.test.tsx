@@ -98,6 +98,7 @@ const PANEL: PanelArrendador = panelEjemplo({
     ingresos_anio_centavos: (8 - n) * 10 * M,
     unidades: 2,
     ocupadas: 1,
+    meses: [],
   })),
   mora: { contratos: 3, periodos: 4, total_centavos: 21 * M },
   morosos: [
@@ -109,6 +110,8 @@ const PANEL: PanelArrendador = panelEjemplo({
       periodos: 2,
       monto_centavos: 15 * M,
       dias_mora: 29,
+      telefono: null,
+      periodos_detalle: [],
       periodo_mas_antiguo: '2026-10-01',
     },
   ],

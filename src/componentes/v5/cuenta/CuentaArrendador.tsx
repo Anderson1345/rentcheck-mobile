@@ -10,11 +10,12 @@ import { usePerfil } from '@/consultas/perfil';
 import { useSesion } from '@/sesion/SesionProvider';
 import { fuentes, v5 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
-import { FilaLibro } from '../FilaLibro';
+import { FilaNavegacion } from '../FilaNavegacion';
 import { TarjetaLlave } from '../TarjetaLlave';
 import { Titular } from '../Titular';
 
@@ -40,6 +41,7 @@ export function CuentaArrendador() {
       contentContainerStyle={[estilos.contenido, { paddingTop: top + 20 }]}
       showsVerticalScrollIndicator={false}
     >
+      <AvisoSinConexion hayDatos={perfil !== undefined} />
       <View style={estilos.perfil}>
         {iniciales ? (
           <View style={estilos.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -71,8 +73,7 @@ export function CuentaArrendador() {
         {perfil?.llave_breb ? (
           <TarjetaLlave llave={perfil.llave_breb} titular={perfil.nombre} />
         ) : perfil ? (
-          <FilaLibro ventana="fuera" mes="Agrega tu llave Bre-B" estado="" onPress={editar}
-            accessibilityLabel="Agrega tu llave Bre-B" />
+          <FilaNavegacion titulo="Agrega tu llave Bre-B" onPress={editar} />
         ) : null}
         <Text style={estilos.nota}>
           Tus inquilinos la ven mientras su contrato está activo o les quede algo por pagar.
@@ -82,15 +83,12 @@ export function CuentaArrendador() {
       <View style={estilos.seccion} testID="grupo-trabajo">
         <Titular nivel="seccion">Herramientas</Titular>
         <View>
-          <FilaLibro ventana="fuera" mes="Arreglos" estado={abiertos == null ? '' : abiertos + ' abiertos'}
-            accessibilityLabel={abiertos == null ? 'Arreglos' : 'Arreglos, ' + abiertos + ' abiertos'}
+          <FilaNavegacion titulo="Arreglos" detalle={abiertos == null ? undefined : abiertos + ' abiertos'}
             onPress={() => router.push('/mantenimiento')} />
-          <FilaLibro ventana="fuera" mes="Ingresos del año"
-            estado={anio ? centavosAPesosTexto(anio.total_actual_centavos) + ' en ' + anio.anio : ''}
-            accessibilityLabel="Ingresos del año" onPress={() => router.push('/ingresos')} />
+          <FilaNavegacion titulo="Ingresos del año"
+            detalle={anio ? centavosAPesosTexto(anio.total_actual_centavos) + ' en ' + anio.anio : undefined} onPress={() => router.push('/ingresos')} />
           {iaActiva ? (
-            <FilaLibro ventana="fuera" mes="Asistente" estado="Pregunta por tus pagos y contratos"
-              accessibilityLabel="Asistente" onPress={() => router.push('/asistente-arrendador')} />
+            <FilaNavegacion titulo="Asistente" detalle="Pregunta por tus pagos y contratos" onPress={() => router.push('/asistente-arrendador')} />
           ) : null}
         </View>
       </View>
@@ -98,10 +96,8 @@ export function CuentaArrendador() {
       <View style={estilos.seccion} testID="grupo-cuenta">
         <Titular nivel="seccion">Datos y seguridad</Titular>
         <View>
-          <FilaLibro ventana="fuera" mes="Mi perfil" estado="Nombre, teléfono y cédula"
-            accessibilityLabel="Mi perfil" onPress={editar} />
-          <FilaLibro ventana="fuera" mes="Avisos" estado="Comprobantes, vencimientos y arreglos"
-            accessibilityLabel="Avisos" onPress={() => router.push('/alertas-arrendador')} />
+          <FilaNavegacion titulo="Mi perfil" detalle="Nombre, teléfono y cédula" onPress={editar} />
+          <FilaNavegacion titulo="Avisos" detalle="Comprobantes, vencimientos y arreglos" onPress={() => router.push('/alertas-arrendador')} />
         </View>
       </View>
 

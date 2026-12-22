@@ -7,7 +7,7 @@ import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
 import { IconoV5 } from '../iconos/IconoV5';
-import { Ayuda, CampoV5, estilosPaso } from './Controles';
+import { Ayuda, CampoV5, estilosPaso } from '../formulario/Controles';
 import { AVISO_PLANTILLAS } from './textos';
 
 export interface FilaRevision {

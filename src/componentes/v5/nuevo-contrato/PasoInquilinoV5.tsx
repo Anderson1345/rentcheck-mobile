@@ -4,7 +4,7 @@ import type { InquilinoFicha } from '../../../api/contratos';
 import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas';
 import { ChipEstado } from '../../ChipEstado';
 import { Segmento } from '../Segmento';
-import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from './Controles';
+import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from '../formulario/Controles';
 
 interface Props {
   valores: BorradorContrato;

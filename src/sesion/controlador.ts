@@ -11,6 +11,11 @@ export interface OpcionesControlador {
   almacen: AlmacenSesion;
   /** Vacía la caché de TanStack Query al cerrar sesión (no debe quedar nada del usuario anterior). */
   limpiarCache: () => void;
+  /**
+   * Lo que solo se borra cuando la persona cierra la sesión a mano (el borrador de contrato). Si la
+   * sesión venció (401) se conserva: al volver a entrar, quien lo lee comprueba de quién es.
+   */
+  alCerrarAMano?: () => Promise<void>;
   /** Reloj en milisegundos; se inyecta en las pruebas. */
   ahora?: () => number;
 }
@@ -57,6 +62,7 @@ function datosDeRespuesta(respuesta: RespuestaAutenticacion, ahoraMs: number): D
 export function crearControladorSesion({
   almacen,
   limpiarCache,
+  alCerrarAMano,
   ahora = () => Date.now(),
 }: OpcionesControlador): ControladorSesion {
   let token: string | null = null;
@@ -126,7 +132,10 @@ export function crearControladorSesion({
       await intentar(() => almacen.guardar(datos));
     },
 
-    cerrarSesion: (aviso = null) => cerrar(aviso),
+    async cerrarSesion(aviso = null) {
+      await cerrar(aviso);
+      if (alCerrarAMano) await intentar(alCerrarAMano);
+    },
 
     alRecibir401(tokenEnviado) {
       // Un 401 de un token que ya no es el actual (otra sesión, ya cerrada) no debe cerrar la nueva.

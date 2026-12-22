@@ -12,6 +12,7 @@ export function unidadOcupacion(
     inmueble_id,
     inmueble_direccion: `Dirección ${inmueble_id}`,
     estado,
+    libre_desde: null,
   };
 }
 

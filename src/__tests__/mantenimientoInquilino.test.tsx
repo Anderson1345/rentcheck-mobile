@@ -416,7 +416,7 @@ describe('detalle de la solicitud', () => {
     );
     const textos = protagonista.findAllByType(TextoNativo).map((n) => n.props.children);
     expect(textos).toEqual(
-      expect.arrayContaining(['Enviado · en arreglo', 'La llave del lavamanos gotea.']),
+      expect.arrayContaining(['En arreglo · creado el 1 de octubre de 2026', 'La llave del lavamanos gotea.']),
     );
     expect(todo(raiz)).toContain('Adjunto');
     // La foto se amplía al tocarla (con la URL recién pedida).
@@ -440,8 +440,7 @@ describe('detalle de la solicitud', () => {
     const { raiz } = await montar(<DetalleSolicitudInquilino />);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
-    expect(t).toContain('Enviado · en arreglo');
-    expect(t).toContain('Creada el 01/10/2026');
+    expect(t).toContain('En arreglo · creado el 1 de octubre de 2026');
     expect(t).not.toContain('Adjunto');
     for (const accion of ['Cancelar solicitud', 'Editar', 'Agregar foto']) {
       expect(hayBoton(raiz, accion)).toBe(false);
@@ -449,8 +448,8 @@ describe('detalle de la solicitud', () => {
   });
 
   it.each([
-    ['PENDIENTE', 'Enviado · sin iniciar'],
-    ['RESUELTO', 'Enviado · resuelto'],
+    ['PENDIENTE', 'Sin iniciar · creado el 1 de octubre de 2026'],
+    ['RESUELTO', 'Resuelto · creado el 1 de octubre de 2026'],
   ] as const)('estado %s: "%s"', async (estado, frase) => {
     datos.detalle = [solicitud('s1', { estado })];
     const { raiz } = await montar(<DetalleSolicitudInquilino />);

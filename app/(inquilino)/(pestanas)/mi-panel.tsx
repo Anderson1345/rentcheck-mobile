@@ -12,6 +12,7 @@ import {
   ErrorConReintento,
   EsqueletoMiPanel,
 } from '@/componentes/inquilino/PortalInquilino';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { InicioContrato } from '@/componentes/v5/inquilino/InicioContrato';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
@@ -52,6 +53,7 @@ export default function MiPanel() {
         contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
       >
         <View style={estilos.margen}>
+          <AvisoSinConexion hayDatos={contrato !== null} />
           <AvisoVinculacionPendiente />
         </View>
         {lista.data === undefined && lista.isPending ? (

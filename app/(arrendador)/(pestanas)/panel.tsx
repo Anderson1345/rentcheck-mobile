@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { CabeceraInicio } from '@/componentes/v5/inicio/CabeceraInicio';
 import { PorHacer } from '@/componentes/v5/inicio/PorHacer';
@@ -68,6 +69,7 @@ export default function PanelArrendador() {
           renovarInmuebles={renovarInmuebles}
         />
         <View style={estilos.cuerpo}>
+          <AvisoSinConexion hayDatos={panel !== undefined} />
           {panel === undefined ? (
             consulta.isPending ? (
               <View>

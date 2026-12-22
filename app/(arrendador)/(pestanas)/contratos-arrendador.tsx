@@ -8,6 +8,7 @@ import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { AccionTexto } from '@/componentes/v2/AccionTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { Boton } from '@/componentes/v5/Boton';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { FilaBorradorV5, FilaContratoV5 } from '@/componentes/v5/contratos/FilaContratoV5';
@@ -120,6 +121,7 @@ export default function ContratosArrendador() {
         />
       ) : null}
 
+      <AvisoSinConexion hayDatos={data !== undefined} style={estilos.sinSenal} />
       {data === undefined && isPending ? (
         <View style={estilos.bloque}>
           <EsqueletoV2 filas={4} />
@@ -190,6 +192,7 @@ const estilos = StyleSheet.create({
   titulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 },
   textosTitulo: { flex: 1, minWidth: 0, gap: 4 },
   bloque: { marginTop: 20 },
+  sinSenal: { marginTop: 14 },
   grupo: { gap: 8 },
   busqueda: {
     marginTop: 16,

@@ -31,6 +31,7 @@ import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado'
 import { Boton } from '../Boton';
 import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
+import { CabeceraPantalla } from '../PantallaV5';
 import { FilaCola } from '../FilaCola';
 import { Papel } from '../Papel';
 import { Titular } from '../Titular';
@@ -73,7 +74,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
   const { mensajes, enviando, error, reintento, textoFallido, enviar, reintentar, nuevaConversacion } =
     useConversacion({ rol, rolesDeLaSesion });
   const [texto, setTexto] = useState('');
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [avisoAccion, setAvisoAccion] = useState<string | null>(null);
@@ -160,6 +161,18 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
       testID="marco-asistente"
       style={[estilos.marco, { paddingBottom: solapamiento }]}
     >
+      <View style={[estilos.encabezado, { paddingTop: top + 8 }]}>
+        <CabeceraPantalla
+          titulo="Asistente"
+          ceja="Solo consulta, no cambia nada"
+          respaldo={rol === 'arrendador' ? '/mas-arrendador' : '/mas'}
+          accion={
+            mensajes.length > 0 || error || !vacio ? (
+              <BotonTexto titulo="Nueva consulta" onPress={reiniciar} />
+            ) : null
+          }
+        />
+      </View>
       <ScrollView
         ref={desplazamiento}
         style={estilos.lista}
@@ -172,16 +185,9 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
         contentContainerStyle={estilos.contenido}
         testID="conversacion"
       >
-        <View style={estilos.encabezado}>
-          <Ceja>Asistente · solo consulta, no cambia nada</Ceja>
-          {mensajes.length > 0 || error || !vacio ? (
-            <BotonTexto titulo="Nueva consulta" onPress={reiniciar} />
-          ) : null}
-        </View>
-
         {sinMensajes ? (
           <View style={estilos.sugerencias} testID="sugerencias">
-            <Titular>
+            <Titular nivel="seccion">
               {rol === 'arrendador' ? 'Pregunta sobre tus arriendos' : 'Pregunta sobre tu arriendo'}
             </Titular>
             {sugerencias.map((pregunta, indice) => (
@@ -342,7 +348,7 @@ const estilos = StyleSheet.create({
   marco: { flex: 1, backgroundColor: v5.colores.crema },
   lista: { flex: 1 },
   contenido: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 24, gap: 12 },
-  encabezado: { gap: 4, marginBottom: 4 },
+  encabezado: { paddingHorizontal: 22, paddingBottom: 8 },
   sugerencias: { gap: 6 },
   orientacion: { marginTop: 12, color: v5.colores.texto },
   pregunta: { marginTop: 12 },

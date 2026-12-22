@@ -12,6 +12,8 @@ interface Props {
   llave: string;
   /** A nombre de quién está (o la línea que la acompaña). */
   titular: string;
+  /** Qué es lo que se copia, sobre la llave. */
+  ceja?: string;
   /** false: solo se muestra (la tarjeta de Cuenta). */
   conCopiar?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -22,6 +24,7 @@ interface Props {
 export function TarjetaLlave({
   llave,
   titular,
+  ceja = 'Llave Bre-B',
   conCopiar = true,
   style,
   testID = 'tarjeta-llave',
@@ -44,7 +47,7 @@ export function TarjetaLlave({
   return (
     <View testID={testID} style={[estilos.tarjeta, style]}>
       <View style={estilos.encabezado}>
-        <Ceja color={v5.colores.tintaSuave}>Llave Bre-B</Ceja>
+        <Ceja color={v5.colores.tintaSuave}>{ceja}</Ceja>
         <IconoV5 nombre="llave" tamano={19} color={v5.colores.ambar} />
       </View>
       <Text selectable style={estilos.llave}>

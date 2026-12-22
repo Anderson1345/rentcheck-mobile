@@ -7,6 +7,7 @@ import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
 import { FilaCola } from '../FilaCola';
 import { FilaLibro } from '../FilaLibro';
+import { FilaNavegacion } from '../FilaNavegacion';
 import { Titular } from '../Titular';
 
 function montar(elemento: ReactElement): ReactTestRenderer {
@@ -22,7 +23,8 @@ const estiloDe = (nodo: ReactTestInstance) =>
   StyleSheet.flatten(nodo.props.style) as TextStyle & ViewStyle;
 const botones = (raiz: ReactTestRenderer) =>
   raiz.root.findAll(
-    (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function',
+    (n) =>
+      ['button', 'link'].includes(n.props.accessibilityRole) && typeof n.props.onPress === 'function',
   );
 /** El Pressable resuelve su estilo en la vista nativa. */
 const nativo = (raiz: ReactTestRenderer, id: string) =>
@@ -203,14 +205,27 @@ describe('FilaLibro', () => {
     expect(textos(raiz)).not.toContain('Recibo n.º 0046');
   });
 
-  it('sin detalle no se anuncia como expandible; con onPress es un botón normal', () => {
+  it('sin detalle no se anuncia como expandible; con onPress abre otra pantalla (enlace)', () => {
     const alTocar = jest.fn();
     const raiz = montar(
       <FilaLibro ventana="mora" mes="Octubre" estado="Vencido" onPress={alTocar} />,
     );
     expect(botones(raiz)[0].props.accessibilityState).toBeUndefined();
+    expect(botones(raiz)[0].props.accessibilityRole).toBe('link');
+    expect(botones(raiz)[0].props.accessibilityLabel).toBe('Octubre: Vencido');
     act(() => botones(raiz)[0].props.onPress());
     expect(alTocar).toHaveBeenCalled();
+  });
+
+  it('la que se expande sigue siendo un botón, y sin estado la etiqueta no deja los dos puntos', () => {
+    const expandible = montar(
+      <FilaLibro ventana="pagado" mes="Octubre" estado="Pagado">
+        <Text>Detalle</Text>
+      </FilaLibro>,
+    );
+    expect(botones(expandible)[0].props.accessibilityRole).toBe('button');
+    const sinEstado = montar(<FilaLibro ventana="fuera" mes="Octubre" estado="" onPress={jest.fn()} />);
+    expect(botones(sinEstado)[0].props.accessibilityLabel).toBe('Octubre');
   });
 
   it('sin detalle ni onPress no es tocable', () => {
@@ -246,5 +261,40 @@ describe('FilaLibro', () => {
     await act(async () => undefined);
     await act(async () => botones(quieta)[0].props.onPress());
     expect(animar).not.toHaveBeenCalled();
+  });
+});
+
+describe('límite de líneas y filas de navegación', () => {
+  it('FilaCola limita lo que se ve, pero la etiqueta accesible lleva el texto completo', () => {
+    const largo = 'Gotea la llave del lavamanos del baño principal y moja el mueble de abajo';
+    const raiz = montar(
+      <FilaCola
+        numero={1}
+        titulo={largo}
+        subtitulo="Apto 101"
+        lineasTitulo={2}
+        lineasSubtitulo={1}
+        onPress={jest.fn()}
+      />,
+    );
+    const lineas = (texto: string) =>
+      raiz.root.findAllByType(Text).find((t) => t.props.children === texto)?.props.numberOfLines;
+    expect(lineas(largo)).toBe(2);
+    expect(lineas('Apto 101')).toBe(1);
+    expect(botones(raiz)[0].props.accessibilityLabel).toBe(`${largo}, Apto 101`);
+  });
+
+  it('FilaNavegacion es un enlace que se lee completo', () => {
+    const alTocar = jest.fn();
+    const raiz = montar(
+      <FilaNavegacion titulo="Arreglos" detalle="6 abiertos" onPress={alTocar} />,
+    );
+    const [fila] = botones(raiz);
+    expect(fila.props).toMatchObject({
+      accessibilityRole: 'link',
+      accessibilityLabel: 'Arreglos, 6 abiertos',
+    });
+    act(() => fila.props.onPress());
+    expect(alTocar).toHaveBeenCalledTimes(1);
   });
 });

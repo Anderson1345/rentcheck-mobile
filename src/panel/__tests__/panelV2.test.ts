@@ -154,6 +154,7 @@ describe('ocupación', () => {
     inmueble_id,
     inmueble_direccion: `Dirección ${inmueble_id}`,
     estado,
+    libre_desde: null,
   });
 
   it('agrupa por inmueble conservando el orden del servidor', () => {
@@ -231,6 +232,7 @@ describe('RD2: presentación del Panel v2', () => {
       inmueble_id: 'i1',
       inmueble_direccion: 'Calle 1',
       estado,
+      libre_desde: null,
     });
     expect(descripcionDeInmueble('Calle 1', [u('AL_DIA', 1), u('AL_DIA', 2), u('EN_MORA', 3)])).toBe(
       'Calle 1: 2 al día, 1 en mora',

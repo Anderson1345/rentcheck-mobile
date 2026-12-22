@@ -24,7 +24,7 @@ interface Props {
   abierta?: boolean;
   abiertaInicial?: boolean;
   onCambiar?: (abierta: boolean) => void;
-  /** Para una fila sin detalle que lleva a otra pantalla. */
+  /** Fila de navegación: sin detalle, abre otra pantalla (se anuncia como enlace, no como expandible). */
   onPress?: () => void;
   /** La ventana se rellena al cambiar de estado. */
   animarCambio?: boolean;
@@ -85,15 +85,18 @@ export function FilaLibro({
 
   const tocable = expandible || onPress !== undefined;
   const etiqueta =
-    accessibilityLabel ?? [`${mes}: ${estado}`, monto, nota].filter(Boolean).join(', ');
+    accessibilityLabel ??
+    [estado ? `${mes}: ${estado}` : mes, monto, nota].filter(Boolean).join(', ');
   const contenido = (
     <>
       <Ventana estado={ventana} tamano={tamanoVentana} marca animarCambio={animarCambio} />
       <View style={estilos.textos}>
         <Text style={estilos.mes}>{mes}</Text>
-        <Text style={[estilos.estado, { color: COLOR_ESTADO[ventana] ?? v5.colores.texto }]}>
-          {estado}
-        </Text>
+        {estado ? (
+          <Text style={[estilos.estado, { color: COLOR_ESTADO[ventana] ?? v5.colores.texto }]}>
+            {estado}
+          </Text>
+        ) : null}
       </View>
       <View style={estilos.derecha}>
         {monto ? (
@@ -122,7 +125,7 @@ export function FilaLibro({
       {tocable ? (
         <Pressable
           testID={testID}
-          accessibilityRole="button"
+          accessibilityRole={expandible ? 'button' : 'link'}
           accessibilityLabel={etiqueta}
           accessibilityState={expandible ? { expanded: estaAbierta } : undefined}
           onPress={alTocar}

@@ -6,7 +6,7 @@ import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas'
 import { v5 } from '../../../tema';
 import { BotonTexto } from '../BotonTexto';
 import { TarjetaLlave } from '../TarjetaLlave';
-import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from './Controles';
+import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from '../formulario/Controles';
 import { notaDePago, primerNombre, textoDeLlave } from './textos';
 
 interface Props {

@@ -59,6 +59,8 @@ const moroso = (n: number, extra: Partial<Moroso> = {}): Moroso => ({
   periodos: 2,
   monto_centavos: n * 100_000_000,
   dias_mora: 27,
+  telefono: null,
+  periodos_detalle: [],
   periodo_mas_antiguo: '2026-08-01',
   ...extra,
 });

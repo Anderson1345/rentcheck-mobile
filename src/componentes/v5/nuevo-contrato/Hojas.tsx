@@ -9,7 +9,7 @@ import { Boton } from '../Boton';
 import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
 import { Titular } from '../Titular';
-import { MensajeError } from './Controles';
+import { MensajeError } from '../formulario/Controles';
 import { BotonSalir } from './Marco';
 
 export function HojaSalir({

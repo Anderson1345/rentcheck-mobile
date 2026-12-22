@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { ListaPorInquilino, ListaPorRevisar, ListaRechazados } from '@/componentes/v5/pagos/ListasPagos';
 import { Segmento } from '@/componentes/v5/Segmento';
 import { Titular } from '@/componentes/v5/Titular';
@@ -41,6 +42,7 @@ export default function PagosArrendador() {
       contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
     >
       <Titular style={estilos.titulo}>Pagos</Titular>
+      <AvisoSinConexion hayDatos={porRevisar.data !== undefined} style={estilos.titulo} />
       <Segmento<Vista>
         accessibilityLabel="Ver pagos"
         activa={vista}

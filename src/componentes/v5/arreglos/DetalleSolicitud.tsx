@@ -1,9 +1,8 @@
 import { View } from 'react-native';
 import type { SolicitudInquilino } from '@/api/mantenimiento';
-import { formatearFechaCorta } from '@/utilidades/fechas';
 import { Ceja } from '../Ceja';
 import { Titular } from '../Titular';
-import { estadoArreglo } from './textos';
+import { estadoYFecha } from './textos';
 import { AdjuntoSolicitud, type AdjuntoFresco } from './AdjuntoArreglo';
 
 export function DetalleSolicitud({ solicitud, refrescar }: {
@@ -23,8 +22,7 @@ export function DetalleSolicitud({ solicitud, refrescar }: {
       {solicitud.adjunto_tipo === 'IMAGEN' ? adjunto : null}
       <View testID="protagonista-solicitud">
         <Titular>{solicitud.descripcion}</Titular>
-        <Ceja>{'Enviado · ' + estadoArreglo[solicitud.estado].toLowerCase()}</Ceja>
-        <Ceja>{'Creada el ' + formatearFechaCorta(solicitud.creado_en)}</Ceja>
+        <Ceja>{estadoYFecha(solicitud.estado, solicitud.creado_en)}</Ceja>
       </View>
       {solicitud.adjunto_tipo !== 'IMAGEN' ? adjunto : null}
     </>

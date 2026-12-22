@@ -394,7 +394,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     // "Mi perfil" ya es una fila activa que abre /perfil.
     const fila = m.raiz.root.find(
       (n) =>
-        n.props.accessibilityRole === 'button' &&
+        n.props.accessibilityRole === 'link' &&
         n.findAll((h) => h.props.children === 'Mi perfil').length > 0,
     );
     await m.rt.act(async () => fila.props.onPress());

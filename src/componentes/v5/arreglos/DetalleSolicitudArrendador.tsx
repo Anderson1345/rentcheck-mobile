@@ -1,7 +1,7 @@
 import { AvisoEmergencia } from '../AvisoEmergencia';
 import { Ceja } from '../Ceja';
 import { Titular } from '../Titular';
-import { distintivoArreglo, estadoArreglo } from './textos';
+import { distintivoArreglo, estadoYFecha } from './textos';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { cambiarEstadoSolicitud, type SolicitudArrendador } from '@/api/mantenimiento';
@@ -121,7 +121,7 @@ export function DetalleSolicitudArrendador({ solicitud, refrescar }: Props) {
       <View testID="protagonista-solicitud" style={estilos.grupo}>
         <Ceja>{unidad.nombre + ' · ' + unidad.inmueble.direccion}</Ceja>
         <Titular>{solicitud.descripcion}</Titular>
-        <Ceja>{estadoArreglo[solicitud.estado]}</Ceja>
+        <Ceja>{estadoYFecha(solicitud.estado, solicitud.creado_en)}</Ceja>
         {distintivoArreglo(solicitud.urgencia) ? <Ceja>{distintivoArreglo(solicitud.urgencia)}</Ceja> : null}
       </View>
       {solicitud.urgencia === 'ALTO' ? <AvisoEmergencia /> : null}

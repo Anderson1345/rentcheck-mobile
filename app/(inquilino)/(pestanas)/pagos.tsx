@@ -9,6 +9,7 @@ import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilin
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { MisPagosContrato } from '@/componentes/v5/inquilino/MisPagosContrato';
 import { Titular } from '@/componentes/v5/Titular';
@@ -54,6 +55,7 @@ export default function PagosInquilino() {
             ) : null}
             <Titular>Mis pagos</Titular>
           </View>
+          <AvisoSinConexion hayDatos={contrato !== null} />
           {lista.data === undefined && lista.isPending ? (
             <EsqueletoCarga filas={3} />
           ) : lista.data === undefined ? (

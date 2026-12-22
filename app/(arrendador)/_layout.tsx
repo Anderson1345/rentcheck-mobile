@@ -20,7 +20,7 @@ export default function LayoutArrendador() {
         options={{ headerShown: false }}
       />
       <Stack.Screen name="perfil" options={{ title: 'Mi perfil' }} />
-      <Stack.Screen name="asistente-arrendador" options={{ title: 'Asistente' }} />
+      <Stack.Screen name="asistente-arrendador" options={{ headerShown: false }} />
       {/* RD2 (v2): Alertas, Ingresos y Revisar pago dibujan su propia cabecera (con «← Atrás»). */}
       <Stack.Screen name="alertas-arrendador" options={{ headerShown: false }} />
       <Stack.Screen name="ingresos" options={{ headerShown: false }} />
