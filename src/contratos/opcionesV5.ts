@@ -1,5 +1,5 @@
-// Qué se puede hacer con un contrato (v5): las mismas condiciones de GestionarContrato, como datos. La app
-// no calcula permisos ni plazos: estado, vínculo y los booleanos puede_* del servidor mandan.
+// Qué se puede hacer con un contrato (v5), como datos. La app no calcula permisos ni
+// plazos: estado, vínculo y los booleanos puede_* del servidor mandan.
 
 import type { ContratoDetalle } from '../api/contratos';
 import { accionesDisponibles, puedeCorregir, puedeSolicitarTerminacion } from './acciones';

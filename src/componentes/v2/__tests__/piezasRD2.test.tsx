@@ -1,9 +1,8 @@
-// Piezas v2 de RD2: CifraAnimada (cuenta y respeta «reducir movimiento»), HojaInferior (hoja con velo y
+// Piezas v2 de RD2: HojaInferior (hoja con velo y
 // cierre), EsqueletoV2, VolverV2 y la etiqueta accesible opcional de PestanasTexto.
 import { Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { CifraAnimada } from '../CifraAnimada';
 import { EsqueletoV2 } from '../EsqueletoV2';
 import { HojaInferior } from '../HojaInferior';
 import { PestanasTexto } from '../PestanasTexto';
@@ -34,51 +33,6 @@ beforeEach(() => {
   jest.useFakeTimers();
 });
 afterEach(() => jest.useRealTimers());
-
-describe('CifraAnimada', () => {
-  it('cuenta desde cero hasta el valor final (con frenado) y se detiene', () => {
-    const raiz = montar(<CifraAnimada centavos={585_000_000} duracionMs={1000} />);
-    expect(textos(raiz)).toEqual(['$ 0']);
-    act(() => jest.advanceTimersByTime(520));
-    const medio = textos(raiz)[0];
-    expect(medio).not.toBe('$ 0');
-    expect(medio).not.toBe('$ 5.850.000');
-    act(() => jest.advanceTimersByTime(600));
-    expect(textos(raiz)).toEqual(['$ 5.850.000']);
-    act(() => jest.advanceTimersByTime(2000));
-    expect(textos(raiz)).toEqual(['$ 5.850.000']);
-    raiz.unmount();
-  });
-
-  it('el lector de pantalla lee siempre el valor final, nunca los números intermedios', () => {
-    const raiz = montar(<CifraAnimada centavos={585_000_000} />);
-    const cifra = raiz.root.find((n) => n.props.testID === 'cifra-animada' && typeof n.type === 'string');
-    expect(cifra.props.accessibilityLabel).toBe('$ 5.850.000');
-    act(() => jest.advanceTimersByTime(300));
-    expect(cifra.props.accessibilityLabel).toBe('$ 5.850.000');
-    raiz.unmount();
-  });
-
-  it('con «reducir movimiento» muestra el valor final de una vez', () => {
-    mockReducir = true;
-    const raiz = montar(<CifraAnimada centavos={585_000_000} />);
-    expect(textos(raiz)).toEqual(['$ 5.850.000']);
-    raiz.unmount();
-  });
-
-  it('si el valor cambia, continúa desde donde estaba (no desde cero)', () => {
-    const raiz = montar(<CifraAnimada centavos={100_000_000} duracionMs={400} />);
-    act(() => jest.advanceTimersByTime(800));
-    expect(textos(raiz)).toEqual(['$ 1.000.000']);
-    act(() => raiz.update(<CifraAnimada centavos={200_000_000} duracionMs={400} />));
-    act(() => jest.advanceTimersByTime(40));
-    const valor = Number(textos(raiz)[0].replace(/\D/g, ''));
-    expect(valor).toBeGreaterThanOrEqual(1_000_000);
-    act(() => jest.advanceTimersByTime(800));
-    expect(textos(raiz)).toEqual(['$ 2.000.000']);
-    raiz.unmount();
-  });
-});
 
 describe('HojaInferior', () => {
   it('visible muestra su contenido con el nombre accesible; oculta no muestra nada', () => {

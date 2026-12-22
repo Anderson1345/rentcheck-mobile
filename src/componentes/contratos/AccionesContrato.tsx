@@ -1,6 +1,6 @@
 // Piezas compartidas de las acciones sobre un contrato: confirmación, mensajes de una acción en curso,
 // opciones excluyentes y la carga del contrato para las pantallas de formulario. Las acciones del detalle
-// del arrendador viven en GestionarContrato (R2-B). R4-E: el resumen de lo que va a pasar (ResumenCambio)
+// del arrendador viven en v5/contratos/CambiarOTerminar. R4-E: el resumen de lo que va a pasar (ResumenCambio)
 // y los estados "no encontrado" y "no disponible" de las pantallas de acción del arrendador.
 import { useRouter } from 'expo-router';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -144,7 +144,7 @@ export function NoEncontradoContrato() {
 
 /**
  * La acción no se ofrece porque el servidor no la permite (los mismos booleanos y estados con los que
- * GestionarContrato decide qué fila mostrar): llegar por un enlace viejo no abre el formulario.
+ * opcionesContrato decide qué ofrecer): llegar por un enlace viejo no abre el formulario.
  */
 export function AccionNoDisponible() {
   const router = useRouter();

@@ -1,7 +1,6 @@
-import { Text, TextInput } from 'react-native';
+import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { CeldasCodigo, cuerpoDelCodigo } from '../acceso/CeldasCodigo';
 import { AccionPrincipal } from '../AccionPrincipal';
 import { BarraInferiorTexto } from '../BarraInferiorTexto';
 import { Fila } from '../Fila';
@@ -137,30 +136,6 @@ describe('PestanasTexto', () => {
     expect(tabs[0].props.accessibilityState).toEqual({ selected: true });
     act(() => tabs[1].props.onPress());
     expect(alCambiar).toHaveBeenCalledWith('b');
-    raiz.unmount();
-  });
-});
-
-describe('CeldasCodigo', () => {
-  it('cuerpoDelCodigo quita el prefijo RC y los guiones', () => {
-    expect(cuerpoDelCodigo('RC-AB3D-9K')).toBe('AB3D9K');
-    expect(cuerpoDelCodigo('')).toBe('');
-    expect(cuerpoDelCodigo('RC-')).toBe('');
-  });
-
-  it('enciende una celda por carácter escrito y deja pasar lo que se escribe', () => {
-    const alCambiar = jest.fn();
-    const raiz = montar(<CeldasCodigo valor="RC-AB3D-9K" onCambio={alCambiar} />);
-    const celdas = raiz.root.findAll(
-      (n) => typeof n.type === 'string' && /^celda-\d$/.test(String(n.props.testID)),
-    );
-    expect(celdas).toHaveLength(8);
-    const llenas = celdas.map((c) => c.findAllByType(Text)[0].props.children);
-    expect(llenas.slice(0, 6)).toEqual(['A', 'B', '3', 'D', '9', 'K']);
-    const campo = raiz.root.findByType(TextInput);
-    expect(campo.props.accessibilityLabel).toBe('Código de activación');
-    act(() => campo.props.onChangeText('RC-ZZ'));
-    expect(alCambiar).toHaveBeenCalledWith('RC-ZZ');
     raiz.unmount();
   });
 });

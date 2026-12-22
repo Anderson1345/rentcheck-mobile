@@ -1,5 +1,5 @@
 // Documentos faltantes y resultado de una corrección. (La terminación y la corrección del detalle se
-// ofrecen ahora como filas en GestionarContrato, R2-B.)
+// ofrecen en v5/contratos/CambiarOTerminar.)
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

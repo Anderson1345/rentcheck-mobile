@@ -95,20 +95,3 @@ export async function pulsar(raiz: ReactTestRenderer, titulo: string) {
     botonDe(raiz, titulo).props.onPress();
   });
 }
-
-/**
- * «Mantener presionado» (MantenerParaConfirmar): activa su acción de accesibilidad, que confirma sin el
- * tiempo de espera, como lo haría un lector de pantalla. Se busca por testID (del gesto).
- */
-export function activarMantener(raiz: ReactTestRenderer, testID: string) {
-  const nodo = raiz.root.find(
-    (n) => n.props.testID === testID && typeof n.props.onAccessibilityAction === 'function',
-  );
-  nodo.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } });
-}
-
-/** ¿Hay un gesto «mantener presionado» con ese testID? */
-export const hayMantener = (raiz: ReactTestRenderer, testID: string) =>
-  raiz.root.findAll(
-    (n) => n.props.testID === testID && typeof n.props.onAccessibilityAction === 'function',
-  ).length > 0;

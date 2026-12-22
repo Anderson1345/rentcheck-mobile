@@ -1,7 +1,6 @@
 // Bienvenida y «Entrar» según la maqueta v5 (RD5-2-d): carrusel de fotos con panel crema, mapa de
 // entradas (qué pestaña y qué rol abre cada una), cambio de rol en la pestaña de correo, entradas de
-// desarrollo solo con __DEV__ y el marco del registro. La pantalla «Elegir rol» (rol.tsx) sigue en el
-// repositorio hasta el barrido RD5-9, pero ya no está en el flujo.
+// desarrollo solo con __DEV__ y el marco del registro. No hay pantalla «Elegir rol».
 import type { ReactElement } from 'react';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
@@ -11,7 +10,6 @@ import ActivarConEnlace from '../../app/(auth)/activar/[codigo]';
 import LoginArrendador from '../../app/(auth)/login-arrendador';
 import LoginInquilino from '../../app/(auth)/login-inquilino';
 import RegistroArrendador from '../../app/(auth)/registro-arrendador';
-import ElegirRol from '../../app/(auth)/rol';
 import { ErrorApi } from '../api/cliente';
 import { MENSAJE_SESION_VENCIDA } from '../api/errores';
 import { crearToken } from '../pruebas/crearToken';
@@ -105,11 +103,11 @@ const rolDeCorreo = (raiz: Raiz): 'arrendador' | 'inquilino' | null => {
 const sinIniciar = () => new ErrorApi({ status: 401, codigo: 'NO_AUTENTICADO', mensaje: 'x' });
 
 describe('bienvenida', () => {
-  it('con __DEV__ ofrece "Diagnóstico", "Galería" y "Galería v5"', async () => {
+  it('con __DEV__ ofrece "Diagnóstico" y "Galería v5"', async () => {
     entorno.__DEV__ = true;
     const { raiz } = await renderizarPantalla(<Bienvenida />);
     expect(hayTexto(raiz, 'Diagnóstico')).toBe(true);
-    expect(hayTexto(raiz, 'Galería')).toBe(true);
+    expect(hayTexto(raiz, 'Galería')).toBe(false);
     expect(hayTexto(raiz, 'Galería v5')).toBe(true);
   });
 
@@ -351,43 +349,6 @@ describe('Entrar: el rol de la pestaña de correo se cambia, nunca se adivina', 
       pathname: '/recuperar-contrasena',
       params: { rol: 'inquilino' },
     });
-  });
-});
-
-describe('elección de rol (Paso 1 de 2)', () => {
-  const fila = (raiz: Raiz, rol: string) =>
-    raiz.root.find((n) => n.props.accessibilityRole === 'radio' && n.props.testID === `rol-${rol}`);
-
-  it('empieza con arrendador elegido y la ventana encendida marca la elección', async () => {
-    const { raiz } = await renderizarPantalla(<ElegirRol />);
-    expect(hayTexto(raiz, '¿De qué lado de la puerta estás?')).toBe(true);
-    expect(hayTexto(raiz, 'Paso 1 de 2')).toBe(true);
-    expect(fila(raiz, 'arrendador').props.accessibilityState.checked).toBe(true);
-    expect(fila(raiz, 'inquilino').props.accessibilityState.checked).toBe(false);
-    expect(fila(raiz, 'arrendador').findAllByProps({ testID: 'ventana-pagado' }).length).toBeGreaterThan(0);
-    expect(fila(raiz, 'inquilino').findAllByProps({ testID: 'ventana-libre' }).length).toBeGreaterThan(0);
-  });
-
-  it('"Continuar" lleva al ingreso del rol elegido: arrendador → login, inquilino → activar', async () => {
-    const { raiz } = await renderizarPantalla(<ElegirRol />);
-    await act(async () => botonDe(raiz, 'Continuar').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith('/login-arrendador');
-    act(() => fila(raiz, 'inquilino').props.onPress());
-    expect(fila(raiz, 'inquilino').props.accessibilityState.checked).toBe(true);
-    expect(fila(raiz, 'arrendador').props.accessibilityState.checked).toBe(false);
-    await act(async () => botonDe(raiz, 'Continuar').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith('/activar');
-    // Elegir no navega: solo "Continuar".
-    expect(mockPush).toHaveBeenCalledTimes(2);
-  });
-
-  it('"← Atrás" vuelve a la pantalla anterior', async () => {
-    const { raiz } = await renderizarPantalla(<ElegirRol />);
-    const atras = raiz.root.find(
-      (n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === 'Atrás',
-    );
-    await act(async () => atras.props.onPress());
-    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });
 
