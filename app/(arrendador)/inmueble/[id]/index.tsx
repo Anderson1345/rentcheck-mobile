@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,9 +27,10 @@ import { Titular } from '@/componentes/v5/Titular';
 import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
+import { HojaInferior } from '@/componentes/v2/HojaInferior';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { useEliminarInmueble, useInmueble, useSubirPortada } from '@/consultas/inmuebles';
+import { useEliminarInmueble, useInmueble, useQuitarPortada, useSubirPortada } from '@/consultas/inmuebles';
 import { useSolicitudes } from '@/consultas/mantenimiento';
 import { esActivo } from '@/contratos/lectura';
 import { usePanelArrendador } from '@/consultas/panel';
@@ -80,6 +81,10 @@ export default function DetalleInmueble() {
     detalle: string | null;
   } | null>(null);
   const subirPortada = useSubirPortada(id);
+  const quitarPortada = useQuitarPortada(id);
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
+  const [errorQuitar, setErrorQuitar] = useState<string | null>(null);
+  const quitandoEnCurso = useRef(false);
   const { data: inmueble, isPending, isError, error, refetch } = consulta;
   const [refrescando, setRefrescando] = useState(false);
   const [verOpciones, setVerOpciones] = useState(false);
@@ -140,7 +145,8 @@ export default function DetalleInmueble() {
   }
 
   async function subir(archivo: ArchivoFoto) {
-    if (subiendo) return;
+    if (subiendo || quitandoEnCurso.current) return;
+    setErrorQuitar(null);
     setPendiente(archivo);
     setErrorFoto(null);
     setSubiendo(true);
@@ -154,6 +160,29 @@ export default function DetalleInmueble() {
     } finally {
       setSubiendo(false);
     }
+  }
+
+  async function quitarFoto() {
+    if (quitandoEnCurso.current || subiendo || !inmueble?.foto_portada_url) return;
+    quitandoEnCurso.current = true;
+    setErrorQuitar(null);
+    try {
+      await quitarPortada.mutateAsync();
+      setPendiente(null);
+      setErrorFoto(null);
+      setVerOpciones(false);
+      setVerPortada(false);
+      setAvisoFotoFallida(false);
+    } catch (falla) {
+      setErrorQuitar(mensajeDeError(falla));
+    } finally {
+      setConfirmarQuitar(false);
+      quitandoEnCurso.current = false;
+    }
+  }
+
+  function cerrarConfirmacion() {
+    if (!quitandoEnCurso.current) setConfirmarQuitar(false);
   }
 
   if (inmueble === undefined) {
@@ -384,9 +413,43 @@ export default function DetalleInmueble() {
             />
           </View>
         ) : null}
-        <BotonTexto titulo="Cambiar foto" onPress={() => setVerOpciones((visible) => !visible)} />
+        {errorQuitar ? <Aviso mensaje={errorQuitar} /> : null}
+        <BotonTexto
+          titulo="Cambiar foto"
+          deshabilitado={quitarPortada.isPending}
+          onPress={() => setVerOpciones((visible) => !visible)}
+        />
+        {inmueble.foto_portada_url ? (
+          <BotonTexto
+            titulo="Quitar foto"
+            deshabilitado={subiendo || quitarPortada.isPending}
+            onPress={() => setConfirmarQuitar(true)}
+          />
+        ) : null}
+        <HojaInferior
+          visible={confirmarQuitar}
+          accessibilityLabel="Confirmar quitar foto de portada"
+          onCerrar={cerrarConfirmacion}
+          testID="hoja-quitar-portada"
+        >
+          <View style={estilos.grupo}>
+            <Titular nivel="seccion">¿Quitar la foto de portada?</Titular>
+            <TextoV2>Podrás agregar otra foto cuando quieras.</TextoV2>
+            <Boton
+              titulo="Sí, quitar foto"
+              tituloCargando="Quitando foto…"
+              cargando={quitarPortada.isPending}
+              onPress={() => void quitarFoto()}
+            />
+            <BotonTexto
+              titulo="Cancelar"
+              deshabilitado={quitarPortada.isPending}
+              onPress={cerrarConfirmacion}
+            />
+          </View>
+        </HojaInferior>
         {verOpciones ? (
-          <OpcionesFoto onElegida={(archivo) => void subir(archivo)} deshabilitado={subiendo} />
+          <OpcionesFoto onElegida={(archivo) => void subir(archivo)} deshabilitado={subiendo || quitarPortada.isPending} />
         ) : null}
 
         <View style={estilos.eliminar}>
