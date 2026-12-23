@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type {
   DocumentoContrato,
-  EstadoCuenta,
   PeriodoCuenta,
   ResumenAviso,
   ResumenTerminacionContrato,
@@ -15,7 +14,7 @@ import type {
 import { detalleTecnico } from '../../api/errores';
 import { ETIQUETA_DOCUMENTO, nombreArchivoDocumento } from '../../contratos/lectura';
 import { mesDePeriodo } from '../../contratos/acciones';
-import { colores, espaciado, fuentes, v5 } from '../../tema';
+import { colores, fuentes, v5 } from '../../tema';
 import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { descargarYCompartir } from '../../utilidades/documentos';
 import { formatearFechaCorta } from '../../utilidades/fechas';
@@ -24,7 +23,6 @@ import { ChipEstado } from '../ChipEstado';
 import { DetalleTecnico } from '../DetalleTecnico';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { FilaLista } from '../FilaLista';
-import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
 import { Ceja } from '../v5/Ceja';
 import { ErrorConReintento } from '../v5/ErrorConReintento';
@@ -214,8 +212,6 @@ export function AvisosContrato({
   );
 }
 
-const ESTADO_PAGO = { al_dia: 'AL_DIA', en_mora: 'EN_MORA', pendiente: 'PENDIENTE' } as const;
-
 /** Fila de un período. `accion` va debajo del estado (p. ej. "Reportar pago" del inquilino). */
 export function FilaPeriodo({
   p,
@@ -249,55 +245,8 @@ export function FilaPeriodo({
   );
 }
 
-/**
- * Estado de cuenta ya cargado: título, estado de pago y períodos. Los valores son los del servidor.
- * `accionDe` (inquilino, R4-B) pone una acción bajo los períodos que la tienen ("Reportar pago").
- * `resumen` y `vacio` (arrendador, R4-E) reemplazan el encabezado y el texto sin períodos; el inquilino
- * no los usa, así que su pantalla queda igual.
- */
-export function VistaEstadoCuenta({
-  data,
-  accionDe,
-  resumen,
-  vacio,
-}: {
-  data: EstadoCuenta;
-  accionDe?: (periodo: PeriodoCuenta) => ReactNode;
-  resumen?: ReactNode;
-  vacio?: ReactNode;
-}) {
-  return (
-    <>
-      {resumen ?? (
-        <Superficie style={estilos.encabezado}>
-          <Texto variante="etiqueta" color={colores.textoSecundario}>
-            Estado de pago
-          </Texto>
-          <ChipEstado tipo="pagoContrato" estado={ESTADO_PAGO[data.estadoPago]} />
-        </Superficie>
-      )}
-      {data.periodos.length === 0 ? (
-        (vacio ?? (
-          <Texto variante="cuerpo" color={colores.textoSecundario}>
-            Este contrato aún no tiene períodos
-          </Texto>
-        ))
-      ) : (
-        <View testID="periodos-cuenta">
-          <Superficie relleno="ninguno">
-            {data.periodos.map((p, indice) => (
-              <FilaPeriodo key={p.periodo} p={p} separador={indice > 0} accion={accionDe?.(p)} />
-            ))}
-          </Superficie>
-        </View>
-      )}
-    </>
-  );
-}
-
 const estilos = StyleSheet.create({
   grupo: { gap: 16 },
-  encabezado: { gap: espaciado.xs },
   detalle: { gap: 4, flexShrink: 1 },
   papel: { gap: 6 },
   fila: { gap: 2, paddingVertical: 12, borderTopWidth: 1, borderTopColor: v5.colores.divisor },

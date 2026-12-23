@@ -1,44 +1,32 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { type ContratoInquilinoDetalle, darAvisoInquilino } from '@/api/inquilino';
-import { Aviso } from '@/componentes/Aviso';
-import {
-  BotonInquilino as Boton,
-  PantallaInquilino as PantallaPila,
-  TextoInquilino as Texto,
-} from '@/componentes/v2/inquilino/BaseInquilino';
-import { CampoTexto } from '@/componentes/CampoTexto';
-import {
-  CargaContrato,
-  confirmarAccion,
-  MensajeAccion,
-} from '@/componentes/contratos/AccionesContrato';
+import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { AvisosContrato } from '@/componentes/contratos/LecturaContrato';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
+import { DarAviso } from '@/componentes/v5/contratos/AccionesLegales';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
+import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
+import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
-import { colores, espaciado } from '@/tema';
+import { useNombreDeUnidad } from '@/inquilino/ContratoSeleccionado';
+import { formatearFechaLarga } from '@/utilidades/fechas';
 
-const MAXIMO_MOTIVO = 1000;
+const TITULO = 'Aviso de no renovación';
 
-// Aviso de no renovación (D-1). La app no calcula plazos: si se pasó, responde el servidor. R4-B:
-// "Dar aviso" (y lo que pasó con el envío) en la barra fija; el campo lleva su etiqueta fuera.
+// Aviso de no renovación del inquilino (D-1; v5, la misma mesa de decisión del arrendador). La app no calcula
+// plazos: si se pasó, responde el servidor.
 export default function AvisoInquilino() {
-  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-
-  function volver() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/mi-panel');
-  }
-
+  const volver = useVolver('/mi-panel');
   return (
     <CargaContrato
       id={id}
-      titulo="Aviso de no renovación"
+      titulo={TITULO}
       respaldo="/mi-panel"
       usar={useDetalleInquilino}
       noEncontrado={() => <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />}
@@ -49,96 +37,49 @@ export default function AvisoInquilino() {
 }
 
 function Contenido({ contrato }: { contrato: ContratoInquilinoDetalle }) {
+  const id = contrato.contratoId;
+  const accion = useAccionContrato<unknown, unknown, ContratoInquilinoDetalle>(
+    id,
+    'darAviso',
+    FUENTE_INQUILINO,
+  );
+  const unidad = useNombreDeUnidad(id);
   // Si se abrió para dar el aviso, se queda en el formulario hasta salir (tras enviar, puede_dar
-  // pasa a false y el mensaje de éxito no debe desaparecer).
+  // pasa a false y el resultado no debe desaparecer).
   const [dando] = useState(() => accionesInquilino(contrato).darAviso);
-  if (dando) return <FormularioAviso id={contrato.contratoId} />;
-  return (
-    <PantallaPila>
-      <View style={estilos.grupo}>
+
+  if (!dando) {
+    return (
+      <PantallaV5 titulo={TITULO} respaldo="/mi-panel">
         <AvisosContrato aviso={contrato.aviso_no_renovacion} terminacion={undefined} />
         {contrato.aviso_no_renovacion.estado !== 'DADO' ? (
-          <Texto variante="cuerpo" color={colores.textoSecundario}>
+          <Text style={estilosInquilino.parrafo}>
             Por ahora no puedes dar el aviso de no renovación de este contrato.
-          </Texto>
+          </Text>
         ) : null}
-      </View>
-    </PantallaPila>
-  );
-}
-
-function FormularioAviso({ id }: { id: string }) {
-  const router = useRouter();
-  const accion = useAccionContrato(id, 'darAviso', FUENTE_INQUILINO);
-  // El motivo es dato del contrato: solo vive aquí, nunca se registra.
-  const [motivo, setMotivo] = useState('');
-  const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
-
-  if (accion.fase === 'exito') {
-    return (
-      <PantallaPila>
-        <View style={estilos.grupo}>
-          <Aviso tono="exito" mensaje="Aviso de no renovación dado." />
-          <Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />
-        </View>
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
-  const accionFija = (
-    <View style={estilos.grupo}>
-      <MensajeAccion
-        fase={accion.fase}
-        error={accion.error}
-        onVerificar={() => void accion.verificar()}
-        recargable={accion.recargable}
-        onRecargar={() => void accion.recargar()}
-      />
-      {accion.fase === 'incierto' ? null : (
-        <Boton
-          titulo="Dar aviso"
-          tituloCargando="Enviando aviso…"
-          cargando={ocupado}
-          ancho="completo"
-          onPress={() =>
-            confirmarAccion(
-              'Dar aviso de no renovación',
-              'Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.',
-              'Dar aviso',
-              () => void accion.iniciar(() => darAvisoInquilino(id, motivo)),
-            )
-          }
-        />
-      )}
-    </View>
-  );
+  if (accion.fase === 'exito') {
+    const dadoEn = accion.despues?.aviso_no_renovacion.dado_en;
+    return (
+      <ResultadoAccion sello titulo="Aviso de no renovación dado.">
+        {dadoEn ? (
+          <LineaResultado>{`Registrado el ${formatearFechaLarga(dadoEn)}.`}</LineaResultado>
+        ) : null}
+      </ResultadoAccion>
+    );
+  }
 
   return (
-    <PantallaPila accionFija={accionFija}>
-      <View style={estilos.grupo}>
-        <Texto variante="titulo" accessibilityRole="header">
-          Dar aviso de no renovación
-        </Texto>
-        <Texto variante="cuerpo">
-          Sin aviso, el contrato se prorroga automáticamente por el mismo término.
-        </Texto>
-        <CampoTexto
-          etiqueta="Motivo (opcional)"
-          valor={motivo}
-          onCambio={setMotivo}
-          keyboardType="default"
-          autoCapitalize="sentences"
-          maxLength={MAXIMO_MOTIVO}
-          returnKeyType="done"
-        />
-        <Texto variante="secundario" color={colores.textoSecundario}>
-          {`${motivo.length} / ${MAXIMO_MOTIVO}`}
-        </Texto>
-      </View>
-    </PantallaPila>
+    <DarAviso
+      contrato={contrato}
+      unidad={unidad}
+      persona={contrato.arrendador?.nombre}
+      respaldo="/mi-panel"
+      accion={accion}
+      onEnviar={(motivo) => void accion.iniciar(() => darAvisoInquilino(id, motivo))}
+    />
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.sm },
-});

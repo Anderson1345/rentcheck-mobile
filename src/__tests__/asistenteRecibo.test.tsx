@@ -3,6 +3,7 @@
 import { act } from 'react-test-renderer';
 
 import MisRecibos from '../../app/(inquilino)/mi-contrato/[id]/recibos';
+import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
@@ -13,7 +14,12 @@ const mockGet = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: () => undefined,
 }));
@@ -54,7 +60,12 @@ function responder(url: string): Promise<unknown> {
         pago_id: 'p2',
         periodo: '2026-10-01T00:00:00.000Z',
         monto_centavos: 150_000_000,
-        recibo: { numero: 124, etiqueta: 'R-000124', emitido_en: RECIBO.emitido_en, url_firmada: null },
+        recibo: {
+          numero: 124,
+          etiqueta: 'R-000124',
+          emitido_en: RECIBO.emitido_en,
+          url_firmada: null,
+        },
       },
     ]);
   }
@@ -67,6 +78,14 @@ const esperar = () =>
     await new Promise<void>((r) => setTimeout(r, 10));
   });
 
+const montar = () =>
+  renderizarPantalla(
+    <ContratoSeleccionadoProvider>
+      <MisRecibos />
+    </ContratoSeleccionadoProvider>,
+    sesion,
+  );
+
 beforeEach(() => {
   mockGet.mockReset().mockImplementation(responder);
 });
@@ -74,7 +93,7 @@ beforeEach(() => {
 describe('Mis recibos con ?pagoId', () => {
   it('abre de una vez la hoja del recibo de ese pago (pide el recibo de nuevo)', async () => {
     mockParams = { id: 'c1', pagoId: 'p2' };
-    const { raiz } = await renderizarPantalla(<MisRecibos />, sesion);
+    const { raiz } = await montar();
     await esperar();
     expect(llamadasA('/inquilino/contratos/c1/pagos/p2/recibo')).toBe(1);
     expect(textosDe(raiz)).toContain('R-000124');
@@ -84,7 +103,7 @@ describe('Mis recibos con ?pagoId', () => {
 
   it('sin pagoId muestra la lista y no abre ninguna hoja', async () => {
     mockParams = { id: 'c1' };
-    await renderizarPantalla(<MisRecibos />, sesion);
+    await montar();
     await esperar();
     expect(llamadasA('/inquilino/contratos/c1/pagos/p2/recibo')).toBe(0);
     expect(llamadasA('/inquilino/contratos/c1/recibos')).toBe(1);

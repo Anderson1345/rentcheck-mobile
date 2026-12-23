@@ -1,25 +1,31 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Text } from 'react-native';
 
 import { type ContratoVinculado, vincularContrato } from '@/api/auth';
 import { mensajeDeErrorActivacion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
-import { CampoTexto } from '@/componentes/CampoTexto';
-import { ChipEstado } from '@/componentes/ChipEstado';
 import { ESTADOS_CONTRATO } from '@/componentes/estados';
+import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
+import { usePegarCodigo } from '@/componentes/v5/acceso/usePegarCodigo';
+import { Boton } from '@/componentes/v5/Boton';
+import { Ceja } from '@/componentes/v5/Ceja';
+import { Cifra } from '@/componentes/v5/Cifra';
+import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { Papel } from '@/componentes/v5/Papel';
+import { Titular } from '@/componentes/v5/Titular';
 import { useRefrescarContratosInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { formatearCodigoEscrito, validarCodigo } from '@/sesion/codigo';
-import { colores, espaciado } from '@/tema';
 import { formatearFechaCorta } from '@/utilidades/fechas';
 
 const MENSAJE_FORMATO = 'Revisa el código: tiene el formato RC-XXXX-XXXX.';
+const RESPALDO = '/mis-contratos';
 
-// Agregar un contrato con el código del arrendador. La ruta es idempotente para la misma cuenta,
-// así que tras un fallo sin respuesta se puede reintentar directo. No hay escáner QR en esta entrega.
-// R4-B: el campo con su etiqueta fuera y la acción ("Agregar contrato" o "Ver mi panel") en la barra fija.
+// Agregar un contrato con el código del arrendador (v5: el código primero, con «Pegar código»). La ruta es
+// idempotente para la misma cuenta, así que tras un fallo sin respuesta se puede reintentar directo.
 export default function AgregarContrato() {
   const router = useRouter();
   const { seleccionar } = useContratoSeleccionado();
@@ -31,6 +37,13 @@ export default function AgregarContrato() {
   const [agregado, setAgregado] = useState<ContratoVinculado | null>(null);
   // Un solo envío a la vez, aunque el botón reciba dos toques antes de repintarse.
   const enCurso = useRef(false);
+  const { pegar, anotarCambio } = usePegarCodigo({ alPegar: escribir, alFallar: setErrorCampo });
+
+  function escribir(texto: string) {
+    anotarCambio();
+    setValor(formatearCodigoEscrito(texto));
+    setErrorCampo(undefined);
+  }
 
   async function agregar() {
     if (enCurso.current) return;
@@ -41,6 +54,7 @@ export default function AgregarContrato() {
       return;
     }
     enCurso.current = true;
+    anotarCambio();
     setErrorCampo(undefined);
     setErrorServidor(null);
     setEnviando(true);
@@ -58,73 +72,64 @@ export default function AgregarContrato() {
   }
 
   if (agregado) {
+    const estado = ESTADOS_CONTRATO[agregado.estado as keyof typeof ESTADOS_CONTRATO];
     return (
-      <PantallaPila
-        accionFija={
-          <Boton
-            titulo="Ver mi panel"
-            variante="acento"
-            ancho="completo"
-            onPress={() => router.dismissAll()}
-          />
-        }
+      <PantallaV5
+        titulo="Contrato agregado"
+        respaldo={RESPALDO}
+        pie={<Boton titulo="Ver mi panel" variante="ambar" onPress={() => router.dismissAll()} />}
       >
-        <Aviso tono="exito" mensaje="Contrato agregado." />
-        <Superficie style={estilos.tarjeta}>
-          <Texto variante="titulo" accessibilityRole="header">
-            {agregado.unidad.nombre}
-          </Texto>
-          <Texto variante="cuerpo">{agregado.inmueble.direccion}</Texto>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            {agregado.inmueble.ciudad}
-          </Texto>
-          <Texto variante="secundario" color={colores.textoSecundario}>
+        <Papel>
+          {estado ? <Ceja>{estado.etiqueta}</Ceja> : null}
+          <Titular nivel="seccion">{agregado.unidad.nombre}</Titular>
+          <Text style={estilosInquilino.parrafo}>{agregado.inmueble.direccion}</Text>
+          <Text style={estilosInquilino.nota}>{agregado.inmueble.ciudad}</Text>
+          <Cifra tamano={13}>
             {`${formatearFechaCorta(agregado.fecha_inicio)} – ${formatearFechaCorta(agregado.fecha_fin)}`}
-          </Texto>
-          {agregado.estado in ESTADOS_CONTRATO ? (
-            <ChipEstado tipo="contrato" estado={agregado.estado as keyof typeof ESTADOS_CONTRATO} />
-          ) : null}
-        </Superficie>
+          </Cifra>
+        </Papel>
         {agregado.estado === 'PROGRAMADO' ? (
           <Aviso tono="informacion" mensaje="Verás los datos de pago cuando el contrato empiece." />
         ) : null}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
   return (
-    <PantallaPila
-      accionFija={
-        <Boton
-          titulo="Agregar contrato"
-          tituloCargando="Agregando…"
-          cargando={enviando}
-          ancho="completo"
-          onPress={() => void agregar()}
-        />
-      }
+    <FormularioV5
+      titulo="Agregar un contrato"
+      respaldo={RESPALDO}
+      accion={{
+        titulo: 'Agregar contrato',
+        tituloCargando: 'Agregando…',
+        onPress: () => void agregar(),
+      }}
+      enviando={enviando}
+      error={errorServidor}
     >
-      <Texto variante="cuerpo" color={colores.textoSecundario}>
-        Escribe el código que te dio tu arrendador para agregar otro contrato a tu cuenta.
-      </Texto>
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
-      <CampoTexto
-        etiqueta="Código de acceso"
-        valor={valor}
-        onCambio={(texto) => {
-          setValor(formatearCodigoEscrito(texto));
-          setErrorCampo(undefined);
-        }}
-        error={errorCampo}
-        ayuda="Tiene el formato RC-XXXX-XXXX."
-        autoCapitalize="characters"
-        returnKeyType="go"
-        onSubmitEditing={() => void agregar()}
-      />
-    </PantallaPila>
+      <GrupoCampos>
+        <CampoAcceso
+          etiqueta="Código de acceso"
+          variante="codigo"
+          placeholder="RC-0000-0000"
+          valor={valor}
+          onCambio={escribir}
+          error={errorCampo}
+          ayuda="Es el código que te dio tu arrendador."
+          autoCapitalize="characters"
+          autoComplete="off"
+          returnKeyType="go"
+          editable={!enviando}
+          onSubmitEditing={() => void agregar()}
+        />
+        <Boton
+          titulo="Pegar código"
+          icono="copiar"
+          variante="linea"
+          deshabilitado={enviando}
+          onPress={() => void pegar()}
+        />
+      </GrupoCampos>
+    </FormularioV5>
   );
 }
-
-const estilos = StyleSheet.create({
-  tarjeta: { gap: espaciado.xs },
-});

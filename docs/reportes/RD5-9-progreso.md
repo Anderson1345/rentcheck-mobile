@@ -8,10 +8,10 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 | 2 · Arreglos y piezas | hecha |
 | 3 · Arrendador (11 pantallas) | hecha |
 | 4 · Acceso (3 pantallas) | hecha |
-| 5 · Inquilino (10 pantallas) | pendiente |
+| 5 · Inquilino (10 pantallas) | hecha |
 | 6 · Barrido y cierre | pendiente |
 
-**Siguiente paso:** fase 5, pantallas del inquilino.
+**Siguiente paso:** fase 6, barrido y cierre.
 
 ## Fase 1
 - 47 archivos sin uso (6.970 líneas), la misma cuenta del chat guía. Otros 6 (986 líneas) solo los usaba la galería vieja: `AnilloRecaudo`, `GraficaAreaIngresos`, `MiniPlanoOcupacion`, `geometria`, `NavInferior` y `v2/acceso/PantallaAcceso` (esta la usaba `rol.tsx`).
@@ -46,3 +46,16 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 - Recuperar, restablecer y verificar correo usan el marco de «Entrar» (`PantallaAccesoV5` y `CampoAcceso`), con el código grande. Mensajes, espera de 60 s, autollenado del código y paso del rol sin cambios.
 - `PantallaAccesoV5` mide el teclado con `useSolapamientoTeclado`, como el resto de la v5: en Android la ventana no se encoge y tapaba lo de abajo.
 - Prueba ajustada: `CampoFormulario` (la caja del código de seis dígitos es la de acceso).
+
+## Fase 5
+- **Más**: como la Cuenta del arrendador; comparten la cabecera (`v5/cuenta/Identidad`). El nombre sale del perfil y, si no llega, de la sesión. «Cerrar sesión» en línea, neutro.
+- **Mi contrato** (documento): partes, arriendo, garantías, incrementos, pagos, documentos y fotos; «Reportar pago» fijo abajo con el contrato activo; «Gestionar contrato» al final. La grilla de accesos desaparece: «Documentos» y «Fotos» solo desplazaban la misma pantalla.
+- **Estado de cuenta** y **Mis recibos**: cuaderno con las piezas de «Mis pagos». El recibo se abre en papel con el sello del mes (pagado o abono); sin estado de cuenta va sin sello.
+- **Aviso y terminación**: los formularios legales son ahora los mismos para los dos roles (`v5/contratos/AccionesLegales`). La casilla más el botón reemplazan la alerta del sistema. «Confirmar terminación» de Mi contrato lleva a esa mesa en lugar de confirmarse con una alerta.
+- **Agregar contrato**: «Pegar código», con el mismo hook de Entrar (`usePegarCodigo`).
+- `VistaEstadoCuenta`, `BloqueRecibo` y `BotonesTerminacion` se quedaron sin uso y se borraron.
+- Pruebas ajustadas:
+  - `portalAcciones`: la alerta pasa a casilla y botón. Se conservan envío, cuerpo, doble toque, sin respuesta, 409 y rango de fechas; se agrega que sin casilla no se envía.
+  - `portalInquilino`: cabecera, accesos y estado de cuenta con la estructura nueva; se agregan «Pegar código» y que un mes pagado no ofrece enviar.
+  - `recibosInquilino` y `asistenteRecibo`: se montan con el proveedor del contrato; se agrega el sello.
+  - `accionesContratoRediseno`: se retira la prueba de `VistaEstadoCuenta`, que solo cubría lo borrado.

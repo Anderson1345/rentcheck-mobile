@@ -17,6 +17,8 @@ interface Props {
   /** Por defecto, lo que se ve. */
   accessibilityLabel?: string;
   testID?: string;
+  /** `button`: abre una hoja en esta misma pantalla. */
+  rol?: 'link' | 'button';
 }
 
 /** Una fila que abre otra pantalla. Las que se expanden en el sitio son FilaLibro. */
@@ -29,11 +31,12 @@ export function FilaNavegacion({
   onPress,
   accessibilityLabel,
   testID,
+  rol = 'link',
 }: Props) {
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="link"
+      accessibilityRole={rol}
       accessibilityLabel={accessibilityLabel ?? [titulo, detalle, valor].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}

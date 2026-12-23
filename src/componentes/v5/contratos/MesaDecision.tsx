@@ -1,6 +1,6 @@
 // Acción legal v5, «mesa de decisión»: arriba, sobre tinta, el contrato como papel pequeño; debajo los
 // campos, la consecuencia y el texto obligatorio; el pie con la casilla queda fijo y encima del teclado.
-import { useRouter } from 'expo-router';
+import type { Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -20,17 +20,12 @@ import { Boton } from '../Boton';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
 import { BotonAtras } from '../inicio/BotonAtras';
+import { useVolver } from '../PantallaV5';
 import { Papel } from '../Papel';
 import { Titular } from '../Titular';
 import { textoVigencia } from './textos';
 
-function useVolver() {
-  const router = useRouter();
-  return () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/contratos-arrendador');
-  };
-}
+const RESPALDO = '/contratos-arrendador';
 
 /** Carga el contrato de una pantalla de acción: cargando, 404, error con Reintentar o el contenido. */
 export function CargaDecision({
@@ -41,7 +36,7 @@ export function CargaDecision({
   children: (contrato: ContratoDetalle) => ReactNode;
 }) {
   const { data, isPending, error, refetch } = useContrato(id);
-  const volver = useVolver();
+  const volver = useVolver(RESPALDO);
   const { top } = useSafeAreaInsets();
   const noExiste = error instanceof ErrorApi && error.status === 404;
   if (data !== undefined && !noExiste) return <>{children(data)}</>;
@@ -62,8 +57,21 @@ export function CargaDecision({
   );
 }
 
-interface PropsMesa {
-  contrato: ContratoDetalle;
+/** El contrato que se ve como papel arriba. */
+export interface PropsPapelContrato {
+  contrato: Pick<ContratoDetalle, 'canon_centavos' | 'fecha_inicio' | 'fecha_fin'> & {
+    unidad: { id?: string; nombre?: string };
+    inquilino?: { nombre: string };
+  };
+  /** El nombre de la unidad, si no viene en el contrato (portal del inquilino). */
+  unidad?: string;
+  /** La otra parte; por defecto, el inquilino. */
+  persona?: string;
+  /** A dónde lleva «Volver» si no hay pantalla anterior. */
+  respaldo?: Href;
+}
+
+interface PropsMesa extends PropsPapelContrato {
   /** «Tiene efecto legal» o «Cambiar el contrato». */
   ceja: string;
   titulo: string;
@@ -72,8 +80,17 @@ interface PropsMesa {
   children: ReactNode;
 }
 
-export function MesaDecision({ contrato: c, ceja, titulo, pie, children }: PropsMesa) {
-  const volver = useVolver();
+export function MesaDecision({
+  contrato: c,
+  unidad = c.unidad.nombre,
+  persona = c.inquilino?.nombre,
+  respaldo = RESPALDO,
+  ceja,
+  titulo,
+  pie,
+  children,
+}: PropsMesa) {
+  const volver = useVolver(respaldo);
   const { top } = useSafeAreaInsets();
   const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   return (
@@ -93,8 +110,8 @@ export function MesaDecision({ contrato: c, ceja, titulo, pie, children }: Props
             {titulo}
           </Titular>
           <Papel testID="papel-contrato">
-            <Text style={estilos.unidad}>{c.unidad.nombre}</Text>
-            <Text style={estilos.inquilino}>{c.inquilino.nombre}</Text>
+            {unidad ? <Text style={estilos.unidad}>{unidad}</Text> : null}
+            {persona ? <Text style={estilos.inquilino}>{persona}</Text> : null}
             <View style={estilos.cifras}>
               <Cifra tamano={16} fuerte>
                 {centavosAPesosTexto(c.canon_centavos)}

@@ -8,6 +8,7 @@ import type { PagoRespuesta } from '../../../api/pagos';
 import type { PagoConReciboVista } from '../../../api/recibos';
 import { pagosDelMes } from '../../../inquilino/mesQueManda';
 import { textoFechaLimite } from '../../../inquilino/miPanel';
+import { selloDeRecibo } from '../../../pagos/presentacion';
 import { diaDePeriodo, montoSugerido } from '../../../pagos/reglas';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { EsqueletoCarga } from '../../EsqueletoCarga';
@@ -97,16 +98,14 @@ export function DetalleDelMes({
           sello="pagado"
         />
       ) : null}
-      {recibosDelMes.map((r, i) => (
+      {recibosDelMes.map((r) => (
         <ReciboDeMisPagos
           key={r.pago_id}
           contratoId={contratoId}
           periodo={periodo.periodo}
           montoCentavos={r.monto_centavos}
           recibo={r}
-          sello={
-            i > 0 ? null : estado === 'PAGADO' ? 'pagado' : estado === 'PARCIAL' ? 'abono' : null
-          }
+          sello={selloDeRecibo(r, recibosDelMes, [periodo])}
         />
       ))}
 
