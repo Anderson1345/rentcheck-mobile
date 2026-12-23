@@ -9,9 +9,9 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 | 3 · Arrendador (11 pantallas) | hecha |
 | 4 · Acceso (3 pantallas) | hecha |
 | 5 · Inquilino (10 pantallas) | hecha |
-| 6 · Barrido y cierre | pendiente |
+| 6 · Barrido y cierre | hecha |
 
-**Siguiente paso:** fase 6, barrido y cierre.
+**Siguiente paso:** ninguno; el cierre está en `RD5-9.md`.
 
 ## Fase 1
 - 47 archivos sin uso (6.970 líneas), la misma cuenta del chat guía. Otros 6 (986 líneas) solo los usaba la galería vieja: `AnilloRecaudo`, `GraficaAreaIngresos`, `MiniPlanoOcupacion`, `geometria`, `NavInferior` y `v2/acceso/PantallaAcceso` (esta la usaba `rol.tsx`).
@@ -59,3 +59,11 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
   - `portalInquilino`: cabecera, accesos y estado de cuenta con la estructura nueva; se agregan «Pegar código» y que un mes pagado no ofrece enviar.
   - `recibosInquilino` y `asistenteRecibo`: se montan con el proveedor del contrato; se agrega el sello.
   - `accionesContratoRediseno`: se retira la prueba de `VistaEstadoCuenta`, que solo cubría lo borrado.
+
+## Fase 6
+- Ninguna pila usa ya la cabecera nativa. Pasan a `PantallaV5`: arreglos del arrendador (lista y detalle), nueva solicitud y detalle de solicitud, y los estados de carga y error de estado de cuenta, revisar comprobante y contrato nuevo. También `diagnostico` y `+not-found`.
+- Error previo corregido: Inicio, Pagos y Solicitudes del inquilino no dejaban espacio para la barra de estado del teléfono.
+- Borrados 24 archivos de código, 5 de pruebas y 24 funciones o constantes que solo usaban sus pruebas.
+- Área táctil mínima de 44 a 48 (`areaTactilMinima`, llave del arrendador y referencia de pago).
+- Pruebas: `PantallaBase` pasa a `pantallaV5.test` (scroll, pie fijo, refrescar) y suma el volver con respaldo. En `inmuebleDetalle` y `contratosLectura`, «Reintentar →» es «Reintentar».
+- Suite completa: 167 suites y 3.307 pruebas en verde.

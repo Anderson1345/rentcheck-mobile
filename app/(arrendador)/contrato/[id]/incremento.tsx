@@ -12,8 +12,8 @@ import {
   ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
 import { ControlSegmentado } from '@/componentes/ControlSegmentado';
-import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { Texto } from '@/componentes/Texto';
+import { Titular } from '@/componentes/v5/Titular';
+import { Ayuda } from '@/componentes/v5/formulario/Controles';
 import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
 import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
@@ -22,7 +22,7 @@ import { accionesDisponibles, formatearPorcentaje, parsearPorcentaje } from '@/c
 import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
-import { colores, espaciado } from '@/tema';
+import { espaciado } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
@@ -167,7 +167,7 @@ export default function IncrementoContrato() {
             {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
 
             <View style={estilos.grupo}>
-              <EncabezadoSeccion titulo="Incremento" />
+              <Titular nivel="seccion">Incremento</Titular>
               <ControlSegmentado
                 opciones={OPCIONES}
                 valor={modo}
@@ -178,7 +178,7 @@ export default function IncrementoContrato() {
                 }}
               />
               {modo === 'ipc' ? (
-                <Texto variante="cuerpo">IPC del año anterior (lo calcula el servidor)</Texto>
+                <Ayuda>IPC del año anterior (lo calcula el servidor)</Ayuda>
               ) : (
                 <CampoTexto
                   etiqueta="Porcentaje"
@@ -193,14 +193,8 @@ export default function IncrementoContrato() {
                   ayuda="Hasta 2 decimales, mayor que 0 y máximo 100."
                 />
               )}
-              {vivienda ? (
-                <Texto variante="secundario" color={colores.textoSecundario}>
-                  No puede superar el IPC del año anterior.
-                </Texto>
-              ) : null}
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                Se genera un otrosí.
-              </Texto>
+              {vivienda ? <Ayuda>No puede superar el IPC del año anterior.</Ayuda> : null}
+              <Ayuda>Se genera un otrosí.</Ayuda>
             </View>
 
             <Aviso

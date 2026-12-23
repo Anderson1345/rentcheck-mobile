@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldErrors, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -8,18 +8,17 @@ import { listarContratos } from '@/api/contratos';
 import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '@/api/cliente';
 import {
   detallesDeErrorContrato,
-  mensajeDeError,
   mensajeDeErrorContrato,
   type PasoDeError,
   pasoDeErrorContrato,
 } from '@/api/errores';
 import type { Inmueble, UnidadInmueble } from '@/api/inmuebles';
-import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
+import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { PantallaConectando } from '@/componentes/PantallaConectando';
-import { PantallaPila } from '@/componentes/PantallaPila';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
 import { EleccionBorrador, HojaSalir, HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
 import { Encabezado, Pie } from '@/componentes/v5/nuevo-contrato/Marco';
@@ -522,40 +521,25 @@ export default function NuevoContrato() {
   // --- Carga previa: cédula del arrendador y datos para el asistente ---
   if (perfil.data === undefined) {
     return (
-      <PantallaPila>
-        <Stack.Screen options={{ headerShown: true }} />
+      <PantallaV5 titulo="Nuevo contrato" respaldo="/contratos-arrendador">
         {perfil.isPending ? (
           <PantallaConectando />
         ) : (
-          <>
-            <Aviso mensaje={mensajeDeError(perfil.error)} />
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => void perfil.refetch()}
-            />
-          </>
+          <ErrorConReintento error={perfil.error} onReintentar={() => void perfil.refetch()} />
         )}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
   if (!perfil.data.cedula?.trim()) {
     return (
-      <PantallaPila>
-        <Stack.Screen options={{ headerShown: true }} />
+      <PantallaV5 titulo="Nuevo contrato" respaldo="/contratos-arrendador">
         <EstadoMensaje
           titulo="Falta tu cédula"
           mensaje="Para crear un contrato necesitas registrar tu cédula o NIT en tu perfil."
         >
-          <Boton
-            titulo="Ir a Mi perfil"
-            variante="acento"
-            ancho="completo"
-            onPress={() => router.push('/perfil')}
-          />
+          <Boton titulo="Ir a Mi perfil" onPress={() => router.push('/perfil')} />
         </EstadoMensaje>
-      </PantallaPila>
+      </PantallaV5>
     );
   }
   if (
@@ -566,33 +550,26 @@ export default function NuevoContrato() {
   ) {
     const falla = inmuebles.error ?? contratos.error ?? inquilinos.error;
     return (
-      <PantallaPila>
-        <Stack.Screen options={{ headerShown: true }} />
+      <PantallaV5 titulo="Nuevo contrato" respaldo="/contratos-arrendador">
         {falla ? (
-          <>
-            <Aviso mensaje={mensajeDeError(falla)} />
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => {
-                void inmuebles.refetch();
-                void contratos.refetch();
-                void inquilinos.refetch();
-              }}
-            />
-          </>
+          <ErrorConReintento
+            error={falla}
+            onReintentar={() => {
+              void inmuebles.refetch();
+              void contratos.refetch();
+              void inquilinos.refetch();
+            }}
+          />
         ) : (
           <EsqueletoCarga filas={3} />
         )}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
   if (ofrecido && eleccion === null) {
     return (
       <>
-        <Stack.Screen options={{ headerShown: false }} />
         <EleccionBorrador
           paso={ofrecido.paso + 1}
           onContinuar={() => setEleccion('continuar')}
@@ -702,7 +679,6 @@ export default function NuevoContrato() {
       collapsable={false}
       style={[estilos.pantalla, { paddingBottom: teclado.solapamiento }]}
     >
-      <Stack.Screen options={{ headerShown: false }} />
       <Encabezado
         paso={paso}
         pregunta={preguntaDePaso(paso, unidad?.nombre, valores.plantilla)}

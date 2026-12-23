@@ -13,7 +13,12 @@ import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import type { DatosSesion } from '../sesion/tipos';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
-import { botonDe, hayBoton, renderizarPantalla as montarConConsultas, textosDe } from '../pruebas/pantallas';
+import {
+  botonDe,
+  hayBoton,
+  renderizarPantalla as montarConConsultas,
+  textosDe,
+} from '../pruebas/pantallas';
 import { Ventana } from '../componentes/v2/Ventana';
 
 const mockPush = jest.fn();
@@ -50,8 +55,10 @@ jest.mock(
 jest.mock('react-native', () => {
   const real = jest.requireActual<typeof import('react-native')>('react-native');
   return Object.defineProperties(Object.create(real), {
-    Modal: { value: ({ visible, children }: import('react-native').ModalProps) =>
-      visible ? children : null },
+    Modal: {
+      value: ({ visible, children }: import('react-native').ModalProps) =>
+        visible ? children : null,
+    },
     Pressable: { value: 'Pressable' },
     RefreshControl: { value: 'RefreshControl' },
     ScrollView: { value: 'ScrollView' },
@@ -175,7 +182,11 @@ describe('Detalle del inmueble', () => {
     );
     expect(hayBoton(raiz, 'Editar datos')).toBe(true);
     expect(hayBoton(raiz, 'Cambiar foto')).toBe(true);
-    expect(raiz.root.findAll((n) => n.props.accessibilityLabel === 'Volver a Inmuebles' && !!n.props.onPress)).toHaveLength(1);
+    expect(
+      raiz.root.findAll(
+        (n) => n.props.accessibilityLabel === 'Volver a Inmuebles' && !!n.props.onPress,
+      ),
+    ).toHaveLength(1);
   });
 
   it('"Editar" abre el formulario de edición de ese inmueble', async () => {
@@ -301,7 +312,7 @@ describe('Detalle del inmueble', () => {
     );
     expect(textosDe(raiz)).not.toContain('No encontrado');
 
-    await pulsar(raiz, 'Reintentar →');
+    await pulsar(raiz, 'Reintentar');
     await esperar();
     expect(textosDe(raiz)).toContain('Calle 45 # 12-30');
   });
@@ -474,7 +485,9 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
     expect(textosSeleccion(raiz)).toContain('Apto 101');
     await act(async () => ventana(raiz, 'u3').props.onPress());
-    expect(textosSeleccion(raiz)).toEqual(expect.arrayContaining(['Apto 103', 'Laura Gómez', 'Al día']));
+    expect(textosSeleccion(raiz)).toEqual(
+      expect.arrayContaining(['Apto 103', 'Laura Gómez', 'Al día']),
+    );
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -497,7 +510,10 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
   it('un inmueble con pocas unidades conserva sus ventanas tocables', async () => {
     mockObtener.mockResolvedValue(
       inmuebleEjemplo({
-        unidades: [unidadEjemplo({ id: 'u1', nombre: 'Apto 101' }), unidadEjemplo({ id: 'u2', nombre: 'Apto 102' })],
+        unidades: [
+          unidadEjemplo({ id: 'u1', nombre: 'Apto 101' }),
+          unidadEjemplo({ id: 'u2', nombre: 'Apto 102' }),
+        ],
       }),
     );
     const { raiz } = await renderizarPantalla(<Detalle />);
@@ -518,7 +534,14 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
   it('la rejilla identifica una sola unidad vencida', async () => {
     preparar();
     const { raiz } = await renderizarPantalla(<Detalle />);
-    expect(raiz.root.findAll((n) => n.props.onPress && /^ventana-unidad-/.test(String(n.props.testID)) && n.props.accessibilityLabel?.endsWith(', Vencido'))).toHaveLength(1);
+    expect(
+      raiz.root.findAll(
+        (n) =>
+          n.props.onPress &&
+          /^ventana-unidad-/.test(String(n.props.testID)) &&
+          n.props.accessibilityLabel?.endsWith(', Vencido'),
+      ),
+    ).toHaveLength(1);
   });
 });
 
@@ -547,7 +570,9 @@ describe('Detalle: portada con URL firmada que expira', () => {
     // El refresco devolvió la misma URL: la imagen no se reintenta en bucle.
     expect(imagenes(raiz)).toHaveLength(0);
     expect(
-      raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'portada-inmueble-respaldo'),
+      raiz.root.findAll(
+        (n) => typeof n.type === 'string' && n.props.testID === 'portada-inmueble-respaldo',
+      ),
     ).toHaveLength(1);
     expect(mockObtener).toHaveBeenCalledTimes(2);
   });
@@ -605,7 +630,7 @@ describe('Detalle: cambiar la foto de portada', () => {
 
     expect(textosDe(raiz)).toContain('Esa foto no es válida. Usa una imagen JPG o PNG.');
 
-    await pulsar(raiz, 'Reintentar →');
+    await pulsar(raiz, 'Reintentar');
     await esperar();
     expect(mockSubirFoto).toHaveBeenCalledTimes(2);
     expect(mockSubirFoto).toHaveBeenLastCalledWith('i1', FOTO);

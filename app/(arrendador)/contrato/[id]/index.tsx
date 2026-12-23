@@ -14,10 +14,8 @@ import { FilaAccionContrato } from '@/componentes/contratos/FilaAccionContrato';
 import { FilaPeriodo } from '@/componentes/contratos/LecturaContrato';
 import { ESTADOS_CONTRATO } from '@/componentes/estados';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
-import { AccionTexto } from '@/componentes/v2/AccionTexto';
+import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { Ceja } from '@/componentes/v5/Ceja';
@@ -72,14 +70,14 @@ export default function DetalleContrato() {
           titulo="Contrato no encontrado"
           mensaje="Este contrato no existe o no tienes acceso a él."
         >
-          <AccionPrincipal titulo="Volver" onPress={volver} />
+          <Boton titulo="Volver" onPress={volver} />
         </EstadoMensaje>
       );
     } else {
       cuerpo = (
         <View style={estilos.grupo}>
           <Aviso mensaje={mensajeDeError(error)} />
-          <AccionTexto titulo="Reintentar" onPress={() => void refetch()} />
+          <BotonTexto titulo="Reintentar" onPress={() => void refetch()} />
         </View>
       );
     }
@@ -170,8 +168,7 @@ function textoSinDias(c: ContratoDetalle): string {
 }
 
 /** «Faltan 43 días» (plural y singular; el número lo calcula avanceContrato con el día de Bogotá). */
-const textoFaltan = (dias: number) =>
-  dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`;
+const textoFaltan = (dias: number) => (dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`);
 
 /** El encabezado del documento: tipo y estado, «Unidad · Inquilino», dirección y el avance del plazo. */
 function Cabecera({ contrato: c }: { contrato: ContratoDetalle }) {
@@ -371,13 +368,13 @@ function ProximosPagos({ contratoId }: { contratoId: string }) {
   const pendientes = proximosPagos(cuenta.data.periodos);
   return (
     <View testID="proximos-pagos">
-      <EtiquetaGrupo>Próximos pagos</EtiquetaGrupo>
+      <Titular nivel="seccion">Próximos pagos</Titular>
       {pendientes.length === 0 ? (
         <TextoV2 variante="cuerpo" color={v2.colores.textoTer} style={estilos.vacio}>
           No hay pagos pendientes.
         </TextoV2>
       ) : (
-        pendientes.map((p) => <FilaPeriodo key={p.periodo} p={p} separador={false} />)
+        pendientes.map((p) => <FilaPeriodo key={p.periodo} p={p} />)
       )}
     </View>
   );

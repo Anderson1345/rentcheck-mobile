@@ -16,7 +16,7 @@ import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { EstadoMensaje } from '../EstadoMensaje';
-import { EtiquetaGrupo } from '../v2/EtiquetaGrupo';
+import { Titular } from '../v5/Titular';
 import { TextoV2 } from '../v2/TextoV2';
 import { Boton as BotonV5 } from '../v5/Boton';
 import { ErrorConReintento } from '../v5/ErrorConReintento';
@@ -99,7 +99,7 @@ export function ResumenCambio({
 }) {
   return (
     <View style={estilos.grupo}>
-      <EtiquetaGrupo>{titulo}</EtiquetaGrupo>
+      <Titular nivel="seccion">{titulo}</Titular>
       <View style={estilos.resumen}>
         {filas.map((fila) => (
           <View

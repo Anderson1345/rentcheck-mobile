@@ -204,13 +204,6 @@ export function accionesDeEstado(
 
 export const TEXTO_YA_RESUELTA = 'Esta solicitud ya está resuelta';
 
-/** Desde el punto de vista del arrendador (la del inquilino es FRASE_ESTADO). */
-export const FRASE_ESTADO_ARRENDADOR: Record<EstadoSolicitud, string> = {
-  PENDIENTE: 'Está esperando que la atiendas',
-  EN_PROCESO: 'La estás atendiendo',
-  RESUELTO: 'La marcaste como resuelta',
-};
-
 /**
  * Lo que dice la confirmación. No se promete ninguna notificación: el inquilino ve el cambio al abrir
  * o refrescar sus solicitudes (la alerta de la campana, B-18, no es una promesa de entrega; el push es E10).

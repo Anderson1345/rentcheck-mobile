@@ -212,7 +212,7 @@ export const v2 = {
   /** Medidas del sistema. */
   medidas: {
     barraInferior: 74,
-    areaTactilMinima: 44,
+    areaTactilMinima: 48,
     accionPrincipal: 58,
     radioAccion: 18,
     pistaLlave: 62,

@@ -3,13 +3,9 @@
 // (al día, en mora, programada, libre) lo da el Panel.
 
 import type { UnidadInmueble, Inmueble } from '../api/inmuebles';
-import type { ContratoResumen } from '../api/contratos';
 import type { EstadoOcupacionUnidad, PanelArrendador } from '../api/panel';
 import type { EstadoVentana } from '../componentes/v2/Ventana';
-import { esActivo } from '../contratos/lectura';
 import { textoUnidades } from './etiquetas';
-
-type MorosoPanel = PanelArrendador['morosos'][number];
 
 export type FiltroInmuebles = 'TODOS' | 'PENDIENTES' | 'LIBRES';
 
@@ -42,12 +38,6 @@ export function estadoInmuebleV5(lista: readonly UnidadConEstado[]) {
   return { texto: cuenta(lista, 'AL_DIA') > 0 ? 'Al día' : 'Sin contratos', alerta: false };
 }
 
-export function ventanaDeEstado(estado: EstadoOcupacionUnidad | null): EstadoVentana {
-  if (estado === 'AL_DIA') return 'pagado';
-  if (estado === 'EN_MORA') return 'mora';
-  return 'libre';
-}
-
 export const TEXTO_ESTADO: Record<EstadoOcupacionUnidad, string> = {
   AL_DIA: 'Al día',
   EN_MORA: 'En mora',
@@ -73,24 +63,6 @@ const cuenta = (lista: readonly UnidadConEstado[], ...estados: EstadoOcupacionUn
 export const enMoraDe = (lista: readonly UnidadConEstado[]) => cuenta(lista, 'EN_MORA');
 /** Unidades sin contrato activo (libres o solo con uno programado). */
 export const libresDe = (lista: readonly UnidadConEstado[]) => cuenta(lista, 'LIBRE', 'PROGRAMADA');
-
-/**
- * La línea de estado bajo cada inmueble en la lista: «1 en mora», «Al día · 2 ocupadas», «Libre» o, sin
- * Panel, nada. `alerta` marca el único caso que va en ladrillo (la mora).
- */
-export function lineaDeEstadoInmueble(lista: readonly UnidadConEstado[]): {
-  texto: string;
-  alerta: boolean;
-} | null {
-  if (lista.length === 0 || lista.every((u) => u.estado === null)) return null;
-  const mora = enMoraDe(lista);
-  if (mora > 0) return { texto: `${mora} en mora`, alerta: true };
-  const ocupadas = cuenta(lista, 'AL_DIA');
-  if (ocupadas > 0) {
-    return { texto: `Al día · ${ocupadas} ${ocupadas === 1 ? 'ocupada' : 'ocupadas'}`, alerta: false };
-  }
-  return { texto: 'Libre', alerta: false };
-}
 
 /** Con pendientes: hoy el Panel solo dice por unidad si está en mora; esa es la pendiente que se puede nombrar. */
 export function tienePendientes(lista: readonly UnidadConEstado[]): boolean {
@@ -176,27 +148,4 @@ export function etiquetaCortaDeUnidad(nombre: string): string {
     .slice(0, 3)
     .toUpperCase();
   return iniciales || '·';
-}
-
-/** Desde cuántas unidades un inmueble se dibuja como edificio; por debajo, como casa. */
-export const UNIDADES_DE_EDIFICIO = 3;
-
-/** El contrato vivo de una unidad: el activo o, si no hay, el programado. */
-export function contratoDeUnidad(
-  contratos: readonly ContratoResumen[] | undefined,
-  unidadId: string,
-): ContratoResumen | null {
-  if (!contratos) return null;
-  const deLaUnidad = contratos.filter((c) => c.unidad_id === unidadId);
-  return (
-    deLaUnidad.find(esActivo) ?? deLaUnidad.find((c) => c.estado === 'PROGRAMADO') ?? null
-  );
-}
-
-/** El registro de mora de una unidad (el Panel lista los contratos que deben). */
-export function morosoDeUnidad(
-  panel: PanelArrendador | undefined,
-  unidadId: string,
-): MorosoPanel | null {
-  return panel?.morosos.find((m) => m.unidad.id === unidadId) ?? null;
 }

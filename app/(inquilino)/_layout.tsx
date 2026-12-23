@@ -4,7 +4,8 @@ import { OPCIONES_STACK } from '@/componentes/navegacion/opcionesStack';
 import { ContratoSeleccionadoProvider } from '@/inquilino/ContratoSeleccionado';
 
 // El acceso por rol lo protege el layout raíz (Stack.Protected). Las pestañas viven en (pestanas);
-// el resto va en la pila y pone su propia cabecera v5 (título y volver). El contrato seleccionado se comparte con todas las pantallas del grupo y se pierde al salir de él.
+// el resto va en la pila y pone su propia cabecera v5 (título y volver). El contrato seleccionado se comparte
+// con todas las pantallas del grupo y se pierde al salir de él.
 export default function LayoutInquilino() {
   return (
     <ContratoSeleccionadoProvider>
@@ -20,9 +21,9 @@ export default function LayoutInquilino() {
         <Stack.Screen name="mi-perfil" options={{ headerShown: false }} />
         <Stack.Screen name="asistente" options={{ headerShown: false }} />
         <Stack.Screen name="alertas" options={{ headerShown: false }} />
-        <Stack.Screen name="reportar-pago" options={{ title: 'Reportar pago' }} />
-        <Stack.Screen name="nueva-solicitud" options={{ title: 'Nueva solicitud' }} />
-        <Stack.Screen name="solicitud/[id]" options={{ title: 'Solicitud' }} />
+        <Stack.Screen name="reportar-pago" options={{ headerShown: false }} />
+        <Stack.Screen name="nueva-solicitud" options={{ headerShown: false }} />
+        <Stack.Screen name="solicitud/[id]" options={{ headerShown: false }} />
       </Stack>
     </ContratoSeleccionadoProvider>
   );

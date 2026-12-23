@@ -1,13 +1,11 @@
 // Piezas v2 de RD2: HojaInferior (hoja con velo y
-// cierre), EsqueletoV2, VolverV2 y la etiqueta accesible opcional de PestanasTexto.
+// cierre) y EsqueletoV2.
 import { Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { EsqueletoV2 } from '../EsqueletoV2';
 import { HojaInferior } from '../HojaInferior';
-import { PestanasTexto } from '../PestanasTexto';
 import { TextoV2 } from '../TextoV2';
-import { VolverV2 } from '../VolverV2';
 
 let mockReducir = false;
 jest.mock('../useReducirMovimiento', () => ({ useReducirMovimiento: () => mockReducir }));
@@ -48,7 +46,11 @@ describe('HojaInferior', () => {
     ).toBe('Rechazar comprobante');
     act(() =>
       raiz.update(
-        <HojaInferior visible={false} onCerrar={jest.fn()} accessibilityLabel="Rechazar comprobante">
+        <HojaInferior
+          visible={false}
+          onCerrar={jest.fn()}
+          accessibilityLabel="Rechazar comprobante"
+        >
           <TextoV2>Contenido</TextoV2>
         </HojaInferior>,
       ),
@@ -66,7 +68,9 @@ describe('HojaInferior', () => {
     );
     act(() =>
       raiz.root
-        .find((n) => n.props.testID === 'hoja-inferior-velo' && typeof n.props.onPress === 'function')
+        .find(
+          (n) => n.props.testID === 'hoja-inferior-velo' && typeof n.props.onPress === 'function',
+        )
         .props.onPress(),
     );
     expect(onCerrar).toHaveBeenCalledTimes(1);
@@ -99,41 +103,6 @@ describe('EsqueletoV2', () => {
     );
     expect(marco.props.accessibilityRole).toBe('progressbar');
     expect(marco.children).toHaveLength(4);
-    raiz.unmount();
-  });
-});
-
-describe('VolverV2', () => {
-  it('«← Pagos» con la etiqueta accesible «Volver a Pagos»; toca y vuelve', () => {
-    const onPress = jest.fn();
-    const raiz = montar(<VolverV2 titulo="Pagos" onPress={onPress} />);
-    expect(textos(raiz)).toContain('← Pagos');
-    const boton = raiz.root.find((n) => n.props.testID === 'volver' && typeof n.props.onPress === 'function');
-    expect(boton.props.accessibilityLabel).toBe('Volver a Pagos');
-    act(() => boton.props.onPress());
-    expect(onPress).toHaveBeenCalledTimes(1);
-    raiz.unmount();
-  });
-});
-
-describe('PestanasTexto: etiqueta accesible opcional', () => {
-  it('lee lo que dice etiquetaAccesible si existe y, si no, el texto visible', () => {
-    const raiz = montar(
-      <PestanasTexto
-        pestanas={[
-          { clave: 'a', etiqueta: 'Por revisar · 2', etiquetaAccesible: 'Por revisar, 2' },
-          { clave: 'b', etiqueta: 'Aprobados' },
-        ]}
-        activa="a"
-        onCambio={jest.fn()}
-      />,
-    );
-    const pestanas = raiz.root.findAll(
-      (n) => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function',
-    );
-    expect(pestanas[0].props.accessibilityLabel).toBe('Por revisar, 2');
-    expect(pestanas[1].props.accessibilityLabel).toBeUndefined();
-    expect(pestanas[0].props.accessibilityState.selected).toBe(true);
     raiz.unmount();
   });
 });

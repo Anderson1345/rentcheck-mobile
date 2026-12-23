@@ -24,10 +24,8 @@ import { Ceja } from '@/componentes/v5/Ceja';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
 import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
 import { Titular } from '@/componentes/v5/Titular';
-import { AccionPrincipal } from '@/componentes/v2/AccionPrincipal';
-import { AccionTexto } from '@/componentes/v2/AccionTexto';
+import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { EtiquetaGrupo } from '@/componentes/v2/EtiquetaGrupo';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
@@ -173,7 +171,7 @@ export default function DetalleInmueble() {
             titulo="No encontrado"
             mensaje="Este inmueble no existe o no tienes acceso a él."
           >
-            <AccionPrincipal titulo="Volver" onPress={volver} />
+            <Boton titulo="Volver" onPress={volver} />
           </EstadoMensaje>
         </Marco>
       );
@@ -181,7 +179,7 @@ export default function DetalleInmueble() {
     return (
       <Marco alVolver={volver}>
         <Aviso mensaje={mensajeDeError(error)} />
-        <AccionTexto titulo="Reintentar" onPress={() => void refetch()} />
+        <BotonTexto titulo="Reintentar" onPress={() => void refetch()} />
       </Marco>
     );
   }
@@ -318,7 +316,7 @@ export default function DetalleInmueble() {
           ) : null}
         </Pressable>
         <View style={estilos.grupoTitulo}>
-          <EtiquetaGrupo>Datos del inmueble</EtiquetaGrupo>
+          <Titular nivel="seccion">Datos del inmueble</Titular>
         </View>
         <Dato etiqueta="Ciudad" valor={inmueble.ciudad} />
         {inmueble.estrato !== null ? (
@@ -339,7 +337,7 @@ export default function DetalleInmueble() {
           />
         </View>
         <View style={estilos.grupoTitulo}>
-          <EtiquetaGrupo>Foto de portada</EtiquetaGrupo>
+          <Titular nivel="seccion">Foto de portada</Titular>
         </View>
         {pendiente ? (
           <PortadaInmueble
@@ -374,7 +372,7 @@ export default function DetalleInmueble() {
           <View style={estilos.grupo}>
             <Aviso mensaje={errorFoto.mensaje} />
             <DetalleTecnico detalle={errorFoto.detalle} />
-            <AccionTexto
+            <BotonTexto
               titulo="Reintentar"
               accessibilityLabel="Reintentar"
               onPress={() => void subir(pendiente)}

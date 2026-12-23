@@ -29,8 +29,6 @@ import {
   generarClaveIdempotencia,
 } from '../../utilidades/idempotencia';
 import {
-  AVISO_APROBAR_MAYOR,
-  AVISO_APROBAR_PARCIAL,
   AVISO_MAYOR,
   AVISO_PARCIAL,
   avisoDeMonto,
@@ -713,11 +711,6 @@ describe('comparacionDePago: esperado vs. reportado (valores del servidor)', () 
     expect(efectoDeAprobar(pago(60_000_000))).toBe('PAGADO');
     expect(efectoDeAprobar(pago(90_000_000))).toBe('PAGADO');
     expect(efectoDeAprobar(pago(10_000_000))).toBe('PARCIAL');
-  });
-
-  it('textos del aviso al aprobar', () => {
-    expect(AVISO_APROBAR_PARCIAL).toBe('Al aprobar, el período quedará como pago parcial.');
-    expect(AVISO_APROBAR_MAYOR).toBe('Un monto mayor no cubre otros períodos.');
   });
 });
 

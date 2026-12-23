@@ -1,11 +1,11 @@
-import { CabeceraContrato } from '@/componentes/v2/inquilino/PanelContrato';
+import { CabeceraContrato } from '@/componentes/v5/inquilino/CabeceraContrato';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilino';
+import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
@@ -15,7 +15,7 @@ import { ListaSolicitudes } from '@/componentes/v5/arreglos/ListaSolicitudes';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
-import { espaciado, v2 } from '@/tema';
+import { espaciado, v5 } from '@/tema';
 
 // Solicitudes de mantenimiento del inquilino, del contrato seleccionado: lista por "Abiertas" y
 // "Resueltas", y "Nueva solicitud" solo con contrato ACTIVO. El cambio de estado avisa por la campana
@@ -23,7 +23,7 @@ import { espaciado, v2 } from '@/tema';
 export default function SolicitudesInquilino() {
   const router = useRouter();
   const cliente = useQueryClient();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const { lista, contrato } = useContratoSeleccionado();
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(lista);
@@ -39,7 +39,7 @@ export default function SolicitudesInquilino() {
 
   return (
     <View style={estilos.pantalla}>
-      <View style={estilos.cabecera}>
+      <View style={[estilos.cabecera, { paddingTop: top + 20 }]}>
         {contrato ? <CabeceraContrato contrato={contrato} /> : null}
         <Titular>Solicitudes</Titular>
       </View>
@@ -62,8 +62,6 @@ export default function SolicitudesInquilino() {
             >
               <Boton
                 titulo="Agregar contrato con código"
-                variante="acento"
-                ancho="completo"
                 onPress={() => router.push('/agregar-contrato')}
               />
             </EstadoMensaje>
@@ -77,8 +75,8 @@ export default function SolicitudesInquilino() {
 }
 
 const estilos = StyleSheet.create({
-  cabecera: { paddingTop: 22, paddingHorizontal: 22, gap: 4 },
-  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  cabecera: { paddingHorizontal: 22, gap: 4 },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16 },
   contenido: { gap: espaciado.md, flexGrow: 1 },
 });

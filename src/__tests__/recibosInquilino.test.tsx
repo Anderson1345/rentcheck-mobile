@@ -195,6 +195,16 @@ describe('Mis recibos', () => {
     expect(t.indexOf('Octubre de 2026')).toBeLessThan(t.indexOf('Septiembre de 2026'));
   });
 
+  it('error al cargar: mensaje y "Reintentar" vuelve a pedir la lista', async () => {
+    datos.lista = new ErrorApi({ status: 500, codigo: null, mensaje: 'caído' });
+    const { raiz } = await montar(<MisRecibos />);
+    const antes = llamadasA('/inquilino/contratos/c1/recibos');
+    datos.lista = [];
+    await pulsar(raiz, 'Reintentar');
+    expect(llamadasA('/inquilino/contratos/c1/recibos')).toBeGreaterThan(antes);
+    expect(todo(raiz)).toContain('Aún no hay recibos');
+  });
+
   it('sin pagos aprobados: estado vacío', async () => {
     datos.lista = [];
     const { raiz } = await montar(<MisRecibos />);

@@ -305,7 +305,7 @@ describe('Pestaña Contratos (R2-B)', () => {
     expect(textosDe(raiz)).toContain(
       'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
     );
-    await pulsar(raiz, 'Reintentar →');
+    await pulsar(raiz, 'Reintentar');
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
   });
 
@@ -781,7 +781,7 @@ describe('Detalle del contrato (R2-B)', () => {
       throw new ErrorSinConexion();
     });
     const { raiz } = await montar();
-    await pulsar(raiz, 'Reintentar →');
+    await pulsar(raiz, 'Reintentar');
     expect(textosDe(raiz)).toContain('Camilo Pardo');
   });
 });

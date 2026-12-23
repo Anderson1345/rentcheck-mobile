@@ -81,7 +81,7 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
   flex: { flex: 1, minWidth: 0 },
   copiar: {
-    minHeight: 44,
+    minHeight: 48,
     minWidth: 44,
     justifyContent: 'center',
     alignItems: 'center',

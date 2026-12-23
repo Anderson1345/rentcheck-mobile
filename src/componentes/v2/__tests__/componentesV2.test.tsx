@@ -1,10 +1,7 @@
 import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { AccionPrincipal } from '../AccionPrincipal';
 import { BarraInferiorTexto } from '../BarraInferiorTexto';
-import { Fila } from '../Fila';
-import { PestanasTexto } from '../PestanasTexto';
 import { Ventana } from '../Ventana';
 
 jest.mock(
@@ -25,11 +22,14 @@ const porId = (raiz: ReactTestRenderer, id: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id);
 
 describe('Ventana', () => {
-  it.each(['pagado', 'revision', 'sinReportar', 'mora', 'libre'] as const)('dibuja el estado %s', (estado) => {
-    const raiz = montar(<Ventana estado={estado} />);
-    expect(porId(raiz, `ventana-${estado}`).length).toBeGreaterThan(0);
-    raiz.unmount();
-  });
+  it.each(['pagado', 'revision', 'sinReportar', 'mora', 'libre'] as const)(
+    'dibuja el estado %s',
+    (estado) => {
+      const raiz = montar(<Ventana estado={estado} />);
+      expect(porId(raiz, `ventana-${estado}`).length).toBeGreaterThan(0);
+      raiz.unmount();
+    },
+  );
 
   it('en revisión usa el patrón rayado, no un color liso', () => {
     const raiz = montar(<Ventana estado="revision" />);
@@ -44,41 +44,6 @@ describe('Ventana', () => {
     expect(porId(conTexto, 'ventana-pagado')[0].props.accessibilityLabel).toBe('Pagado');
     decorativa.unmount();
     conTexto.unmount();
-  });
-});
-
-describe('Fila', () => {
-  it('muestra título, subtítulo y lo de la derecha, y responde al toque', () => {
-    const alTocar = jest.fn();
-    const raiz = montar(
-      <Fila
-        estado="pagado"
-        titulo="Apto 301"
-        subtitulo="Camilo Pérez"
-        derecha="$1.250.000"
-        onPress={alTocar}
-      />,
-    );
-    expect(textos(raiz)).toEqual(expect.arrayContaining(['Apto 301', 'Camilo Pérez', '$1.250.000']));
-    const fila = raiz.root.find(
-      (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function',
-    );
-    act(() => fila.props.onPress());
-    expect(alTocar).toHaveBeenCalledTimes(1);
-    raiz.unmount();
-  });
-});
-
-describe('AccionPrincipal', () => {
-  it('muestra el texto de carga y no deja pulsar mientras carga', () => {
-    const alPulsar = jest.fn();
-    const raiz = montar(
-      <AccionPrincipal titulo="Entrar" tituloCargando="Entrando…" cargando onPress={alPulsar} />,
-    );
-    expect(textos(raiz)).toContain('Entrando…');
-    const boton = raiz.root.find((n) => n.props.accessibilityRole === 'button');
-    expect(boton.props.disabled).toBe(true);
-    raiz.unmount();
   });
 });
 
@@ -115,27 +80,6 @@ describe('BarraInferiorTexto', () => {
     );
     expect(textos(raiz)).toEqual(['Panel', 'Pagos']);
     expect(porId(raiz, 'insignia-pagos-arrendador')).toHaveLength(0);
-    raiz.unmount();
-  });
-});
-
-describe('PestanasTexto', () => {
-  it('cambia de pestaña y marca la activa', () => {
-    const alCambiar = jest.fn();
-    const raiz = montar(
-      <PestanasTexto
-        pestanas={[
-          { clave: 'a', etiqueta: 'Por revisar' },
-          { clave: 'b', etiqueta: 'Historial' },
-        ]}
-        activa="a"
-        onCambio={alCambiar}
-      />,
-    );
-    const tabs = raiz.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.onPress);
-    expect(tabs[0].props.accessibilityState).toEqual({ selected: true });
-    act(() => tabs[1].props.onPress());
-    expect(alCambiar).toHaveBeenCalledWith('b');
     raiz.unmount();
   });
 });

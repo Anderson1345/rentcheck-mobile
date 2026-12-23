@@ -14,17 +14,17 @@ import type {
 import { detalleTecnico } from '../../api/errores';
 import { ETIQUETA_DOCUMENTO, nombreArchivoDocumento } from '../../contratos/lectura';
 import { mesDePeriodo } from '../../contratos/acciones';
-import { colores, fuentes, v5 } from '../../tema';
+import { fuentes, v5 } from '../../tema';
 import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { descargarYCompartir } from '../../utilidades/documentos';
 import { formatearFechaCorta } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
-import { ChipEstado } from '../ChipEstado';
+import { ESTADOS_PERIODO } from '../estados';
 import { DetalleTecnico } from '../DetalleTecnico';
 import { EsqueletoCarga } from '../EsqueletoCarga';
-import { FilaLista } from '../FilaLista';
-import { Texto } from '../Texto';
 import { Ceja } from '../v5/Ceja';
+import { Cifra } from '../v5/Cifra';
+import { Ayuda, estilosPaso } from '../v5/formulario/Controles';
 import { ErrorConReintento } from '../v5/ErrorConReintento';
 import { EstadoVacio } from '../v5/EstadoVacio';
 import { IconoV5 } from '../v5/iconos/IconoV5';
@@ -212,40 +212,42 @@ export function AvisosContrato({
   );
 }
 
-/** Fila de un período. `accion` va debajo del estado (p. ej. "Reportar pago" del inquilino). */
-export function FilaPeriodo({
-  p,
-  separador,
-  accion,
-}: {
-  p: PeriodoCuenta;
-  separador: boolean;
-  accion?: ReactNode;
-}) {
+/** Un mes por pagar: hasta cuándo, cómo va y cuánto vale. Ladrillo solo si está vencido. */
+export function FilaPeriodo({ p }: { p: PeriodoCuenta }) {
+  const vencido = p.estado === 'VENCIDO';
   return (
-    <FilaLista
-      titulo={mesDePeriodo(p.periodo)}
-      separador={separador}
-      valor={centavosAPesosTexto(p.canonVigenteCentavos)}
-      detalle={
-        <View style={estilos.detalle}>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            {`Fecha límite ${formatearFechaCorta(p.fechaLimite)}`}
-          </Texto>
-          <ChipEstado tipo="periodo" estado={p.estado} />
-          {p.estado === 'PARCIAL' ? (
-            <Texto variante="secundario" color={colores.textoSecundario}>
-              {`Aprobado ${centavosAPesosTexto(p.montoAprobadoCentavos)} de ${centavosAPesosTexto(p.canonVigenteCentavos)}`}
-            </Texto>
-          ) : null}
-          {accion}
-        </View>
-      }
-    />
+    <View testID="fila-periodo" style={estilos.periodo}>
+      <View style={estilos.periodoTextos}>
+        <Text style={estilosPaso.titulo}>{mesDePeriodo(p.periodo)}</Text>
+        <Ayuda>{`Fecha límite ${formatearFechaCorta(p.fechaLimite)}`}</Ayuda>
+        <Text style={[estilos.estado, vencido && estilos.vencido]}>
+          {ESTADOS_PERIODO[p.estado].etiqueta}
+        </Text>
+        {p.estado === 'PARCIAL' ? (
+          <Ayuda>
+            {`Aprobado ${centavosAPesosTexto(p.montoAprobadoCentavos)} de ${centavosAPesosTexto(p.canonVigenteCentavos)}`}
+          </Ayuda>
+        ) : null}
+      </View>
+      <Cifra tamano={16} fuerte>
+        {centavosAPesosTexto(p.canonVigenteCentavos)}
+      </Cifra>
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
+  periodo: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: v5.colores.divisor,
+  },
+  periodoTextos: { flex: 1, minWidth: 0, gap: 2 },
+  estado: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.texto },
+  vencido: { color: v5.colores.ladrilloTexto },
   grupo: { gap: 16 },
   detalle: { gap: 4, flexShrink: 1 },
   papel: { gap: 6 },

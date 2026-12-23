@@ -1,19 +1,18 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorApi } from '@/api/cliente';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
-import { PantallaPila } from '@/componentes/PantallaPila';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { Cifra } from '@/componentes/v5/Cifra';
 import { FranjaFoto } from '@/componentes/v5/FranjaFoto';
 import { DetallePeriodo } from '@/componentes/v5/pagos/DetallesCuaderno';
 import { CuadernoPagos } from '@/componentes/v5/pagos/CuadernoPagos';
+import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
 import { Titular } from '@/componentes/v5/Titular';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { fotoDeUnidad, titularCuaderno } from '@/pagos/presentacion';
@@ -27,18 +26,13 @@ import { formatearFechaAbreviada } from '@/utilidades/fechas';
 // este falla, el cuaderno se ve igual).
 export default function EstadoCuenta() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const volver = useVolver('/contratos-arrendador');
   const { bottom } = useSafeAreaInsets();
   const cuenta = useEstadoCuenta(id);
   const contrato = useContrato(id);
   const [refrescando, setRefrescando] = useState(false);
   const { data, isPending, error } = cuenta;
   const detalle = contrato.data;
-
-  function volver() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/contratos-arrendador');
-  }
 
   async function arrastrar() {
     setRefrescando(true);
@@ -49,25 +43,19 @@ export default function EstadoCuenta() {
     }
   }
 
-  // La ruta no trae cabecera nativa (la foto de la unidad, con atrás); en cada estado hay cómo volver.
-  if (error instanceof ErrorApi && error.status === 404) {
+  // Un 404 manda sobre cualquier dato en caché. La foto de la unidad, con atrás, llega con los datos.
+  const noEncontrado = error instanceof ErrorApi && error.status === 404;
+  if (noEncontrado || data === undefined) {
     return (
-      <PantallaPila>
-        <NoEncontradoContrato />
-      </PantallaPila>
-    );
-  }
-
-  if (data === undefined) {
-    return (
-      <PantallaPila>
-        <BotonTexto titulo="Volver" icono="atras" onPress={volver} />
-        {isPending ? (
+      <PantallaV5 titulo="Estado de cuenta" respaldo="/contratos-arrendador">
+        {noEncontrado ? (
+          <NoEncontradoContrato />
+        ) : isPending ? (
           <EsqueletoV2 filas={4} />
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void cuenta.refetch()} />
         )}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 

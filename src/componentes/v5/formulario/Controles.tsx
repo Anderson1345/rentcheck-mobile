@@ -70,17 +70,20 @@ export function FilaEleccion({
   elegida,
   onElegir,
   accessibilityLabel,
+  deshabilitada = false,
   children,
 }: {
   elegida: boolean;
   onElegir: () => void;
   accessibilityLabel: string;
+  deshabilitada?: boolean;
   children: ReactNode;
 }) {
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: elegida }}
+      accessibilityState={{ checked: elegida, disabled: deshabilitada }}
+      disabled={deshabilitada}
       accessibilityLabel={accessibilityLabel}
       onPress={onElegir}
       style={estilos.fila}

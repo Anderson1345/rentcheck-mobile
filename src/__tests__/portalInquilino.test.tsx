@@ -425,6 +425,24 @@ describe('Mis contratos', () => {
     expect(todo(raiz)).toContain('Cerrados');
   });
 
+  it('un contrato PROGRAMADO va en «Por empezar», entre los vigentes y los cerrados', async () => {
+    respuestas.lista = [resumen('c2', { estado: 'PROGRAMADO', estado_pago: null }), resumen('c1')];
+    const { raiz } = await montar(<MisContratos />);
+    expect(ordenDe(raiz, ['contratos-vigentes', 'contratos-programados'])).toEqual([
+      'contratos-vigentes',
+      'contratos-programados',
+    ]);
+    expect(todo(raiz)).toContain('Por empezar');
+  });
+
+  it('error al cargar: "Reintentar" vuelve a pedir la lista', async () => {
+    respuestas.lista = new ErrorApi({ status: 500, codigo: null, mensaje: 'caído' });
+    const { raiz } = await montar(<MisContratos />);
+    respuestas.lista = [resumen('c1')];
+    await pulsar(raiz, 'Reintentar');
+    expect(todo(raiz)).toContain('Calle 45 # 12-30 · Apto 302');
+  });
+
   it('sin contratos: estado vacío con el botón de agregar', async () => {
     respuestas.lista = [];
     const { raiz } = await montar(<MisContratos />);

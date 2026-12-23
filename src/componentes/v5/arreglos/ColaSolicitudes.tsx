@@ -1,5 +1,5 @@
 import { Ceja } from '../Ceja';
-import { Titular } from '../Titular';
+import { Boton } from '../Boton';
 import { Segmento } from '../Segmento';
 import { EstadoVacio } from '../EstadoVacio';
 import { FilaArreglo } from './FilaArreglo';
@@ -24,7 +24,6 @@ import {
   SIN_FILTROS,
 } from '@/mantenimiento/reglas';
 import { espaciado } from '@/tema';
-import { Boton } from '@/componentes/Boton';
 import { ControlSegmentado } from '@/componentes/ControlSegmentado';
 import { OpcionesRadio } from '@/componentes/contratos/AccionesContrato';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
@@ -89,12 +88,7 @@ export function ColaSolicitudes() {
           titulo="No hay solicitudes con estos filtros"
           mensaje="Prueba con otra urgencia u otra unidad."
         >
-          <Boton
-            titulo="Quitar filtros"
-            variante="acento"
-            ancho="completo"
-            onPress={() => setFiltros(SIN_FILTROS)}
-          />
+          <Boton titulo="Quitar filtros" onPress={() => setFiltros(SIN_FILTROS)} />
         </EstadoMensaje>
       );
     } else if (consulta.data.length === 0) {
@@ -112,7 +106,6 @@ export function ColaSolicitudes() {
   return (
     <View style={estilos.grupo}>
       {cuenta ? <Ceja>{cuenta.PENDIENTE + cuenta.EN_PROCESO} abiertos</Ceja> : null}
-      <Titular>Arreglos</Titular>
       <Segmento
         accessibilityLabel="Estado de la solicitud"
         opciones={SEGMENTOS_ARRENDADOR.map((s) => ({
@@ -138,8 +131,7 @@ export function ColaSolicitudes() {
           <>
             <Boton
               titulo={`Unidad: ${unidadElegida?.etiqueta ?? 'Todas las unidades'}`}
-              variante="secundario"
-              ancho="completo"
+              variante="linea"
               onPress={() => setVerUnidades((v) => !v)}
             />
             {verUnidades ? (

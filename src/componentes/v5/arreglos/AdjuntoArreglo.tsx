@@ -3,17 +3,18 @@
 // se usa la URL nueva; solo vive en el estado de este componente (memoria), nada se guarda en disco
 // y ningún error la repite.
 
+import { Boton } from '../Boton';
 import { FranjaFoto } from '../FranjaFoto';
+import { Titular } from '../Titular';
+import { Ayuda } from '../formulario/Controles';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { TipoAdjunto } from '@/api/mantenimiento';
-import { colores, espaciado, radios } from '@/tema';
+import { v5 } from '@/tema';
 import { descargarYCompartir } from '@/utilidades/documentos';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
-import { Texto } from '@/componentes/Texto';
 import { VisorImagen } from '@/componentes/VisorImagen';
 
 export interface AdjuntoFresco {
@@ -75,11 +76,7 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
 
   if (tipo === null && url === null && !noDisponible) return null;
   if (noDisponible || (url === null && urlImagen === null && urlVideo === null)) {
-    return (
-      <Texto variante="cuerpo" color={colores.textoSecundario}>
-        Adjunto no disponible
-      </Texto>
-    );
+    return <Ayuda>Adjunto no disponible</Ayuda>;
   }
 
   /** El adjunto con la URL nueva (o null si ya no hay). Nunca se muestra ni se registra. */
@@ -174,7 +171,7 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
 
   return (
     <View style={estilos.grupo}>
-      <Texto variante="etiqueta">Adjunto</Texto>
+      <Titular nivel="seccion">Adjunto</Titular>
       {error ? <Aviso mensaje={error} /> : null}
 
       {tipoActual === 'IMAGEN' ? (
@@ -187,16 +184,19 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
               disabled={trabajando}
               onPress={() => void ampliar()}
             >
-              <FranjaFoto uri={urlImagen} descripcion="Foto de la solicitud"
-                renovarUri={alFallarImagen} alto={220} />
+              <FranjaFoto
+                uri={urlImagen}
+                descripcion="Foto de la solicitud"
+                renovarUri={alFallarImagen}
+                alto={220}
+              />
             </Pressable>
           ) : null}
           <Boton
             titulo="Ampliar"
             tituloCargando="Abriendo…"
             cargando={trabajando}
-            variante="secundario"
-            ancho="completo"
+            variante="linea"
             onPress={() => void ampliar()}
           />
         </>
@@ -208,8 +208,7 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
             titulo="Reproducir video"
             tituloCargando="Abriendo…"
             cargando={trabajando}
-            variante="secundario"
-            ancho="completo"
+            variante="linea"
             onPress={() => void reproducir()}
           />
         )
@@ -218,8 +217,7 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
           titulo="Abrir archivo"
           tituloCargando="Abriendo…"
           cargando={trabajando}
-          variante="secundario"
-          ancho="completo"
+          variante="linea"
           onPress={() => void abrirArchivo()}
         />
       )}
@@ -237,6 +235,6 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
-  video: { width: '100%', height: 220, borderRadius: radios.medio, backgroundColor: colores.tinta },
+  grupo: { gap: 10 },
+  video: { width: '100%', height: 220, borderRadius: 12, backgroundColor: v5.colores.tinta },
 });

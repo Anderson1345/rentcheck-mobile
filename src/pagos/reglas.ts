@@ -127,13 +127,6 @@ export class BorradorIdempotente {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Arrendador (E7-B): comparar lo esperado con lo reportado y rechazar con motivo
-// ---------------------------------------------------------------------------------------------
-
-export const AVISO_APROBAR_PARCIAL = 'Al aprobar, el período quedará como pago parcial.';
-export const AVISO_APROBAR_MAYOR = 'Un monto mayor no cubre otros períodos.';
-
 interface PagoConPeriodo {
   monto_centavos: number;
   /** Primer día del mes que cubre. */
@@ -151,6 +144,10 @@ export interface ComparacionDePago {
   diferencia: number;
   aviso: 'parcial' | 'mayor' | null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Arrendador (E7-B): comparar lo esperado con lo reportado y rechazar con motivo
+// ---------------------------------------------------------------------------------------------
 
 /**
  * "Esperado vs. reportado" con los valores del servidor (periodo_cuenta). Sin periodo_cuenta no hay
