@@ -48,7 +48,7 @@ export function nombreDeFuente({ norma, articulo }: FuentePreparada): string {
   return `${norma}, ${/^art/i.test(articulo) ? articulo : `artículo ${articulo}`}`;
 }
 
-export interface DatoDeBorrador {
+interface DatoDeBorrador {
   nombre: string;
   valor: string;
   detalle?: string;

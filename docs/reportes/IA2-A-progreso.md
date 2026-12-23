@@ -5,7 +5,7 @@ Rama `feat/ia2-a-asistente` (carril A, dueño de compartidos).
 ## Fase 1 · Contrato y conversación — hecha
 - `docs/api/openapi.json` descargado del servidor y tipos regenerados: `RespuestaAsistenteDto` trae `tarjetas`, `fuentes_legales`, `borrador` y `calculado_en`.
 - `src/asistente/respuesta.ts`: lee los campos nuevos con tolerancia (opcionales; lo desconocido se ignora).
-- `src/asistente/memoria.ts`: la conversación vive en memoria, por usuario y rol, fuera de la pantalla (ajuste A). La borran «Nueva consulta» y la sesión (arrancar, entrar, cerrar, 401).
+- `src/asistente/memoria.ts`: la conversación vive en memoria, por usuario y rol, fuera de la pantalla (ajuste A). La borran «Nueva conversación» y la sesión (arrancar, entrar, cerrar, 401).
 - «Consultado a las…» usa `calculado_en` en hora de Bogotá; con un servidor anterior, la hora de recepción. Si ya es otro día, agrega la fecha.
 
 ## Fase 2 · Tarjetas y fuentes — hecha
@@ -33,3 +33,8 @@ Rama `feat/ia2-a-asistente` (carril A, dueño de compartidos).
 - G-3: el primer cobro sale de `GET /contratos/vista-previa-primer-cobro` en Fechas y en Revisar; si falla, queda la regla escrita.
 - G-13: el cuaderno pide `GET /contratos/{id}/recibos` y `GET /pagos?contratoId=&estado=PENDIENTE`. Se borró `pagosAprobadosDelPeriodo`.
 - Incremento: `CANON_SUPERA_TOPE_LEGAL` abre la hoja del tope y se confirma con `confirmar_supera_tope`. La casilla sigue igual.
+
+## Fase 6 · Cierre — hecha
+- Punta a punta con la API simulada (`asistentePuntaAPunta.test.tsx`): frase → borrador → formulario → crear; cobro → WhatsApp simulado; arreglo → envío; cierre de sesión con borrador; servidor anterior; tipo desconocido.
+- Repaso del diff: nada en logs ni datos en rutas; una sola copia de las reglas de cobro; sin alturas fijas ni textos cortados en las fichas nuevas; cuatro tipos dejaron de exportarse.
+- AGENTS.md: cuatro reglas permanentes del asistente y del cobro.

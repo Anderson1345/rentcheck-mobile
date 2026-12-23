@@ -115,8 +115,6 @@ const BORRADORES_POR_ROL = {
 
 // ---- Tarjetas ----
 
-export type TonoFila = 'NEUTRO' | 'BIEN' | 'ATENCION' | 'VENCIDO';
-
 const filaTarjeta = z.object({
   etiqueta: texto,
   detalle: texto.optional().catch(undefined),
@@ -175,7 +173,7 @@ const HTTPS = /^https:\/\/[^\s/]+/i;
 
 // ---- Todo junto ----
 
-export interface RespuestaPreparada {
+interface RespuestaPreparada {
   texto: string;
   acciones: AccionPreparada[];
   tarjetas: TarjetaPreparada[];

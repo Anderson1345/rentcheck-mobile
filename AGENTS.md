@@ -11,6 +11,10 @@ Expo (SDK estable actual) + TypeScript estricto + Expo Router + TanStack Query +
 - Errores: mostrar según error.codigo de la API; un mensaje genérico si no hay código.
 - La primera petición puede tardar hasta 60 s (Render dormido): mostrar "Conectando con el servidor…".
 - Imágenes: comprimir con expo-image-manipulator (ancho máximo 1600, JPEG 0.75) antes de subir.
+- Asistente: nada se crea, envía ni aprueba desde el chat; prepara un borrador y la persona confirma en la pantalla de siempre. «Creado», «Enviado» o «Abierto» solo cuando la app lo sabe con certeza.
+- La conversación y los borradores del asistente viven en src/asistente/memoria.ts (solo en memoria): nunca en la URL, en disco ni en logs. Se borran con la sesión. La única excepción es «Guardar borrador», que usa el borrador de contrato de siempre.
+- Escribirle a quien debe pasa siempre por src/cobro/useRecordatorio.ts (horario, una vez al día, número válido); ninguna pantalla repite esas reglas.
+- Campos, tarjetas o borradores del asistente que la app no conozca se ignoran sin romper el chat.
 - Pantallas de un rol solo dentro de su grupo de rutas: (arrendador) o (inquilino).
 - Textos de interfaz en español de Colombia.
 - Las pruebas no pueden depender de la fecha de hoy: usa un reloj simulado o calcula lo esperado de forma independiente; nunca una cadena de fecha fija contra un valor relativo a hoy.

@@ -7,7 +7,7 @@ import type { UrgenciaSolicitud } from '../api/mantenimiento';
 import type { BorradorGuardado } from '../contratos/borrador';
 import { claveDeMensaje, type MensajeChat, type UsoBorrador } from './conversacion';
 
-export interface EstadoAsistente {
+interface EstadoAsistente {
   mensajes: readonly MensajeChat[];
   enviando: boolean;
   error: string | null;
