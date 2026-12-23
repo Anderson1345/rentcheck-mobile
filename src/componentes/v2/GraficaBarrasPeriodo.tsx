@@ -33,6 +33,8 @@ interface Props {
   onSeleccionar: (clave: string) => void;
   /** Texto a la derecha de la unidad, sobre la gráfica («Corte 3 dic. 2026»). */
   notaDerecha?: string;
+  /** Qué significan la barra y el contorno, si no son lo aprobado y lo esperado («2026» y «2025»). */
+  leyenda?: { barra: string; contorno: string };
   testID?: string;
 }
 
@@ -53,6 +55,7 @@ export function GraficaBarrasPeriodo({
   seleccionada,
   onSeleccionar,
   notaDerecha,
+  leyenda = { barra: 'Aprobado', contorno: 'Esperado' },
   testID = 'grafica-barras-periodo',
 }: Props) {
   const reducir = useReducirMovimiento();
@@ -136,7 +139,7 @@ export function GraficaBarrasPeriodo({
       </View>
 
       <View style={estilos.leyenda}>
-        <ItemLeyenda texto="Aprobado" muestra={<View style={[estilos.muestra, estilos.muestraAmbar]} />} />
+        <ItemLeyenda texto={leyenda.barra} muestra={<View style={[estilos.muestra, estilos.muestraAmbar]} />} />
         {hayRevision ? (
           <ItemLeyenda
             texto="En revisión"
@@ -144,7 +147,7 @@ export function GraficaBarrasPeriodo({
           />
         ) : null}
         {hayEsperado ? (
-          <ItemLeyenda texto="Esperado" muestra={<View style={[estilos.muestra, estilos.muestraContorno]} />} />
+          <ItemLeyenda texto={leyenda.contorno} muestra={<View style={[estilos.muestra, estilos.muestraContorno]} />} />
         ) : null}
       </View>
     </View>

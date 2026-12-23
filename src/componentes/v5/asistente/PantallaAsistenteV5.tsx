@@ -15,7 +15,7 @@ import {
   MENSAJE_DOCUMENTO_NO_ABRIO,
   MENSAJE_DOCUMENTO_NO_DISPONIBLE,
 } from '@/asistente/abrirDocumento';
-import type { AccionPreparada } from '@/asistente/acciones';
+import type { DestinoEjecutable } from '@/asistente/acciones';
 import { LARGO_MAXIMO_MENSAJE, type MensajeChat } from '@/asistente/conversacion';
 import { SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
 import { textoConsultado } from '@/asistente/textos';
@@ -36,6 +36,8 @@ import { CabeceraPantalla } from '../PantallaV5';
 import { FilaCola } from '../FilaCola';
 import { Papel } from '../Papel';
 import { Titular } from '../Titular';
+import { FuentesLegales } from './FuentesLegales';
+import { TarjetaRespuesta } from './TarjetaRespuesta';
 
 const NOTAS = {
   arrendador: ['Saldo vencido por persona', 'Comprobantes pendientes de revisión', 'Próximos vencimientos'],
@@ -101,7 +103,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
     void reintentar();
   }
 
-  async function ejecutar(accion: AccionPreparada) {
+  async function ejecutar(accion: DestinoEjecutable & { clave: string }) {
     setAvisoAccion(null);
     if (accion.tipo === 'ruta') {
       router.push(accion.href);
@@ -291,10 +293,12 @@ function ultimoIndiceDePersona(mensajes: readonly MensajeChat[]): number {
   return -1;
 }
 
+type Ejecutar = (accion: DestinoEjecutable & { clave: string }) => void;
+
 function Turno({ mensaje, abriendo, onEjecutar }: {
   mensaje: MensajeChat;
   abriendo: string | null;
-  onEjecutar: (accion: AccionPreparada) => void;
+  onEjecutar: Ejecutar;
 }) {
   if (mensaje.autor === 'USUARIO') {
     return (
@@ -310,7 +314,7 @@ function Turno({ mensaje, abriendo, onEjecutar }: {
 function FichaRespuesta({ mensaje, abriendo, onEjecutar }: {
   mensaje: MensajeChat;
   abriendo: string | null;
-  onEjecutar: (accion: AccionPreparada) => void;
+  onEjecutar: Ejecutar;
 }) {
   // Al pintarse la ficha (y otra vez al volver a la pantalla): decide si «a las…» necesita la fecha.
   const [ahora] = useState(() => new Date(Date.now()));
@@ -319,6 +323,10 @@ function FichaRespuesta({ mensaje, abriendo, onEjecutar }: {
       <View testID="burbuja-asistente" accessible accessibilityLabel={`Asistente: ${mensaje.texto}`}>
         <TextoV2 variante="cuerpo">{mensaje.texto}</TextoV2>
       </View>
+      {mensaje.tarjetas?.map((tarjeta, i) => (
+        <TarjetaRespuesta key={i} tarjeta={tarjeta} onAbrir={onEjecutar} />
+      ))}
+      {mensaje.fuentes?.length ? <FuentesLegales fuentes={mensaje.fuentes} /> : null}
       {mensaje.calculadoEn ? <Ceja>{textoConsultado(mensaje.calculadoEn, ahora)}</Ceja> : null}
       {mensaje.acciones.length > 0 ? (
         <View testID="acciones-asistente">
