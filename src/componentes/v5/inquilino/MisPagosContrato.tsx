@@ -4,7 +4,11 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ContratoInquilinoResumen, DeudaVencidaPanel, PuntualidadPanel } from '../../../api/inquilino';
+import type {
+  ContratoInquilinoResumen,
+  DeudaVencidaPanel,
+  PuntualidadPanel,
+} from '../../../api/inquilino';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import {
   useContratoInquilino,
@@ -27,7 +31,8 @@ import { v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { hoyBogota } from '../../../utilidades/fechas';
 import { EsqueletoCarga } from '../../EsqueletoCarga';
-import { ContratoNoEncontrado, ErrorConReintento } from '../../inquilino/PortalInquilino';
+import { ContratoNoEncontrado } from '../../inquilino/PortalInquilino';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { IconoV5 } from '../iconos/IconoV5';
 import { CuadernoPagos } from '../pagos/CuadernoPagos';
 import { type CifraDePagos, CifrasDePagos } from './CifrasDePagos';
@@ -103,7 +108,12 @@ function Cuaderno({ contrato }: { contrato: ContratoInquilinoResumen }) {
   );
   const cifras: CifraDePagos[] = [
     ...(aprobado
-      ? [{ etiqueta: `Aprobado en ${aprobado.anio}`, valor: centavosAPesosTexto(aprobado.centavos) }]
+      ? [
+          {
+            etiqueta: `Aprobado en ${aprobado.anio}`,
+            valor: centavosAPesosTexto(aprobado.centavos),
+          },
+        ]
       : []),
     ...(recibos.data ? [{ etiqueta: 'Recibos', valor: String(recibos.data.length) }] : []),
     ...(proximo ? [{ etiqueta: 'Próximo', valor: diaMesCorto(proximo) }] : []),
@@ -158,6 +168,11 @@ function Cuaderno({ contrato }: { contrato: ContratoInquilinoResumen }) {
 
       {detalle.data?.datos_recaudo ? (
         <ComoPagar datos={detalle.data.datos_recaudo} arrendador={arrendador} />
+      ) : null}
+      {activo || reportables.size > 0 ? (
+        <Text style={estilosInquilino.parrafo}>
+          Reportar aquí no mueve dinero: solo le avisa a tu arrendador que ya pagaste.
+        </Text>
       ) : null}
 
       <View>

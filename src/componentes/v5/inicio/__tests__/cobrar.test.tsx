@@ -11,6 +11,7 @@ import { MENSAJE_SIN_CONEXION } from '../../../../api/errores';
 import type { PanelArrendador } from '../../../../api/panel';
 import { TEXTO_FUERA_DE_HORARIO } from '../../../../cobro/horario';
 import { reiniciarRegistroEnMemoria } from '../../../../cobro/registro';
+import { TEXTO_NOTA_RECORDATORIO } from '../../../cobro/BotonRecordatorio';
 import { mensajeRecordatorio, urlWhatsApp } from '../../../../cobro/whatsapp';
 import { panelEjemplo } from '../../../../pruebas/datosPanel';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../../../../pruebas/pantallas';
@@ -58,6 +59,8 @@ const moroso = (n: number, extra: Partial<Moroso> = {}): Moroso => ({
   periodos: 2,
   monto_centavos: n * 100_000_000,
   dias_mora: 27,
+  telefono: null,
+  periodos_detalle: [],
   periodo_mas_antiguo: '2026-08-01',
   ...extra,
 });
@@ -293,6 +296,28 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
     }
     expect(abrir).not.toHaveBeenCalled();
     expect(textosDe(raiz).filter((t) => t === TEXTO_FUERA_DE_HORARIO)).toHaveLength(1);
+  });
+
+  it('si el contrato no carga, no se ofrece escribir ni llamar ni sale la nota (no se inventa un teléfono)', async () => {
+    programar();
+    const previo = mockGet.getMockImplementation()!;
+    mockGet.mockImplementation(async (ruta: string) => {
+      if (/^\/contratos\/[^/]+$/.test(ruta)) throw new ErrorSinConexion();
+      return previo(ruta);
+    });
+    const { raiz } = await renderizarPantalla(<Cobrar />);
+    await esperar();
+    await esperar();
+    expect(textosDeFila(raiz, 'm1')).toContain('Andrés Villa');
+    expect(hayBoton(raiz, 'Escribir')).toBe(false);
+    expect(hayBoton(raiz, 'Llamar')).toBe(false);
+    expect(textosDe(raiz)).not.toContain('Sin teléfono válido');
+    expect(textosDe(raiz)).not.toContain(TEXTO_NOTA_RECORDATORIO);
+  });
+
+  it('la nota de cortesía sale una sola vez con varios contratos', async () => {
+    const { raiz } = await montar();
+    expect(textosDe(raiz).filter((t) => t === TEXTO_NOTA_RECORDATORIO)).toHaveLength(1);
   });
 
   it('sin teléfono no hay a quién escribir ni llamar', async () => {

@@ -1,10 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { TipoUnidad } from '../../api/inmuebles';
 import { ETIQUETA_TIPO_UNIDAD } from '../../inmuebles/etiquetas';
-import { espaciado, v2 } from '../../tema';
-import { Texto } from '../Texto';
-import { TextoV2 } from '../v2/TextoV2';
+import { fuentes, v5 } from '../../tema';
+import { EtiquetaCampo } from '../CampoTexto';
 
 const TIPOS: readonly TipoUnidad[] = ['APARTAMENTO', 'CASA', 'LOCAL', 'PARQUEADERO', 'HABITACION'];
 
@@ -17,10 +16,8 @@ interface Props {
 export function SelectorTipoUnidad({ valor, onCambio }: Props) {
   return (
     <View style={estilos.contenedor}>
-      <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
-        Tipo de unidad
-      </TextoV2>
-      <View accessibilityRole="radiogroup" style={estilos.fila}>
+      <EtiquetaCampo>Tipo de unidad</EtiquetaCampo>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Tipo de unidad" style={estilos.fila}>
         {TIPOS.map((tipo) => {
           const activo = tipo === valor;
           return (
@@ -28,13 +25,13 @@ export function SelectorTipoUnidad({ valor, onCambio }: Props) {
               key={tipo}
               accessibilityRole="radio"
               accessibilityLabel={ETIQUETA_TIPO_UNIDAD[tipo]}
-              accessibilityState={{ selected: activo }}
+              accessibilityState={{ selected: activo, checked: activo }}
               onPress={() => onCambio(tipo)}
               style={[estilos.opcion, activo && estilos.activa]}
             >
-              <Texto variante="etiqueta" color={activo ? v2.colores.yeso : v2.colores.tinta}>
+              <Text style={[estilos.texto, activo && estilos.textoActivo]}>
                 {ETIQUETA_TIPO_UNIDAD[tipo]}
-              </Texto>
+              </Text>
             </Pressable>
           );
         })}
@@ -44,16 +41,19 @@ export function SelectorTipoUnidad({ valor, onCambio }: Props) {
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { gap: espaciado.xs },
-  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.xs },
+  contenedor: { gap: 6 },
+  fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcion: {
-    minHeight: 48,
-    paddingHorizontal: espaciado.md,
-    borderRadius: 12,
+    flexGrow: 1,
+    minHeight: v5.medidas.areaTactil,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: v2.medidas.lineaGruesa,
-    borderColor: v2.colores.lineaFuerte,
+    backgroundColor: v5.colores.segmentoFondo,
   },
-  activa: { backgroundColor: v2.colores.tinta, borderColor: v2.colores.tinta },
+  activa: { backgroundColor: v5.colores.tinta },
+  texto: { fontFamily: fuentes.extranegrita, fontSize: 15, color: v5.colores.tinta },
+  textoActivo: { color: v5.colores.crema },
 });

@@ -1,33 +1,34 @@
-// Recibos en la app (N1-A): el bloque "Recibo" del detalle de un pago aprobado (arrendador) y la hoja del
-// inquilino. Ambos comparten el panel con la etiqueta, la fecha, la huella (primeros 12 caracteres, con
-// "Copiar huella"), "Descargar y compartir" y "Verificar autenticidad". La URL firmada caduca: cada
-// descarga vuelve a pedir el recibo justo antes y nunca se guarda, ni se registra.
+// Recibos en la app (N1-A): la hoja del inquilino con su recibo en papel (número, fecha, huella: primeros 12
+// caracteres, con "Copiar huella"), "Descargar y compartir" y "Verificar autenticidad"; y la descarga que
+// comparten los dos roles. La URL firmada caduca: cada descarga vuelve a pedir el recibo justo antes y nunca se
+// guarda, ni se registra. El recibo del arrendador es v5/pagos/ReciboEnPapel.
 
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { ErrorApi } from '../../api/cliente';
 import { mensajeDeError } from '../../api/errores';
 import {
-  obtenerRecibo,
   obtenerReciboInquilino,
   type Recibo,
   type ReciboVista,
   sinUrlRecibo,
 } from '../../api/recibos';
-import { useRecibo } from '../../consultas/recibos';
-import { colores, espaciado, tintaAlfa } from '../../tema';
+import { mesDePeriodo } from '../../contratos/acciones';
+import { fuentes, v5 } from '../../tema';
+import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { descargarYCompartir, ErrorDescarga } from '../../utilidades/documentos';
 import { formatearFechaCorta } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
 import { EsqueletoCarga } from '../EsqueletoCarga';
-import { Superficie } from '../Superficie';
-import { Texto } from '../Texto';
+import { HojaInferior } from '../v2/HojaInferior';
+import { Boton } from '../v5/Boton';
+import { BotonTexto } from '../v5/BotonTexto';
+import { Ceja } from '../v5/Ceja';
+import { Cifra } from '../v5/Cifra';
+import { Papel } from '../v5/Papel';
+import { Sello } from '../v5/Sello';
 
 export const MENSAJE_SIN_ARCHIVO =
   'Archivo no disponible por ahora. Intenta de nuevo en unos minutos.';
@@ -87,15 +88,26 @@ export function useDescarga() {
 /** `recibo-R-000123.pdf` */
 export const nombreArchivoRecibo = (etiqueta: string) => `recibo-${etiqueta}.pdf`;
 
+/** Lo que se sabe del pago antes de que llegue el recibo. */
+interface PagoDelRecibo {
+  periodo: string;
+  monto_centavos: number;
+}
+
 /**
- * Etiqueta, fecha de emisión, huella y las tres acciones. `obtenerFresco` pide el recibo otra vez para
- * descargar; los datos que se ven pueden venir de antes (no llevan URL).
+ * El recibo en papel: mes y valor del pago, número, fecha de emisión y huella, con las tres acciones debajo.
+ * `obtenerFresco` pide el recibo otra vez para descargar; los datos que se ven pueden venir de antes (no
+ * llevan URL).
  */
-export function PanelRecibo({
+function PanelRecibo({
   recibo,
+  pago,
+  sello,
   obtenerFresco,
 }: {
   recibo: ReciboVista;
+  pago?: PagoDelRecibo;
+  sello?: 'pagado' | 'abono' | null;
   obtenerFresco: () => Promise<Recibo>;
 }) {
   const descarga = useDescarga();
@@ -117,20 +129,31 @@ export function PanelRecibo({
 
   return (
     <View testID="panel-recibo" style={estilos.grupo}>
-      <View style={estilos.datos}>
-        <Texto variante="tituloSeccion">{recibo.etiqueta}</Texto>
-        <Texto variante="secundario" color={colores.textoSecundario}>
-          {`Emitido el ${formatearFechaCorta(recibo.emitido_en)}`}
-        </Texto>
-        <Texto variante="secundario" color={colores.textoSecundario} cifras selectable>
+      <Papel estiloContenido={estilos.papel}>
+        <Ceja>Recibo de arriendo</Ceja>
+        <Cifra tamano={16} fuerte>
+          {recibo.etiqueta}
+        </Cifra>
+        {pago ? (
+          <>
+            <Cifra tamano={24} fuerte>
+              {centavosAPesosTexto(pago.monto_centavos)}
+            </Cifra>
+            <Text style={estilos.concepto}>
+              {`Arriendo de ${mesDePeriodo(pago.periodo).toLowerCase()}`}
+            </Text>
+          </>
+        ) : null}
+        <Text style={estilos.nota}>{`Emitido el ${formatearFechaCorta(recibo.emitido_en)}`}</Text>
+        <Cifra tamano={13} selectable>
           {`Huella ${huellaCorta(recibo.hash_sha256)}`}
-        </Texto>
-      </View>
+        </Cifra>
+        {sello ? <Sello tipo={sello} style={estilos.sello} /> : null}
+      </Papel>
       <Boton
         titulo="Descargar y compartir"
         tituloCargando="Descargando…"
-        variante="acento"
-        ancho="completo"
+        icono="descarga"
         cargando={descarga.ocupado}
         onPress={() =>
           void descarga.descargar(
@@ -140,65 +163,12 @@ export function PanelRecibo({
           )
         }
       />
-      <Boton
-        titulo="Verificar autenticidad"
-        variante="secundario"
-        ancho="completo"
-        onPress={() => void verificar()}
-      />
-      <Boton
-        titulo="Copiar huella"
-        variante="secundario"
-        ancho="completo"
-        onPress={() => void copiar()}
-      />
       {descarga.mensaje ? <Aviso mensaje={descarga.mensaje} /> : null}
+      <View style={estilos.acciones}>
+        <BotonTexto titulo="Verificar autenticidad" onPress={() => void verificar()} />
+        <BotonTexto titulo="Copiar huella" icono="copiar" onPress={() => void copiar()} />
+      </View>
       {aviso ? <Aviso tono={aviso.tono} mensaje={aviso.texto} /> : null}
-    </View>
-  );
-}
-
-/**
- * Bloque "Recibo" del detalle de un pago APROBADO del arrendador. "Ver recibo" lo pide (si el pago
- * aprobado aún no tiene recibo, el servidor lo crea). 409 PAGO_NO_APROBADO: el pago cambió; se refresca.
- */
-export function BloqueRecibo({
-  pagoId,
-  alNoAprobado,
-}: {
-  pagoId: string;
-  alNoAprobado: () => void;
-}) {
-  const [pedido, setPedido] = useState(false);
-  const consulta = useRecibo(pagoId, pedido);
-  const { data, error, isPending, isFetching, refetch } = consulta;
-
-  useEffect(() => {
-    if (error instanceof ErrorApi && error.codigo === 'PAGO_NO_APROBADO') alNoAprobado();
-    // Solo cuando llega un error nuevo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [error]);
-
-  function ver() {
-    if (!pedido) setPedido(true);
-    else void refetch();
-  }
-
-  return (
-    <View testID="bloque-recibo" style={estilos.seccion}>
-      <EncabezadoSeccion titulo="Recibo" />
-      <Superficie style={estilos.grupo}>
-        {data ? (
-          <PanelRecibo recibo={data} obtenerFresco={() => obtenerRecibo(pagoId)} />
-        ) : pedido && isPending && isFetching ? (
-          <EsqueletoCarga filas={2} />
-        ) : (
-          <>
-            {error ? <Aviso mensaje={mensajeDeError(error)} /> : null}
-            <Boton titulo="Ver recibo" variante="secundario" ancho="completo" onPress={ver} />
-          </>
-        )}
-      </Superficie>
     </View>
   );
 }
@@ -215,13 +185,17 @@ type EstadoHoja =
 export function HojaRecibo({
   contratoId,
   pagoId,
+  pago,
+  sello,
   alCerrar,
 }: {
   contratoId: string;
   pagoId: string;
+  /** El mes y el valor, si quien la abre los tiene. */
+  pago?: PagoDelRecibo;
+  sello?: 'pagado' | 'abono' | null;
   alCerrar: () => void;
 }) {
-  const { bottom } = useSafeAreaInsets();
   const [estado, setEstado] = useState<EstadoHoja>({ tipo: 'cargando' });
 
   useEffect(() => {
@@ -239,47 +213,29 @@ export function HojaRecibo({
   }, [contratoId, pagoId]);
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={alCerrar}>
-      <View style={estilos.cubierta}>
-        <Pressable
-          accessibilityLabel="Cerrar recibo"
-          accessibilityRole="button"
-          style={estilos.fondo}
-          onPress={alCerrar}
-        />
-        <View
-          testID="hoja-recibo"
-          style={[estilos.hoja, { paddingBottom: Math.max(bottom, espaciado.md) + espaciado.md }]}
-        >
-        <Texto variante="tituloSeccion" accessibilityRole="header">
-          Recibo
-        </Texto>
+    <HojaInferior testID="hoja-recibo" visible onCerrar={alCerrar} accessibilityLabel="Recibo">
+      <View style={estilos.grupo}>
         {estado.tipo === 'cargando' ? <EsqueletoCarga filas={2} /> : null}
         {estado.tipo === 'error' ? <Aviso mensaje={estado.mensaje} /> : null}
         {estado.tipo === 'listo' ? (
           <PanelRecibo
             recibo={estado.recibo}
+            pago={pago}
+            sello={sello}
             obtenerFresco={() => obtenerReciboInquilino(contratoId, pagoId)}
           />
         ) : null}
-          <Boton titulo="Cerrar" variante="secundario" ancho="completo" onPress={alCerrar} />
-        </View>
+        <Boton titulo="Cerrar" variante="linea" onPress={alCerrar} />
       </View>
-    </Modal>
+    </HojaInferior>
   );
 }
 
 const estilos = StyleSheet.create({
-  seccion: { gap: espaciado.xs },
-  grupo: { gap: espaciado.sm },
-  datos: { gap: 2 },
-  cubierta: { flex: 1 },
-  fondo: { flex: 1, backgroundColor: tintaAlfa(0.45) },
-  hoja: {
-    gap: espaciado.sm,
-    padding: espaciado.lg,
-    backgroundColor: colores.superficie,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
+  grupo: { gap: 12 },
+  papel: { gap: 6 },
+  acciones: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
+  concepto: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
+  nota: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  sello: { alignSelf: 'flex-end', marginTop: 4 },
 });

@@ -1,23 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { type ContratoDetalle, corregirInquilino, type RespuestaCorreccion } from '@/api/contratos';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
   CargaContrato,
   confirmarAccion,
   MensajeAccion,
-  NoEncontradoContrato,
 } from '@/componentes/contratos/AccionesContrato';
 import { CodigoAcceso } from '@/componentes/contratos/CodigoAcceso';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
-import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Texto } from '@/componentes/Texto';
+import { Boton } from '@/componentes/v5/Boton';
+import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { puedeCorregir } from '@/contratos/acciones';
 import {
   camposCambiadosInquilino,
@@ -25,16 +23,16 @@ import {
   type ValoresInquilino,
 } from '@/contratos/correccion';
 import { useEnvioReintentable } from '@/contratos/useAccionContrato';
-import { colores, espaciado } from '@/tema';
 
-// Corregir datos del inquilino (rediseño R4-E): los tres campos con la etiqueta afuera, el aviso a la vista
-// de que cambiar la cédula invalida el código anterior (y la confirmación de siempre antes de enviar),
-// solo lo que cambió y, sin cambios, ninguna llamada; "Guardar correcciones" en la barra fija. Solo sin
-// vincular y PROGRAMADO o ACTIVO, como en el detalle (puedeCorregir).
+const TITULO = 'Corregir los datos del inquilino';
+
+// Corregir datos del inquilino (v5): solo lo que cambió y, sin cambios, ninguna llamada. Cambiar la cédula
+// invalida el código anterior: se avisa junto al campo y se confirma antes de enviar. Solo sin vincular y
+// PROGRAMADO o ACTIVO, como en el detalle (puedeCorregir).
 export default function CorregirInquilino() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <CargaContrato id={id} sinMarco noEncontrado={() => <NoEncontradoContrato />}>
+    <CargaContrato id={id} titulo={TITULO}>
       {(contrato) => <Formulario contrato={contrato} />}
     </CargaContrato>
   );
@@ -56,18 +54,24 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
   if (envio.fase === 'exito' && envio.resultado) {
     const nuevo = envio.resultado.codigo_acceso;
     return (
-      <PantallaPila
-        accionFija={<Boton titulo="Listo" ancho="completo" onPress={() => router.back()} />}
+      <PantallaV5
+        ceja={contrato.unidad.nombre}
+        titulo="Datos del inquilino corregidos"
+        respaldo="/contratos-arrendador"
+        pie={
+          <Boton
+            titulo="Listo"
+            variante={nuevo ? 'linea' : 'tinta'}
+            onPress={() => router.back()}
+          />
+        }
       >
-        <Texto variante="titulo" accessibilityRole="header">
-          Datos del inquilino corregidos
-        </Texto>
         <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
         {nuevo ? (
           // Solo el código nuevo: el anterior ya no sirve y no se vuelve a mostrar.
           <CodigoAcceso acceso={nuevo} nombreInquilino={valores.nombre.trim() || original.nombre} />
         ) : null}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
@@ -98,23 +102,28 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
   }
 
   return (
-    <PantallaPila
-      accionFija={
-        <Boton
-          titulo="Guardar correcciones"
-          tituloCargando="Guardando…"
-          cargando={envio.fase === 'enviando'}
-          ancho="completo"
-          onPress={guardar}
-        />
+    <FormularioV5
+      ceja={contrato.unidad.nombre}
+      titulo={TITULO}
+      respaldo="/contratos-arrendador"
+      accion={{ titulo: 'Guardar correcciones', onPress: guardar }}
+      enviando={envio.fase === 'enviando'}
+      sobreElBoton={
+        <>
+          {sinCambios ? <Aviso tono="informacion" mensaje="No hiciste ningún cambio." /> : null}
+          <MensajeAccion
+            fase="inactivo"
+            error={envio.error}
+            onVerificar={() => undefined}
+            recargable={envio.recargable}
+            onRecargar={() => void envio.recargar()}
+          />
+        </>
       }
     >
-      <Texto variante="secundario" color={colores.textoSecundario}>
-        Solo se envían los datos que cambies.
-      </Texto>
-      {sinCambios ? <Aviso tono="informacion" mensaje="No hiciste ningún cambio." /> : null}
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo="Datos del inquilino" />
+      <GrupoCampos
+        explicacion={`Puedes corregirlos porque ${primerNombre(original.nombre)} todavía no ha vinculado el contrato con su código. Desde que lo haga, esos datos quedan fijos.`}
+      >
         <CampoTexto
           etiqueta="Nombre completo"
           valor={valores.nombre}
@@ -145,18 +154,7 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
           keyboardType="phone-pad"
           returnKeyType="done"
         />
-      </View>
-      <MensajeAccion
-        fase="inactivo"
-        error={envio.error}
-        onVerificar={() => undefined}
-        recargable={envio.recargable}
-        onRecargar={() => void envio.recargar()}
-      />
-    </PantallaPila>
+      </GrupoCampos>
+    </FormularioV5>
   );
 }
-
-const estilos = StyleSheet.create({
-  seccion: { gap: espaciado.sm },
-});

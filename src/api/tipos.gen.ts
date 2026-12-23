@@ -542,7 +542,11 @@ export interface paths {
          * @description Sobrescribe la foto anterior en la misma ruta del bucket; nunca acumula archivos.
          */
         post: operations["InmuebleController_subirFotoPortada"];
-        delete?: never;
+        /**
+         * Quitar la foto de portada de un inmueble
+         * @description Responde con el inmueble y `foto_portada_url` en null. Se puede repetir: sin foto responde lo mismo.
+         */
+        delete: operations["InmuebleController_quitarFotoPortada"];
         options?: never;
         head?: never;
         patch?: never;
@@ -649,6 +653,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contratos/vista-previa-primer-cobro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vista previa del primer cobro de un contrato nuevo (solo lectura)
+         * @description El primer período que tendría un contrato con esos datos, con la misma regla de GET /contratos/:id/estado-cuenta. No lee ni escribe ningún contrato.
+         */
+        get: operations["ContratoController_vistaPreviaPrimerCobro"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contratos/{id}": {
         parameters: {
             query?: never;
@@ -665,7 +689,7 @@ export interface paths {
         head?: never;
         /**
          * Corregir los términos de un contrato sin vincular
-         * @description Mientras el inquilino NO haya vinculado el contrato (y sin incrementos, prórrogas, pagos ni terminación solicitada), corrige canon, día de pago, forma de pago, datos de recaudo, depósito, garantías (datos_fiador_o_poliza), condiciones particulares (condicionesParticularesTexto) y fechas. Mismas validaciones que al crear; si cambian las fechas se valida el traslape con la unidad (sin contar este contrato) y el estado pasa a PROGRAMADO o ACTIVO según la fecha de inicio. No se pueden cambiar la unidad, el inquilino por id, la plantilla, el estado ni el código. Si algún valor cambia, se genera una NUEVA versión de CONTRATO_ORIGINAL (la anterior no se toca); si la generación falla, la corrección queda aplicada y `documento` es null (usa POST /contratos/:id/documentos/regenerar). Sin cambios reales responde 200 sin versión nueva. Un cambio después de vincular es un otrosí.
+         * @description Mientras el inquilino NO haya vinculado el contrato (y sin incrementos, prórrogas, pagos ni terminación solicitada), corrige canon, día de pago, forma de pago, datos de recaudo, depósito, garantías (datos_fiador_o_poliza), condiciones particulares (condicionesParticularesTexto) y fechas. Mismas validaciones que al crear; si cambian las fechas se valida el traslape con la unidad (sin contar este contrato) y el estado pasa a PROGRAMADO o ACTIVO según la fecha de inicio. No se pueden cambiar la unidad, el inquilino por id, la plantilla, el estado ni el código. Si algún valor cambia, se genera una NUEVA versión de CONTRATO_ORIGINAL (la anterior no se toca); si la generación falla, la corrección queda aplicada y `documento` es null (usa POST /contratos/:id/documentos/regenerar). Sin cambios reales responde 200 sin versión nueva. Un cambio después de vincular es un otrosí. Cuerpo opcional `confirmar_supera_tope` (boolean): en vivienda, si el canon nuevo supera el tope legal calculado con el avalúo del inmueble, se rechaza con 409 CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true` (no es un campo corregible: solo no cuenta para SIN_CAMPOS).
          */
         patch: operations["ContratoController_corregir"];
         trace?: never;
@@ -991,7 +1015,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar pagos del arrendador autenticado (cola de validación) */
+        /**
+         * Listar pagos del arrendador autenticado (cola de validación)
+         * @description Con `?contratoId=` solo los pagos de ese contrato (404 si no existe o no es suyo).
+         */
         get: operations["PagoController_listar"];
         put?: never;
         /** Registrar un pago como inquilino */
@@ -1076,6 +1103,26 @@ export interface paths {
         patch: operations["PagoController_rechazar"];
         trace?: never;
     };
+    "/pagos/leer-comprobante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leer un comprobante de pago con IA (inquilino), sin guardar nada
+         * @description Antes de reportar el pago, la IA lee la foto del comprobante (monto, fecha, medio, número de aprobación y referencia) y el servidor la compara con lo que el inquilino escribió (`monto_centavos`, `fecha_reportada`, opcionales) y con lo esperado del período (saldo pendiente y referencia REF-XXXXX-XXXXX). La respuesta es INFORMATIVA: la IA solo lee, nunca aprueba ni rechaza un pago, y no se guarda nada (ni la imagen ni la lectura); luego se reporta con `POST /pagos`, que no cambia. `semaforo`: VERDE (todo coincide), AMARILLO (falta algún dato o la fecha difiere), ROJO (el monto o la referencia no coinciden) o SIN_LECTURA (no se pudo usar nada de la imagen: responde 200 igualmente y el reporte sigue manual). Solo fotos JPEG o PNG de hasta 6 MB (un PDF responde 415 "Adjunta una foto, no un PDF."). Si la IA no está disponible (503), alcanzó su cuota (429) o el proveedor está ocupado (429), la app sigue en modo manual. Límite: 10 lecturas por minuto.
+         */
+        post: operations["PagoController_leerComprobante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pagos/{id}/recibo": {
         parameters: {
             query?: never;
@@ -1088,6 +1135,26 @@ export interface paths {
          * @description Devuelve el recibo del pago con su número consecutivo (R-000123), la huella SHA-256 del PDF, la URL firmada y temporal para descargarlo y el enlace público de verificación (el del código QR). Si el pago está aprobado y todavía no tiene recibo (aprobado antes de los recibos, o la generación falló), se crea en este momento; pedirlo de nuevo devuelve el mismo.
          */
         get: operations["ReciboController_obtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/recibos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pagos aprobados de un contrato con su recibo (arrendador)
+         * @description La misma forma de GET /inquilino/contratos/:id/recibos: solo los pagos APROBADOS, del más reciente al más antiguo. `recibo` es null mientras no se haya emitido; listar no emite ninguno (se emite con GET /pagos/:id/recibo).
+         */
+        get: operations["ReciboContratoController_listar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1843,6 +1910,26 @@ export interface components {
             /** @example contrasena-segura */
             contrasena: string;
         };
+        CapacidadIaDto: {
+            /**
+             * @description true solo si hay un proveedor de IA configurado (IA_PROVEEDOR). Sin él no se ofrece ninguna función de IA.
+             * @example false
+             */
+            activa: boolean;
+        };
+        CapacidadesDto: {
+            /**
+             * @description true solo si hay un proveedor de correo configurado (CORREO_PROVEEDOR distinto de desactivado).
+             * @example false
+             */
+            verificacion_correo: boolean;
+            /**
+             * @description Depende del mismo proveedor de correo: siempre igual a `verificacion_correo`.
+             * @example false
+             */
+            recuperacion_contrasena: boolean;
+            ia: components["schemas"]["CapacidadIaDto"];
+        };
         ReenviarVerificacionDto: {
             /**
              * Format: email
@@ -1944,6 +2031,12 @@ export interface components {
              * @example AL_DIA
              */
             estado: components["schemas"]["EstadoOcupacionUnidad"];
+            /**
+             * @description Solo si está LIBRE: el día siguiente al fin real de su último contrato no cancelado (la fecha efectiva si
+             *     terminó antes). null si no está LIBRE o nunca tuvo contrato.
+             * @example 2027-03-01
+             */
+            libre_desde: string | null;
         };
         OcupacionPanelDto: {
             /**
@@ -2005,6 +2098,23 @@ export interface components {
              */
             nombre: string;
         };
+        PeriodoMorosoPanelDto: {
+            /**
+             * @description Primer día del mes que cubre.
+             * @example 2027-02-01
+             */
+            periodo: string;
+            /**
+             * @example PARCIAL
+             * @enum {string}
+             */
+            estado: "VENCIDO" | "PARCIAL";
+            /**
+             * @description Canon del período − aprobado.
+             * @example 600000
+             */
+            saldo_centavos: number;
+        };
         MorosoPanelDto: {
             contrato_id: string;
             unidad: components["schemas"]["UnidadMorosoPanelDto"];
@@ -2031,6 +2141,13 @@ export interface components {
              * @example 2027-02-01
              */
             periodo_mas_antiguo: string;
+            /**
+             * @description El teléfono que guarda el contrato, nunca el del perfil global; null si está vacío.
+             * @example 3001234567
+             */
+            telefono: string | null;
+            /** @description Los períodos en mora, del más antiguo al más reciente; sus saldos suman `monto_centavos`. */
+            periodos_detalle: components["schemas"]["PeriodoMorosoPanelDto"][];
         };
         TendenciaMesDto: {
             /** @example 2027-03 */
@@ -2079,6 +2196,12 @@ export interface components {
              */
             variacion_porcentual: number | null;
         };
+        MesInmueblePanelDto: {
+            /** @example 2027-02 */
+            mes: string;
+            /** @example 3200000 */
+            ingresos_centavos: number;
+        };
         InmueblePanelDto: {
             inmueble_id: string;
             /** @example Calle 45 # 12-30 */
@@ -2088,6 +2211,8 @@ export interface components {
              * @example 6400000
              */
             ingresos_anio_centavos: number;
+            /** @description De enero al mes actual, también los que están en 0; suman `ingresos_anio_centavos`. */
+            meses: components["schemas"]["MesInmueblePanelDto"][];
             /** @example 4 */
             unidades: number;
             /**
@@ -2201,7 +2326,7 @@ export interface components {
             /** @description Cartera en mora (de cualquier mes) calculada al día de hoy. */
             mora: components["schemas"]["MoraPanelDto"];
             /**
-             * @description Quién me debe: hasta 10 contratos en mora (el total es `mora.contratos`), por monto descendente,
+             * @description Quién me debe: hasta 50 contratos en mora (el total es `mora.contratos`), por monto descendente,
              *     luego días de mora descendente y luego contrato_id. Incluye contratos ya cerrados con deuda.
              */
             morosos: components["schemas"]["MorosoPanelDto"][];
@@ -2450,6 +2575,20 @@ export interface components {
             /** @description PDF heredado (DEPRECADO, ver documentos del contrato); URL firmada o null. */
             pdf_contrato_url: string | null;
         };
+        VistaPreviaPrimerCobroDto: {
+            /**
+             * Format: date-time
+             * @description Primer día del mes que cubre (medianoche UTC del día).
+             */
+            periodo: string;
+            /**
+             * Format: date-time
+             * @description Último día para pagarlo sin mora.
+             */
+            fecha_limite: string;
+            /** @example 150000000 */
+            monto_centavos: number;
+        };
         CorregirContratoDto: {
             canon_centavos?: number;
             dia_pago?: number;
@@ -2464,6 +2603,13 @@ export interface components {
             fecha_inicio?: string;
             /** Format: date-time */
             fecha_fin?: string;
+            /**
+             * @description Solo vivienda (VIVIENDA_URBANA_LEY_820), y solo cuando el canon cambia. Si el canon nuevo supera
+             *     el tope legal calculado con el avalúo del inmueble, la corrección se rechaza con 409
+             *     CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true` (D-23: se advierte y se pide confirmación
+             *     explícita; no se bloquea). No es un campo corregible: por sí solo no cuenta para SIN_CAMPOS.
+             */
+            confirmar_supera_tope?: boolean;
         };
         CorregirInquilinoContratoDto: {
             nombre?: string;
@@ -2763,6 +2909,84 @@ export interface components {
              */
             mensaje?: string;
         };
+        /** @enum {string} */
+        MedioComprobante: "NEQUI" | "DAVIPLATA" | "BREB" | "PSE" | "BANCOLOMBIA" | "TRANSFERENCIA_OTRO" | "CONSIGNACION" | "DESCONOCIDO";
+        LecturaComprobanteDto: {
+            /**
+             * @description Monto leído, en centavos (null si no se vio).
+             * @example 150000000
+             */
+            monto_centavos: number | null;
+            /**
+             * Format: date
+             * @description Fecha de la transacción (AAAA-MM-DD, America/Bogota).
+             * @example 2026-11-05
+             */
+            fecha: string | null;
+            medio: components["schemas"]["MedioComprobante"] | null;
+            /** @example 123456 */
+            numero_aprobacion: string | null;
+            /** @example REF-AB12C-DE34F */
+            referencia: string | null;
+            /** @description true si al menos el monto o la fecha vienen con valor. */
+            legible: boolean;
+        };
+        EsperadoComprobanteDto: {
+            /**
+             * Format: date
+             * @description Primer día del mes que cubre el pago.
+             * @example 2026-11-01
+             */
+            periodo: string;
+            /**
+             * @description Saldo pendiente del período (canon vigente menos lo ya aprobado).
+             * @example 150000000
+             */
+            monto_centavos: number;
+            /**
+             * @description Referencia de pago del período.
+             * @example REF-AB12C-DE34F
+             */
+            referencia: string;
+            /** @description Siempre null: la fecha leída solo se compara con la reportada. */
+            fecha: string | null;
+        };
+        ReportadoComprobanteDto: {
+            monto_centavos: number | null;
+            /** Format: date */
+            fecha: string | null;
+        };
+        /** @enum {string} */
+        CoincidenciaLectura: "IGUAL" | "DIFIERE" | "SIN_DATO";
+        ComparacionComprobanteDto: {
+            monto: components["schemas"]["CoincidenciaLectura"];
+            fecha: components["schemas"]["CoincidenciaLectura"];
+            referencia: components["schemas"]["CoincidenciaLectura"];
+        };
+        /**
+         * @description Informativo: la IA solo lee, nunca aprueba ni rechaza un pago. VERDE: todo coincide; AMARILLO: falta algún dato o la fecha difiere; ROJO: el monto o la referencia no coinciden; SIN_LECTURA: no se pudo usar nada de la imagen (sigue el reporte manual).
+         * @enum {string}
+         */
+        SemaforoLectura: "VERDE" | "AMARILLO" | "ROJO" | "SIN_LECTURA";
+        RespuestaLecturaComprobanteDto: {
+            lectura: components["schemas"]["LecturaComprobanteDto"];
+            esperado: components["schemas"]["EsperadoComprobanteDto"];
+            /** @description Null si no se enviaron `monto_centavos` ni `fecha_reportada`. */
+            reportado: components["schemas"]["ReportadoComprobanteDto"] | null;
+            /** @description Null cuando el semáforo es SIN_LECTURA. */
+            comparacion: components["schemas"]["ComparacionComprobanteDto"] | null;
+            /** @description Informativo: la IA solo lee, nunca aprueba ni rechaza un pago. VERDE: todo coincide; AMARILLO: falta algún dato o la fecha difiere; ROJO: el monto o la referencia no coinciden; SIN_LECTURA: no se pudo usar nada de la imagen (sigue el reporte manual). */
+            semaforo: components["schemas"]["SemaforoLectura"];
+            /**
+             * @description Por qué no es VERDE: códigos MONTO_/FECHA_/REFERENCIA_ + NO_COINCIDE o SIN_DATO. Con SIN_LECTURA, los errores de la lectura en texto.
+             * @example [
+             *       "FECHA_SIN_DATO"
+             *     ]
+             */
+            motivos: string[];
+            /** @description true si el modelo no se volvió a consultar porque esta misma imagen se leyó en las últimas 24 horas. */
+            desde_cache: boolean;
+        };
         PagoCreadoDto: {
             id: string;
             arrendador_id: string;
@@ -3002,6 +3226,8 @@ export interface components {
         };
         UnidadDeContratoDto: {
             id: string;
+            /** @description URL firmada y temporal de la foto; null si la unidad no tiene o el archivo no está disponible. */
+            foto_principal_url: string | null;
         };
         ArrendadorDeContratoDto: {
             /** @example Marta Ríos */
@@ -3087,7 +3313,7 @@ export interface components {
         };
         ContratoInquilinoRespuestaDto: {
             contratoId: string;
-            /** @description Solo el id de la unidad (para crear solicitudes de mantenimiento). */
+            /** @description El id de la unidad (para crear solicitudes de mantenimiento) y su foto. */
             unidad: components["schemas"]["UnidadDeContratoDto"];
             estado: components["schemas"]["EstadoContrato"];
             programado: boolean;
@@ -3378,12 +3604,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description { verificacion_correo: boolean, recuperacion_contrasena: boolean, ia: { activa: boolean } } */
+            /** @description Qué funciones ofrece el servidor: { verificacion_correo, recuperacion_contrasena, ia: { activa } }. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CapacidadesDto"];
+                };
             };
         };
     };
@@ -4288,6 +4516,33 @@ export interface operations {
             };
         };
     };
+    InmuebleController_quitarFotoPortada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El inmueble, ya sin foto de portada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Inmueble no encontrado o no pertenece al arrendador. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     InmuebleController_subirFotoPrincipalUnidad: {
         parameters: {
             query?: never;
@@ -4470,6 +4725,37 @@ export interface operations {
             };
         };
     };
+    ContratoController_vistaPreviaPrimerCobro: {
+        parameters: {
+            query: {
+                fecha_inicio: string;
+                fecha_fin: string;
+                dia_pago: number;
+                canon_centavos: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaPrimerCobroDto"];
+                };
+            };
+            /** @description Parámetro inválido (VALIDACION). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ContratoController_encontrarUno: {
         parameters: {
             query?: never;
@@ -4533,7 +4819,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description CONTRATO_YA_VINCULADO, CONTRATO_NO_EDITABLE o TRASLAPE_DE_CONTRATOS. */
+            /** @description CONTRATO_YA_VINCULADO, CONTRATO_NO_EDITABLE, TRASLAPE_DE_CONTRATOS o CANON_SUPERA_TOPE_LEGAL (el canon nuevo supera el tope legal de la vivienda; `detalles` trae `tope_centavos` y `canon_centavos`; se repite con `confirmar_supera_tope: true`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5129,6 +5415,8 @@ export interface operations {
         parameters: {
             query?: {
                 estado?: "PENDIENTE" | "APROBADO" | "RECHAZADO" | "REEMPLAZADO";
+                /** @description Solo los pagos de ese contrato (404 si no es del arrendador). */
+                contratoId?: string;
             };
             header?: never;
             path?: never;
@@ -5370,6 +5658,102 @@ export interface operations {
             };
         };
     };
+    PagoController_leerComprobante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: uuid
+                     * @description ID del contrato vinculado del inquilino autenticado.
+                     */
+                    contratoId: string;
+                    /**
+                     * Format: date
+                     * @description Mes que cubre el pago. Opcional: sin él se usa el período no pagado más antiguo.
+                     */
+                    periodo?: string;
+                    /** @description Opcional: el monto que la persona ya escribió, en centavos, para compararlo con lo leído. */
+                    monto_centavos?: number;
+                    /**
+                     * Format: date
+                     * @description Opcional: la fecha que la persona ya escribió (no futura), para compararla con la leída.
+                     */
+                    fecha_reportada?: string;
+                    /**
+                     * Format: binary
+                     * @description Foto del comprobante (JPEG o PNG, hasta 6 MB).
+                     */
+                    comprobante: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Lectura, lo esperado, lo reportado y el semáforo. Con `SIN_LECTURA` la lectura viene con todos los campos en null y `motivos` explica por qué. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaLecturaComprobanteDto"];
+                };
+            };
+            /** @description Datos inválidos (`contratoId` que no es un UUID, monto o fechas mal formados, fecha futura, falta el comprobante) o `PERIODO_INVALIDO`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Contrato no encontrado, ajeno, sin vincular o cancelado (la misma respuesta para todos). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No se puede leer un pago de ese contrato: `CONTRATO_NO_ACTIVO`, `SIN_PERIODOS_PENDIENTES` o `PERIODO_YA_PAGADO`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La foto pesa más de 6 MB (CARGA_DEMASIADO_GRANDE). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No es una foto JPEG o PNG: un PDF ("Adjunta una foto, no un PDF.") u otro tipo, o su contenido real no coincide con el tipo declarado (ARCHIVO_CONTENIDO_INVALIDO). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `IA_CUOTA_AGOTADA` (límite diario de IA) o `IA_PROVEEDOR_OCUPADO` (con `detalles.reintentar_en_segundos` si el proveedor lo indicó). Sigue el reporte manual. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `IA_NO_DISPONIBLE`: la IA está apagada o falló (también si el modelo no devolvió un JSON utilizable tras un reintento). Sigue el reporte manual. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ReciboController_obtener: {
         parameters: {
             query?: never;
@@ -5406,6 +5790,42 @@ export interface operations {
             };
             /** @description PAGO_NO_APROBADO: solo los pagos aprobados tienen recibo. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReciboContratoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagos aprobados y su recibo (o null). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoConReciboDto"][];
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no pertenece al arrendador. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6755,7 +7175,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description IA_CUOTA_AGOTADA (cuota diaria de IA) o demasiadas solicitudes (20 por minuto). */
+            /** @description IA_CUOTA_AGOTADA (se acabó la cuota diaria PROPIA de IA), IA_PROVEEDOR_OCUPADO (el proveedor de IA limitó el ritmo y la espera acotada no alcanzó: reintentar en unos segundos; `detalles.reintentar_en_segundos` si el proveedor lo informó) o demasiadas solicitudes (20 por minuto). */
             429: {
                 headers: {
                     [name: string]: unknown;

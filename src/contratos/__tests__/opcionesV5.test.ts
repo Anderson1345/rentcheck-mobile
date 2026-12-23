@@ -1,5 +1,5 @@
-// Las opciones de «Cambiar o terminar» (v5): el helper puro copia las condiciones de GestionarContrato. La
-// comparación contra el componente real está en componentes/v5/contratos/__tests__.
+// Las opciones de «Cambiar o terminar» (v5): casos con nombre. La matriz completa
+// (240 combinaciones) está en componentes/v5/contratos/__tests__/opcionesPorCaso.
 import type { ContratoDetalle, ResumenTerminacionContrato } from '../../api/contratos';
 import { opcionesContrato } from '../opcionesV5';
 

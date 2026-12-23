@@ -2,19 +2,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, type TextInputInstance } from 'react-native';
+import { StyleSheet, Text, type TextInputInstance, View } from 'react-native';
 
 import { restablecerContrasena } from '@/api/auth';
 import { mensajeDeError } from '@/api/errores';
-import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoCodigoSeisDigitos } from '@/componentes/CampoCodigoSeisDigitos';
-import { CampoTexto } from '@/componentes/CampoTexto';
-import { PantallaFormulario } from '@/componentes/PantallaFormulario';
-import { Superficie } from '@/componentes/Superficie';
-import { Texto } from '@/componentes/Texto';
+import { AvisoIngreso } from '@/componentes/v5/acceso/AvisoIngreso';
+import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
+import { PantallaAccesoV5 } from '@/componentes/v5/acceso/PantallaAccesoV5';
+import { Boton } from '@/componentes/v5/Boton';
 import { type DatosRestablecerForm, esquemaRestablecer } from '@/sesion/esquemas';
-import { colores, espaciado } from '@/tema';
+import { fuentes, v5 } from '@/tema';
 
 export default function RestablecerContrasena() {
   const router = useRouter();
@@ -56,119 +54,126 @@ export default function RestablecerContrasena() {
 
   if (correoActualizado !== null) {
     return (
-      <PantallaFormulario titulo="Contraseña actualizada" subtitulo="Todo listo">
-        <Superficie style={estilos.tarjeta}>
-          <Texto variante="tituloSeccion" accessibilityRole="header">
-            Contraseña actualizada
-          </Texto>
-          <Texto variante="cuerpo" color={colores.textoSecundario}>
-            Ya puedes iniciar sesión con tu contraseña nueva.
-          </Texto>
-        </Superficie>
-        <Boton
-          titulo="Ir a iniciar sesión"
-          ancho="completo"
-          onPress={() =>
-            router.replace({
-              pathname: esInquilino ? '/login-inquilino' : '/login-arrendador',
-              params: { correo: correoActualizado },
-            })
-          }
-        />
-      </PantallaFormulario>
+      <PantallaAccesoV5
+        etiqueta="RentCheck"
+        titulo="Contraseña actualizada"
+        pie={
+          <Boton
+            titulo="Ir a iniciar sesión"
+            onPress={() =>
+              router.replace({
+                pathname: esInquilino ? '/login-inquilino' : '/login-arrendador',
+                params: { correo: correoActualizado },
+              })
+            }
+          />
+        }
+      >
+        <Text style={estilos.texto}>Ya puedes iniciar sesión con tu contraseña nueva.</Text>
+      </PantallaAccesoV5>
     );
   }
 
   return (
-    <PantallaFormulario titulo="Nueva contraseña" subtitulo="Escribe el código que te enviamos">
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
-
-      <Controller
-        control={control}
-        name="correo"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Correo"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.correo?.message}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            returnKeyType="next"
-            onSubmitEditing={() => codigo.current?.focus()}
+    <PantallaAccesoV5
+      etiqueta="RentCheck"
+      titulo="Nueva contraseña"
+      pie={
+        <>
+          {/* Junto al botón: el formulario es largo y arriba no se vería. */}
+          {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
+          <Boton
+            titulo="Cambiar contraseña"
+            tituloCargando="Cambiando…"
+            cargando={isSubmitting}
+            onPress={() => void alEnviar()}
           />
-        )}
-      />
-      <Controller
-        control={control}
-        name="codigo"
-        render={({ field }) => (
-          <CampoCodigoSeisDigitos
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.codigo?.message}
-            inputRef={codigo}
-            returnKeyType="next"
-            onSubmitEditing={() => nueva.current?.focus()}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="nueva_contrasena"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Nueva contraseña"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.nueva_contrasena?.message}
-            ayuda="Mínimo 8 caracteres, con una letra y un número."
-            contrasena
-            inputRef={nueva}
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="next"
-            onSubmitEditing={() => confirmacion.current?.focus()}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="confirmacion"
-        render={({ field }) => (
-          <CampoTexto
-            etiqueta="Confirmar contraseña"
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.confirmacion?.message}
-            contrasena
-            inputRef={confirmacion}
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            returnKeyType="go"
-            onSubmitEditing={() => void alEnviar()}
-          />
-        )}
-      />
-      <Boton
-        titulo="Cambiar contraseña"
-        tituloCargando="Cambiando…"
-        cargando={isSubmitting}
-        ancho="completo"
-        onPress={() => void alEnviar()}
-      />
-    </PantallaFormulario>
+        </>
+      }
+    >
+      <View style={estilos.campos}>
+        <Text style={estilos.texto}>Escribe el código que te enviamos al correo.</Text>
+        <Controller
+          control={control}
+          name="correo"
+          render={({ field }) => (
+            <CampoAcceso
+              etiqueta="Correo"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.correo?.message}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => codigo.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="codigo"
+          render={({ field }) => (
+            <CampoCodigoSeisDigitos
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.codigo?.message}
+              inputRef={codigo}
+              returnKeyType="next"
+              onSubmitEditing={() => nueva.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="nueva_contrasena"
+          render={({ field }) => (
+            <CampoAcceso
+              etiqueta="Nueva contraseña"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.nueva_contrasena?.message}
+              ayuda="Mínimo 8 caracteres, con una letra y un número."
+              contrasena
+              inputRef={nueva}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="next"
+              onSubmitEditing={() => confirmacion.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="confirmacion"
+          render={({ field }) => (
+            <CampoAcceso
+              etiqueta="Confirmar contraseña"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.confirmacion?.message}
+              contrasena
+              inputRef={confirmacion}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={() => void alEnviar()}
+            />
+          )}
+        />
+      </View>
+    </PantallaAccesoV5>
   );
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { gap: espaciado.xs },
+  campos: { gap: 14 },
+  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
 });

@@ -8,14 +8,10 @@ import {
   buscarContratos,
   codigoExpirado,
   conteosFiltros,
-  ESTADO_PAGO_FILA,
-  estadoDeFila,
   ETIQUETA_DOCUMENTO,
   filtrarContratos,
   filtroInicial,
-  inicialesDe,
   nombreArchivoDocumento,
-  subtituloDeFila,
 } from '../lectura';
 
 const c = (
@@ -94,45 +90,6 @@ describe('buscarContratos', () => {
   it('vacío o solo espacios: toda la lista; sin coincidencias: vacía', () => {
     expect(ids(buscarContratos(lista, '  '))).toEqual(['1', '2']);
     expect(buscarContratos(lista, 'zzz')).toEqual([]);
-  });
-});
-
-describe('estadoDeFila y subtituloDeFila', () => {
-  it('cada valor de EstadoPagoContrato tiene texto y tono (un Record lo obliga)', () => {
-    expect(ESTADO_PAGO_FILA).toEqual({
-      AL_DIA: { texto: 'Al día', tono: 'exito' },
-      EN_MORA: { texto: 'En mora', tono: 'peligro' },
-      PENDIENTE: { texto: 'Pendiente', tono: 'advertencia' },
-    });
-    expect(estadoDeFila(c('1', 'ACTIVO', { vinculado: true, estado_pago: 'PENDIENTE' }))).toEqual({
-      texto: 'Pendiente',
-      tono: 'advertencia',
-    });
-  });
-  it('al día, en mora, sin vincular, programado y cerrado', () => {
-    const [a, m, s, p, v, t] = LISTA;
-    expect(estadoDeFila(a)).toEqual({ texto: 'Al día', tono: 'exito' });
-    expect(estadoDeFila(m)).toEqual({ texto: 'En mora', tono: 'peligro' });
-    expect(estadoDeFila(s)).toEqual({ texto: 'Sin vincular', tono: 'neutro' });
-    expect(estadoDeFila(p)).toEqual({ texto: 'Programado', tono: 'programado' });
-    // Un cerrado con deuda sigue diciendo que debe; uno sin deuda, "Cerrado".
-    expect(estadoDeFila(v)).toEqual({ texto: 'En mora', tono: 'peligro' });
-    expect(estadoDeFila(t)).toEqual({ texto: 'Cerrado', tono: 'neutro' });
-  });
-  it('subtítulo: unidad y fecha de fin, o cómo se cerró', () => {
-    expect(subtituloDeFila(c('1', 'ACTIVO'))).toBe('Apto 302 · hasta 30/09/2027');
-    expect(subtituloDeFila(c('1', 'PROGRAMADO'))).toBe('Apto 302 · desde 01/10/2026');
-    expect(subtituloDeFila(c('1', 'VENCIDO'))).toBe('Apto 302 · finalizó el 30/09/2027');
-    expect(subtituloDeFila(c('1', 'TERMINADO_ANTICIPADAMENTE'))).toBe(
-      'Apto 302 · terminado anticipadamente',
-    );
-    expect(subtituloDeFila(c('1', 'CANCELADO'))).toBe('Apto 302 · cancelado');
-  });
-  it('iniciales del inquilino', () => {
-    expect(inicialesDe('Camilo Pardo')).toBe('CP');
-    expect(inicialesDe('  josé   felipe de la Peña ')).toBe('JP');
-    expect(inicialesDe('Comercial')).toBe('C');
-    expect(inicialesDe('')).toBe('?');
   });
 });
 

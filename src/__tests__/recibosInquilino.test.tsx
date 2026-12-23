@@ -8,6 +8,7 @@ import { act } from 'react-test-renderer';
 import MisRecibos from '../../app/(inquilino)/mi-contrato/[id]/recibos';
 import { ErrorApi } from '../api/cliente';
 import { PazYSalvoInquilino } from '../componentes/recibos/PazYSalvo';
+import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
@@ -21,7 +22,12 @@ const mockBorrar = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: () => undefined,
 }));
@@ -71,10 +77,16 @@ const RECIBO_123 = {
   url_verificacion: 'https://api.test/verificar/recibo/BBBB',
 };
 
-const datos: { lista: unknown; frescos: Record<string, unknown>; pazYSalvo: unknown } = {
+const datos: {
+  lista: unknown;
+  frescos: Record<string, unknown>;
+  pazYSalvo: unknown;
+  cuenta: unknown;
+} = {
   lista: [],
   frescos: {},
   pazYSalvo: [],
+  cuenta: null,
 };
 
 function responder(url: string): Promise<unknown> {
@@ -83,6 +95,7 @@ function responder(url: string): Promise<unknown> {
   const pazYSalvo = /^\/inquilino\/contratos\/c1\/paz-y-salvo\/(\w+)$/.exec(url);
   if (url === '/inquilino/contratos/c1/recibos') valor = datos.lista;
   else if (recibo) valor = datos.frescos[recibo[1]];
+  else if (url === '/inquilino/contratos/c1/estado-cuenta') valor = datos.cuenta;
   else if (url === '/inquilino/contratos/c1/paz-y-salvo') valor = datos.pazYSalvo;
   else if (pazYSalvo) valor = datos.frescos[pazYSalvo[1]];
   else valor = new Error(`Ruta inesperada: ${url}`);
@@ -90,7 +103,11 @@ function responder(url: string): Promise<unknown> {
 }
 const llamadasA = (ruta: string) => mockGet.mock.calls.filter(([u]) => u === ruta).length;
 
-const montar = (pantalla: React.ReactElement) => renderizarPantalla(pantalla, sesion);
+const montar = (pantalla: React.ReactElement) =>
+  renderizarPantalla(
+    <ContratoSeleccionadoProvider>{pantalla}</ContratoSeleccionadoProvider>,
+    sesion,
+  );
 type Montado = Awaited<ReturnType<typeof montar>>;
 type Raiz = Montado['raiz'];
 const esperar = () =>
@@ -158,6 +175,7 @@ beforeEach(() => {
     p1: { ...RECIBO_123, url_firmada: 'https://b.test/s/r123.pdf?token=FRESCO-123' },
   };
   datos.pazYSalvo = [];
+  datos.cuenta = new Error('sin estado de cuenta');
 });
 
 describe('Mis recibos', () => {
@@ -177,12 +195,20 @@ describe('Mis recibos', () => {
     expect(t.indexOf('Octubre de 2026')).toBeLessThan(t.indexOf('Septiembre de 2026'));
   });
 
+  it('error al cargar: mensaje y "Reintentar" vuelve a pedir la lista', async () => {
+    datos.lista = new ErrorApi({ status: 500, codigo: null, mensaje: 'caído' });
+    const { raiz } = await montar(<MisRecibos />);
+    const antes = llamadasA('/inquilino/contratos/c1/recibos');
+    datos.lista = [];
+    await pulsar(raiz, 'Reintentar');
+    expect(llamadasA('/inquilino/contratos/c1/recibos')).toBeGreaterThan(antes);
+    expect(todo(raiz)).toContain('Aún no hay recibos');
+  });
+
   it('sin pagos aprobados: estado vacío', async () => {
     datos.lista = [];
     const { raiz } = await montar(<MisRecibos />);
-    expect(todo(raiz)).toContain(
-      'Cuando tu arrendador apruebe un pago, aquí aparecerá su recibo.',
-    );
+    expect(todo(raiz)).toContain('Cuando tu arrendador apruebe un pago, aquí aparecerá su recibo.');
   });
 
   it('tocar una fila con recibo pide el recibo de nuevo y abre la hoja con etiqueta, fecha y huella', async () => {
@@ -197,6 +223,34 @@ describe('Mis recibos', () => {
     for (const boton of ['Descargar y compartir', 'Verificar autenticidad', 'Copiar huella']) {
       expect(hayBoton(raiz, boton)).toBe(true);
     }
+  });
+
+  it.each([
+    ['PAGADO', 'PAGADO'],
+    ['PARCIAL', 'ABONO'],
+  ])('el papel lleva mes, valor y el sello del mes %s: %s', async (estado, sello) => {
+    datos.cuenta = {
+      estadoPago: 'al_dia',
+      periodos: [
+        {
+          periodo: '2026-10-01T00:00:00.000Z',
+          fechaLimite: '2026-10-05T00:00:00.000Z',
+          canonVigenteCentavos: 150_000_000,
+          estado,
+          montoAprobadoCentavos: 150_000_000,
+        },
+      ],
+    };
+    const { raiz } = await montar(<MisRecibos />);
+    await pulsar(raiz, 'Octubre de 2026');
+    expect(textosDe(raiz)).toContain('Arriendo de octubre de 2026');
+    expect(textosDe(raiz)).toContain(sello);
+  });
+
+  it('sin el estado de cuenta, el papel va sin sello (no se inventa)', async () => {
+    const { raiz } = await montar(<MisRecibos />);
+    await pulsar(raiz, 'Octubre de 2026');
+    expect(raiz.root.findAll((n) => n.props.testID === 'sello')).toHaveLength(0);
   });
 
   it('"Descargar y compartir" vuelve a pedir el recibo: usa la URL fresca, nunca la de la lista', async () => {
@@ -267,7 +321,12 @@ describe('Mis recibos', () => {
   it('la URL firmada no queda en la caché de consultas', async () => {
     const { raiz, cliente } = await montar(<MisRecibos />);
     await pulsar(raiz, 'Octubre de 2026');
-    const guardado = JSON.stringify(cliente.getQueryCache().getAll().map((q) => q.state.data));
+    const guardado = JSON.stringify(
+      cliente
+        .getQueryCache()
+        .getAll()
+        .map((q) => q.state.data),
+    );
     expect(guardado).not.toContain('SECRETO-DE-LA-LISTA');
     expect(guardado).not.toContain('FRESCO-124');
     expect(guardado).not.toContain('token=');

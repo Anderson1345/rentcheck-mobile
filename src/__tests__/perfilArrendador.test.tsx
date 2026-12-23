@@ -244,6 +244,7 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
     const textos = textosDe(raiz);
     expect(textos).toContain(AYUDA);
     expect(textos).toContain(AVISO);
+    expect(raiz.root.findAllByProps({ testID: 'tarjeta-llave' })).toHaveLength(0);
   });
 
   it('con llave guardada se muestra en el campo y no hay aviso', async () => {
@@ -251,6 +252,9 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
     const { raiz } = await renderizarPantalla(<Perfil />);
     expect(campoDe(raiz, 'Llave Bre-B (opcional)')?.props.value).toBe('@marta.rios');
     expect(textosDe(raiz)).not.toContain(AVISO);
+    // La tarjeta que ve el inquilino, a nombre de quien cobra.
+    expect(textosDe(raiz)).toContain('Dónde te pagan');
+    expect(raiz.root.findAllByProps({ testID: 'tarjeta-llave' }).length).toBeGreaterThan(0);
   });
 
   it('guardar una llave válida envía solo llave_breb, recortada', async () => {

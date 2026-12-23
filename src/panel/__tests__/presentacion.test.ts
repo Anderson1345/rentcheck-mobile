@@ -3,7 +3,6 @@ import {
   etiquetaMesCorto,
   mesYAnio,
   nombreDelMes,
-  textoMora,
   textoUnidades,
 } from '../presentacion';
 
@@ -73,15 +72,6 @@ describe('textos de conteo', () => {
         unidades_detalle: [],
       }),
     ).toBe('0 de 0 unidades');
-  });
-
-  it('mora: contratos y períodos, en singular y plural', () => {
-    expect(textoMora({ contratos: 2, periodos: 4, total_centavos: 1 })).toBe(
-      '2 contratos · 4 períodos',
-    );
-    expect(textoMora({ contratos: 1, periodos: 1, total_centavos: 1 })).toBe(
-      '1 contrato · 1 período',
-    );
   });
 });
 

@@ -42,7 +42,6 @@ export default function Bienvenida() {
       {__DEV__ ? (
         <View style={estilos.pruebas}>
           <BotonTexto titulo="Diagnóstico" onPress={() => router.push('/diagnostico')} />
-          <BotonTexto titulo="Galería" onPress={() => router.push('/galeria')} />
           <BotonTexto titulo="Galería v5" color={v5.colores.texto} onPress={() => router.push(RUTA_GALERIA_V5)} />
         </View>
       ) : null}

@@ -88,13 +88,14 @@ const unidad = (
   inmueble_id: string,
   inmueble_direccion: string,
   estado: 'EN_MORA' | 'AL_DIA' | 'PROGRAMADA' | 'LIBRE',
-) => ({ unidad_id, nombre, inmueble_id, inmueble_direccion, estado });
+) => ({ unidad_id, nombre, inmueble_id, inmueble_direccion, estado, libre_desde: null });
 const inmueble = (inmueble_id: string, direccion: string, ingresos: number) => ({
   inmueble_id,
   direccion,
   ingresos_anio_centavos: millones(ingresos),
   unidades: 2,
   ocupadas: 1,
+  meses: [],
 });
 
 const PANEL_COMPLETO: PanelArrendador = {
@@ -109,6 +110,8 @@ const PANEL_COMPLETO: PanelArrendador = {
       periodos: 2,
       monto_centavos: millones(1.5),
       dias_mora: 29,
+      telefono: null,
+      periodos_detalle: [],
       periodo_mas_antiguo: '2026-09-01',
     },
     {
@@ -119,6 +122,8 @@ const PANEL_COMPLETO: PanelArrendador = {
       periodos: 2,
       monto_centavos: millones(0.6),
       dias_mora: 30,
+      telefono: null,
+      periodos_detalle: [],
       periodo_mas_antiguo: '2026-08-01',
     },
   ],

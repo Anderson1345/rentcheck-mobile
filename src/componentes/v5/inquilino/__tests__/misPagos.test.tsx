@@ -234,6 +234,9 @@ describe('encabezado de Mis pagos', () => {
     expect(t).toContain('Recibos | 2');
     expect(t).toContain('Próximo | 5 oct');
     expect(t).toContain('A tiempo | 8 de 9');
+    expect(t).toContain(
+      'Reportar aquí no mueve dinero: solo le avisa a tu arrendador que ya pagaste.',
+    );
   });
 
   it('si falta un dato, esa cifra no sale', async () => {

@@ -105,6 +105,7 @@ const PANEL = panelEjemplo({
       ingresos_anio_centavos: 1_365_000_000,
       unidades: 2,
       ocupadas: 2,
+      meses: [],
     },
     {
       inmueble_id: 'B',
@@ -112,6 +113,7 @@ const PANEL = panelEjemplo({
       ingresos_anio_centavos: 180_000_000,
       unidades: 1,
       ocupadas: 1,
+      meses: [],
     },
     {
       inmueble_id: 'C',
@@ -119,6 +121,7 @@ const PANEL = panelEjemplo({
       ingresos_anio_centavos: 0,
       unidades: 1,
       ocupadas: 0,
+      meses: [],
     },
   ],
 });

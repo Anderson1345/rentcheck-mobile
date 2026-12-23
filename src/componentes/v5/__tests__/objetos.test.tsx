@@ -170,6 +170,12 @@ describe('TarjetaLlave', () => {
     expect(textos(raiz)).not.toContain('Copiada');
   });
 
+  it('la ceja se puede cambiar', () => {
+    const raiz = montar(<TarjetaLlave llave="310" titular="Marta" ceja="Código de acceso" />);
+    expect(textos(raiz)).toContain('Código de acceso');
+    expect(textos(raiz)).not.toContain('Llave Bre-B');
+  });
+
   it('puede ir sin «Copiar» (la tarjeta de Cuenta)', () => {
     const raiz = montar(<TarjetaLlave llave="310" titular="Marta" conCopiar={false} />);
     expect(textos(raiz)).not.toContain('Copiar');

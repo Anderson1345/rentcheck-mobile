@@ -3,11 +3,10 @@ import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { ColaSolicitudes } from '@/componentes/v5/arreglos/ColaSolicitudes';
-import { PantallaPila } from '@/componentes/PantallaPila';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { clavesSolicitudes } from '@/consultas/mantenimiento';
 
-// Mantenimiento del arrendador: pantalla de pila (se llega desde "Más"), con el encabezado nativo de
-// la pila y su botón atrás. Dos grupos de rutas no pueden compartir URL: el detalle del inquilino es
+// Mantenimiento del arrendador: pantalla de pila (se llega desde Cuenta). Dos grupos de rutas no pueden compartir URL: el detalle del inquilino es
 // /solicitud/[id], por eso este va en /mantenimiento/[id].
 export default function MantenimientoArrendador() {
   const cliente = useQueryClient();
@@ -23,10 +22,12 @@ export default function MantenimientoArrendador() {
   }
 
   return (
-    <PantallaPila
+    <PantallaV5
+      titulo="Arreglos"
+      respaldo="/panel"
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
     >
       <ColaSolicitudes />
-    </PantallaPila>
+    </PantallaV5>
   );
 }

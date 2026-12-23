@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type ReactNode, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, Switch, type TextInputInstance, View } from 'react-native';
+import { StyleSheet, Switch, Text, type TextInputInstance, View } from 'react-native';
 
 import { detalleTecnico, mensajeDeErrorInmueble } from '../../api/errores';
 import type {
@@ -19,17 +19,14 @@ import {
   valoresDeUnidad,
   VALORES_UNIDAD_VACIOS,
 } from '../../unidades/esquemas';
-import { espaciado, v2 } from '../../tema';
+import { fuentes, v5 } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { PantallaPila } from '../PantallaPila';
 import { CampoDinero } from '../CampoDinero';
-import { CampoTexto } from '../CampoTexto';
+import { CampoTexto, EtiquetaCampo } from '../CampoTexto';
 import { ControlSegmentado } from '../ControlSegmentado';
 import { DetalleTecnico } from '../DetalleTecnico';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
-import { Texto } from '../Texto';
-import { TextoV2 } from '../v2/TextoV2';
+import { Boton } from '../v5/Boton';
+import { FormularioV5, GrupoCampos } from '../v5/formulario/FormularioV5';
 import { SelectorTipoUnidad } from './SelectorTipoUnidad';
 
 const OPCIONES_USO = [
@@ -62,10 +59,9 @@ type Props = {
 );
 
 /**
- * Formulario de unidad (crear y editar), con su propia pantalla: el formulario es largo, así que el botón
- * principal queda fijo abajo (`accionFija`). Residencial pide área, habitaciones, baños, ocupantes y
- * mascotas; Comercial los oculta (y no se envían). Dinero en centavos con CampoDinero.
- * R4-E: secciones con EncabezadoSeccion ("Datos de la unidad" y, en residencial, "Características").
+ * Formulario de unidad (crear y editar), con su propia pantalla y el botón principal fijo abajo.
+ * Residencial pide área, habitaciones, baños, ocupantes y mascotas; Comercial los oculta (y no se envían).
+ * Dinero en centavos con CampoDinero.
  */
 export function FormularioUnidad(props: Props) {
   const crear = props.modo === 'crear';
@@ -131,29 +127,27 @@ export function FormularioUnidad(props: Props) {
     }
   }
 
-  const boton = (
-    <Boton
-      titulo={crear ? 'Crear unidad' : 'Guardar cambios'}
-      tituloCargando={crear ? 'Creando unidad…' : 'Guardando…'}
-      cargando={isSubmitting}
-      ancho="completo"
-      onPress={() => void enviar()}
-    />
-  );
-
   return (
-    <PantallaPila accionFija={boton}>
+    <FormularioV5
+      ceja={unidad ? `${unidad.nombre} · ${props.inmueble.direccion}` : props.inmueble.direccion}
+      titulo={crear ? 'Nueva unidad' : 'Editar unidad'}
+      respaldo={{ pathname: '/inmueble/[id]', params: { id: props.inmueble.id } }}
+      accion={{
+        titulo: crear ? 'Crear unidad' : 'Guardar cambios',
+        tituloCargando: crear ? 'Creando unidad…' : 'Guardando…',
+        onPress: () => void enviar(),
+      }}
+      enviando={isSubmitting}
+      error={errorServidor?.mensaje}
+      sobreElBoton={
+        <>
+          <DetalleTecnico detalle={errorServidor?.detalle} />
+          {sinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
+        </>
+      }
+    >
       {props.encabezado}
-      <View style={estilos.formulario}>
-        {errorServidor ? (
-          <View style={estilos.grupo}>
-            <Aviso mensaje={errorServidor.mensaje} />
-            <DetalleTecnico detalle={errorServidor.detalle} />
-          </View>
-        ) : null}
-        {sinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
-
-        <EncabezadoSeccion titulo="Datos de la unidad" />
+      <GrupoCampos titulo="Datos de la unidad">
         <Controller
           control={control}
           name="nombre"
@@ -188,9 +182,7 @@ export function FormularioUnidad(props: Props) {
         />
 
         <View style={estilos.grupo}>
-          <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
-            Uso
-          </TextoV2>
+          <EtiquetaCampo>Uso</EtiquetaCampo>
           <Controller
             control={control}
             name="uso"
@@ -204,6 +196,18 @@ export function FormularioUnidad(props: Props) {
           />
         </View>
 
+        {avisarEstrato ? (
+          <View style={estilos.grupo}>
+            <Aviso
+              tono="advertencia"
+              mensaje="Este inmueble no tiene estrato; edítalo para agregar una unidad residencial."
+            />
+            <Boton titulo="Editar inmueble" variante="linea" onPress={props.onEditarInmueble} />
+          </View>
+        ) : null}
+      </GrupoCampos>
+
+      <GrupoCampos titulo="Arriendo">
         <Controller
           control={control}
           name="canonCentavos"
@@ -216,120 +220,107 @@ export function FormularioUnidad(props: Props) {
             />
           )}
         />
+      </GrupoCampos>
 
-        {avisarEstrato ? (
-          <View style={estilos.grupo}>
-            <Aviso
-              tono="advertencia"
-              mensaje="Este inmueble no tiene estrato; edítalo para agregar una unidad residencial."
-            />
-            <Boton
-              titulo="Editar inmueble"
-              variante="secundario"
-              ancho="completo"
-              onPress={props.onEditarInmueble}
-            />
-          </View>
-        ) : null}
-
-        {residencial ? (
-          <>
-            <EncabezadoSeccion titulo="Características" />
-            <Controller
-              control={control}
-              name="area"
-              render={({ field }) => (
-                <CampoTexto
-                  etiqueta="Área (m²)"
-                  valor={field.value}
-                  onCambio={field.onChange}
-                  onBlur={field.onBlur}
-                  error={errors.area?.message}
-                  inputRef={area}
-                  keyboardType="decimal-pad"
-                  returnKeyType="next"
-                  onSubmitEditing={() => habitaciones.current?.focus()}
+      {residencial ? (
+        <GrupoCampos titulo="Características">
+          <Controller
+            control={control}
+            name="area"
+            render={({ field }) => (
+              <CampoTexto
+                etiqueta="Área (m²)"
+                valor={field.value}
+                onCambio={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.area?.message}
+                inputRef={area}
+                keyboardType="decimal-pad"
+                returnKeyType="next"
+                onSubmitEditing={() => habitaciones.current?.focus()}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="habitaciones"
+            render={({ field }) => (
+              <CampoTexto
+                etiqueta="Habitaciones"
+                valor={field.value}
+                onCambio={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.habitaciones?.message}
+                inputRef={habitaciones}
+                keyboardType="number-pad"
+                returnKeyType="next"
+                onSubmitEditing={() => banos.current?.focus()}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="banos"
+            render={({ field }) => (
+              <CampoTexto
+                etiqueta="Baños"
+                valor={field.value}
+                onCambio={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.banos?.message}
+                inputRef={banos}
+                keyboardType="number-pad"
+                returnKeyType="next"
+                onSubmitEditing={() => ocupantes.current?.focus()}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="ocupantes"
+            render={({ field }) => (
+              <CampoTexto
+                etiqueta="Ocupantes máximos"
+                valor={field.value}
+                onCambio={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.ocupantes?.message}
+                inputRef={ocupantes}
+                keyboardType="number-pad"
+                returnKeyType="done"
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="mascotas"
+            render={({ field }) => (
+              <View style={estilos.interruptor}>
+                <Text style={estilos.textoInterruptor}>Acepta mascotas</Text>
+                <Switch
+                  accessibilityLabel="Acepta mascotas"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  trackColor={{ true: v5.colores.tinta, false: v5.colores.bordeFuera }}
+                  thumbColor={v5.colores.crema}
                 />
-              )}
-            />
-            <Controller
-              control={control}
-              name="habitaciones"
-              render={({ field }) => (
-                <CampoTexto
-                  etiqueta="Habitaciones"
-                  valor={field.value}
-                  onCambio={field.onChange}
-                  onBlur={field.onBlur}
-                  error={errors.habitaciones?.message}
-                  inputRef={habitaciones}
-                  keyboardType="number-pad"
-                  returnKeyType="next"
-                  onSubmitEditing={() => banos.current?.focus()}
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="banos"
-              render={({ field }) => (
-                <CampoTexto
-                  etiqueta="Baños"
-                  valor={field.value}
-                  onCambio={field.onChange}
-                  onBlur={field.onBlur}
-                  error={errors.banos?.message}
-                  inputRef={banos}
-                  keyboardType="number-pad"
-                  returnKeyType="next"
-                  onSubmitEditing={() => ocupantes.current?.focus()}
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="ocupantes"
-              render={({ field }) => (
-                <CampoTexto
-                  etiqueta="Ocupantes máximos"
-                  valor={field.value}
-                  onCambio={field.onChange}
-                  onBlur={field.onBlur}
-                  error={errors.ocupantes?.message}
-                  inputRef={ocupantes}
-                  keyboardType="number-pad"
-                  returnKeyType="done"
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="mascotas"
-              render={({ field }) => (
-                <View style={estilos.interruptor}>
-                  <Texto variante="cuerpoFuerte" style={estilos.textoInterruptor}>
-                    Acepta mascotas
-                  </Texto>
-                  <Switch
-                    accessibilityLabel="Acepta mascotas"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    trackColor={{ true: v2.colores.tinta }}
-                  />
-                </View>
-              )}
-            />
-          </>
-        ) : null}
-      </View>
+              </View>
+            )}
+          />
+        </GrupoCampos>
+      ) : null}
       {props.pie}
-    </PantallaPila>
+    </FormularioV5>
   );
 }
 
 const estilos = StyleSheet.create({
-  formulario: { gap: espaciado.md },
-  grupo: { gap: espaciado.xs },
-  interruptor: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  textoInterruptor: { flex: 1 },
+  grupo: { gap: 6 },
+  interruptor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: v5.medidas.areaTactil,
+  },
+  textoInterruptor: { flex: 1, fontFamily: fuentes.negrita, fontSize: 15, color: v5.colores.tinta },
 });

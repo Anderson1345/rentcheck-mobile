@@ -15,12 +15,12 @@ export function FilaArreglo({ solicitud, numero, contexto, onPress }: {
 }) {
   const estado = `${estadoArreglo[solicitud.estado]} · ${textoHace(solicitud.creado_en)}`;
   const { descripcion, adjunto_tipo: tipo, adjunto_url: uri } = solicitud;
-  const titulo = descripcion.length > 55 ? `${descripcion.slice(0, 54).trimEnd()}…` : descripcion;
   const distintivo = distintivoArreglo(solicitud.urgencia);
   return (
     <FilaCola
       numero={numero}
-      titulo={titulo}
+      titulo={descripcion}
+      lineasTitulo={2}
       subtitulo={`${contexto}\n${estado}`}
       distintivo={distintivo}
       icono={tipo !== 'IMAGEN' && uri && tipo !== 'VIDEO' ? 'documento' : undefined}

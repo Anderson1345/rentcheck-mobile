@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CampoTexto } from '../../CampoTexto';
 import { useInquilinos } from '../../../consultas/contratos';
 import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas';
 import { v5 } from '../../../tema';
 import { BotonTexto } from '../BotonTexto';
 import { TarjetaLlave } from '../TarjetaLlave';
-import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from './Controles';
+import { Ayuda, estilosPaso, FilaEleccion, MensajeError } from '../formulario/Controles';
 import { notaDePago, primerNombre, textoDeLlave } from './textos';
 
 interface Props {
@@ -95,7 +96,7 @@ export function PasoPagaV5({ valores, errores, llave, nombreArrendador, cambiar 
       ) : null}
 
       {usaLlave ? null : (
-        <CampoV5
+        <CampoTexto
           etiqueta="Datos de recaudo"
           valor={valores.datosRecaudo}
           onCambio={(datosRecaudo) => cambiar({ datosRecaudo })}

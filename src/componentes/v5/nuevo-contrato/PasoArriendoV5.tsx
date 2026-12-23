@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { cifras, v2, v5 } from '../../../tema';
 import { centavosAPesosTexto, pesosTextoACentavos } from '../../../utilidades/dinero';
 import { BotonTexto } from '../BotonTexto';
-import { Ayuda, estilosPaso, MensajeError } from './Controles';
+import { Ayuda, estilosPaso, MensajeError } from '../formulario/Controles';
 
 interface Props {
   centavos: number | null;

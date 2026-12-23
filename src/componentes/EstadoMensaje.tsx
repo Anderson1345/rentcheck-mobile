@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { v2 } from '../tema';
-import { TextoV2 } from './v2/TextoV2';
+import { fuentes, v5 } from '../tema';
+import { Titular } from './v5/Titular';
 
 interface Props {
   titulo: string;
@@ -11,32 +11,19 @@ interface Props {
   children?: ReactNode;
 }
 
-/**
- * Estado de pantalla completa (lista vacía, no encontrado, «Próximamente») en el sistema v2: una línea
- * gruesa de tinta, el título, el mensaje y, si hace falta, las acciones. Sin bloque de color ni tarjeta.
- */
+/** Estado de pantalla completa (no encontrado, no disponible): qué pasa, por qué y qué hacer. */
 export function EstadoMensaje({ titulo, mensaje, children }: Props) {
   return (
     <View style={estilos.bloque}>
-      <TextoV2 variante="tituloFila" accessibilityRole="header">
-        {titulo}
-      </TextoV2>
-      {mensaje ? (
-        <TextoV2 variante="cuerpo" color={v2.colores.textoSec}>
-          {mensaje}
-        </TextoV2>
-      ) : null}
+      <Titular nivel="seccion">{titulo}</Titular>
+      {mensaje ? <Text style={estilos.mensaje}>{mensaje}</Text> : null}
       {children ? <View style={estilos.acciones}>{children}</View> : null}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  bloque: {
-    gap: 8,
-    paddingTop: 16,
-    borderTopWidth: v2.medidas.lineaGruesa,
-    borderTopColor: v2.colores.tinta,
-  },
+  bloque: { gap: 8, paddingTop: 8 },
+  mensaje: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
   acciones: { marginTop: 8, gap: 8 },
 });

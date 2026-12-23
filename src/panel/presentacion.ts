@@ -5,17 +5,14 @@ import type { Href } from 'expo-router';
 
 import type {
   EstadoOcupacionUnidad,
-  MoraPanel,
   OcupacionPanel,
   PanelArrendador,
   PendientesPanel,
-  RecaudoPanel,
   UnidadOcupacionPanel,
 } from '../api/panel';
 import type { NombreIcono } from '../componentes/iconos/Icono';
 import type { EstadoVentana } from '../componentes/v2/Ventana';
 import type { TonoEstado } from '../tema';
-import { diaDeLaSemana } from '../utilidades/fechas';
 import { destinoDeLista, destinosPanel } from './destinos';
 
 const MESES = [
@@ -72,11 +69,6 @@ const plural = (n: number, singular: string, plurales: string) => (n === 1 ? sin
 /** "7 de 8 unidades" ("1 de 1 unidad"). */
 export function textoUnidades(ocupacion: OcupacionPanel): string {
   return `${ocupacion.ocupadas} de ${ocupacion.unidades} ${plural(ocupacion.unidades, 'unidad', 'unidades')}`;
-}
-
-/** "2 contratos · 4 períodos". */
-export function textoMora(mora: MoraPanel): string {
-  return `${mora.contratos} ${plural(mora.contratos, 'contrato', 'contratos')} · ${mora.periodos} ${plural(mora.periodos, 'período', 'períodos')}`;
 }
 
 export interface MosaicoParaHoy {
@@ -162,9 +154,6 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
   return todos.filter((m) => m.cantidad > 0);
 }
 
-/** Días de mora: peligro desde 30 días, advertencia con menos. */
-export const tonoDiasMora = (dias: number): TonoEstado => (dias >= 30 ? 'peligro' : 'advertencia');
-
 /** "1 día" / "38 días". */
 export const textoDias = (dias: number) => `${dias} ${plural(dias, 'día', 'días')}`;
 
@@ -204,26 +193,9 @@ export function agruparPorInmueble(unidades: readonly UnidadOcupacionPanel[]): G
   return grupos;
 }
 
-/** "unidades ocupadas · 88%" (sin porcentaje si el servidor da null). */
-export const textoOcupadas = (porcentaje: number | null) =>
-  porcentaje === null ? 'unidades ocupadas' : `unidades ocupadas · ${porcentaje}%`;
-
 /** La insignia de la pestaña Pagos es el conteo de comprobantes por validar; sin Panel, no hay insignia. */
 export function conteoDePagos(panel: PanelArrendador | undefined): number | undefined {
   return panel?.pendientes.comprobantes_por_validar;
-}
-
-
-// ---- RD2: Panel v2 «Ventanas encendidas» ----
-
-/** «Diciembre · corte jue 3 dic»: el mes del servidor y el día del corte (`calculado_para`), en Bogotá. */
-export function textoCorte(mes: string, calculadoPara: string): string {
-  const nombre = nombreDelMes(mes);
-  if (!nombre) return '';
-  const dia = Number(calculadoPara.slice(8, 10));
-  const mesCorto = nombreDelMes(calculadoPara.slice(0, 7)).slice(0, 3);
-  const semana = diaDeLaSemana(calculadoPara).slice(0, 3);
-  return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} · corte ${semana} ${dia} ${mesCorto}`;
 }
 
 export interface FraccionesRecaudo {
@@ -231,17 +203,6 @@ export interface FraccionesRecaudo {
   aprobado: number;
   enRevision: number;
   sinReportar: number;
-}
-
-/**
- * Qué parte de la barra de recaudo ocupa cada tramo. Solo reparte el ancho: las cifras son las del
- * servidor. Sin recaudo esperado, la barra no se dibuja (todo en cero).
- */
-export function fraccionesRecaudo(r: RecaudoPanel): FraccionesRecaudo {
-  if (r.esperado_centavos <= 0) return { aprobado: 0, enRevision: 0, sinReportar: 0 };
-  const aprobado = Math.min(1, Math.max(0, r.aprobado_centavos / r.esperado_centavos));
-  const enRevision = Math.min(1 - aprobado, Math.max(0, r.en_revision_centavos / r.esperado_centavos));
-  return { aprobado, enRevision, sinReportar: Math.max(0, 1 - aprobado - enRevision) };
 }
 
 /** El glifo de ventana de una unidad según su estado (los inmuebles sin contrato activo van apagados). */
@@ -267,7 +228,10 @@ export const ETIQUETA_ESTADO_UNIDAD: Record<EstadoOcupacionUnidad, string> = {
  * Lo que lee el lector de pantalla de un edificio o casa: «Calle 45: 3 al día, 1 en mora, 1 libre».
  * Solo cuenta los estados que hay, en un orden fijo.
  */
-export function descripcionDeInmueble(direccion: string, unidades: readonly UnidadOcupacionPanel[]): string {
+export function descripcionDeInmueble(
+  direccion: string,
+  unidades: readonly UnidadOcupacionPanel[],
+): string {
   const orden: EstadoOcupacionUnidad[] = ['AL_DIA', 'EN_MORA', 'PROGRAMADA', 'LIBRE'];
   const partes = orden
     .map((estado) => ({ estado, n: unidades.filter((u) => u.estado === estado).length }))
@@ -275,9 +239,5 @@ export function descripcionDeInmueble(direccion: string, unidades: readonly Unid
     .map(({ estado, n }) => `${n} ${ETIQUETA_ESTADO_UNIDAD[estado]}`);
   return partes.length > 0 ? `${direccion}: ${partes.join(', ')}` : direccion;
 }
-
-/** «7 de 8 ocupadas». */
-export const textoOcupadasDe = (ocupacion: OcupacionPanel) =>
-  `${ocupacion.ocupadas} de ${ocupacion.unidades} ocupadas`;
 
 export { plural };

@@ -639,6 +639,39 @@ describe('Corregir datos del contrato', () => {
     expect(campoDe(raiz, 'Depósito (opcional)')).toBeUndefined();
   });
 
+  const TOPE = api(400, 'CANON_SUPERA_TOPE_LEGAL', 'x', {
+    canon_centavos: 260_000_000,
+    tope_centavos: 180_000_000,
+  });
+
+  it('supera el tope legal: advierte y, al confirmar, reenvía lo mismo con la confirmación', async () => {
+    mockPatch.mockRejectedValueOnce(TOPE).mockResolvedValue(RESPUESTA);
+    const { raiz } = await montar();
+    await escribirEn(raiz, 'Canon mensual', '2600000');
+    await guardar(raiz);
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    expect(mockPatch.mock.calls[0][1]).toEqual({ canon_centavos: 260_000_000 });
+    expect(textosDe(raiz)).toContain('¿Guardar con este arriendo?');
+    await pulsar(raiz, 'Guardar con este canon');
+    expect(mockPatch).toHaveBeenCalledTimes(2);
+    expect(mockPatch.mock.calls[1][1]).toEqual({
+      canon_centavos: 260_000_000,
+      confirmar_supera_tope: true,
+    });
+    expect(textosDe(raiz)).toContain('Datos corregidos');
+  });
+
+  it('supera el tope legal y se prefiere cambiar el valor: no se reenvía', async () => {
+    mockPatch.mockRejectedValue(TOPE);
+    const { raiz } = await montar();
+    await escribirEn(raiz, 'Canon mensual', '2600000');
+    await guardar(raiz);
+    await pulsar(raiz, 'Cambiar el arriendo');
+    expect(mockPatch).toHaveBeenCalledTimes(1);
+    expect(textosDe(raiz)).not.toContain('¿Guardar con este arriendo?');
+    expect(campoDe(raiz, 'Canon mensual')?.props.value).toBe('2.600.000');
+  });
+
   it('datos_recaudo null: campo vacío, no se envía si no se editó y no bloquea el guardado', async () => {
     mockPatch.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar({ ...BASE, datos_recaudo: null });
@@ -830,7 +863,7 @@ describe('Corregir datos del inquilino', () => {
       'RC-NEW1-2222',
     );
     expect(hayBoton(raiz, 'Copiar código')).toBe(true);
-    expect(hayBoton(raiz, 'Compartir código')).toBe(true);
+    expect(hayBoton(raiz, 'Enviar por WhatsApp')).toBe(true);
     expect(textos.join('|')).not.toContain('1020304050');
   });
 

@@ -3,6 +3,7 @@ import {
   Pressable,
   type StyleProp,
   StyleSheet,
+  Text,
   TextInput,
   type TextInputInstance,
   type TextInputProps,
@@ -10,9 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { alturas, cifras, colores, fuentes, v2 } from '../tema';
-import { Texto } from './Texto';
-import { TextoV2 } from './v2/TextoV2';
+import { cifras, fuentes, v5 } from '../tema';
 
 interface Props extends Pick<
   TextInputProps,
@@ -25,6 +24,8 @@ interface Props extends Pick<
   | 'editable'
   | 'maxLength'
   | 'autoFocus'
+  | 'multiline'
+  | 'placeholder'
 > {
   etiqueta: string;
   valor: string;
@@ -48,10 +49,8 @@ interface Props extends Pick<
 }
 
 /**
- * Campo de texto del sistema Medianoche (R1, U1): la etiqueta va FUERA de la caja, arriba (14 sp negrita,
- * textoFuerte, 8 dp de separación); la caja mide 56 dp con borde fino y fondo superficie; la ayuda y el
- * error van debajo. El foco solo cambia el borde (2 dp de tintaCapa más el anillo lima). No corrige ni
- * recorta lo que escribe la persona (eso lo hace el esquema).
+ * Campo de texto (v5): etiqueta arriba y caja de 56 dp con borde; la ayuda y el error van debajo. El foco
+ * y el error solo cambian el borde. No corrige ni recorta lo que escribe la persona (eso lo hace el esquema).
  *
  * El TextInput ocupa SIEMPRE el mismo lugar de la caja y nunca se vuelve a montar: cualquier toque
  * sobre el campo cae directamente en él. Cambiar su disposición al enfocarlo hacía que Android
@@ -75,24 +74,21 @@ export function CampoTexto({
   const [enfocado, setEnfocado] = useState(false);
   const [visible, setVisible] = useState(false);
   const oculto = contrasena && !visible;
+  const varias = entrada.multiline === true;
 
   return (
     <View style={[estilos.contenedor, style]}>
-      <View style={estilos.filaEtiqueta}>
-        <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
-          {etiqueta}
-        </TextoV2>
-        {etiquetaDerecha}
-      </View>
+      <EtiquetaCampo derecha={etiquetaDerecha}>{etiqueta}</EtiquetaCampo>
       <View
         testID="campo-caja"
-        style={[estilos.caja, enfocado && estilos.enfocado, error ? estilos.conError : null]}
+        style={[
+          estilos.caja,
+          varias && estilos.cajaVarias,
+          enfocado && estilos.enfocado,
+          error ? estilos.conError : null,
+        ]}
       >
-        {prefijo ? (
-          <Texto variante="cuerpo" color={colores.textoSecundario} style={estilos.prefijo}>
-            {prefijo}
-          </Texto>
-        ) : null}
+        {prefijo ? <Text style={estilos.prefijo}>{prefijo}</Text> : null}
         <TextInput
           {...entrada}
           ref={inputRef}
@@ -107,9 +103,10 @@ export function CampoTexto({
           autoCorrect={false}
           spellCheck={false}
           accessibilityLabel={etiqueta}
-          cursorColor={v2.colores.tinta}
-          selectionColor={v2.colores.ambar}
-          style={[estilos.entrada, contrasena ? null : cifras]}
+          placeholderTextColor={v5.colores.textoTer}
+          cursorColor={v5.colores.tinta}
+          selectionColor={v5.colores.ambar}
+          style={[estilos.entrada, varias && estilos.varias, contrasena ? null : cifras]}
         />
         {contrasena ? (
           <Pressable
@@ -119,72 +116,89 @@ export function CampoTexto({
             hitSlop={8}
             style={estilos.accion}
           >
-            <Texto variante="etiqueta" color={v2.colores.tinta}>
-              {visible ? 'Ocultar' : 'Mostrar'}
-            </Texto>
+            <Text style={estilos.textoAccion}>{visible ? 'Ocultar' : 'Mostrar'}</Text>
           </Pressable>
         ) : (
           accion
         )}
       </View>
-      {error ? (
-        <Texto
-          variante="secundario"
-          color={colores.peligroTexto}
-          accessibilityLiveRegion="polite"
-          style={estilos.ayuda}
-        >
-          {error}
-        </Texto>
-      ) : ayuda ? (
-        <Texto variante="secundario" color={colores.textoSecundario} style={estilos.ayuda}>
-          {ayuda}
-        </Texto>
-      ) : null}
+      <PieCampo error={error} ayuda={ayuda} />
     </View>
   );
 }
 
+/** La etiqueta de un campo y, a su derecha, una acción opcional. */
+export function EtiquetaCampo({ children, derecha }: { children: string; derecha?: ReactNode }) {
+  return (
+    <View style={estilos.filaEtiqueta}>
+      <Text style={estilos.etiqueta}>{children}</Text>
+      {derecha}
+    </View>
+  );
+}
+
+/** Debajo de la caja: el error, si lo hay, reemplaza a la ayuda. */
+export function PieCampo({ error, ayuda }: { error?: string; ayuda?: string }) {
+  if (error) {
+    return (
+      <Text accessibilityLiveRegion="polite" style={estilos.error}>
+        {error}
+      </Text>
+    );
+  }
+  return ayuda ? <Text style={estilos.ayuda}>{ayuda}</Text> : null;
+}
+
+/** La caja que comparten los campos de texto, dinero y fecha. */
 export const estilosCampo = StyleSheet.create({
-  contenedor: { gap: 8 },
-  filaEtiqueta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  // v2: campo subrayado, sin caja. El foco engrosa la línea; el error la pinta de ladrillo.
+  contenedor: { gap: 6 },
   caja: {
-    minHeight: alturas.campo,
-    height: alturas.campo,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 0,
-    borderBottomWidth: v2.medidas.lineaGruesa,
-    borderBottomColor: v2.colores.lineaFuerte,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: v5.colores.campoBorde,
+    backgroundColor: v5.colores.campoFondo,
   },
-  enfocado: { borderBottomWidth: 3, borderBottomColor: v2.colores.tinta },
-  conError: { borderBottomWidth: 3, borderBottomColor: v2.colores.ladrillo },
-  ayuda: { paddingLeft: 0 },
+  // El relleno compensa el borde más grueso: el texto no se mueve al enfocar.
+  enfocado: { borderWidth: 2, borderColor: v5.colores.tinta, paddingHorizontal: 15 },
+  conError: { borderWidth: 2, borderColor: v5.colores.ladrillo, paddingHorizontal: 15 },
 });
 
 const estilos = StyleSheet.create({
   ...estilosCampo,
-  prefijo: { fontFamily: fuentes.negrita },
+  cajaVarias: { alignItems: 'flex-start' },
+  filaEtiqueta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    columnGap: 12,
+  },
+  etiqueta: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.tinta },
+  prefijo: { fontFamily: fuentes.negrita, fontSize: 17, color: v5.colores.texto },
   entrada: {
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 0,
     padding: 0,
     margin: 0,
-    height: alturas.campo - 4,
-    fontFamily: fuentes.regular,
-    fontSize: 16,
-    color: v2.colores.tinta,
+    minHeight: 52,
+    fontFamily: fuentes.media,
+    fontSize: 17,
+    color: v5.colores.tinta,
   },
-  // Dentro de la caja, a la derecha del texto: el margen negativo compensa el relleno de la caja para
-  // que el área táctil (44 dp) quede pegada al borde sin encimarse con lo escrito.
-  accion: {
-    minWidth: 76,
-    minHeight: 44,
-    marginRight: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+  varias: { minHeight: 96, paddingVertical: 14, textAlignVertical: 'top' },
+  accion: { minWidth: 64, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
+  textoAccion: { fontFamily: fuentes.extranegrita, fontSize: 14, color: v5.colores.tinta },
+  error: {
+    fontFamily: fuentes.negrita,
+    fontSize: 14,
+    lineHeight: 20,
+    color: v5.colores.ladrilloTexto,
   },
+  ayuda: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
 });

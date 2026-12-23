@@ -20,7 +20,6 @@ import type {
   PeriodoCuenta,
   ResumenTerminacionContrato,
 } from '../api/contratos';
-import { VistaEstadoCuenta } from '../componentes/contratos/LecturaContrato';
 import {
   botonDe,
   campoDe,
@@ -254,7 +253,9 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     expect(textos).toContain('$ 1.000.000');
     expect(textos).toContain('Vencido');
     // La fecha límite de cada mes se ve al abrirlo.
-    await act(async () => porEtiqueta(raiz, 'Septiembre de 2026: Vencido, $ 1.000.000').props.onPress());
+    await act(async () =>
+      porEtiqueta(raiz, 'Septiembre de 2026: Vencido, $ 1.000.000').props.onPress(),
+    );
     await esperar();
     expect(textosDe(raiz)).toContain('Fecha límite: 5 de septiembre de 2026');
   });
@@ -285,29 +286,6 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     datos.cuenta = { estadoPago: 'al_dia', periodos: [periodo('10', 'PENDIENTE')] };
     await pulsar(raiz, 'Reintentar');
     expect(porTestID(raiz, 'cuaderno-pagos')).toHaveLength(1);
-  });
-
-  it('la vista sin las opciones nuevas (la del inquilino, R4-B) no cambia', async () => {
-    const cuenta: EstadoCuenta = { estadoPago: 'al_dia', periodos: [periodo('10', 'PENDIENTE')] };
-    const { raiz } = await renderizarPantalla(<VistaEstadoCuenta data={cuenta} />);
-    expect(textosDe(raiz)).toEqual([
-      'Estado de pago',
-      'Al día',
-      'Octubre de 2026',
-      'Fecha límite 05/10/2026',
-      'Por vencer',
-      '$ 1.000.000',
-    ]);
-    expect(porTestID(raiz, 'resumen-cuenta')).toHaveLength(0);
-
-    const vacia = await renderizarPantalla(
-      <VistaEstadoCuenta data={{ estadoPago: 'al_dia', periodos: [] }} />,
-    );
-    expect(textosDe(vacia.raiz)).toEqual([
-      'Estado de pago',
-      'Al día',
-      'Este contrato aún no tiene períodos',
-    ]);
   });
 });
 

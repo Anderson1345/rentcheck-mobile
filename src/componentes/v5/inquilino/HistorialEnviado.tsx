@@ -185,7 +185,9 @@ function FilaPago({
       </Pressable>
       {expandido ? (
         <View style={estilos.detalle}>
-          {rechazo?.mensaje ? <Text style={estilosInquilino.parrafo}>{rechazo.mensaje}</Text> : null}
+          {rechazo?.mensaje ? (
+            <Text style={estilosInquilino.parrafo}>{rechazo.mensaje}</Text>
+          ) : null}
           {conComprobante ? (
             <ComprobantePago
               pagoId={pago.id}
@@ -209,6 +211,7 @@ function FilaPago({
             <HojaRecibo
               contratoId={contratoId}
               pagoId={pago.id}
+              pago={pago}
               alCerrar={() => setReciboAbierto(false)}
             />
           ) : null}

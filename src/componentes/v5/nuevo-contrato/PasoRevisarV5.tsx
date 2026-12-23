@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CampoTexto } from '../../CampoTexto';
 import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas';
 import { v5 } from '../../../tema';
 import { CampoDinero } from '../../CampoDinero';
@@ -7,7 +8,7 @@ import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
 import { IconoV5 } from '../iconos/IconoV5';
-import { Ayuda, CampoV5, estilosPaso } from './Controles';
+import { Ayuda, estilosPaso } from '../formulario/Controles';
 import { AVISO_PLANTILLAS } from './textos';
 
 export interface FilaRevision {
@@ -86,13 +87,13 @@ export function PasoRevisarV5({
       </Pressable>
       {garantiasAbiertas ? (
         <View style={estilosPaso.grupo}>
-          <CampoV5
+          <CampoTexto
             etiqueta="Codeudor, fiador o póliza"
             valor={valores.datosFiador}
             onCambio={(datosFiador) => cambiar({ datosFiador })}
             autoCapitalize="sentences"
           />
-          <CampoV5
+          <CampoTexto
             etiqueta="Condiciones particulares"
             valor={valores.condiciones}
             onCambio={(condiciones) => cambiar({ condiciones })}

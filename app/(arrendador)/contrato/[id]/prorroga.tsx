@@ -12,8 +12,8 @@ import {
   OpcionesRadio,
   ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
-import { EncabezadoSeccion } from '@/componentes/EncabezadoSeccion';
-import { Texto } from '@/componentes/Texto';
+import { Titular } from '@/componentes/v5/Titular';
+import { Ayuda } from '@/componentes/v5/formulario/Controles';
 import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
 import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
@@ -21,7 +21,7 @@ import { useVistaPreviaProrroga } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, parsearMeses } from '@/contratos/acciones';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
-import { colores, espaciado } from '@/tema';
+import { espaciado } from '@/tema';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
 const OPCIONES = [
@@ -163,7 +163,7 @@ export default function ProrrogaContrato() {
             {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
 
             <View style={estilos.grupo}>
-              <EncabezadoSeccion titulo="Duración" />
+              <Titular nivel="seccion">Duración</Titular>
               <OpcionesRadio
                 opciones={OPCIONES}
                 valor={opcion}
@@ -188,9 +188,7 @@ export default function ProrrogaContrato() {
                   ayuda="De 1 a 60 meses."
                 />
               ) : null}
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                Se genera un otrosí; el canon no cambia.
-              </Texto>
+              <Ayuda>Se genera un otrosí; el canon no cambia.</Ayuda>
             </View>
             <MensajeAccion
               fase={accion.fase}

@@ -36,8 +36,14 @@ function almacenFalso(inicial: DatosSesion | null = null) {
 function crear(inicial: DatosSesion | null = null) {
   const { almacen, contenido } = almacenFalso(inicial);
   const limpiarCache = jest.fn();
-  const controlador = crearControladorSesion({ almacen, limpiarCache, ahora: () => AHORA_MS });
-  return { controlador, almacen, contenido, limpiarCache };
+  const alCerrarAMano = jest.fn(async () => undefined);
+  const controlador = crearControladorSesion({
+    almacen,
+    limpiarCache,
+    alCerrarAMano,
+    ahora: () => AHORA_MS,
+  });
+  return { controlador, almacen, contenido, limpiarCache, alCerrarAMano };
 }
 
 const respuestaArrendador = (exp = EXP_VIGENTE): RespuestaAutenticacionArrendador => ({
@@ -249,6 +255,36 @@ describe('401 en cualquier llamada', () => {
     await esperar();
     expect(controlador.obtener().aviso).toBeNull();
     expect(limpiarCache).not.toHaveBeenCalled();
+  });
+});
+
+describe('borrador de contrato al cerrar', () => {
+  it('cerrar a mano lo borra', async () => {
+    const { controlador, alCerrarAMano } = crear();
+    await controlador.arrancar();
+    await controlador.iniciarSesion(respuestaArrendador());
+    await controlador.cerrarSesion();
+    expect(alCerrarAMano).toHaveBeenCalledTimes(1);
+  });
+
+  it('un 401 lo conserva', async () => {
+    const { controlador, alCerrarAMano } = crear();
+    await controlador.arrancar();
+    const respuesta = respuestaArrendador();
+    await controlador.iniciarSesion(respuesta);
+    controlador.alRecibir401(respuesta.access_token);
+    await esperar();
+    expect(controlador.obtener().aviso).toBe('SESION_VENCIDA');
+    expect(alCerrarAMano).not.toHaveBeenCalled();
+  });
+
+  it('si el llavero falla al borrarlo, la sesión se cierra igual', async () => {
+    const { controlador, alCerrarAMano } = crear();
+    await controlador.arrancar();
+    await controlador.iniciarSesion(respuestaArrendador());
+    alCerrarAMano.mockRejectedValueOnce(new Error('llavero no disponible'));
+    await expect(controlador.cerrarSesion()).resolves.toBeUndefined();
+    expect(controlador.obtener()).toEqual({ estado: 'anonimo', usuario: null, aviso: null });
   });
 });
 

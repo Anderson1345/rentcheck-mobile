@@ -1,18 +1,19 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { UrgenciaSolicitud } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
-import { Boton as BotonV5 } from '@/componentes/v5/Boton';
+import { Boton } from '@/componentes/v5/Boton';
+import { FilaEleccion, Punto } from '@/componentes/v5/formulario/Controles';
+import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
+import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
 import { Titular } from '@/componentes/v5/Titular';
 import { urgenciaArreglo } from '@/componentes/v5/arreglos/textos';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { SelectorAdjunto } from '@/componentes/mantenimiento/SelectorAdjunto';
 import { descripcionContrato } from '@/inquilino/seleccion';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
@@ -25,21 +26,19 @@ import {
   validarDescripcion,
 } from '@/mantenimiento/reglas';
 import { useCrearSolicitud } from '@/mantenimiento/useCrearSolicitud';
-import { colores, espaciado, tintaAlfa, tipografia, v2 } from '@/tema';
+import { fuentes, v5 } from '@/tema';
 import type { AdjuntoElegido } from '@/utilidades/adjuntoSolicitud';
+
+const TITULO = 'Nueva solicitud';
+const RESPALDO = '/solicitudes';
 
 // Pantalla de pila propia (necesita todo el ancho y el teclado; dos grupos de rutas no pueden
 // compartir URL). La unidad sale del contrato seleccionado (`unidad.id`): nunca se le pide a la
 // persona. Sin confirmación previa: no es una acción de dinero ni legal. R4-A: etiquetas fuera de la
 // caja y "Enviar solicitud" (con el progreso y "Cancelar envío") en la barra fija.
 export default function NuevaSolicitud() {
-  const router = useRouter();
+  const volver = useVolver(RESPALDO);
   const { lista, contrato } = useContratoSeleccionado();
-
-  function volver() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/solicitudes');
-  }
 
   let cuerpo;
   if (lista.data === undefined) {
@@ -54,7 +53,7 @@ export default function NuevaSolicitud() {
         titulo="Aún no tienes contratos"
         mensaje="Agrega tu contrato con el código que te dio tu arrendador para pedir arreglos."
       >
-        <Boton titulo="Volver a Solicitudes" variante="acento" ancho="completo" onPress={volver} />
+        <Boton titulo="Volver a Solicitudes" onPress={volver} />
       </EstadoMensaje>
     );
   } else if (!puedeCrearSolicitud(contrato.estado)) {
@@ -64,14 +63,18 @@ export default function NuevaSolicitud() {
         titulo="No puedes crear solicitudes"
         mensaje={textoSinCrear(contrato.estado) ?? undefined}
       >
-        <Boton titulo="Volver a Solicitudes" variante="acento" ancho="completo" onPress={volver} />
+        <Boton titulo="Volver a Solicitudes" onPress={volver} />
       </EstadoMensaje>
     );
   } else {
     return <Formulario contrato={contrato} onListo={volver} />;
   }
 
-  return <PantallaPila>{cuerpo}</PantallaPila>;
+  return (
+    <PantallaV5 titulo={TITULO} respaldo={RESPALDO}>
+      {cuerpo}
+    </PantallaV5>
+  );
 }
 
 function Formulario({
@@ -105,23 +108,24 @@ function Formulario({
 
   if (envio.fase === 'exito') {
     return (
-      <PantallaPila>
-        <View style={estilos.grupo}>
-          <Aviso tono="exito" mensaje="Solicitud enviada · sin iniciar" />
-          <Boton titulo="Volver a Solicitudes" ancho="completo" onPress={onListo} />
-        </View>
-      </PantallaPila>
+      <PantallaV5
+        titulo={TITULO}
+        respaldo={RESPALDO}
+        pie={<Boton titulo="Volver a Solicitudes" onPress={onListo} />}
+      >
+        <Aviso tono="exito" mensaje="Solicitud enviada · sin iniciar" />
+      </PantallaV5>
     );
   }
 
   // El botón principal queda fijo abajo (maqueta Formulario); el error, el progreso y "Cancelar envío"
   // van con él.
   const accionFija = (
-    <View style={estilos.campo}>
+    <>
       {envio.cancelado ? <Aviso tono="informacion" mensaje="Envío cancelado." /> : null}
       {envio.error ? <Aviso mensaje={envio.error} /> : null}
       {enviando && envio.progreso !== null ? <Progreso fraccion={envio.progreso} /> : null}
-      <BotonV5
+      <Boton
         titulo="Enviar solicitud"
         tituloCargando="Enviando…"
         cargando={enviando}
@@ -132,82 +136,71 @@ function Formulario({
       {enviando ? (
         <Boton
           titulo="Cancelar envío"
-          variante="secundario"
-          ancho="completo"
+          variante="linea"
+
           onPress={envio.cancelar}
         />
       ) : null}
-    </View>
+    </>
   );
 
   return (
-    <KeyboardAvoidingView style={estilos.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <PantallaPila hoja accionFija={accionFija}>
-        <View style={estilos.formulario}>
-          <Titular>Nueva solicitud</Titular>
-          <Texto variante="secundario">{descripcionContrato(contrato)}</Texto>
+    <PantallaV5
+      titulo={TITULO}
+      ceja={descripcionContrato(contrato)}
+      respaldo={RESPALDO}
+      pie={accionFija}
+    >
+      <View style={estilos.campo}>
+        <Titular nivel="seccion">¿Qué necesita arreglo?</Titular>
+        <TextInput
+          accessibilityLabel="Descripción"
+          value={descripcion}
+          onChangeText={setDescripcion}
+          editable={!enviando}
+          multiline
+          textAlignVertical="top"
+          placeholder="Cuéntale a tu arrendador qué pasa y dónde."
+          placeholderTextColor={v5.colores.texto}
+          cursorColor={v5.colores.tinta}
+          selectionColor={v5.colores.ambar}
+          style={[estilos.entrada, errorDescripcion ? estilos.conError : null]}
+        />
+        <Text style={errorDescripcion ? estilosInquilino.alerta : estilosInquilino.nota}>
+          {errorDescripcion ?? `${descripcion.trim().length} / ${MAXIMO_DESCRIPCION}`}
+        </Text>
+      </View>
 
-          <View style={estilos.campo}>
-            <Texto variante="etiqueta" color={colores.textoFuerte}>
-              ¿Qué necesita arreglo?
-            </Texto>
-            <TextInput
-              accessibilityLabel="Descripción"
-              value={descripcion}
-              onChangeText={setDescripcion}
-              editable={!enviando}
-              multiline
-              textAlignVertical="top"
-              placeholder="Cuéntale a tu arrendador qué pasa y dónde."
-              placeholderTextColor={colores.textoSecundario}
-              cursorColor={colores.tintaCapa}
-              selectionColor={colores.lima}
-              style={[tipografia.cuerpo, estilos.entrada, errorDescripcion ? estilos.conError : null]}
-            />
-            <Texto
-              variante="secundario"
-              color={errorDescripcion ? colores.peligroTexto : colores.textoSecundario}
+      <View style={estilos.campo}>
+        <Titular nivel="seccion">Urgencia</Titular>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Urgencia">
+          {OPCIONES_URGENCIA.map(({ valor }) => (
+            <FilaEleccion
+              key={valor}
+              elegida={urgencia === valor}
+              deshabilitada={enviando}
+              accessibilityLabel={urgenciaArreglo[valor]}
+              onElegir={() => setUrgencia(valor)}
             >
-              {errorDescripcion ?? `${descripcion.trim().length} / ${MAXIMO_DESCRIPCION}`}
-            </Texto>
-          </View>
-
-          <View style={estilos.campo}>
-            <Texto variante="etiqueta" color={colores.textoFuerte}>
-              Urgencia
-            </Texto>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Urgencia" style={estilos.campo}>
-              {OPCIONES_URGENCIA.map(({ valor }) => (
-                <Pressable key={valor} accessibilityRole="radio"
-                  accessibilityLabel={urgenciaArreglo[valor]}
-                  accessibilityState={{ checked: urgencia === valor }}
-                  disabled={enviando}
-                  onPress={() => setUrgencia(valor)}
-                  style={[estilos.radio, urgencia === valor && estilos.radioElegido]}>
-                  <Texto variante="etiqueta">{urgenciaArreglo[valor]}</Texto>
-                </Pressable>
-              ))}
-            </View>
-            {urgencia === 'ALTO' ? <AvisoEmergencia /> : null}
-            {ayudaUrgencia ? (
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                {ayudaUrgencia}
-              </Texto>
-            ) : null}
-          </View>
-
-          <View style={estilos.campo}>
-            <Texto variante="etiqueta" color={colores.textoFuerte}>
-              Adjunto (opcional)
-            </Texto>
-            <Texto variante="secundario" color={colores.textoSecundario}>
-              Una foto o un video MP4 de hasta 20 MB. Los videos cortos suben más rápido.
-            </Texto>
-            <SelectorAdjunto valor={adjunto} onCambio={setAdjunto} deshabilitado={enviando} />
-          </View>
+              <Text style={[estilosInquilino.fuerte, estilos.opcion]}>
+                {urgenciaArreglo[valor]}
+              </Text>
+              <Punto elegido={urgencia === valor} />
+            </FilaEleccion>
+          ))}
         </View>
-      </PantallaPila>
-    </KeyboardAvoidingView>
+        {urgencia === 'ALTO' ? <AvisoEmergencia /> : null}
+        {ayudaUrgencia ? <Text style={estilosInquilino.nota}>{ayudaUrgencia}</Text> : null}
+      </View>
+
+      <View style={estilos.campo}>
+        <Titular nivel="seccion">Adjunto (opcional)</Titular>
+        <Text style={estilosInquilino.nota}>
+          Una foto o un video MP4 de hasta 20 MB. Los videos cortos suben más rápido.
+        </Text>
+        <SelectorAdjunto valor={adjunto} onCambio={setAdjunto} deshabilitado={enviando} />
+      </View>
+    </PantallaV5>
   );
 }
 
@@ -215,9 +208,7 @@ function Progreso({ fraccion }: { fraccion: number }) {
   const porcentaje = Math.round(Math.min(1, Math.max(0, fraccion)) * 100);
   return (
     <View style={estilos.campo}>
-      <Texto variante="secundario" color={colores.textoSecundario}>
-        {`Subiendo… ${porcentaje} %`}
-      </Texto>
+      <Text style={estilosInquilino.nota}>{`Subiendo… ${porcentaje} %`}</Text>
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: porcentaje }}
@@ -230,21 +221,26 @@ function Progreso({ fraccion }: { fraccion: number }) {
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1 },
-  radio: { minHeight: 50, paddingHorizontal: 14, justifyContent: 'center', borderWidth: 1, borderColor: v2.colores.lineaFuerte, borderRadius: 12 },
-  radioElegido: { borderWidth: 2, borderColor: v2.colores.tinta },
-  grupo: { gap: espaciado.md },
-  formulario: { gap: espaciado.xl },
-  campo: { gap: espaciado.xs },
-  // La caja del campo de texto del sistema (CampoTexto), en varias líneas.
+  campo: { gap: 10 },
+  opcion: { flex: 1 },
   entrada: {
     minHeight: 120,
-    padding: espaciado.md,
-    borderBottomWidth: 1,
-    borderColor: v2.colores.lineaFuerte,
-    color: v2.colores.tinta,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: v5.colores.campoBorde,
+    borderRadius: 14,
+    backgroundColor: v5.colores.campoFondo,
+    fontFamily: fuentes.media,
+    fontSize: 16,
+    lineHeight: 23,
+    color: v5.colores.tinta,
   },
-  conError: { boxShadow: `0 0 0 2px ${colores.peligroTexto}` },
-  pista: { height: 8, borderRadius: 4, backgroundColor: tintaAlfa(0.1), overflow: 'hidden' },
-  barra: { height: 8, borderRadius: 4, backgroundColor: colores.tinta },
+  conError: { borderWidth: 2, borderColor: v5.colores.ladrilloTexto },
+  pista: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: v5.colores.divisor,
+    overflow: 'hidden',
+  },
+  barra: { height: 8, borderRadius: 4, backgroundColor: v5.colores.tinta },
 });

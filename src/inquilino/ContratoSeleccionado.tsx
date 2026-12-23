@@ -56,3 +56,9 @@ export function useContratoSeleccionado(): ContratoSeleccionado {
   }
   return valor;
 }
+
+/** El nombre de la unidad de un contrato: sale de la lista (el detalle del portal solo trae su id). */
+export function useNombreDeUnidad(contratoId: string): string | undefined {
+  const { lista } = useContratoSeleccionado();
+  return lista.data?.find((c) => c.id === contratoId)?.unidad.nombre;
+}

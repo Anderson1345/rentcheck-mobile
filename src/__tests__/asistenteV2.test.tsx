@@ -75,7 +75,7 @@ describe('Asistente v5 en ambas rutas', () => {
   it('la ruta del arrendador usa la pantalla v5: texto fijo, «solo consulta» y sus sugerencias', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
     const textos = textosDe(raiz);
-    expect(textos).toContain('Asistente · solo consulta, no cambia nada');
+    expect(textos).toContain('Solo consulta, no cambia nada');
     expect(textos).toContain(
       'Responde con los datos que ya tienes en RentCheck. Lo que diga de la ley orienta; no reemplaza a un abogado.',
     );
@@ -127,10 +127,10 @@ describe('Compositor del asistente (RD3-3)', () => {
     expect(raiz.root.findAllByType(KeyboardAvoidingView)).toHaveLength(0);
     const marco = raiz.root.find((n) => n.props.testID === 'marco-asistente' && typeof n.type !== 'string');
     const hijos = (marco.props.children as unknown[]).filter(Boolean);
-    // La columna es: [área desplazable, compositor]; el compositor es el último y no está dentro del scroll.
+    // La columna es: [cabecera, área desplazable, compositor]; el compositor es el último y no está dentro del scroll.
     const desplazable = raiz.root.findByType(ScrollView);
     const compositor = raiz.root.find((n) => n.props.testID === 'compositor' && typeof n.type !== 'string');
-    expect(hijos).toHaveLength(2);
+    expect(hijos).toHaveLength(3);
     expect(desplazable.findAll((n) => n.props.testID === 'compositor')).toHaveLength(0);
     expect(compositor.findAll((n) => n.props.testID === 'enviar-pregunta').length).toBeGreaterThan(0);
     expect(compositor.findAllByType(TextInput)).toHaveLength(1);

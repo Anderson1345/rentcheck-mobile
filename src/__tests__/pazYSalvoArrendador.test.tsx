@@ -81,8 +81,14 @@ const datos: { estado: string; lista: unknown[]; fresco: unknown } = {
 
 function responder(url: string): Promise<unknown> {
   let valor: unknown;
-  if (url === '/contratos/c1') valor = { id: 'c1', estado: datos.estado };
-  else if (url === '/contratos/c1/documentos') valor = [];
+  if (url === '/contratos/c1') {
+    valor = {
+      id: 'c1',
+      estado: datos.estado,
+      unidad: { nombre: 'Apto 302' },
+      inquilino: { nombre: 'Camilo Pardo' },
+    };
+  } else if (url === '/contratos/c1/documentos') valor = [];
   else if (url === '/contratos/c1/paz-y-salvo') valor = [...datos.lista];
   else if (url === '/contratos/c1/paz-y-salvo/d1') valor = datos.fresco;
   else valor = new Error(`Ruta inesperada: ${url}`);
@@ -172,7 +178,12 @@ describe('sección "Paz y salvo" en Documentos del contrato', () => {
     expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/ps.pdf?token=FRESCO');
     expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/paz-y-salvo-PS-000045.pdf');
     expect(mockCompartir.mock.calls[0][1]).toMatchObject({ dialogTitle: 'Compartir paz y salvo' });
-    const guardado = JSON.stringify(cliente.getQueryCache().getAll().map((q) => q.state.data));
+    const guardado = JSON.stringify(
+      cliente
+        .getQueryCache()
+        .getAll()
+        .map((q) => q.state.data),
+    );
     expect(guardado).not.toContain('token=');
   });
 
@@ -191,7 +202,9 @@ describe('sección "Paz y salvo" en Documentos del contrato', () => {
     datos.lista = [doc('d1', 'PS-000045')];
     const { raiz } = await montar();
     await tocar(raiz, 'Verificar PS-000045');
-    expect(Linking.openURL).toHaveBeenCalledWith('https://api.test/verificar/paz-y-salvo/PS-000045');
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      'https://api.test/verificar/paz-y-salvo/PS-000045',
+    );
   });
 });
 

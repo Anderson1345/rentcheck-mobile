@@ -4,30 +4,24 @@
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { EstadoContratoApi } from '../../api/contratos';
-import { mensajeDeError } from '../../api/errores';
 import {
   obtenerPazYSalvo,
   obtenerPazYSalvoInquilino,
   type PazYSalvo,
   type PazYSalvoVista,
 } from '../../api/recibos';
-import {
-  useEmitirPazYSalvo,
-  usePazYSalvo,
-  usePazYSalvoInquilino,
-} from '../../consultas/recibos';
-import { colores, coloresEstado, conAlfa, espaciado, radios } from '../../tema';
+import { useEmitirPazYSalvo, usePazYSalvo, usePazYSalvoInquilino } from '../../consultas/recibos';
+import { fuentes, v5 } from '../../tema';
 import { formatearFechaCorta } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { confirmarAccion } from '../contratos/AccionesContrato';
 import { EsqueletoCarga } from '../EsqueletoCarga';
-import { FilaLista } from '../FilaLista';
-import { Superficie } from '../Superficie';
-import { Texto } from '../Texto';
+import { ErrorConReintento } from '../v5/ErrorConReintento';
+import { Titular } from '../v5/Titular';
 import { abrirVerificacion, useDescarga } from './Recibos';
 
 /** Lo que dice el aviso antes de emitir: qué certifica y qué no. */
@@ -43,24 +37,11 @@ const ESTADOS_QUE_ADMITEN: readonly EstadoContratoApi[] = [
 
 const nombreArchivoPazYSalvo = (etiqueta: string) => `paz-y-salvo-${etiqueta}.pdf`;
 
-function ChipAnulado() {
-  const tono = coloresEstado.peligro;
-  return (
-    <View style={[estilos.chip, { backgroundColor: conAlfa(tono.senal, 0.12) }]}>
-      <Texto variante="etiqueta" color={tono.texto}>
-        Anulado
-      </Texto>
-    </View>
-  );
-}
-
 function FilaPazYSalvo({
   doc,
-  separador,
   obtener,
 }: {
   doc: PazYSalvoVista;
-  separador: boolean;
   /** Vuelve a pedir el documento (la URL firmada caduca): se usa justo antes de descargar. */
   obtener: (documentoId: string) => Promise<PazYSalvo>;
 }) {
@@ -72,14 +53,10 @@ function FilaPazYSalvo({
   }
 
   return (
-    <View>
-      <FilaLista
-        icono="documento"
-        titulo={doc.etiqueta}
-        subtitulo={`Corte ${formatearFechaCorta(doc.fecha_corte)}`}
-        valor={doc.anulado ? <ChipAnulado /> : undefined}
-        separador={separador}
-      />
+    <View style={estilos.fila}>
+      <Text style={estilos.titulo}>{doc.etiqueta}</Text>
+      <Text style={estilos.nota}>{`Corte ${formatearFechaCorta(doc.fecha_corte)}`}</Text>
+      {doc.anulado ? <Text style={estilos.anulado}>Anulado</Text> : null}
       <View style={estilos.acciones}>
         <Pressable
           accessibilityRole="button"
@@ -95,9 +72,7 @@ function FilaPazYSalvo({
           }
           style={estilos.accion}
         >
-          <Texto variante="etiqueta" color={colores.tintaCapa}>
-            {descarga.ocupado ? 'Descargando…' : 'Descargar'}
-          </Texto>
+          <Text style={estilos.textoAccion}>{descarga.ocupado ? 'Descargando…' : 'Descargar'}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -105,16 +80,10 @@ function FilaPazYSalvo({
           onPress={() => void verificar()}
           style={estilos.accion}
         >
-          <Texto variante="etiqueta" color={colores.tintaCapa}>
-            Verificar
-          </Texto>
+          <Text style={estilos.textoAccion}>Verificar</Text>
         </Pressable>
       </View>
-      {descarga.mensaje || fallo ? (
-        <View style={estilos.error}>
-          <Aviso mensaje={descarga.mensaje ?? fallo ?? ''} />
-        </View>
-      ) : null}
+      {descarga.mensaje || fallo ? <Aviso mensaje={descarga.mensaje ?? fallo ?? ''} /> : null}
     </View>
   );
 }
@@ -138,31 +107,17 @@ function ListaPazYSalvo({
     return isPending ? (
       <EsqueletoCarga filas={1} />
     ) : (
-      <>
-        <Aviso mensaje={mensajeDeError(error)} />
-        <Boton
-          titulo="Reintentar"
-          variante="secundario"
-          ancho="completo"
-          onPress={() => void refetch()}
-        />
-      </>
+      <ErrorConReintento error={error} onReintentar={() => void refetch()} />
     );
   }
   if (data.length === 0) {
-    return (
-      <Texto variante="cuerpo" color={colores.textoSecundario}>
-        {textoVacio}
-      </Texto>
-    );
+    return <Text style={estilos.nota}>{textoVacio}</Text>;
   }
   return (
     <View testID="lista-paz-y-salvo">
-      <Superficie relleno="ninguno">
-        {data.map((doc, indice) => (
-          <FilaPazYSalvo key={doc.id} doc={doc} separador={indice > 0} obtener={obtener} />
-        ))}
-      </Superficie>
+      {data.map((doc) => (
+        <FilaPazYSalvo key={doc.id} doc={doc} obtener={obtener} />
+      ))}
     </View>
   );
 }
@@ -172,9 +127,7 @@ export function PazYSalvoInquilino({ contratoId }: { contratoId: string }) {
   const consulta = usePazYSalvoInquilino(contratoId);
   return (
     <View testID="seccion-paz-y-salvo" style={estilos.seccion}>
-      <Texto variante="tituloSeccion" accessibilityRole="header">
-        Paz y salvo
-      </Texto>
+      <Titular nivel="seccion">Paz y salvo</Titular>
       <ListaPazYSalvo
         consulta={consulta}
         obtener={(documentoId) => obtenerPazYSalvoInquilino(contratoId, documentoId)}
@@ -253,9 +206,7 @@ export function PazYSalvoArrendador({
   const consulta = usePazYSalvo(contratoId);
   return (
     <View testID="seccion-paz-y-salvo" style={estilos.seccion}>
-      <Texto variante="tituloSeccion" accessibilityRole="header">
-        Paz y salvo
-      </Texto>
+      <Titular nivel="seccion">Paz y salvo</Titular>
       <ListaPazYSalvo
         consulta={consulta}
         obtener={(documentoId) => obtenerPazYSalvo(contratoId, documentoId)}
@@ -269,19 +220,13 @@ export function PazYSalvoArrendador({
 }
 
 const estilos = StyleSheet.create({
-  seccion: { gap: espaciado.sm },
-  grupo: { gap: espaciado.xs },
-  acciones: {
-    flexDirection: 'row',
-    gap: espaciado.md,
-    paddingHorizontal: espaciado.md,
-    paddingBottom: espaciado.xs,
-  },
-  accion: { minHeight: 44, justifyContent: 'center' },
-  error: { paddingHorizontal: espaciado.md, paddingBottom: espaciado.sm },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radios.pildora,
-  },
+  seccion: { gap: 12 },
+  grupo: { gap: 12 },
+  fila: { gap: 2, paddingVertical: 12, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
+  titulo: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
+  nota: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  anulado: { fontFamily: fuentes.extranegrita, fontSize: 14, color: v5.colores.ladrilloTexto },
+  acciones: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 },
+  accion: { minHeight: v5.medidas.areaTactil, justifyContent: 'center' },
+  textoAccion: { fontFamily: fuentes.extranegrita, fontSize: 15, color: v5.colores.tinta },
 });

@@ -26,7 +26,7 @@ import {
   useContratoSeleccionado,
 } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
-import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { botonDe, campoDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { guardarCodigoPendiente, limpiarCodigoPendiente } from '../sesion/codigoPendiente';
@@ -41,6 +41,7 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 const mockDismissAll = jest.fn();
 const mockCopiar = jest.fn();
+const mockPegar = jest.fn();
 const mockDescargar = jest.fn();
 const mockCompartir = jest.fn();
 const mockBorrar = jest.fn();
@@ -65,7 +66,10 @@ jest.mock('../componentes/Indicador', () => {
   const { View } = jest.requireActual('react-native');
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
 });
-jest.mock('expo-clipboard', () => ({ setStringAsync: (...a: unknown[]) => mockCopiar(...a) }));
+jest.mock('expo-clipboard', () => ({
+  setStringAsync: (...a: unknown[]) => mockCopiar(...a),
+  getStringAsync: () => mockPegar(),
+}));
 jest.mock('expo-file-system/legacy', () => ({
   cacheDirectory: 'file:///cache/',
   downloadAsync: (...a: unknown[]) => mockDescargar(...a),
@@ -307,6 +311,7 @@ beforeEach(() => {
     mockReplace,
     mockDismissAll,
     mockCopiar,
+    mockPegar,
     mockDescargar,
     mockCompartir,
     mockBorrar,
@@ -418,6 +423,24 @@ describe('Mis contratos', () => {
       cerrados.findAll((n) => n.props.children === 'Carrera 7 # 80-10 · Apto 401').length,
     ).toBeGreaterThan(0);
     expect(todo(raiz)).toContain('Cerrados');
+  });
+
+  it('un contrato PROGRAMADO va en «Por empezar», entre los vigentes y los cerrados', async () => {
+    respuestas.lista = [resumen('c2', { estado: 'PROGRAMADO', estado_pago: null }), resumen('c1')];
+    const { raiz } = await montar(<MisContratos />);
+    expect(ordenDe(raiz, ['contratos-vigentes', 'contratos-programados'])).toEqual([
+      'contratos-vigentes',
+      'contratos-programados',
+    ]);
+    expect(todo(raiz)).toContain('Por empezar');
+  });
+
+  it('error al cargar: "Reintentar" vuelve a pedir la lista', async () => {
+    respuestas.lista = new ErrorApi({ status: 500, codigo: null, mensaje: 'caído' });
+    const { raiz } = await montar(<MisContratos />);
+    respuestas.lista = [resumen('c1')];
+    await pulsar(raiz, 'Reintentar');
+    expect(todo(raiz)).toContain('Calle 45 # 12-30 · Apto 302');
   });
 
   it('sin contratos: estado vacío con el botón de agregar', async () => {
@@ -648,10 +671,20 @@ describe('Agregar contrato con código', () => {
         .props.onChangeText(texto);
     });
 
-  it('R4-B: etiqueta fuera y "Agregar contrato" en la barra fija', async () => {
+  it('etiqueta fuera y "Agregar contrato" en la barra fija', async () => {
     const { raiz } = await montar(<AgregarContrato />);
     expect(textosDe(raiz)).toContain('Código de acceso');
     expect(enBarraFija(raiz, 'Agregar contrato')).toBe(true);
+  });
+
+  it('«Pegar código» llena el campo sin enviarlo; si falla, lo dice', async () => {
+    mockPegar.mockResolvedValueOnce('rc ab3d 9kpx').mockRejectedValueOnce(new Error('x'));
+    const { raiz } = await montar(<AgregarContrato />);
+    await pulsar(raiz, 'Pegar código');
+    expect(campoDe(raiz, 'Código de acceso')?.props.value).toBe('RC-AB3D-9KPX');
+    expect(mockPost).not.toHaveBeenCalled();
+    await pulsar(raiz, 'Pegar código');
+    expect(todo(raiz)).toContain('No pudimos pegar el código. Puedes escribirlo.');
   });
 
   it('un código mal formado no se envía y avisa', async () => {
@@ -783,7 +816,7 @@ describe('Mi contrato', () => {
   });
   afterEach(() => restaurarReloj());
 
-  /** Etiqueta → valor de las celdas de Condiciones (2 columnas). */
+  /** Etiqueta → valor de las celdas de Condiciones (una fila por dato). */
   const celdas = (raiz: Raiz) =>
     Object.fromEntries(
       raiz.root
@@ -796,13 +829,13 @@ describe('Mi contrato', () => {
         }),
     );
 
-  it('R4-B: cabecera de tinta con estado y pago, dirección · unidad, canon por mes y día, avance y fechas', async () => {
+  it('documento: estado y pago, dirección · unidad, las partes, avance y fechas', async () => {
     const { raiz } = await montar(<MiContrato />);
     const t = todo(raiz);
     expect(t).toContain('Activo · Al día');
     expect(t).toContain('Calle 45 # 12-30 · Apto 302');
-    expect(t).toContain('$ 1.500.000');
-    expect(t).toContain('/ mes · día 5');
+    expect(t).toContain('Tu arrendador | Marta Ríos');
+    expect(t).toContain('Inquilino | Camilo Pardo');
     expect(t).toContain('01/01/2026');
     expect(t).toContain('31/12/2026');
     expect(t).toContain('90 días restantes');
@@ -831,35 +864,36 @@ describe('Mi contrato', () => {
     },
   );
 
-  it('R4-B: accesos: Estado de cuenta, Documentos, Fotos de entrega y Reportar pago (activo)', async () => {
+  it('«Reportar pago» fijo abajo; Estado de cuenta y Mis recibos en filas', async () => {
     const { raiz } = await montar(<MiContrato />);
     await pulsar(raiz, 'Estado de cuenta');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]/estado-cuenta',
       params: { id: 'c1' },
     });
+    await pulsar(raiz, 'Mis recibos');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/mi-contrato/[id]/recibos',
+      params: { id: 'c1' },
+    });
+    expect(enBarraFija(raiz, 'Reportar pago')).toBe(true);
     await pulsar(raiz, 'Reportar pago');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/reportar-pago',
       params: { contratoId: 'c1' },
     });
-    // Documentos y Fotos de entrega llevan a su sección de esta misma pantalla (no navegan).
-    const antes = mockPush.mock.calls.length;
-    await pulsar(raiz, 'Documentos');
-    await pulsar(raiz, 'Fotos de entrega');
-    expect(mockPush.mock.calls.length).toBe(antes);
   });
 
-  it('R4-B: sin fotos de entrega no hay acceso; con el contrato no activo no hay "Reportar pago"', async () => {
+  it('sin fotos de entrega no hay sección; con el contrato no activo no hay "Reportar pago"', async () => {
     montarContrato('c1', { detalle: { ...DETALLE, estado: 'VENCIDO', fotos_entrega: [] } });
     const { raiz } = await montar(<MiContrato />);
-    expect(hayBoton(raiz, 'Fotos de entrega')).toBe(false);
+    expect(ordenDe(raiz, ['seccion-fotos'])).toEqual([]);
     expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
     expect(hayBoton(raiz, 'Estado de cuenta')).toBe(true);
-    expect(hayBoton(raiz, 'Documentos')).toBe(true);
+    expect(ordenDe(raiz, ['seccion-documentos'])).toEqual(['seccion-documentos']);
   });
 
-  it('condiciones en 2 columnas: canon, día y forma de pago, depósito y fechas', async () => {
+  it('arriendo y garantías en filas: canon, día y forma de pago, depósito y fechas', async () => {
     const { raiz } = await montar(<MiContrato />);
     expect(celdas(raiz)).toMatchObject({
       Canon: '$ 1.500.000',
@@ -872,14 +906,14 @@ describe('Mi contrato', () => {
     expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1');
   });
 
-  it('sin depósito: no se muestra la línea; sin recaudo (null): no se muestra la tarjeta', async () => {
+  it('sin depósito: no se muestra la línea; sin recaudo (null): no se muestra la fila', async () => {
     montarContrato('c1', { detalle: { ...DETALLE, deposito_centavos: null, datos_recaudo: null } });
     const { raiz } = await montar(<MiContrato />);
     expect(todo(raiz)).not.toContain('Depósito');
     expect(todo(raiz)).not.toContain('Datos de recaudo');
   });
 
-  it('con datos de recaudo: tarjeta con "Copiar"', async () => {
+  it('con datos de recaudo: fila con "Copiar"', async () => {
     const { raiz } = await montar(<MiContrato />);
     expect(todo(raiz)).toContain('Datos de recaudo');
     await pulsar(raiz, 'Copiar');
@@ -1045,18 +1079,31 @@ describe('Estado de cuenta del inquilino', () => {
     mockParams = { id: 'c1' };
   });
 
-  it('reutiliza la vista del arrendador: estado de pago y períodos', async () => {
+  /** Abre un mes del cuaderno. */
+  const abrirMes = async (raiz: Raiz, dia: string) => {
+    const [fila] = raiz.root.findAll(
+      (n) => n.props.testID === `fila-libro-${dia}` && typeof n.props.onCambiar === 'function',
+    );
+    await act(async () => fila.props.onCambiar(true));
+    await esperar();
+  };
+
+  it('cuaderno: la frase de cómo va, lo que paga y un renglón por mes que se abre en el sitio', async () => {
+    fijarReloj();
     const { raiz } = await montar(<EstadoCuentaInquilino />);
     const t = todo(raiz);
     expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
-    // U8: el título lo pone el encabezado de la pila; el cuerpo no lo repite.
-    expect(t).not.toContain('Estado de cuenta');
-    expect(t).toContain('En mora');
+    expect(t).toContain('Debes 1 mes: octubre.');
+    expect(t).toContain('Pagas $ 1.500.000 el día 5 de cada mes');
     expect(t).toContain('Octubre de 2026');
     expect(t).toContain('Vencido');
+    expect(t).not.toContain('Fecha límite');
+    await abrirMes(raiz, '2026-10-01');
+    expect(todo(raiz)).toContain('5 de octubre');
+    restaurarReloj();
   });
 
-  it('R4-B: "Reportar pago" en los períodos que hoy se pueden reportar (EN_REVISION: "Reemplazar comprobante")', async () => {
+  it('"Enviar comprobante" en los meses que hoy se pueden reportar (EN_REVISION: "Reemplazar comprobante")', async () => {
     montarContrato('c1', {
       'estado-cuenta': {
         estadoPago: 'en_mora',
@@ -1073,20 +1120,24 @@ describe('Estado de cuenta del inquilino', () => {
       },
     });
     const { raiz } = await montar(<EstadoCuentaInquilino />);
-    expect(textosDe(raiz).filter((x) => x === 'Reportar pago')).toHaveLength(1);
+    await abrirMes(raiz, '2026-09-01');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
+    await abrirMes(raiz, '2026-11-01');
     expect(hayBoton(raiz, 'Reemplazar comprobante')).toBe(true);
-    await pulsar(raiz, 'Reportar pago');
+    await abrirMes(raiz, '2026-10-01');
+    await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/reportar-pago',
       params: { contratoId: 'c1', periodo: '2026-10-01' },
     });
   });
 
-  it('R4-B: con el contrato PROGRAMADO no se ofrece reportar', async () => {
+  it('con el contrato PROGRAMADO no se ofrece reportar', async () => {
     respuestas.lista = [resumen('c1', { estado: 'PROGRAMADO', estado_pago: null })];
     const { raiz } = await montar(<EstadoCuentaInquilino />);
     expect(todo(raiz)).toContain('Octubre de 2026');
-    expect(hayBoton(raiz, 'Reportar pago')).toBe(false);
+    await abrirMes(raiz, '2026-10-01');
+    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
   });
 
   it('404: "No encontramos este contrato" y refresca la lista', async () => {
@@ -1118,7 +1169,7 @@ describe('Más y cierre de sesión', () => {
     expect(hayBoton(raiz, 'Mi perfil')).toBe(true);
   });
 
-  it('R4-B: filas agrupadas con icono: "Mis contratos" abre la lista y "Cerrar sesión" va al final', async () => {
+  it('filas agrupadas: "Mis contratos" abre la lista y "Cerrar sesión" va al final', async () => {
     const { raiz } = await montar(<MasInquilino />);
     const t = textosDe(raiz);
     expect(t.indexOf('Mis contratos')).toBeGreaterThan(-1);

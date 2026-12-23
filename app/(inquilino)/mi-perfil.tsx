@@ -1,19 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState } from 'react';
 import { Controller, type Resolver, useForm } from 'react-hook-form';
-import { StyleSheet, type TextInputInstance, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import { detalleTecnico, mensajeDeError } from '@/api/errores';
 import type { PerfilInquilino } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonInquilino as Boton, PantallaInquilino as PantallaPila, SeccionInquilino as Superficie, TextoInquilino as Texto } from '@/componentes/v2/inquilino/BaseInquilino';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
+import { Boton } from '@/componentes/v5/Boton';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { FilaDato } from '@/componentes/v5/FilaDato';
+import { Ayuda } from '@/componentes/v5/formulario/Controles';
+import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import {
   useActualizarPerfilInquilino,
   usePerfilInquilino,
@@ -24,35 +29,29 @@ import {
   esquemaPerfilInquilino,
   type ValoresPerfilInquilino,
 } from '@/perfil/esquemas';
-import { colores, espaciado, tintaAlfa } from '@/tema';
 
-// Perfil del inquilino: nombre y teléfono se editan; cédula y correo son solo lectura. El cambio
-// NO modifica los contratos: conservan lo que escribió el arrendador. R4-B: campos con etiqueta fuera,
-// "Guardar cambios" (con sus avisos) en la barra fija y los datos de solo lectura en filas.
+const TITULO = 'Mi perfil';
+const RESPALDO = '/mas';
+
+// Mi perfil del inquilino (v5, como el del arrendador, sin llave Bre-B): nombre y teléfono se editan; cédula y
+// correo son filas de solo lectura. El cambio NO modifica los contratos: conservan lo que escribió el
+// arrendador. «Guardar cambios» (con sus avisos) va fijo abajo.
 export default function MiPerfilInquilino() {
-  const { data: perfil, isPending, isError, error, refetch } = usePerfilInquilino();
+  const { data: perfil, isPending, error, refetch } = usePerfilInquilino();
 
   if (perfil === undefined) {
     return (
-      <PantallaPila>
+      <PantallaV5 titulo={TITULO} respaldo={RESPALDO}>
         {isPending ? (
           <EsqueletoCarga filas={3} />
+        ) : error instanceof ErrorApi && error.status === 404 ? (
+          <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil.">
+            <Boton titulo="Reintentar" variante="linea" onPress={() => void refetch()} />
+          </EstadoMensaje>
         ) : (
-          <>
-            {error instanceof ErrorApi && error.status === 404 ? (
-              <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil." />
-            ) : (
-              <Aviso mensaje={mensajeDeError(isError ? error : null)} />
-            )}
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => void refetch()}
-            />
-          </>
+          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}
-      </PantallaPila>
+      </PantallaV5>
     );
   }
 
@@ -110,30 +109,22 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
     }
   }
 
-  // La acción principal queda fija abajo; lo que pasó al guardar va justo encima.
-  const accionFija = (
-    <View style={estilos.barra}>
-      {errorServidor ? (
-        <>
-          <Aviso mensaje={errorServidor.mensaje} />
-          <DetalleTecnico detalle={errorServidor.detalle} />
-        </>
-      ) : null}
-      {guardado ? <Aviso mensaje="Cambios guardados." tono="exito" /> : null}
-      {sinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
-      <Boton
-        titulo="Guardar cambios"
-        tituloCargando="Guardando…"
-        cargando={isSubmitting}
-        ancho="completo"
-        onPress={() => void enviar()}
-      />
-    </View>
-  );
-
   return (
-    <PantallaPila accionFija={accionFija}>
-      <View style={estilos.grupo}>
+    <FormularioV5
+      titulo={TITULO}
+      respaldo={RESPALDO}
+      accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
+      enviando={isSubmitting}
+      error={errorServidor?.mensaje}
+      sobreElBoton={
+        <>
+          <DetalleTecnico detalle={errorServidor?.detalle ?? null} />
+          {guardado ? <Aviso mensaje="Cambios guardados." tono="exito" /> : null}
+          {sinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
+        </>
+      }
+    >
+      <GrupoCampos titulo="Tus datos">
         <Controller
           control={control}
           name="nombre"
@@ -168,44 +159,25 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
             />
           )}
         />
-        <Texto variante="secundario" color={colores.textoSecundario}>
+        <Ayuda>
           Tus contratos conservan los datos que tu arrendador escribió; este cambio no los modifica.
-        </Texto>
-
-        <View style={estilos.soloLectura}>
-          <Superficie relleno="ninguno">
-            <DatoPerfil etiqueta="Cédula" valor={perfil.cedula ?? 'No registrada'} />
-            <DatoPerfil etiqueta="Correo" valor={perfil.correo ?? 'No registrado'} separador />
-          </Superficie>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            La cédula y el correo no se pueden cambiar aquí.
-          </Texto>
-        </View>
+        </Ayuda>
+      </GrupoCampos>
+      <View>
+        <DatoPerfil etiqueta="Cédula" valor={perfil.cedula ?? 'No registrada'} />
+        <DatoPerfil etiqueta="Correo" valor={perfil.correo ?? 'No registrado'} />
+        <Ayuda>La cédula y el correo no se pueden cambiar aquí.</Ayuda>
       </View>
       <FotoCedula perfil={perfil} />
-    </PantallaPila>
+    </FormularioV5>
   );
 }
 
-/** Un dato de solo lectura: etiqueta arriba (fuera) y valor debajo, como fila. */
-function DatoPerfil({
-  etiqueta,
-  valor,
-  separador = false,
-}: {
-  etiqueta: string;
-  valor: string;
-  separador?: boolean;
-}) {
+/** Un dato de solo lectura. */
+function DatoPerfil(props: { etiqueta: string; valor: string }) {
   return (
-    <View>
-      {separador ? <View style={estilos.separador} /> : null}
-      <View testID="dato-perfil" style={estilos.dato}>
-        <Texto variante="etiqueta" color={colores.textoFuerte}>
-          {etiqueta}
-        </Texto>
-        <Texto variante="cuerpoFuerte">{valor}</Texto>
-      </View>
+    <View testID="dato-perfil">
+      <FilaDato {...props} />
     </View>
   );
 }
@@ -220,33 +192,16 @@ function FotoCedula({ perfil }: { perfil: PerfilInquilino }) {
   const subida = useSubidaFoto((foto) => subirFoto.mutateAsync(foto));
   const { refetch } = usePerfilInquilino();
   return (
-    <View style={estilos.foto}>
-      <SeccionFoto
-        titulo="Foto de tu cédula"
-        url={perfil.foto_cedula_url}
-        cachePolicy="memory"
-        icono="documento"
-        descripcion="Foto de tu cédula"
-        nota="Es un documento privado: solo se usa para tus contratos."
-        subida={subida}
-        onElegida={(foto) => void subida.elegir(foto)}
-        alFallarUrl={() => void refetch({ cancelRefetch: false })}
-      />
-    </View>
+    <SeccionFoto
+      titulo="Foto de tu cédula"
+      url={perfil.foto_cedula_url}
+      cachePolicy="memory"
+      icono="documento"
+      descripcion="Foto de tu cédula"
+      nota="Es un documento privado: solo se usa para tus contratos."
+      subida={subida}
+      onElegida={(foto) => void subida.elegir(foto)}
+      alFallarUrl={() => void refetch({ cancelRefetch: false })}
+    />
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.md },
-  barra: { gap: espaciado.sm },
-  soloLectura: { gap: espaciado.xs, marginTop: espaciado.xs },
-  dato: {
-    minHeight: 64,
-    justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
-  },
-  separador: { height: 1, marginLeft: espaciado.md, backgroundColor: tintaAlfa(0.07) },
-  foto: { marginTop: espaciado.lg },
-});

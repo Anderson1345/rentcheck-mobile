@@ -268,7 +268,7 @@ describe('fila "Arreglos" en la Cuenta', () => {
     expect(todo(raiz)).toContain('Mi perfil');
     const fila = raiz.root.find(
       (n) =>
-        n.props.accessibilityRole === 'button' &&
+        n.props.accessibilityRole === 'link' &&
         n.findAll((h) => h.props.children === 'Arreglos').length > 0,
     );
     await act(async () => fila.props.onPress());
@@ -572,7 +572,7 @@ describe('detalle de la solicitud (arrendador)', () => {
       (n) => typeof n.type === 'string' && n.props.testID === 'protagonista-solicitud',
     );
     expect([...protagonista.findAllByType(Ceja), ...protagonista.findAllByType(Titular)].map((n) => n.props.children)).toEqual(
-      expect.arrayContaining(['Sin iniciar', 'La llave del lavamanos gotea.']),
+      expect.arrayContaining(['Sin iniciar · creado el 1 de octubre de 2026', 'La llave del lavamanos gotea.']),
     );
     expect(enBarraFija(raiz, 'Marcar en proceso')).toBe(true);
     expect(enBarraFija(raiz, 'Marcar resuelta')).toBe(true);

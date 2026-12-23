@@ -134,6 +134,24 @@ describe('Inventario: pantalla', () => {
     expect(mockSubir.mock.calls[0][3]).toEqual({ momento: 'DEVOLUCION', zona: 'Sala' });
   });
 
+  it('cambiar a Devolución muestra sus fotos; cada foto por subir se queda en su momento', async () => {
+    const { raiz } = await montar();
+    await elegirZona(raiz, 'Sala');
+    await agregar(raiz, FOTOS[0]);
+    await act(async () => porEtiqueta(raiz, 'Devolución').props.onPress());
+    await esperar();
+    expect(mockGet).toHaveBeenLastCalledWith('/contratos/c1/fotos-inventario?momento=DEVOLUCION');
+    expect(textosDe(raiz)).toContain('Inventario de devolución');
+    expect(nativos(raiz, 'cola-fotos')).toHaveLength(0);
+    expect(hayBoton(raiz, 'Subir fotos')).toBe(false);
+
+    await act(async () => porEtiqueta(raiz, 'Entrega').props.onPress());
+    await esperar();
+    await pulsar(raiz, 'Subir fotos');
+    expect(mockSubir).toHaveBeenCalledTimes(1);
+    expect(mockSubir.mock.calls[0][3]).toEqual({ momento: 'ENTREGA', zona: 'Sala' });
+  });
+
   it('muestra las fotos ya subidas por zona, con miniatura', async () => {
     lista = [guardada(), guardada({ id: 'f2', zona: 'Cocina', foto_url: 'https://b.test/2.jpg' })];
     const { raiz } = await montar();

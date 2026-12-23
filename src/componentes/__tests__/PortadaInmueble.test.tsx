@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { marcarPortadaCambiada } from '../../inmuebles/claveImagen';
-import { colores } from '../../tema';
+import { colores, v5 } from '../../tema';
 import { PortadaInmueble } from '../inmuebles/PortadaInmueble';
 
 const imagenes = (raiz: ReactTestRenderer) => raiz.root.findAllByType(Image);
@@ -132,6 +132,6 @@ describe('PortadaInmueble: caché estable y sin parpadeo oscuro', () => {
 
     const sinFoto = await montar(<PortadaInmueble url={null} variante="miniatura" />);
     const marco = sinFoto.root.findAll((n) => typeof n.type === 'string')[0];
-    expect(StyleSheet.flatten(marco.props.style).backgroundColor).toBe(colores.tinta);
+    expect(StyleSheet.flatten(marco.props.style).backgroundColor).toBe(v5.colores.segmentoFondo);
   });
 });

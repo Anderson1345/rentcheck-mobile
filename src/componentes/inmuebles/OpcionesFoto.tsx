@@ -2,10 +2,9 @@ import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import type { ArchivoFoto } from '../../api/inmuebles';
-import { espaciado } from '../../tema';
 import { elegirFoto, mensajeDeResultadoFoto, type OrigenFoto } from '../../utilidades/foto';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
+import { Boton } from '../v5/Boton';
 
 interface Props {
   /** Recibe la foto ya validada (JPG o PNG, hasta 10 MB). */
@@ -53,15 +52,13 @@ export function OpcionesFoto({ onElegida, deshabilitado = false, antesDeElegir }
       <Boton
         titulo="Tomar foto"
         icono="camara"
-        variante="secundario"
-        ancho="completo"
+        variante="linea"
         deshabilitado={bloqueado}
         onPress={() => void elegir('camara')}
       />
       <Boton
         titulo="Elegir de la galería"
-        variante="secundario"
-        ancho="completo"
+        variante="linea"
         deshabilitado={bloqueado}
         onPress={() => void elegir('galeria')}
       />
@@ -69,8 +66,7 @@ export function OpcionesFoto({ onElegida, deshabilitado = false, antesDeElegir }
       {verAjustes ? (
         <Boton
           titulo="Abrir ajustes"
-          variante="secundario"
-          ancho="completo"
+          variante="linea"
           onPress={() => void Linking.openSettings().catch(() => undefined)}
         />
       ) : null}
@@ -79,5 +75,5 @@ export function OpcionesFoto({ onElegida, deshabilitado = false, antesDeElegir }
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { gap: espaciado.xs },
+  contenedor: { gap: 10 },
 });

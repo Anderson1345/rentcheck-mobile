@@ -1,5 +1,5 @@
 import { Ceja } from '../Ceja';
-import { Titular } from '../Titular';
+import { Boton } from '../Boton';
 import { Segmento } from '../Segmento';
 import { EstadoVacio } from '../EstadoVacio';
 import { FilaArreglo } from './FilaArreglo';
@@ -24,12 +24,11 @@ import {
   SIN_FILTROS,
 } from '@/mantenimiento/reglas';
 import { espaciado } from '@/tema';
-import { Boton } from '@/componentes/Boton';
 import { ControlSegmentado } from '@/componentes/ControlSegmentado';
 import { OpcionesRadio } from '@/componentes/contratos/AccionesContrato';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { HojaInferior } from '@/componentes/v2/HojaInferior';
 
 const TODAS_LAS_UNIDADES = '__todas__';
@@ -73,7 +72,10 @@ export function ColaSolicitudes() {
       contenido = (
         <View>
           {visibles.map((s, indice) => (
-            <FilaArreglo key={s.id} solicitud={s} numero={indice + 1}
+            <FilaArreglo
+              key={s.id}
+              solicitud={s}
+              numero={indice + 1}
               contexto={s.unidad.nombre + ' · ' + (s.inquilino.nombre ?? 'Inquilino sin datos')}
               onPress={() => router.push({ pathname: '/mantenimiento/[id]', params: { id: s.id } })}
             />
@@ -86,12 +88,7 @@ export function ColaSolicitudes() {
           titulo="No hay solicitudes con estos filtros"
           mensaje="Prueba con otra urgencia u otra unidad."
         >
-          <Boton
-            titulo="Quitar filtros"
-            variante="acento"
-            ancho="completo"
-            onPress={() => setFiltros(SIN_FILTROS)}
-          />
+          <Boton titulo="Quitar filtros" onPress={() => setFiltros(SIN_FILTROS)} />
         </EstadoMensaje>
       );
     } else if (consulta.data.length === 0) {
@@ -109,11 +106,13 @@ export function ColaSolicitudes() {
   return (
     <View style={estilos.grupo}>
       {cuenta ? <Ceja>{cuenta.PENDIENTE + cuenta.EN_PROCESO} abiertos</Ceja> : null}
-      <Titular>Arreglos</Titular>
-      <Segmento accessibilityLabel="Estado de la solicitud"
+      <Segmento
+        accessibilityLabel="Estado de la solicitud"
         opciones={SEGMENTOS_ARRENDADOR.map((s) => ({
           clave: s.valor,
-          etiqueta: cuenta ? estadoArreglo[s.valor] + ' · ' + cuenta[s.valor] : estadoArreglo[s.valor],
+          etiqueta: cuenta
+            ? estadoArreglo[s.valor] + ' · ' + cuenta[s.valor]
+            : estadoArreglo[s.valor],
         }))}
         activa={estado}
         onCambiar={setEstado}
@@ -122,7 +121,8 @@ export function ColaSolicitudes() {
       <View style={estilos.filtros}>
         <ControlSegmentado<FiltroUrgencia>
           opciones={OPCIONES_FILTRO_URGENCIA.map((o) => ({
-            ...o, etiqueta: o.valor === 'TODAS' ? o.etiqueta : urgenciaArreglo[o.valor],
+            ...o,
+            etiqueta: o.valor === 'TODAS' ? o.etiqueta : urgenciaArreglo[o.valor],
           }))}
           valor={filtros.urgencia}
           onCambio={(urgencia) => setFiltros((f) => ({ ...f, urgencia }))}
@@ -131,12 +131,15 @@ export function ColaSolicitudes() {
           <>
             <Boton
               titulo={`Unidad: ${unidadElegida?.etiqueta ?? 'Todas las unidades'}`}
-              variante="secundario"
-              ancho="completo"
+              variante="linea"
               onPress={() => setVerUnidades((v) => !v)}
             />
             {verUnidades ? (
-              <HojaInferior visible={verUnidades} onCerrar={() => setVerUnidades(false)} accessibilityLabel="Filtrar por unidad">
+              <HojaInferior
+                visible={verUnidades}
+                onCerrar={() => setVerUnidades(false)}
+                accessibilityLabel="Filtrar por unidad"
+              >
                 <OpcionesRadio
                   opciones={[
                     { valor: TODAS_LAS_UNIDADES, etiqueta: 'Todas las unidades' },

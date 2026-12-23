@@ -30,9 +30,3 @@ export function destinoDeLista(
     (unico?.contrato_id && deContrato(unico.contrato_id)) || { pathname: '/contratos-arrendador' }
   );
 }
-
-/** "Ver cartera": la lista de contratos con el filtro "En mora" ya puesto. */
-export const destinoCartera = (): Href => ({
-  pathname: '/contratos-arrendador',
-  params: { filtro: 'EN_MORA' },
-});

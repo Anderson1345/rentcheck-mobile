@@ -1,8 +1,8 @@
 import { AvisoEmergencia } from '../AvisoEmergencia';
 import { Ceja } from '../Ceja';
 import { Titular } from '../Titular';
-import { distintivoArreglo, estadoArreglo } from './textos';
-import { Linking, StyleSheet, View } from 'react-native';
+import { distintivoArreglo, estadoYFecha } from './textos';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { cambiarEstadoSolicitud, type SolicitudArrendador } from '@/api/mantenimiento';
 import { useAccionSolicitud } from '@/consultas/mantenimiento';
@@ -16,8 +16,8 @@ import { espaciado } from '@/tema';
 import { Aviso } from '@/componentes/Aviso';
 import { Boton } from '../Boton';
 import { confirmarAccion, MensajeAccion } from '@/componentes/contratos/AccionesContrato';
-import { PantallaPila } from '@/componentes/PantallaPila';
-import { Texto } from '@/componentes/Texto';
+import { estilosPaso } from '../formulario/Controles';
+import { PantallaV5 } from '../PantallaV5';
 import { type AdjuntoFresco, AdjuntoSolicitud } from './AdjuntoArreglo';
 
 interface Props {
@@ -97,7 +97,7 @@ function useAcciones(solicitud: SolicitudArrendador) {
   const enContenido =
     acciones.length === 0 ? (
       <View style={estilos.grupo}>
-        <Texto variante="cuerpoFuerte">{TEXTO_YA_RESUELTA}</Texto>
+        <Text style={estilosPaso.titulo}>{TEXTO_YA_RESUELTA}</Text>
         {mensajes}
       </View>
     ) : null;
@@ -109,33 +109,44 @@ export function DetalleSolicitudArrendador({ solicitud, refrescar }: Props) {
   const { inquilino, unidad } = solicitud;
   const { barra, enContenido } = useAcciones(solicitud);
   const telefono = inquilino.telefono;
-  const adjunto = (<AdjuntoSolicitud
-          solicitudId={solicitud.id}
-          tipo={solicitud.adjunto_tipo}
-          url={solicitud.adjunto_url}
-          obtenerFresco={refrescar}
-        />);
+  const adjunto = (
+    <AdjuntoSolicitud
+      solicitudId={solicitud.id}
+      tipo={solicitud.adjunto_tipo}
+      url={solicitud.adjunto_url}
+      obtenerFresco={refrescar}
+    />
+  );
   return (
-    <PantallaPila accionFija={barra}>
+    <PantallaV5
+      titulo="Solicitud"
+      ceja={`${unidad.nombre} · ${unidad.inmueble.direccion}`}
+      respaldo="/mantenimiento"
+      pie={barra}
+    >
       {solicitud.adjunto_tipo === 'IMAGEN' ? adjunto : null}
       <View testID="protagonista-solicitud" style={estilos.grupo}>
-        <Ceja>{unidad.nombre + ' · ' + unidad.inmueble.direccion}</Ceja>
-        <Titular>{solicitud.descripcion}</Titular>
-        <Ceja>{estadoArreglo[solicitud.estado]}</Ceja>
-        {distintivoArreglo(solicitud.urgencia) ? <Ceja>{distintivoArreglo(solicitud.urgencia)}</Ceja> : null}
+        <Titular nivel="seccion">{solicitud.descripcion}</Titular>
+        <Ceja>{estadoYFecha(solicitud.estado, solicitud.creado_en)}</Ceja>
+        {distintivoArreglo(solicitud.urgencia) ? (
+          <Ceja>{distintivoArreglo(solicitud.urgencia)}</Ceja>
+        ) : null}
       </View>
       {solicitud.urgencia === 'ALTO' ? <AvisoEmergencia /> : null}
       {enContenido}
       <View style={estilos.grupo}>
         <Ceja>Inquilino</Ceja>
-        <Texto variante="cuerpoFuerte">{inquilino.nombre ?? 'Inquilino sin datos'}</Texto>
+        <Text style={estilosPaso.titulo}>{inquilino.nombre ?? 'Inquilino sin datos'}</Text>
         {telefono ? (
-          <Boton titulo="Llamar" variante="linea"
-            onPress={() => void Linking.openURL(`tel:${telefono}`).catch(() => undefined)} />
+          <Boton
+            titulo="Llamar"
+            variante="linea"
+            onPress={() => void Linking.openURL(`tel:${telefono}`).catch(() => undefined)}
+          />
         ) : null}
       </View>
       {solicitud.adjunto_tipo !== 'IMAGEN' ? adjunto : null}
-    </PantallaPila>
+    </PantallaV5>
   );
 }
 

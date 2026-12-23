@@ -80,8 +80,13 @@ export const fuentes = {
 export const tipografia = {
   cifraProtagonista: { fontFamily: fuentes.extranegrita, fontSize: 46, letterSpacing: -1.6 },
   cifraMedia: { fontFamily: fuentes.extranegrita, fontSize: 28, letterSpacing: -1.1 },
-  titulo: { fontFamily: fuentes.extranegrita, fontSize: 20, letterSpacing: -0.3 },
-  tituloSeccion: { fontFamily: fuentes.extranegrita, fontSize: 18, letterSpacing: -0.3 },
+  // Los títulos, en la letra de títulos de la v5 (v2.fuentes.tituloFuerte, definida más abajo).
+  titulo: { fontFamily: 'BricolageGrotesque_800ExtraBold', fontSize: 24, letterSpacing: -0.6 },
+  tituloSeccion: {
+    fontFamily: 'BricolageGrotesque_800ExtraBold',
+    fontSize: 20,
+    letterSpacing: -0.5,
+  },
   valorGrande: { fontFamily: fuentes.negrita, fontSize: 22, letterSpacing: -0.4 },
   valor: { fontFamily: fuentes.extranegrita, fontSize: 16 },
   cuerpoFuerte: { fontFamily: fuentes.negrita, fontSize: 16, letterSpacing: -0.1 },
@@ -207,7 +212,7 @@ export const v2 = {
   /** Medidas del sistema. */
   medidas: {
     barraInferior: 74,
-    areaTactilMinima: 44,
+    areaTactilMinima: 48,
     accionPrincipal: 58,
     radioAccion: 18,
     pistaLlave: 62,
@@ -229,8 +234,18 @@ export const v2 = {
 export const tipografiaV2 = {
   /** Cifra protagonista: 46–56 px, cifras tabulares. */
   cifra: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 52, letterSpacing: -2.4, lineHeight: 55 },
-  tituloPantalla: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 36, letterSpacing: -1.3, lineHeight: 37 },
-  tituloGrande: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 40, letterSpacing: -1.6, lineHeight: 40 },
+  tituloPantalla: {
+    fontFamily: v2.fuentes.tituloFuerte,
+    fontSize: 36,
+    letterSpacing: -1.3,
+    lineHeight: 37,
+  },
+  tituloGrande: {
+    fontFamily: v2.fuentes.tituloFuerte,
+    fontSize: 40,
+    letterSpacing: -1.6,
+    lineHeight: 40,
+  },
   tituloFila: { fontFamily: v2.fuentes.titulo, fontSize: 26, letterSpacing: -0.6 },
   marca: { fontFamily: v2.fuentes.tituloFuerte, fontSize: 20, letterSpacing: -0.5 },
   /** Etiqueta de grupo: mono, 11 px, mayúsculas, espaciado 1,2 (las mayúsculas las pone el componente). */
@@ -300,5 +315,10 @@ export const tipografiaV5 = {
   /** Montos, fechas y numeración: 13–24, cifras de ancho fijo. */
   cifra: { fontFamily: v2.fuentes.mono, fontSize: 16, letterSpacing: -0.2, ...cifras },
   /** Encima del titular y en grupos. */
-  ceja: { fontFamily: v2.fuentes.mono, fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase' },
+  ceja: {
+    fontFamily: v2.fuentes.mono,
+    fontSize: 12,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+  },
 } as const;

@@ -4,27 +4,28 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CabeceraContrato } from '@/componentes/v2/inquilino/PanelContrato';
-import { BotonInquilino as Boton } from '@/componentes/v2/inquilino/BaseInquilino';
+import { CabeceraContrato } from '@/componentes/v5/inquilino/CabeceraContrato';
+import { Boton } from '@/componentes/v5/Boton';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import {
   AvisoVinculacionPendiente,
-  ErrorConReintento,
   EsqueletoMiPanel,
 } from '@/componentes/inquilino/PortalInquilino';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { InicioContrato } from '@/componentes/v5/inquilino/InicioContrato';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { useSesion } from '@/sesion/SesionProvider';
-import { espaciado, v2 } from '@/tema';
+import { espaciado, v5 } from '@/tema';
 
 // Entrada del inquilino (v5, RD5-7): el contrato elegido y la campana; debajo, cómo va su mes y qué
 // hacer (ver InicioContrato).
 export default function MiPanel() {
   const router = useRouter();
   const cliente = useQueryClient();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const { usuario } = useSesion();
   const { lista, contratoId, contrato } = useContratoSeleccionado();
   const [refrescando, setRefrescando] = useState(false);
@@ -42,7 +43,7 @@ export default function MiPanel() {
 
   return (
     <View style={estilos.pantalla}>
-      <View style={estilos.cabecera}>
+      <View style={[estilos.cabecera, { paddingTop: top + 20 }]}>
         <CabeceraContrato contrato={contrato} nombre={usuario?.nombre} mostrarCampana />
       </View>
       <ScrollView
@@ -52,6 +53,7 @@ export default function MiPanel() {
         contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
       >
         <View style={estilos.margen}>
+          <AvisoSinConexion hayDatos={contrato !== null} />
           <AvisoVinculacionPendiente />
         </View>
         {lista.data === undefined && lista.isPending ? (
@@ -70,8 +72,6 @@ export default function MiPanel() {
             >
               <Boton
                 titulo="Agregar contrato con código"
-                variante="acento"
-                ancho="completo"
                 onPress={() => router.push('/agregar-contrato')}
               />
             </EstadoMensaje>
@@ -85,8 +85,8 @@ export default function MiPanel() {
 }
 
 const estilos = StyleSheet.create({
-  cabecera: { paddingTop: 22, paddingHorizontal: 22, paddingBottom: 12, gap: 4 },
-  pantalla: { flex: 1, backgroundColor: v2.colores.yeso },
+  cabecera: { paddingHorizontal: 22, paddingBottom: 12, gap: 4 },
+  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   contenido: { gap: espaciado.lg, flexGrow: 1 },
   margen: { paddingHorizontal: 22 },
 });

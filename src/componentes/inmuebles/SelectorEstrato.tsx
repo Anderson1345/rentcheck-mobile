@@ -1,8 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colores, espaciado, v2 } from '../../tema';
-import { Texto } from '../Texto';
-import { TextoV2 } from '../v2/TextoV2';
+import { v2, v5 } from '../../tema';
+import { EtiquetaCampo, PieCampo } from '../CampoTexto';
 
 const ESTRATOS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -19,10 +18,8 @@ interface Props {
 export function SelectorEstrato({ valor, onCambio, error }: Props) {
   return (
     <View style={estilos.contenedor}>
-      <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
-        Estrato
-      </TextoV2>
-      <View accessibilityRole="radiogroup" style={estilos.fila}>
+      <EtiquetaCampo>Estrato</EtiquetaCampo>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Estrato" style={estilos.fila}>
         {ESTRATOS.map((estrato) => {
           const activo = valor === estrato;
           return (
@@ -30,42 +27,32 @@ export function SelectorEstrato({ valor, onCambio, error }: Props) {
               key={estrato}
               accessibilityRole="radio"
               accessibilityLabel={`Estrato ${estrato}`}
-              accessibilityState={{ selected: activo }}
+              accessibilityState={{ selected: activo, checked: activo }}
               onPress={() => onCambio(estrato)}
-              style={[estilos.celda, activo && estilos.celdaActiva]}
+              style={[estilos.celda, activo && estilos.activa]}
             >
-              <Texto
-                variante="cuerpoFuerte"
-                cifras
-                color={activo ? v2.colores.yeso : v2.colores.tinta}
-              >
-                {estrato}
-              </Texto>
+              <Text style={[estilos.texto, activo && estilos.textoActivo]}>{estrato}</Text>
             </Pressable>
           );
         })}
       </View>
-      {error ? (
-        <Texto variante="secundario" color={colores.peligroTexto} style={estilos.error}>
-          {error}
-        </Texto>
-      ) : null}
+      <PieCampo error={error} />
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { gap: espaciado.xs },
-  fila: { flexDirection: 'row', gap: espaciado.xs },
+  contenedor: { gap: 6 },
+  fila: { flexDirection: 'row', gap: 6 },
   celda: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 12,
+    minHeight: v5.medidas.areaTactil,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: v2.medidas.lineaGruesa,
-    borderColor: v2.colores.lineaFuerte,
+    backgroundColor: v5.colores.segmentoFondo,
   },
-  celdaActiva: { backgroundColor: v2.colores.tinta, borderColor: v2.colores.tinta },
-  error: { paddingLeft: 4 },
+  activa: { backgroundColor: v5.colores.tinta },
+  texto: { fontFamily: v2.fuentes.monoFuerte, fontSize: 17, color: v5.colores.tinta },
+  textoActivo: { color: v5.colores.crema },
 });

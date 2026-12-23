@@ -12,14 +12,12 @@ import {
   esquemaCrearInmueble,
   esquemaEditarInmueble,
 } from '../../inmuebles/esquemas';
-import { espaciado, v2 } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { CampoTexto } from '../CampoTexto';
+import { CampoDinero } from '../CampoDinero';
+import { CampoTexto, EtiquetaCampo } from '../CampoTexto';
 import { ControlSegmentado } from '../ControlSegmentado';
-import { EncabezadoSeccion } from '../EncabezadoSeccion';
-import { PantallaPila } from '../PantallaPila';
-import { TextoV2 } from '../v2/TextoV2';
+import { BotonTexto } from '../v5/BotonTexto';
+import { FormularioV5, GrupoCampos } from '../v5/formulario/FormularioV5';
 import { SeccionFoto } from './SeccionFoto';
 import { SelectorEstrato } from './SelectorEstrato';
 
@@ -46,9 +44,8 @@ type Valores = DatosFormularioEditar & { uso_unidad_principal: UsoPermitido };
 
 /**
  * Formulario de crear y de editar inmueble: dirección, ciudad y matrícula (obligatorias,
- * recortadas), estrato 1 a 6 y, al crear, el uso de la unidad principal y la foto de portada.
- * R4-E: pone su propia pantalla, con secciones (EncabezadoSeccion), la foto en SeccionFoto (vista previa
- * ampliable; se sube después de crear, fuera de la creación) y el botón principal en la barra fija.
+ * recortadas), estrato 1 a 6, avalúo catastral opcional y, al crear, el uso de la unidad principal y la
+ * foto de portada (se sube después de crear, fuera de la creación).
  */
 export function FormularioInmueble(props: Props) {
   const crear = props.modo === 'crear';
@@ -76,6 +73,8 @@ export function FormularioInmueble(props: Props) {
       matricula_inmobiliaria: valoresIniciales?.matricula_inmobiliaria ?? '',
       estrato: valoresIniciales?.estrato ?? null,
       uso_unidad_principal: 'RESIDENCIAL',
+      avaluoCentavos: valoresIniciales?.avaluoCentavos ?? null,
+      avaluoAnio: valoresIniciales?.avaluoAnio ?? '',
     },
   });
   const uso = useWatch({ control, name: 'uso_unidad_principal' });
@@ -110,23 +109,23 @@ export function FormularioInmueble(props: Props) {
     }
   }
 
-  const boton = (
-    <Boton
-      titulo={crear ? 'Crear inmueble' : 'Guardar cambios'}
-      tituloCargando={crear ? 'Creando inmueble…' : 'Guardando…'}
-      cargando={isSubmitting}
-      ancho="completo"
-      onPress={() => void enviar()}
-    />
-  );
-
   return (
-    <PantallaPila accionFija={boton}>
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
-      {avisoSinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null}
-
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo="Datos del inmueble" />
+    <FormularioV5
+      ceja={valoresIniciales?.direccion}
+      titulo={crear ? 'Nuevo inmueble' : 'Editar inmueble'}
+      respaldo="/inmuebles"
+      accion={{
+        titulo: crear ? 'Crear inmueble' : 'Guardar cambios',
+        tituloCargando: crear ? 'Creando inmueble…' : 'Guardando…',
+        onPress: () => void enviar(),
+      }}
+      enviando={isSubmitting}
+      error={errorServidor}
+      sobreElBoton={
+        avisoSinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null
+      }
+    >
+      <GrupoCampos titulo="Datos del inmueble">
         <Controller
           control={control}
           name="direccion"
@@ -181,15 +180,12 @@ export function FormularioInmueble(props: Props) {
             />
           )}
         />
-      </View>
+      </GrupoCampos>
 
-      <View style={estilos.seccion}>
-        <EncabezadoSeccion titulo={crear ? 'Uso y estrato' : 'Estrato'} />
+      <GrupoCampos titulo={crear ? 'Uso y estrato' : 'Estrato'}>
         {crear ? (
           <View style={estilos.grupo}>
-            <TextoV2 variante="etiquetaGrupo" mayusculas color={v2.colores.textoTer}>
-              Uso de la unidad principal
-            </TextoV2>
+            <EtiquetaCampo>Uso de la unidad principal</EtiquetaCampo>
             <Controller
               control={control}
               name="uso_unidad_principal"
@@ -216,17 +212,47 @@ export function FormularioInmueble(props: Props) {
                   error={errors.estrato?.message}
                 />
                 {!crear && field.value !== null ? (
-                  <Boton
-                    titulo="Quitar estrato"
-                    variante="secundario"
-                    onPress={() => field.onChange(null)}
-                  />
+                  <BotonTexto titulo="Quitar estrato" onPress={() => field.onChange(null)} />
                 ) : null}
               </View>
             )}
           />
         ) : null}
-      </View>
+      </GrupoCampos>
+
+      <GrupoCampos
+        titulo="Avalúo catastral (opcional)"
+        explicacion="Está en el recibo del predial. Con él, RentCheck te avisa si el arriendo de una vivienda pasa del tope legal."
+      >
+        <Controller
+          control={control}
+          name="avaluoCentavos"
+          render={({ field }) => (
+            <CampoDinero
+              etiqueta="Avalúo catastral"
+              valorCentavos={field.value}
+              onCambio={field.onChange}
+              error={errors.avaluoCentavos?.message}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="avaluoAnio"
+          render={({ field }) => (
+            <CampoTexto
+              etiqueta="Año del avalúo"
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.avaluoAnio?.message}
+              keyboardType="number-pad"
+              maxLength={4}
+              returnKeyType="done"
+            />
+          )}
+        />
+      </GrupoCampos>
 
       {crear ? (
         <SeccionFoto
@@ -239,11 +265,10 @@ export function FormularioInmueble(props: Props) {
           deshabilitado={isSubmitting}
         />
       ) : null}
-    </PantallaPila>
+    </FormularioV5>
   );
 }
 
 const estilos = StyleSheet.create({
-  seccion: { gap: espaciado.md },
-  grupo: { gap: espaciado.xs },
+  grupo: { gap: 6 },
 });

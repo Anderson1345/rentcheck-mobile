@@ -1,25 +1,26 @@
 // Piezas compartidas de las acciones sobre un contrato: confirmación, mensajes de una acción en curso,
 // opciones excluyentes y la carga del contrato para las pantallas de formulario. Las acciones del detalle
-// del arrendador viven en GestionarContrato (R2-B). R4-E: el resumen de lo que va a pasar (ResumenCambio)
+// del arrendador viven en v5/contratos/CambiarOTerminar. R4-E: el resumen de lo que va a pasar (ResumenCambio)
 // y los estados "no encontrado" y "no disponible" de las pantallas de acción del arrendador.
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ContratoDetalle } from '../../api/contratos';
 import { ErrorApi } from '../../api/cliente';
-import { mensajeDeError } from '../../api/errores';
 import { useContrato } from '../../consultas/contratos';
 import { type FaseAccion, MENSAJE_VERIFICANDO } from '../../contratos/useAccionContrato';
-import { colores, v2 } from '../../tema';
+import { colores, fuentes, v2, v5 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { EstadoMensaje } from '../EstadoMensaje';
-import { PantallaPila } from '../PantallaPila';
-import { EtiquetaGrupo } from '../v2/EtiquetaGrupo';
+import { Titular } from '../v5/Titular';
 import { TextoV2 } from '../v2/TextoV2';
+import { Boton as BotonV5 } from '../v5/Boton';
+import { ErrorConReintento } from '../v5/ErrorConReintento';
+import { PantallaV5, useVolver } from '../v5/PantallaV5';
 import { Texto } from '../Texto';
 
 /** Confirmación final con el resumen de lo que se hará (Alert nativo). */
@@ -98,7 +99,7 @@ export function ResumenCambio({
 }) {
   return (
     <View style={estilos.grupo}>
-      <EtiquetaGrupo>{titulo}</EtiquetaGrupo>
+      <Titular nivel="seccion">{titulo}</Titular>
       <View style={estilos.resumen}>
         {filas.map((fila) => (
           <View
@@ -144,24 +145,21 @@ export function NoEncontradoContrato() {
 
 /**
  * La acción no se ofrece porque el servidor no la permite (los mismos booleanos y estados con los que
- * GestionarContrato decide qué fila mostrar): llegar por un enlace viejo no abre el formulario.
+ * opcionesContrato decide qué ofrecer): llegar por un enlace viejo no abre el formulario.
  */
 export function AccionNoDisponible() {
-  const router = useRouter();
+  const volver = useVolver('/contratos-arrendador');
   return (
-    <PantallaPila>
-      <EstadoMensaje
-        titulo="Esta acción no está disponible"
-        mensaje="El contrato cambió o su estado ya no la permite. Vuelve al contrato para ver qué puedes hacer."
-      >
-        <Boton
-          titulo="Volver al contrato"
-          variante="acento"
-          ancho="completo"
-          onPress={() => router.back()}
-        />
-      </EstadoMensaje>
-    </PantallaPila>
+    <PantallaV5
+      titulo="Esta acción no está disponible"
+      respaldo="/contratos-arrendador"
+      pie={<BotonV5 titulo="Volver al contrato" onPress={volver} />}
+    >
+      <Text style={estilos.texto}>
+        El contrato cambió o su estado ya no la permite. Vuelve al contrato para ver qué puedes
+        hacer.
+      </Text>
+    </PantallaV5>
   );
 }
 
@@ -199,52 +197,44 @@ export function OpcionesRadio<T extends string>({
 }
 
 /**
- * Carga el contrato para las pantallas de formulario: cargando, error con Reintentar o contenido.
- * Por defecto lee el detalle del arrendador; el portal del inquilino pasa su propia consulta
- * (`usar`, siempre la misma función: es un hook) y qué mostrar ante un 404 (`noEncontrado`).
+ * Carga el contrato para las pantallas de formulario: cargando, 404, error con Reintentar o contenido (que
+ * pone su propio marco). Por defecto lee el detalle del arrendador; el portal del inquilino pasa su propia
+ * consulta (`usar`, siempre la misma función: es un hook) y qué mostrar ante un 404.
  */
 export function CargaContrato<D = ContratoDetalle>({
   id,
+  titulo,
+  respaldo = '/contratos-arrendador',
   children,
   usar = useContrato as unknown as (id: string) => UseQueryResult<D>,
-  noEncontrado,
-  sinMarco = false,
+  noEncontrado = () => <NoEncontradoContrato />,
 }: {
   id: string;
+  /** El titular mientras carga o si falla: el mismo que tendrá la pantalla. */
+  titulo: string;
+  respaldo?: Href;
   children: (contrato: D) => ReactNode;
   usar?: (id: string) => UseQueryResult<D>;
   noEncontrado?: () => ReactNode;
-  /** Con el contrato cargado, el contenido pone su propia PantallaPila (p. ej. con barra fija, R4-B). */
-  sinMarco?: boolean;
 }) {
   const { data, isPending, error, refetch } = usar(id);
-  if (noEncontrado && error instanceof ErrorApi && error.status === 404) {
-    return <PantallaPila>{noEncontrado()}</PantallaPila>;
-  }
-  if (data === undefined) {
-    return (
-      <PantallaPila>
-        {isPending ? (
-          <EsqueletoCarga filas={2} />
-        ) : (
-          <>
-            <Aviso mensaje={mensajeDeError(error)} />
-            <Boton
-              titulo="Reintentar"
-              variante="secundario"
-              ancho="completo"
-              onPress={() => void refetch()}
-            />
-          </>
-        )}
-      </PantallaPila>
-    );
-  }
-  if (sinMarco) return <>{children(data)}</>;
-  return <PantallaPila>{children(data)}</PantallaPila>;
+  const noExiste = error instanceof ErrorApi && error.status === 404;
+  if (data !== undefined && !noExiste) return <>{children(data)}</>;
+  return (
+    <PantallaV5 titulo={titulo} respaldo={respaldo}>
+      {noExiste ? (
+        noEncontrado()
+      ) : isPending ? (
+        <EsqueletoCarga filas={3} />
+      ) : (
+        <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+      )}
+    </PantallaV5>
+  );
 }
 
 const estilos = StyleSheet.create({
+  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
   grupo: { gap: 6 },
   resumen: { borderTopWidth: v2.medidas.lineaGruesa, borderTopColor: v2.colores.tinta },
   filaCambio: {

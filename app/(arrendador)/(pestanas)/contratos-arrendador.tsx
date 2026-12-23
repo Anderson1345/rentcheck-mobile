@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ContratoResumen } from '@/api/contratos';
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { AccionTexto } from '@/componentes/v2/AccionTexto';
+import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { Boton } from '@/componentes/v5/Boton';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { FilaBorradorV5, FilaContratoV5 } from '@/componentes/v5/contratos/FilaContratoV5';
@@ -49,10 +50,12 @@ export default function ContratosArrendador() {
   // Un filtro que llega por la ruta manda sobre el elegido antes; luego se puede cambiar como siempre.
   const { filtro: filtroRuta } = useLocalSearchParams<{ filtro?: string }>();
   const deRuta = FILTROS.find((f) => f.valor === filtroRuta)?.valor;
-  const [eleccion, setEleccion] = useState<{ filtro: FiltroContratos | null; ruta?: string }>(() => ({
-    filtro: deRuta ?? null,
-    ruta: filtroRuta,
-  }));
+  const [eleccion, setEleccion] = useState<{ filtro: FiltroContratos | null; ruta?: string }>(
+    () => ({
+      filtro: deRuta ?? null,
+      ruta: filtroRuta,
+    }),
+  );
   const setFiltro = (nuevo: FiltroContratos) => setEleccion({ filtro: nuevo, ruta: filtroRuta });
   const [busqueda, setBusqueda] = useState('');
   const [refrescando, setRefrescando] = useState(false);
@@ -84,13 +87,13 @@ export default function ContratosArrendador() {
   const unidadDelBorrador = inmuebles.data
     ?.flatMap((i) => i.unidades ?? [])
     .find((u) => u.id === borrador?.datos.unidadId)?.nombre;
-  const pestanas = FILTROS.filter((f) => f.valor !== 'EN_MORA' || conteos.EN_MORA > 0 || filtro === 'EN_MORA').map(
-    (f) => ({
-      clave: f.valor,
-      etiqueta: `${f.etiqueta} · ${conteos[f.valor]}`,
-      etiquetaAccesible: `${f.etiqueta}, ${conteos[f.valor]}`,
-    }),
-  );
+  const pestanas = FILTROS.filter(
+    (f) => f.valor !== 'EN_MORA' || conteos.EN_MORA > 0 || filtro === 'EN_MORA',
+  ).map((f) => ({
+    clave: f.valor,
+    etiqueta: `${f.etiqueta} · ${conteos[f.valor]}`,
+    etiquetaAccesible: `${f.etiqueta}, ${conteos[f.valor]}`,
+  }));
 
   return (
     <ScrollView
@@ -98,7 +101,10 @@ export default function ContratosArrendador() {
       keyboardShouldPersistTaps="handled"
       style={estilos.pantalla}
       refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
+      contentContainerStyle={[
+        estilos.contenido,
+        { paddingTop: top + 24, paddingBottom: bottom + 32 },
+      ]}
     >
       <View style={estilos.titulo}>
         <View style={estilos.textosTitulo}>
@@ -120,6 +126,7 @@ export default function ContratosArrendador() {
         />
       ) : null}
 
+      <AvisoSinConexion hayDatos={data !== undefined} style={estilos.sinSenal} />
       {data === undefined && isPending ? (
         <View style={estilos.bloque}>
           <EsqueletoV2 filas={4} />
@@ -127,7 +134,7 @@ export default function ContratosArrendador() {
       ) : data === undefined && isError ? (
         <View style={[estilos.bloque, estilos.grupo]}>
           <Aviso mensaje={mensajeDeError(error)} />
-          <AccionTexto titulo="Reintentar" onPress={() => void refetch()} />
+          <BotonTexto titulo="Reintentar" onPress={() => void refetch()} />
         </View>
       ) : contratos.length === 0 ? (
         <EstadoVacio
@@ -164,7 +171,9 @@ export default function ContratosArrendador() {
           </ScrollView>
           {visibles.length === 0 ? (
             <Text style={estilos.vacio}>
-              {busqueda.trim() ? `Ningún contrato coincide con «${busqueda.trim()}».` : VACIO[filtro]}
+              {busqueda.trim()
+                ? `Ningún contrato coincide con «${busqueda.trim()}».`
+                : VACIO[filtro]}
             </Text>
           ) : (
             <View testID={filtro === 'FINALIZADOS' ? 'seccion-cerrados' : 'lista-contratos'}>
@@ -187,9 +196,15 @@ export default function ContratosArrendador() {
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: v5.colores.crema },
   contenido: { paddingHorizontal: 22, flexGrow: 1 },
-  titulo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 },
+  titulo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: 12,
+  },
   textosTitulo: { flex: 1, minWidth: 0, gap: 4 },
   bloque: { marginTop: 20 },
+  sinSenal: { marginTop: 14 },
   grupo: { gap: 8 },
   busqueda: {
     marginTop: 16,

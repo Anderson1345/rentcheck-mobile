@@ -11,7 +11,7 @@ import { pagosAprobadosDelPeriodo, pagosPorRevisarDelPeriodo } from '../../../pa
 import { fuentes, v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import { ErrorConReintento } from '../../inquilino/PortalInquilino';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { EsqueletoV2 } from '../../v2/EsqueletoV2';
 import { Boton } from '../Boton';
 import { Cifra } from '../Cifra';
@@ -129,5 +129,10 @@ function DetalleEnRevision({ periodo, contratoId }: Props) {
 const estilos = StyleSheet.create({
   bloque: { gap: 8, paddingBottom: 6 },
   texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
-  destacado: { fontFamily: fuentes.negrita, fontSize: 15, lineHeight: 22, color: v5.colores.ladrilloTexto },
+  destacado: {
+    fontFamily: fuentes.negrita,
+    fontSize: 15,
+    lineHeight: 22,
+    color: v5.colores.ladrilloTexto,
+  },
 });

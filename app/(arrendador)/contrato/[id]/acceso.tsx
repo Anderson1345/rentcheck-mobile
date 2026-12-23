@@ -1,35 +1,40 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 
 import type { ContratoDetalle } from '@/api/contratos';
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { CodigoAcceso } from '@/componentes/contratos/CodigoAcceso';
+import { Boton } from '@/componentes/v5/Boton';
+import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { useRegenerarCodigo } from '@/consultas/contratos';
-import { espaciado } from '@/tema';
+import { codigoExpirado } from '@/contratos/lectura';
+
+const TITULO = 'Código de acceso';
 
 /**
- * Código de acceso del contrato (R2-B): la sección que antes vivía en el detalle, sin cambios. Con el
- * contrato vinculado no hay código (solo la explicación); si no, código, QR, copiar, compartir y regenerar.
+ * Código de acceso del contrato (v5): el código es el protagonista, con su vigencia, enviar, copiar y QR.
+ * Con el contrato vinculado no hay código (solo la explicación). Regenerarlo pide confirmación: el
+ * anterior deja de servir.
  */
 export default function AccesoContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <CargaContrato id={id}>{(contrato) => <Acceso contrato={contrato} />}</CargaContrato>;
+  return (
+    <CargaContrato id={id} titulo={TITULO}>
+      {(contrato) => <Acceso contrato={contrato} />}
+    </CargaContrato>
+  );
 }
 
 function Acceso({ contrato: c }: { contrato: ContratoDetalle }) {
   const regenerar = useRegenerarCodigo(c.id);
   const [error, setError] = useState<string | null>(null);
   const enCurso = useRef(false);
-
-  if (c.vinculado) {
-    return <Aviso tono="informacion" mensaje="El inquilino ya vinculó este contrato." />;
-  }
-  if (!c.codigo_acceso) {
-    return <Aviso tono="informacion" mensaje="Este contrato no tiene código de acceso." />;
-  }
+  const acceso = c.vinculado ? null : c.codigo_acceso;
+  const expirado = acceso ? codigoExpirado(acceso.expira_en) : false;
 
   async function confirmarRegenerar() {
     if (enCurso.current) return;
@@ -44,24 +49,42 @@ function Acceso({ contrato: c }: { contrato: ContratoDetalle }) {
     }
   }
 
+  const pedirRegenerar = () =>
+    Alert.alert('Regenerar código', 'El código anterior dejará de servir.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Regenerar', style: 'destructive', onPress: () => void confirmarRegenerar() },
+    ]);
+
   return (
-    <View style={estilos.grupo}>
-      {error ? <Aviso mensaje={error} /> : null}
-      <CodigoAcceso
-        acceso={c.codigo_acceso}
-        nombreInquilino={c.inquilino.nombre}
-        regenerando={regenerar.isPending}
-        onRegenerar={() =>
-          Alert.alert('Regenerar código', 'El código anterior dejará de servir.', [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Regenerar', style: 'destructive', onPress: () => void confirmarRegenerar() },
-          ])
-        }
-      />
-    </View>
+    <PantallaV5
+      ceja={c.unidad.nombre}
+      titulo={
+        acceso && !expirado ? `Mándale su código a ${primerNombre(c.inquilino.nombre)}` : TITULO
+      }
+      respaldo="/contratos-arrendador"
+    >
+      {acceso ? (
+        <>
+          <CodigoAcceso acceso={acceso} nombreInquilino={c.inquilino.nombre} />
+          {error ? <Aviso mensaje={error} /> : null}
+          <Boton
+            titulo="Regenerar código"
+            tituloCargando="Regenerando…"
+            cargando={regenerar.isPending}
+            variante={expirado ? 'tinta' : 'linea'}
+            onPress={pedirRegenerar}
+          />
+        </>
+      ) : (
+        <Aviso
+          tono="informacion"
+          mensaje={
+            c.vinculado
+              ? 'El inquilino ya vinculó este contrato.'
+              : 'Este contrato no tiene código de acceso.'
+          }
+        />
+      )}
+    </PantallaV5>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
-});

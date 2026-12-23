@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
 
+import { CampoTexto } from '../../CampoTexto';
 import type { InquilinoFicha } from '../../../api/contratos';
 import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas';
 import { ChipEstado } from '../../ChipEstado';
 import { Segmento } from '../Segmento';
-import { Ayuda, CampoV5, estilosPaso, FilaEleccion, MensajeError } from './Controles';
+import { Ayuda, estilosPaso, FilaEleccion, MensajeError } from '../formulario/Controles';
 
 interface Props {
   valores: BorradorContrato;
@@ -56,7 +57,7 @@ export function PasoInquilinoV5({ valores, errores, inquilinos, cambiar }: Props
         </>
       ) : (
         <>
-          <CampoV5
+          <CampoTexto
             etiqueta="Nombre completo"
             valor={valores.nombre}
             onCambio={(nombre) => cambiar({ nombre })}
@@ -64,7 +65,7 @@ export function PasoInquilinoV5({ valores, errores, inquilinos, cambiar }: Props
             autoCapitalize="words"
             returnKeyType="next"
           />
-          <CampoV5
+          <CampoTexto
             etiqueta="Número de cédula"
             valor={valores.documento}
             onCambio={(documento) => cambiar({ documento })}
@@ -73,7 +74,7 @@ export function PasoInquilinoV5({ valores, errores, inquilinos, cambiar }: Props
             returnKeyType="next"
             ayuda="Si esta persona ya usa RentCheck, el contrato queda en su cuenta por la cédula."
           />
-          <CampoV5
+          <CampoTexto
             etiqueta="Celular"
             valor={valores.telefono}
             onCambio={(telefono) => cambiar({ telefono })}

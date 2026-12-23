@@ -10,7 +10,7 @@ import { PortadaInmueble } from '../../inmuebles/PortadaInmueble';
 import { Boton } from '../Boton';
 import { Ceja } from '../Ceja';
 import { Titular } from '../Titular';
-import { estilosPaso, MensajeError, Punto } from './Controles';
+import { estilosPaso, MensajeError, Punto } from '../formulario/Controles';
 
 interface Props {
   unidadId: string | null;

@@ -8,7 +8,6 @@ import type {
 } from '../api/contratos';
 import { ESTADOS_CONTRATO } from '../componentes/estados';
 import type { TonoEstado } from '../tema';
-import { formatearFechaCorta } from '../utilidades/fechas';
 
 export type FiltroContratos =
   'ACTIVOS' | 'EN_MORA' | 'SIN_VINCULAR' | 'PROGRAMADOS' | 'FINALIZADOS';
@@ -101,45 +100,6 @@ export const ESTADO_PAGO_FILA: Record<EstadoPagoContratoApi, EstadoFila> = {
   EN_MORA: { texto: 'En mora', tono: 'peligro' },
   PENDIENTE: { texto: 'Pendiente', tono: 'advertencia' },
 };
-
-/**
- * Estado que se ve a la derecha de la fila. Un programado dice "Programado"; un contrato que debe dice
- * "En mora" aunque esté cerrado; un cerrado sin deuda, "Cerrado"; un activo sin vincular, "Sin vincular";
- * si no, su estado de pago.
- */
-export function estadoDeFila(c: ContratoResumen): EstadoFila {
-  if (c.estado === 'PROGRAMADO') return { texto: 'Programado', tono: 'programado' };
-  if (c.estado_pago === 'EN_MORA') return ESTADO_PAGO_FILA.EN_MORA;
-  if (esCerrado(c)) return { texto: 'Cerrado', tono: 'neutro' };
-  if (!c.vinculado) return { texto: 'Sin vincular', tono: 'neutro' };
-  return ESTADO_PAGO_FILA[c.estado_pago];
-}
-
-/** "Unidad · hasta 30/09/2027", o cómo empezará o se cerró. */
-export function subtituloDeFila(c: ContratoResumen): string {
-  const unidad = c.unidad.nombre;
-  switch (c.estado) {
-    case 'PROGRAMADO':
-      return `${unidad} · desde ${formatearFechaCorta(c.fecha_inicio)}`;
-    case 'VENCIDO':
-      return `${unidad} · finalizó el ${formatearFechaCorta(c.fecha_fin)}`;
-    case 'TERMINADO_ANTICIPADAMENTE':
-      return `${unidad} · terminado anticipadamente`;
-    case 'CANCELADO':
-      return `${unidad} · cancelado`;
-    default:
-      return `${unidad} · hasta ${formatearFechaCorta(c.fecha_fin)}`;
-  }
-}
-
-/** Iniciales del nombre (primera y última palabra): "José Felipe de la Peña" → "JP". */
-export function inicialesDe(nombre: string): string {
-  const palabras = nombre.trim().split(/\s+/).filter(Boolean);
-  if (palabras.length === 0) return '?';
-  const primera = palabras[0].charAt(0);
-  const ultima = palabras.length > 1 ? palabras[palabras.length - 1].charAt(0) : '';
-  return `${primera}${ultima}`.toUpperCase();
-}
 
 export const ETIQUETA_DOCUMENTO: Record<TipoDocumentoContrato, string> = {
   CONTRATO_ORIGINAL: 'Contrato original',

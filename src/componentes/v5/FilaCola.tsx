@@ -19,6 +19,9 @@ interface Props {
   icono?: NombreIconoV5;
   onPress: () => void;
   accessibilityLabel?: string;
+  /** Máximo de líneas a la vista; el lector de pantalla siempre lee el texto completo. */
+  lineasTitulo?: number;
+  lineasSubtitulo?: number;
   testID?: string;
 }
 
@@ -32,6 +35,8 @@ export function FilaCola({
   icono,
   onPress,
   accessibilityLabel,
+  lineasTitulo,
+  lineasSubtitulo,
   testID,
 }: Props) {
   const etiqueta =
@@ -61,13 +66,19 @@ export function FilaCola({
         </View>
       ) : null}
       <View style={estilos.textos}>
-        <Text style={estilos.titulo}>{titulo}</Text>
+        <Text numberOfLines={lineasTitulo} style={estilos.titulo}>
+          {titulo}
+        </Text>
         {distintivo ? (
           <View style={estilos.distintivo}>
             <Text style={estilos.textoDistintivo}>{distintivo}</Text>
           </View>
         ) : null}
-        {subtitulo ? <Text style={estilos.subtitulo}>{subtitulo}</Text> : null}
+        {subtitulo ? (
+          <Text numberOfLines={lineasSubtitulo} style={estilos.subtitulo}>
+            {subtitulo}
+          </Text>
+        ) : null}
       </View>
       <IconoV5 nombre="adelante" tamano={20} />
     </Pressable>

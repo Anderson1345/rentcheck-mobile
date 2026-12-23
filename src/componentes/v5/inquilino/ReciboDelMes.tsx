@@ -13,7 +13,7 @@ import { v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaCorta } from '../../../utilidades/fechas';
 import { EsqueletoCarga } from '../../EsqueletoCarga';
-import { ErrorConReintento } from '../../inquilino/PortalInquilino';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { nombreArchivoRecibo, useDescarga } from '../../recibos/Recibos';
 import { Boton } from '../Boton';
 import { Ceja } from '../Ceja';

@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 import { establecerManejador401, establecerProveedorToken } from '@/api/cliente';
 import { GruposPorSesion } from '@/componentes/navegacion/GruposPorSesion';
 import { crearClienteDeConsultas } from '@/consultas/cliente-consultas';
+import { borrarBorrador } from '@/contratos/borrador';
 import { almacenSeguro } from '@/sesion/almacen';
 import { crearControladorSesion } from '@/sesion/controlador';
 import { SesionProvider, useSesion } from '@/sesion/SesionProvider';
@@ -32,6 +33,7 @@ const controladorSesion = crearControladorSesion({
   almacen: almacenSeguro,
   // Al cerrar sesión no debe quedar en memoria nada del usuario anterior.
   limpiarCache: () => clienteDeConsultas.clear(),
+  alCerrarAMano: borrarBorrador,
 });
 establecerProveedorToken(() => controladorSesion.obtenerToken());
 establecerManejador401((tokenEnviado) => controladorSesion.alRecibir401(tokenEnviado));

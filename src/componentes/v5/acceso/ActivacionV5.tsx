@@ -19,10 +19,10 @@ import { useSesion } from '@/sesion/SesionProvider';
 import { v5 } from '@/tema';
 import { AvisoIngreso } from './AvisoIngreso';
 import { CampoAcceso } from './CampoAcceso';
-import * as Clipboard from 'expo-clipboard';
 import { PantallaAccesoV5 } from './PantallaAccesoV5';
 import { Boton } from '../Boton';
 import { useEnvioExclusivo } from './usarEnvioExclusivo';
+import { usePegarCodigo } from './usePegarCodigo';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
 
 const ETIQUETA_PASO = 'Inquilino';
@@ -66,13 +66,15 @@ export function FormularioCodigo({
   onValidado: (codigo: string, datos: RespuestaValidarCodigo) => void;
 }) {
   const [valor, setValor] = useState(formatearCodigoEscrito(codigoInicial));
-  const pegando = useRef(false);
-  const codigoEditado = useRef(0);
   const enCurso = useRef(false);
   const [errorCampo, setErrorCampo] = useState<string | undefined>();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const mensajeError = errorCampo ?? errorServidor;
+  const { pegar, anotarCambio } = usePegarCodigo({
+    alPegar: cambiarCodigo,
+    alFallar: setErrorCampo,
+  });
 
   async function continuar() {
     if (enCurso.current) return;
@@ -85,7 +87,7 @@ export function FormularioCodigo({
     setErrorCampo(undefined);
     setErrorServidor(null);
     enCurso.current = true;
-    codigoEditado.current += 1;
+    anotarCambio();
     setEnviando(true);
     try {
       onValidado(resultado.codigo, await validarCodigoAcceso(resultado.codigo));
@@ -98,25 +100,10 @@ export function FormularioCodigo({
   }
 
   function cambiarCodigo(texto: string) {
-    codigoEditado.current += 1;
+    anotarCambio();
     setValor(formatearCodigoEscrito(texto));
     setErrorCampo(undefined);
     setErrorServidor(null);
-  }
-
-  async function pegar() {
-    if (enCurso.current || pegando.current) return;
-    const revision = codigoEditado.current;
-    pegando.current = true;
-    try {
-      const texto = await Clipboard.getStringAsync();
-      // Solo llena el campo: la persona decide cuándo enviarlo.
-      if (texto && revision === codigoEditado.current) cambiarCodigo(texto);
-    } catch {
-      if (revision === codigoEditado.current) setErrorCampo('No pudimos pegar el código. Puedes escribirlo.');
-    } finally {
-      pegando.current = false;
-    }
   }
 
   return (
@@ -137,8 +124,15 @@ export function FormularioCodigo({
         editable={!enviando}
         onSubmitEditing={() => void continuar()}
       />
-      <Boton titulo="Pegar código" icono="copiar" variante="linea"
-        deshabilitado={enviando} onPress={() => void pegar()} />
+      <Boton
+        titulo="Pegar código"
+        icono="copiar"
+        variante="linea"
+        deshabilitado={enviando}
+        onPress={() => {
+          if (!enCurso.current) void pegar();
+        }}
+      />
       <Boton
         variante="ambar"
         titulo={mensajeError ? 'Probar otro código' : 'Ver mi contrato'}
@@ -147,7 +141,8 @@ export function FormularioCodigo({
         onPress={() => void continuar()}
       />
       <TextoV2 variante="filaSubtitulo" color={v5.colores.texto} style={estilos.pista}>
-        El código tiene 8 letras o números y sirve por 7 días. Si ya venció, pídele uno nuevo a tu arrendador.
+        El código tiene 8 letras o números y sirve por 7 días. Si ya venció, pídele uno nuevo a tu
+        arrendador.
       </TextoV2>
     </View>
   );
@@ -178,33 +173,35 @@ export function PasoCuenta({
     defaultValues: { correo: '', contrasena: '', confirmacion: '' },
   });
 
-  const alEnviar = useEnvioExclusivo(handleSubmit(async (valores) => {
-    setErrorServidor(null);
-    try {
-      const respuesta = await completarRegistroInquilino({
-        codigo,
-        correo: valores.correo,
-        contrasena: valores.contrasena,
-      });
-      if (requiereVerificacion(respuesta)) {
-        // Con correo activo el servidor no entrega token: primero hay que verificar el correo.
-        router.replace({
-          pathname: '/verifica-correo',
-          params: { correo: respuesta.correo, rol: 'inquilino' },
+  const alEnviar = useEnvioExclusivo(
+    handleSubmit(async (valores) => {
+      setErrorServidor(null);
+      try {
+        const respuesta = await completarRegistroInquilino({
+          codigo,
+          correo: valores.correo,
+          contrasena: valores.contrasena,
         });
-        return;
+        if (requiereVerificacion(respuesta)) {
+          // Con correo activo el servidor no entrega token: primero hay que verificar el correo.
+          router.replace({
+            pathname: '/verifica-correo',
+            params: { correo: respuesta.correo, rol: 'inquilino' },
+          });
+          return;
+        }
+        await iniciarSesion(respuesta);
+      } catch (error) {
+        if (error instanceof ErrorApi && error.codigo === 'REQUIERE_INICIO_SESION') {
+          onYaTieneCuenta();
+        } else if (error instanceof ErrorApi && error.status === 404) {
+          onCodigoInvalido(mensajeDeErrorActivacion(error));
+        } else {
+          setErrorServidor(mensajeDeErrorActivacion(error));
+        }
       }
-      await iniciarSesion(respuesta);
-    } catch (error) {
-      if (error instanceof ErrorApi && error.codigo === 'REQUIERE_INICIO_SESION') {
-        onYaTieneCuenta();
-      } else if (error instanceof ErrorApi && error.status === 404) {
-        onCodigoInvalido(mensajeDeErrorActivacion(error));
-      } else {
-        setErrorServidor(mensajeDeErrorActivacion(error));
-      }
-    }
-  }));
+    }),
+  );
 
   return (
     <PantallaAccesoV5
@@ -222,7 +219,9 @@ export function PasoCuenta({
     >
       {datos.nombreUnidad || datos.direccionInmueble ? (
         <View style={estilos.datos}>
-          {datos.nombreUnidad ? <DatoContrato etiqueta="Unidad" valor={datos.nombreUnidad} /> : null}
+          {datos.nombreUnidad ? (
+            <DatoContrato etiqueta="Unidad" valor={datos.nombreUnidad} />
+          ) : null}
           {datos.direccionInmueble ? (
             <DatoContrato etiqueta="Dirección" valor={datos.direccionInmueble} />
           ) : null}

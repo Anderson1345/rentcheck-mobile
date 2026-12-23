@@ -9,7 +9,7 @@ import ReportarPago from '../../app/(inquilino)/reportar-pago';
 import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
 import type { EstadoCuenta, PeriodoCuenta } from '../api/contratos';
 import type { RespuestaLecturaComprobante } from '../api/lectorComprobante';
-import { SelectorFecha } from '../componentes/contratos/PasoFechas';
+import { SelectorFecha } from '../componentes/contratos/SelectorFecha';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import {
   MENSAJE_IA_NO_DISPONIBLE,
@@ -18,7 +18,14 @@ import {
   TEXTO_SIN_LECTURA,
 } from '../pagos/lecturaComprobante';
 import { crearToken } from '../pruebas/crearToken';
-import { botonDe, campoDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import {
+  botonDe,
+  campoDe,
+  escribirEn,
+  hayBoton,
+  renderizarPantalla,
+  textosDe,
+} from '../pruebas/pantallas';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
 import type { DatosSesion } from '../sesion/tipos';
 
@@ -162,7 +169,10 @@ const llamadasA = (ruta: string) => mockSubir.mock.calls.filter(([r]) => r === r
 // ---- Ayudas ----
 
 const montar = (pantalla: ReactNode) =>
-  renderizarPantalla(<ContratoSeleccionadoProvider>{pantalla}</ContratoSeleccionadoProvider>, sesion);
+  renderizarPantalla(
+    <ContratoSeleccionadoProvider>{pantalla}</ContratoSeleccionadoProvider>,
+    sesion,
+  );
 type Raiz = Awaited<ReturnType<typeof montar>>['raiz'];
 const esperar = () =>
   act(async () => {
@@ -170,7 +180,13 @@ const esperar = () =>
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
   await act(async () => {
-    const boton = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0] ?? botonDe(raiz, titulo);
+    const boton =
+      raiz.root.findAll(
+        (n) =>
+          typeof n.props.onPress === 'function' &&
+          n.props.accessibilityRole === 'button' &&
+          n.props.accessibilityLabel === titulo,
+      )[0] ?? botonDe(raiz, titulo);
     boton.props.onPress();
   });
   await esperar();
@@ -248,7 +264,9 @@ describe('RP20-B: la foto se lee sola', () => {
     const { raiz } = await montar(<ReportarPago />);
     expect(hayBoton(raiz, 'Revisar con IA')).toBe(false);
     expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(0);
-    expect(textosDe(raiz)).toContain('La foto se envía a un servicio de IA para leerla. No se guarda.');
+    expect(textosDe(raiz)).toContain(
+      'La foto se envía a un servicio de IA para leerla. No se guarda.',
+    );
 
     await elegirFoto(raiz);
     expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
@@ -320,7 +338,6 @@ describe('RP20-B: la foto se lee sola', () => {
     await esperar();
     expect(hayTarjeta(raiz)).toBe(true);
   });
-
 });
 
 describe('RP20-B: tarjeta del resultado', () => {
@@ -451,7 +468,6 @@ describe('RP20-B: tarjeta del resultado', () => {
     await esperar();
     expect(hayTarjeta(raiz)).toBe(false);
   });
-
 });
 
 describe('RP20-B: los datos leídos quedan prellenados', () => {

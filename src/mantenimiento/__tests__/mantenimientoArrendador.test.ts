@@ -22,7 +22,6 @@ import {
   contarPorEstado,
   filtrarPorEstado,
   filtrosAParametros,
-  FRASE_ESTADO_ARRENDADOR,
   hayFiltros,
   listaDeSegmento,
   OPCIONES_FILTRO_URGENCIA,
@@ -199,14 +198,6 @@ describe('acciones, frases y confirmación por estado', () => {
     ]);
     expect(accionesDeEstado('RESUELTO')).toEqual([]);
     expect(TEXTO_YA_RESUELTA).toBe('Esta solicitud ya está resuelta');
-  });
-
-  it('frase por estado desde el punto de vista del arrendador (no la del inquilino)', () => {
-    expect(FRASE_ESTADO_ARRENDADOR).toEqual({
-      PENDIENTE: 'Está esperando que la atiendas',
-      EN_PROCESO: 'La estás atendiendo',
-      RESUELTO: 'La marcaste como resuelta',
-    });
   });
 
   it('la confirmación dice qué va a pasar; resolver avisa que queda cerrada y no promete notificaciones', () => {

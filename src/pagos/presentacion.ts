@@ -11,7 +11,20 @@ import { diaDePeriodo } from './reglas';
 
 // ---- Nombres y fechas ----
 
-const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES_CORTOS = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
 
 /** "2026-12-04T15:00:00Z" → "4 dic" (el día de Bogotá). */
 export function diaMesCorto(fecha: FechaNegocio): string {
@@ -204,9 +217,12 @@ export interface TitularCuaderno {
  * parciales vencidos), «Diciembre en revisión» o «Al día hasta noviembre» (el último mes pagado).
  */
 export function titularCuaderno(periodos: readonly PeriodoCuenta[]): TitularCuaderno {
-  if (periodos.length === 0) return { texto: 'Sin períodos todavía', tono: 'normal', mesesAdeudados: 0 };
+  if (periodos.length === 0)
+    return { texto: 'Sin períodos todavía', tono: 'normal', mesesAdeudados: 0 };
   const ordenados = [...periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
-  const adeudados = ordenados.filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL').length;
+  const adeudados = ordenados.filter(
+    (p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL',
+  ).length;
   if (adeudados > 0) {
     return {
       texto: `Debe ${adeudados} ${adeudados === 1 ? 'mes' : 'meses'}`,
@@ -255,7 +271,8 @@ export function pagosAprobadosDelPeriodo(
 ): PagoRespuesta[] {
   const dia = diaDePeriodo(periodo);
   return pagos.filter(
-    (p) => p.estado === 'APROBADO' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
+    (p) =>
+      p.estado === 'APROBADO' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
   );
 }
 
@@ -267,6 +284,23 @@ export function pagosPorRevisarDelPeriodo(
 ): PagoRespuesta[] {
   const dia = diaDePeriodo(periodo);
   return pagos.filter(
-    (p) => p.estado === 'PENDIENTE' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
+    (p) =>
+      p.estado === 'PENDIENTE' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
   );
+}
+
+/**
+ * El sello del recibo de un pago: el del mes que cubre (pagado o abono) y solo en el más reciente de ese mes,
+ * para no sellar «PAGADO» un abono anterior. Sin el estado del mes, sin sello. `recibos` llega del más
+ * reciente al más antiguo.
+ */
+export function selloDeRecibo(
+  recibo: { pago_id: string; periodo: string },
+  recibos: readonly { pago_id: string; periodo: string }[],
+  periodos: readonly PeriodoCuenta[] | undefined,
+): 'pagado' | 'abono' | null {
+  const dia = diaDePeriodo(recibo.periodo);
+  const ultimo = recibos.find((r) => diaDePeriodo(r.periodo) === dia);
+  if (ultimo?.pago_id !== recibo.pago_id) return null;
+  return selloDePeriodo(periodos?.find((p) => diaDePeriodo(p.periodo) === dia)?.estado);
 }
