@@ -253,9 +253,18 @@ const SESION: DatosSesion = {
   usuario: { id: 'a1', nombre: 'Marta', correo: 'm@x.co' },
 };
 
+/** Las pantallas abiertas: una que quede montada se repinta después y pisa lo simulado de la siguiente. */
+let montadas: Raiz[] = [];
+async function cerrarPantallas() {
+  const abiertas = montadas;
+  montadas = [];
+  await act(async () => abiertas.forEach((raiz) => raiz.unmount()));
+}
+
 async function montar(extra: Record<string, string> = {}, sesion: DatosSesion | null = null) {
   mockParams = extra;
   const r = await renderizarPantalla(<Nuevo />, sesion);
+  montadas.push(r.raiz);
   await esperar();
   return r;
 }
@@ -324,7 +333,10 @@ beforeEach(() => {
   mockPost.mockResolvedValue({ id: 'nuevo1' });
 });
 
-afterEach(restaurarReloj);
+afterEach(async () => {
+  await cerrarPantallas();
+  restaurarReloj();
+});
 
 describe('Asistente: cédula del arrendador (B-16)', () => {
   it('sin cédula no empieza el asistente: mensaje y botón a Mi perfil', async () => {
@@ -897,7 +909,7 @@ describe('Asistente: borrador (RD5-5)', () => {
     await llenarArriendo(raiz, '2000000');
     await atras();
     await pulsar(raiz, 'Guardar borrador y salir');
-    return raiz;
+    await cerrarPantallas();
   }
 
   it('«Guardar borrador y salir» lo deja cifrado, del usuario de la sesión y de menos de 2 KB', async () => {
