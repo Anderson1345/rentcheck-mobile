@@ -2,8 +2,9 @@
 // pasan como llegan.
 import type { RespuestaAsistente } from '../../api/asistente';
 import type { RolSesion } from '../../sesion/tipos';
+import { estaReemplazado, type MensajeChat } from '../conversacion';
 import { prepararRespuesta } from '../respuesta';
-import { textoConsultado } from '../textos';
+import { resumenDeTexto, textoConsultado } from '../textos';
 
 const RECIBIDA = Date.UTC(2026, 9, 2, 17);
 const base = { respuesta: 'Hola.', acciones: [], herramientas_usadas: [] };
@@ -130,4 +131,58 @@ describe('hora de consulta', () => {
     expect(textoConsultado('2026-10-02T17:05:00Z', new Date('2026-10-02T18:00:00Z'))).toBe('Consultado a las 12:05 p. m.');
     expect(textoConsultado('2026-10-02T05:05:00Z', new Date('2026-10-02T18:00:00Z'))).toBe('Consultado a las 12:05 a. m.');
   });
+});
+
+describe('texto junto a un borrador', () => {
+  const resumir = (texto: string, borrador: object, rol: RolSesion = 'arrendador') =>
+    resumenDeTexto(texto, preparar({ borrador }, rol).borrador!);
+  const OPCION = { inmueble_id: 'i', unidad_id: 'u', unidad: 'Apto 101', direccion: 'Calle 1', libre: true };
+
+  it('deja la primera línea, las preguntas y lo que no se pudo; lo repetido queda en «Ver todo»', () => {
+    expect(
+      resumir(
+        [
+          'Preparé el borrador del contrato.',
+          'Arriendo de $1.164.000 al mes.',
+          'Hay varias unidades que coinciden. ¿Cuál es? Apto 101 (Calle 1); Apto 102 (Calle 1).',
+          'No pude confirmar el canon: escríbelo en cifras.',
+          'Falta: la cédula.',
+          'Ojo: supera el tope.',
+          'Ojo: otra cosa.',
+          'Es solo una propuesta.',
+        ].join('\n'),
+        { ...CONTRATO, opciones_unidad: [OPCION], avisos: [{ codigo: 'SUPERA_TOPE', mensaje: 'supera el tope.' }] },
+      ),
+    ).toEqual({
+      resumen: [
+        'Preparé el borrador del contrato.',
+        'Hay varias unidades que coinciden. ¿Cuál es?',
+        'No pude confirmar el canon: escríbelo en cifras.',
+        'Ojo: otra cosa.',
+      ].join('\n'),
+      hayMas: true,
+    });
+  });
+
+  it('sin opciones para tocar, la pregunta va completa', () => {
+    const texto = 'Preparé el borrador.\n¿Cuál es? Apto 101 o Apto 102.';
+    expect(resumir(texto, CONTRATO)).toEqual({ resumen: texto, hayMas: false });
+  });
+
+  it('nunca oculta una emergencia', () => {
+    const { resumen } = resumir(
+      'Si hay peligro, llama primero al 123, o al 164 si es gas.\nPreparé la solicitud.\nGotea.',
+      ARREGLO,
+      'inquilino',
+    );
+    expect(resumen).toBe('Si hay peligro, llama primero al 123, o al 164 si es gas.\nPreparé la solicitud.');
+  });
+});
+
+it('un borrador queda reemplazado por uno posterior del mismo tipo, salvo que ya se usó', () => {
+  const de = (id: number, borrador: object, extra: object = {}) =>
+    ({ id, autor: 'ASISTENTE', texto: '', acciones: [], borrador, ...extra }) as unknown as MensajeChat;
+  const uso = { uso: { tipo: 'CONTRATO_CREADO', contratoId: 'c' } };
+  const lista = [de(1, CONTRATO), de(2, COBROS), de(3, CONTRATO, uso), de(4, CONTRATO)];
+  expect(lista.map((m) => estaReemplazado(m, lista))).toEqual([true, false, false, false]);
 });

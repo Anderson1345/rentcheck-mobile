@@ -16,9 +16,13 @@ import {
   MENSAJE_DOCUMENTO_NO_DISPONIBLE,
 } from '@/asistente/abrirDocumento';
 import type { DestinoEjecutable } from '@/asistente/acciones';
-import { LARGO_MAXIMO_MENSAJE, type MensajeChat } from '@/asistente/conversacion';
+import {
+  estaReemplazado,
+  LARGO_MAXIMO_MENSAJE,
+  type MensajeChat,
+} from '@/asistente/conversacion';
 import { SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
-import { textoConsultado } from '@/asistente/textos';
+import { resumenDeTexto, textoConsultado } from '@/asistente/textos';
 import { useConversacion } from '@/asistente/useConversacion';
 import type { RolSesion } from '@/sesion/tipos';
 import { fuentes, v5 } from '@/tema';
@@ -36,6 +40,7 @@ import { CabeceraPantalla } from '../PantallaV5';
 import { FilaCola } from '../FilaCola';
 import { Papel } from '../Papel';
 import { Titular } from '../Titular';
+import { BorradorContratoChat } from './BorradorContratoChat';
 import { FuentesLegales } from './FuentesLegales';
 import { TarjetaRespuesta } from './TarjetaRespuesta';
 
@@ -214,6 +219,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
           >
             <Turno
               mensaje={mensaje}
+              reemplazado={estaReemplazado(mensaje, mensajes)}
               abriendo={abriendo}
               onEjecutar={(accion) => void ejecutar(accion)}
             />
@@ -295,11 +301,16 @@ function ultimoIndiceDePersona(mensajes: readonly MensajeChat[]): number {
 
 type Ejecutar = (accion: DestinoEjecutable & { clave: string }) => void;
 
-function Turno({ mensaje, abriendo, onEjecutar }: {
+interface PropsTurno {
   mensaje: MensajeChat;
+  /** Su borrador ya no vale: hay uno más reciente del mismo tipo. */
+  reemplazado: boolean;
   abriendo: string | null;
   onEjecutar: Ejecutar;
-}) {
+}
+
+function Turno(props: PropsTurno) {
+  const { mensaje } = props;
   if (mensaje.autor === 'USUARIO') {
     return (
       <View testID="burbuja-persona" accessible accessibilityRole="header"
@@ -308,21 +319,33 @@ function Turno({ mensaje, abriendo, onEjecutar }: {
       </View>
     );
   }
-  return <FichaRespuesta mensaje={mensaje} abriendo={abriendo} onEjecutar={onEjecutar} />;
+  return <FichaRespuesta {...props} />;
 }
 
-function FichaRespuesta({ mensaje, abriendo, onEjecutar }: {
-  mensaje: MensajeChat;
-  abriendo: string | null;
-  onEjecutar: Ejecutar;
-}) {
+function FichaRespuesta({ mensaje, reemplazado, abriendo, onEjecutar }: PropsTurno) {
   // Al pintarse la ficha (y otra vez al volver a la pantalla): decide si «a las…» necesita la fecha.
   const [ahora] = useState(() => new Date(Date.now()));
+  const [verTodo, setVerTodo] = useState(false);
+  const { borrador } = mensaje;
+  const { resumen, hayMas } = borrador
+    ? resumenDeTexto(mensaje.texto, borrador)
+    : { resumen: mensaje.texto, hayMas: false };
+  const texto = verTodo ? mensaje.texto : resumen;
   return (
     <Papel style={estilos.ficha} estiloContenido={estilos.respuesta}>
-      <View testID="burbuja-asistente" accessible accessibilityLabel={`Asistente: ${mensaje.texto}`}>
-        <TextoV2 variante="cuerpo">{mensaje.texto}</TextoV2>
+      <View testID="burbuja-asistente" accessible accessibilityLabel={`Asistente: ${texto}`}>
+        <TextoV2 variante="cuerpo">{texto}</TextoV2>
       </View>
+      {borrador?.tipo === 'CONTRATO' ? (
+        <BorradorContratoChat mensaje={mensaje} borrador={borrador} reemplazado={reemplazado} />
+      ) : null}
+      {hayMas ? (
+        <BotonTexto
+          titulo={verTodo ? 'Ver menos' : 'Ver todo'}
+          accessibilityLabel={verTodo ? 'Ver menos de la respuesta' : 'Ver toda la respuesta'}
+          onPress={() => setVerTodo(!verTodo)}
+        />
+      ) : null}
       {mensaje.tarjetas?.map((tarjeta, i) => (
         <TarjetaRespuesta key={i} tarjeta={tarjeta} onAbrir={onEjecutar} />
       ))}

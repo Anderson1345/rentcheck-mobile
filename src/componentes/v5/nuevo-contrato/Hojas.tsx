@@ -14,6 +14,7 @@ import { BotonSalir } from './Marco';
 
 export function HojaSalir({
   paso,
+  reemplaza = false,
   error,
   onGuardar,
   onDescartar,
@@ -21,6 +22,8 @@ export function HojaSalir({
 }: {
   /** Número del paso (1 a 6). */
   paso: number;
+  /** Hay otro contrato guardado, que este reemplazaría. */
+  reemplaza?: boolean;
   error: string | null;
   onGuardar: () => void;
   onDescartar: () => void;
@@ -33,6 +36,12 @@ export function HojaSalir({
         <Text style={estilos.texto}>
           {`Puedes guardarlo como borrador y seguir en el paso ${paso} cuando vuelvas.`}
         </Text>
+        {reemplaza ? (
+          <Text style={estilos.texto}>
+            Ya tienes otro borrador guardado: si guardas este, lo reemplaza. Si sales sin guardar, el otro
+            sigue ahí.
+          </Text>
+        ) : null}
         {error ? <MensajeError mensaje={error} /> : null}
         <Boton titulo="Guardar borrador y salir" onPress={onGuardar} />
         <Boton titulo="Salir sin guardar" variante="linea" onPress={onDescartar} />

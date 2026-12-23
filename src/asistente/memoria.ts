@@ -3,7 +3,8 @@
 // otro dueño se lee vacía. La borran «Nueva consulta» y la sesión (al arrancar la app, al entrar y al cerrar, a
 // mano o por 401: ver sesion/controlador). Sin React y sin API: aquí solo está el estado.
 import type { RolSesion } from '../sesion/tipos';
-import type { MensajeChat } from './conversacion';
+import type { BorradorGuardado } from '../contratos/borrador';
+import { claveDeMensaje, type MensajeChat, type UsoBorrador } from './conversacion';
 
 export interface EstadoAsistente {
   mensajes: readonly MensajeChat[];
@@ -17,6 +18,12 @@ export interface EstadoAsistente {
   campo: string;
 }
 
+/**
+ * Un borrador que va del chat a la pantalla donde se revisa. Viaja por aquí y no por la URL; la pantalla lo
+ * suelta apenas lo recibe.
+ */
+export type Entrega = { tipo: 'CONTRATO'; borrador: BorradorGuardado };
+
 const VACIO: EstadoAsistente = {
   mensajes: [],
   enviando: false,
@@ -28,6 +35,7 @@ const VACIO: EstadoAsistente = {
 
 let dueno: string | null = null;
 let estado = VACIO;
+let entrega: Entrega | null = null;
 /** Sube con cada borrado: una respuesta que llega después ya no pertenece a la conversación. */
 let generacion = 0;
 /** Nunca se reinicia: el id de un mensaje borrado no lo hereda otro. */
@@ -77,9 +85,32 @@ export function cambiarMensaje(
   });
 }
 
+/** Lo que la app sabe con certeza que pasó con el borrador de `clave`; si el chat ya no lo tiene, nada. */
+export function marcarUso(clave: string, uso: UsoBorrador): void {
+  const mensaje = estado.mensajes.find((m) => claveDeMensaje(m) === clave);
+  if (mensaje) cambiarMensaje(mensaje.id, () => ({ uso }));
+}
+
+/** Deja un ejemplo en el campo, sin enviarlo. Si la persona ya había escrito algo, no se toca. */
+export function proponerTexto(de: string, texto: string): void {
+  cambiarAsistente(de, ({ campo }) => (campo.trim() === '' ? { campo: texto } : {}));
+}
+
+export function entregar(nueva: Entrega): void {
+  entrega = nueva;
+}
+
+export const leerEntrega = <T extends Entrega['tipo']>(tipo: T) =>
+  entrega?.tipo === tipo ? (entrega as Extract<Entrega, { tipo: T }>) : null;
+
+export function soltarEntrega(): void {
+  entrega = null;
+}
+
 /** Borra todo: mensajes, tarjetas, borradores y lo escrito. */
 export function limpiarAsistente(): void {
   generacion += 1;
   dueno = null;
+  entrega = null;
   if (estado !== VACIO) publicar(VACIO);
 }

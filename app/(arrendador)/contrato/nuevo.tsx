@@ -13,6 +13,14 @@ import {
   pasoDeErrorContrato,
 } from '@/api/errores';
 import type { Inmueble, UnidadInmueble } from '@/api/inmuebles';
+import {
+  duenoDe,
+  leerEntrega,
+  marcarUso,
+  proponerTexto,
+  soltarEntrega,
+} from '@/asistente/memoria';
+import { ejemploDeContrato } from '@/asistente/sugerencias';
 import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
@@ -37,6 +45,7 @@ import {
 } from '@/componentes/v5/nuevo-contrato/pasos';
 import { REGLA_PRIMER_COBRO, textoDeLlave } from '@/componentes/v5/nuevo-contrato/textos';
 import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
+import { useIaActiva } from '@/consultas/capacidades';
 import {
   useContratos,
   useCrearContrato,
@@ -47,15 +56,12 @@ import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePerfil } from '@/consultas/perfil';
 import { borrarBorrador, type BorradorGuardado, guardarBorrador } from '@/contratos/borrador';
+import { completarDelAsistente, datosDeUnidad } from '@/contratos/borradorAsistente';
 import { construirCuerpo } from '@/contratos/cuerpo';
 import { type BorradorContrato, borradorInicial, normalizarDocumento } from '@/contratos/esquemas';
 import { fechaFinPorMeses } from '@/contratos/fechasContrato';
 import { ocupacionPorUnidad } from '@/contratos/ocupacion';
-import {
-  esPlantillaVivienda,
-  ETIQUETA_PLANTILLA,
-  plantillaParaUnidad,
-} from '@/contratos/plantilla';
+import { esPlantillaVivienda, ETIQUETA_PLANTILLA } from '@/contratos/plantilla';
 import { buscarContratoCreado } from '@/contratos/recuperacion';
 import { ETIQUETA_TIPO_UNIDAD } from '@/inmuebles/etiquetas';
 import { v5 } from '@/tema';
@@ -90,8 +96,11 @@ export default function NuevoContrato() {
     unidadId?: string;
     /** «1»: se entró por «Continuar borrador» / «Continuar contrato». */
     continuar?: string;
+    /** «asistente»: el borrador viene del chat, por la memoria (nunca en la URL). */
+    desde?: string;
   }>();
   const perfil = usePerfil();
+  const iaActiva = useIaActiva();
   const inmuebles = useInmuebles();
   const contratos = useContratos();
   const inquilinos = useInquilinos();
@@ -104,6 +113,8 @@ export default function NuevoContrato() {
   const hoy = useMemo(() => hoyBogota(), []);
   const [paso, setPaso] = useState(0);
   const pasoRef = useRef(0);
+  /** Ya pasó del primer paso: puede haber algo escrito que no conviene dejar atrás. */
+  const [avanzo, setAvanzo] = useState(false);
   const [error, setError] = useState<ErrorVisible | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [incierto, setIncierto] = useState(false);
@@ -115,6 +126,8 @@ export default function NuevoContrato() {
   // persona haya escogido la fecha a mano.
   const sugerenciaAplicada = useRef(false);
   const inicioManual = useRef(false);
+  /** La fecha de inicio la dijo la persona en el chat: ninguna sugerencia la cambia. */
+  const inicioDicho = useRef(false);
   /** La persona escribió el arriendo (null: nada todavía; vale lo que traiga el borrador). */
   const [canonEscrito, setCanonEscrito] = useState<boolean | null>(null);
   /** Se está cambiando un dato desde «Revisar»: «Guardar» vuelve allá. */
@@ -128,11 +141,19 @@ export default function NuevoContrato() {
 
   // El borrador que había AL ABRIR (lo que se guarde o borre desde aquí ya no cambia la oferta).
   const { borrador, arrendadorId } = useBorradorContrato();
-  const [ofrecido, setOfrecido] = useState<BorradorGuardado | null | undefined>(undefined);
-  if (ofrecido === undefined && borrador !== undefined) setOfrecido(borrador);
-  const [eleccion, setEleccion] = useState<'continuar' | 'cero' | null>(
-    params.continuar === '1' ? 'continuar' : null,
+  const [entregado] = useState(() =>
+    params.desde === 'asistente' ? (leerEntrega('CONTRATO')?.borrador ?? null) : null,
   );
+  useEffect(soltarEntrega, []);
+  const [ofrecido, setOfrecido] = useState<BorradorGuardado | null | undefined>(undefined);
+  if (ofrecido === undefined && borrador !== undefined) setOfrecido(entregado ?? borrador);
+  const [eleccion, setEleccion] = useState<'continuar' | 'cero' | null>(
+    params.continuar === '1' || entregado ? 'continuar' : null,
+  );
+  /** La clave del mensaje del chat del que salió lo que se está editando. */
+  const origen = eleccion === 'continuar' ? ofrecido?.delAsistente : undefined;
+  /** Lo guardado en el teléfono es otro contrato: solo lo reemplaza «Guardar borrador», y avisando. */
+  const guardadoAjeno = Boolean(entregado && borrador && borrador.delAsistente !== origen);
 
   const canonEditado =
     canonEscrito ?? (eleccion === 'continuar' && Boolean(ofrecido?.canonEditado));
@@ -180,20 +201,36 @@ export default function NuevoContrato() {
   const irAPaso = useCallback(
     (nuevo: number) => {
       precargarLlave(nuevo);
+      if (nuevo > 0) setAvanzo(true);
       pasoRef.current = nuevo;
       setPaso(nuevo);
     },
     [precargarLlave],
   );
 
+  const ocupacion = useMemo(() => ocupacionPorUnidad(contratos.data ?? []), [contratos.data]);
+
+  // Lo que viene del chat espera a los inmuebles y contratos recién pedidos: manda lo que diga el servidor.
+  const actualizando = entregado !== null && (inmuebles.isFetching || contratos.isFetching);
+
   // El borrador que se retoma, puesto al día; el paso guardado se muestra desde que hay con qué.
-  const retoma = useMemo(
-    () =>
-      eleccion === 'continuar' && ofrecido && inmuebles.data && contratos.data && inquilinos.data
-        ? prepararRetoma(ofrecido, inmuebles.data, inquilinos.data)
-        : null,
-    [eleccion, ofrecido, inmuebles.data, contratos.data, inquilinos.data],
-  );
+  const retoma = useMemo(() => {
+    if (eleccion !== 'continuar' || !ofrecido || actualizando) return null;
+    if (!inmuebles.data || !contratos.data || !inquilinos.data) return null;
+    const alDia = prepararRetoma(ofrecido, inmuebles.data, inquilinos.data);
+    return ofrecido.delAsistente
+      ? completarDelAsistente(alDia.datos, inmuebles.data, ocupacion, hoy)
+      : alDia;
+  }, [
+    eleccion,
+    ofrecido,
+    actualizando,
+    inmuebles.data,
+    contratos.data,
+    inquilinos.data,
+    ocupacion,
+    hoy,
+  ]);
   const [pasoRetomado, setPasoRetomado] = useState(false);
   if (retoma && !pasoRetomado) {
     setPasoRetomado(true);
@@ -221,27 +258,20 @@ export default function NuevoContrato() {
     [getValues, setValue],
   );
 
-  const ocupacion = useMemo(() => ocupacionPorUnidad(contratos.data ?? []), [contratos.data]);
-
   const elegirUnidad = useCallback(
     (inmueble: Inmueble, unidad: UnidadInmueble) => {
       const info = ocupacion[unidad.id];
       const habiaSugerencia = sugerenciaAplicada.current;
       sugerenciaAplicada.current = Boolean(info?.fechaInicioSugerida);
       cambiar({
-        inmuebleId: inmueble.id,
-        unidadId: unidad.id,
-        plantilla: plantillaParaUnidad(unidad.tipo, unidad.uso_permitido),
+        ...datosDeUnidad(inmueble, unidad, getValues('canonCentavos')),
         // Si la unidad tiene un contrato, el inicio sugerido es el día siguiente a su fin; si es
-        // libre y antes se había sugerido otra fecha, vuelve a hoy.
-        ...(info?.fechaInicioSugerida
+        // libre y antes se había sugerido otra fecha, vuelve a hoy. El inicio dicho en el chat no se pisa.
+        ...(info?.fechaInicioSugerida && !inicioDicho.current
           ? { fechaInicio: info.fechaInicioSugerida }
           : habiaSugerencia && !inicioManual.current
             ? { fechaInicio: hoy }
             : {}),
-        ...(unidad.canon_base_centavos > 0 && getValues('canonCentavos') === null
-          ? { canonCentavos: unidad.canon_base_centavos }
-          : {}),
       });
     },
     [cambiar, getValues, ocupacion, hoy],
@@ -260,7 +290,7 @@ export default function NuevoContrato() {
   useEffect(() => {
     if (preseleccionHecha.current || ofrecido === undefined) return;
     if (!inmuebles.data || !contratos.data || !inquilinos.data) return;
-    if (ofrecido && eleccion === null) return;
+    if ((ofrecido && eleccion === null) || actualizando) return;
     preseleccionHecha.current = true;
     const lista = inmuebles.data;
     const buscar = (unidadId: string | null | undefined) => {
@@ -272,6 +302,7 @@ export default function NuevoContrato() {
     if (retoma) {
       reset(retoma.datos, { keepDefaultValues: true });
       inicioManual.current = Boolean(ofrecido?.inicioManual);
+      inicioDicho.current = Boolean(ofrecido?.delAsistente && ofrecido.inicioManual);
       sugerenciaAplicada.current = Boolean(
         ocupacion[retoma.datos.unidadId ?? '']?.fechaInicioSugerida,
       );
@@ -289,6 +320,7 @@ export default function NuevoContrato() {
   }, [
     ofrecido,
     eleccion,
+    actualizando,
     retoma,
     inmuebles.data,
     contratos.data,
@@ -354,6 +386,7 @@ export default function NuevoContrato() {
           datos: getValues(),
           canonEditado,
           inicioManual: inicioManual.current,
+          ...(origen ? { delAsistente: origen } : {}),
         })
       : 'FALLO';
     if (resultado === 'GUARDADO') {
@@ -369,15 +402,24 @@ export default function NuevoContrato() {
 
   async function descartarYSalir() {
     const repetir = salida?.repetir ?? null;
-    await borrarBorrador();
+    if (!guardadoAjeno) await borrarBorrador();
     salir(repetir);
+  }
+
+  /** Al asistente, con un ejemplo en el campo para editar. Solo se ofrece sin nada más que la unidad elegida. */
+  function escribirEnUnaFrase(unidad: string | undefined) {
+    proponerTexto(duenoDe('arrendador', arrendadorId), ejemploDeContrato(unidad));
+    setSalidaLibre(true);
+    permitirSalida();
+    router.replace('/asistente-arrendador');
   }
 
   function irAlExito(id: string) {
     // Se quita la protección ANTES de salir: el replace quita esta pantalla de la pila.
     setSalidaLibre(true);
     permitirSalida();
-    void borrarBorrador();
+    if (!guardadoAjeno) void borrarBorrador();
+    if (origen) marcarUso(origen, { tipo: 'CONTRATO_CREADO', contratoId: id });
     router.replace({ pathname: '/contrato/[id]/creado', params: { id } });
   }
 
@@ -546,7 +588,8 @@ export default function NuevoContrato() {
     inmuebles.data === undefined ||
     contratos.data === undefined ||
     inquilinos.data === undefined ||
-    ofrecido === undefined
+    ofrecido === undefined ||
+    (actualizando && !pasoRetomado)
   ) {
     const falla = inmuebles.error ?? contratos.error ?? inquilinos.error;
     return (
@@ -701,6 +744,11 @@ export default function NuevoContrato() {
             ocupacion={ocupacion}
             onElegirUnidad={elegirUnidad}
             onIrAInmuebles={() => router.push('/inmuebles')}
+            onEscribirEnUnaFrase={
+              iaActiva && !avanzo && eleccion !== 'continuar'
+                ? () => escribirEnUnaFrase(unidad?.nombre)
+                : undefined
+            }
           />
         ) : null}
         {paso === PASO_NUEVO.INQUILINO ? (
@@ -777,6 +825,7 @@ export default function NuevoContrato() {
       {salida ? (
         <HojaSalir
           paso={paso + 1}
+          reemplaza={guardadoAjeno}
           error={errorBorrador}
           onGuardar={() => void guardarYSalir()}
           onDescartar={() => void descartarYSalir()}

@@ -34,6 +34,16 @@ export interface MensajeChat {
   recorrido?: Recorrido;
 }
 
+/** Identifica el borrador de un mensaje fuera del chat. Lleva la hora: el id empieza de nuevo en cada arranque. */
+export const claveDeMensaje = ({ id, calculadoEn }: MensajeChat) => `${id}|${calculadoEn ?? ''}`;
+
+/** Hay un borrador más nuevo del mismo tipo: este ya no se usa (salvo que ya se haya usado). */
+export function estaReemplazado(mensaje: MensajeChat, mensajes: readonly MensajeChat[]): boolean {
+  if (!mensaje.borrador || mensaje.uso) return false;
+  const { tipo } = mensaje.borrador;
+  return mensajes.some((otro) => otro.id > mensaje.id && otro.borrador?.tipo === tipo);
+}
+
 /**
  * Cuerpo de POST /asistente/mensaje: el mensaje (recortado a 1000), los últimos 10 turnos anteriores con
  * cada texto cortado a 1500 (los vacíos no se mandan: el servidor los rechazaría) y, solo si la sesión
