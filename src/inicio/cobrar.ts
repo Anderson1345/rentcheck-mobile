@@ -7,7 +7,7 @@ import { nombreDelMes, plural, textoDias } from '../panel/presentacion';
 export const textoContratosVencidos = (contratos: number) =>
   `${contratos} ${plural(contratos, 'contrato', 'contratos')} con saldo vencido`;
 
-/** El servidor entrega como máximo 10 (G-9): se avisa cuando hay más. */
+/** El servidor entrega como máximo 50: se avisa cuando hay más. */
 export const textoTope = (contratos: number, mostrados: number): string | null =>
   contratos > mostrados ? `Se muestran los ${mostrados} que más deben` : null;
 
@@ -21,8 +21,8 @@ export interface MesVencido {
   etiqueta: string;
 }
 
-/** Los meses en mora del estado de cuenta (VENCIDO y PARCIAL), del más antiguo al más nuevo. */
-export function mesesVencidos(periodos: readonly PeriodoCuenta[], anioActual: number): MesVencido[] {
+/** Los meses en mora del panel (VENCIDO y PARCIAL), del más antiguo al más nuevo. */
+export function mesesVencidos(periodos: readonly Pick<PeriodoCuenta, 'periodo' | 'estado'>[], anioActual: number): MesVencido[] {
   return periodos
     .filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL')
     .sort((a, b) => a.periodo.localeCompare(b.periodo))
