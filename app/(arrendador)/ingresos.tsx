@@ -32,7 +32,7 @@ import { formatearFechaAbreviada } from '@/utilidades/fechas';
 type Vista = 'grafico' | 'lista';
 
 // Ingresos (rediseño v5, RD5-3 y RD5-6): el total del año frente al mismo tramo del año anterior, los últimos
-// 3 o 6 meses (la tendencia, que puede cruzar de año) o el año en curso como gráfico o como lista, y el año
+// 3 o 6 meses (la tendencia, que puede cruzar de año) o el año en curso como gráfico o como lista, y el rango
 // por inmueble. Todo sale del Panel que ya entrega el servidor (misma consulta y misma caché que el Inicio).
 export default function Ingresos() {
   const router = useRouter();
@@ -157,6 +157,7 @@ export default function Ingresos() {
 
           <PorInmueble
             anio={panel.anio.anio}
+            meses={meses}
             porInmueble={panel.por_inmueble}
             inmuebles={inmuebles.data}
             renovarInmuebles={() => void inmuebles.refetch()}

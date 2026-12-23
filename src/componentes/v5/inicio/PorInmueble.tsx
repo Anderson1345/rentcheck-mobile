@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Inmueble } from '../../../api/inmuebles';
 import type { PanelArrendador } from '../../../api/panel';
+import { ingresosPorInmueble } from '../../../inicio/ingresos';
+import type { MesIngreso } from '../../../panel/ingresos';
 import { escalarBarras } from '../../../panel/presentacion';
 import { fuentes, v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -17,22 +19,24 @@ const VISIBLES = 5;
 
 interface Props {
   anio: number;
+  meses: readonly MesIngreso[];
   porInmueble: PanelArrendador['por_inmueble'];
   inmuebles: readonly Inmueble[] | undefined;
   renovarInmuebles: () => void;
 }
 
-/** Los ingresos del año por inmueble (el servidor solo los da del año completo, G-4). */
-export function PorInmueble({ anio, porInmueble, inmuebles, renovarInmuebles }: Props) {
+/** Los ingresos por inmueble del rango visible o del año del panel. */
+export function PorInmueble({ anio, meses, porInmueble, inmuebles, renovarInmuebles }: Props) {
   const [todos, setTodos] = useState(false);
   if (porInmueble.length === 0) return null;
-  const fracciones = escalarBarras(porInmueble.map((i) => i.ingresos_anio_centavos));
-  const visibles = todos ? porInmueble : porInmueble.slice(0, VISIBLES);
+  const { titulo, filas } = ingresosPorInmueble(anio, meses, porInmueble);
+  const fracciones = escalarBarras(filas.map((f) => f.centavos));
+  const visibles = todos ? filas : filas.slice(0, VISIBLES);
   return (
     <View testID="por-inmueble" style={estilos.seccion}>
       <Titular nivel="seccion">Por inmueble</Titular>
-      <Ceja>{`En ${anio}`}</Ceja>
-      {visibles.map((inmueble, i) => (
+      <Ceja>{titulo}</Ceja>
+      {visibles.map(({ inmueble, centavos }, i) => (
         <View key={inmueble.inmueble_id} testID="fila-inmueble" style={estilos.fila}>
           <FotoLugar
             uri={inmuebles?.find((x) => x.id === inmueble.inmueble_id)?.foto_portada_url ?? null}
@@ -48,7 +52,7 @@ export function PorInmueble({ anio, porInmueble, inmuebles, renovarInmuebles }: 
             </View>
           </View>
           <Cifra tamano={14} fuerte>
-            {centavosAPesosTexto(inmueble.ingresos_anio_centavos)}
+            {centavosAPesosTexto(centavos)}
           </Cifra>
         </View>
       ))}

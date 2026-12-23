@@ -1,7 +1,7 @@
 // Meses y título del rango de Ingresos v5: solo los meses que trae `anio.meses`, sin ceros inventados.
 import { ventanaDeIngresos } from '../../panel/ingresos';
 import { panelEjemplo } from '../../pruebas/datosPanel';
-import { mesesDelAnio, mesesDelRango, textoComparacion, tituloDelRango } from '../ingresos';
+import { ingresosPorInmueble, mesesDelAnio, mesesDelRango, textoComparacion, tituloDelRango } from '../ingresos';
 
 const mes = (m: string, actual: number) => ({
   mes: m,
@@ -91,5 +91,40 @@ describe('textoComparacion', () => {
     expect(textoComparacion({ ...MARZO.anio, variacion_porcentual: null })).toBe(
       'Sin dato para comparar con 2025',
     );
+  });
+});
+
+describe('ingresosPorInmueble', () => {
+  const meses = Array.from({ length: 12 }, (_, i) =>
+    mes(`2026-${String(i + 1).padStart(2, '0')}`, (i + 1) * 100),
+  );
+  const inmuebles = [1, 2].map((n) => ({
+    inmueble_id: `i${n}`,
+    direccion: `Inmueble ${n}`,
+    unidades: 1,
+    ocupadas: 1,
+    ingresos_anio_centavos: n * 7800,
+    meses: meses.map((m) => ({ mes: m.mes, ingresos_centavos: n * m.actual_centavos })),
+  }));
+  const diciembre = panelEjemplo({
+    mes: '2026-12',
+    anio: { ...MARZO.anio, meses },
+    tendencia: inmuebles[0].meses.slice(-6),
+  });
+
+  it.each([
+    [3, 'oct – dic 2026', [3300, 6600]],
+    [6, 'jul – dic 2026', [5700, 11400]],
+    ['anio', 'ene – dic 2026', [7800, 15600]],
+  ] as const)('suma los meses del rango %s', (rango, titulo, totales) => {
+    const resultado = ingresosPorInmueble(2026, mesesDelRango(diciembre, rango), inmuebles);
+    expect(resultado.titulo).toBe(titulo);
+    expect(resultado.filas.map((f) => f.centavos)).toEqual(totales);
+  });
+
+  it('si cruza de año, conserva el total anual de cada inmueble', () => {
+    const resultado = ingresosPorInmueble(2026, mesesDelRango(MARZO, 6), inmuebles);
+    expect(resultado.titulo).toBe('En 2026');
+    expect(resultado.filas.map((f) => f.centavos)).toEqual([7800, 15600]);
   });
 });

@@ -1,5 +1,5 @@
 // Ingresos del arrendador v5 (RD5-3): el total del año y su comparación, rango de 3, 6 o 12 meses como
-// gráfico (con el detalle del mes que se toca) o como lista, y el año por inmueble. Todo sale del Panel del
+// gráfico (con el detalle del mes que se toca) o como lista, y el rango por inmueble. Todo sale del Panel del
 // servidor (la API y el router son dobles); lo que el servidor no entrega no se dibuja. La mora vive en
 // Cobrar y la ocupación en Inmuebles.
 import { RefreshControl } from 'react-native';
@@ -95,10 +95,13 @@ const PANEL: PanelArrendador = panelEjemplo({
   por_inmueble: [1, 2, 3, 4, 5, 6, 7].map((n) => ({
     inmueble_id: `i${n}`,
     direccion: `Inmueble ${n}`,
-    ingresos_anio_centavos: (8 - n) * 10 * M,
+    ingresos_anio_centavos: (8 - n) * 78 * M,
     unidades: 2,
     ocupadas: 1,
-    meses: [],
+    meses: Array.from({ length: 12 }, (_, i) => ({
+      mes: `2026-${String(i + 1).padStart(2, '0')}`,
+      ingresos_centavos: (8 - n) * (i + 1) * M,
+    })),
   })),
   mora: { contratos: 3, periodos: 4, total_centavos: 21 * M },
   morosos: [
@@ -335,9 +338,17 @@ describe('lista, año e inmuebles', () => {
     expect(textosDe(raiz)).toContain('Sin dato para comparar con 2025');
   });
 
-  it('por inmueble: el año, máximo 5 y «Ver todos» despliega el resto', async () => {
+  it('por inmueble: el rango, máximo 5 y «Ver todos» despliega el resto', async () => {
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Por inmueble', 'En 2026']));
+    expect(textosDe(raiz)).toContain('Por inmueble');
+    const textoSeccion = () => porTestId(raiz, 'por-inmueble')[0].findAll(
+      (n) => typeof n.type === 'string' && typeof n.props.children === 'string',
+    ).map((n) => n.props.children);
+    expect(textoSeccion()).toEqual(expect.arrayContaining(['jul – dic 2026', '$ 399.000.000']));
+    await act(async () => pestana(raiz, '3 meses').props.onPress());
+    expect(textoSeccion()).toEqual(expect.arrayContaining(['oct – dic 2026', '$ 231.000.000']));
+    await act(async () => pestana(raiz, 'Año 2026').props.onPress());
+    expect(textoSeccion()).toEqual(expect.arrayContaining(['ene – dic 2026', '$ 546.000.000']));
     expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(5);
     expect(
       raiz.root.findAll((n) => n.props.source?.uri === 'https://fotos/i1.jpg').length,

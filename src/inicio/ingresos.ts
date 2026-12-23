@@ -1,6 +1,6 @@
 // Ingresos v5: «3 meses» y «6 meses» son los meses de la tendencia del Panel (cruza de año y sus ceros son
 // del servidor); «Año AAAA» son los de `anio.meses`. No se inventan meses y el título dice el rango que se ve.
-import type { PanelArrendador } from '../api/panel';
+import type { InmueblePanel, PanelArrendador } from '../api/panel';
 import { type MesIngreso, serieDeIngresos, ventanaDeIngresos } from '../panel/ingresos';
 import { etiquetaMesCorto, textoVariacion } from '../panel/presentacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
@@ -50,4 +50,26 @@ export function textoComparacion(anio: PanelArrendador['anio']): string {
   const variacion = textoVariacion(anio.variacion_porcentual);
   if (!variacion) return `Sin dato para comparar con ${anterior}`;
   return `${variacion.texto} frente a ${centavosAPesosTexto(anio.total_anterior_centavos)} del mismo tramo de ${anterior}`;
+}
+
+/** Totales por inmueble para los meses visibles; si cruzan de año se conserva el total anual. */
+export function ingresosPorInmueble(
+  anio: number,
+  meses: readonly MesIngreso[],
+  inmuebles: readonly InmueblePanel[],
+) {
+  const delAnio = meses.length > 0 && meses.every((m) => m.mes.startsWith(`${anio}-`));
+  const rango = new Set(meses.map((m) => m.mes));
+  return {
+    titulo: delAnio ? tituloDelRango(meses) : `En ${anio}`,
+    filas: inmuebles.map((inmueble) => ({
+      inmueble,
+      centavos: delAnio
+        ? inmueble.meses.reduce(
+            (total, mes) => total + (rango.has(mes.mes) ? mes.ingresos_centavos : 0),
+            0,
+          )
+        : inmueble.ingresos_anio_centavos,
+    })),
+  };
 }
