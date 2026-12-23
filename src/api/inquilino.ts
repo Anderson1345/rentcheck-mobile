@@ -111,8 +111,8 @@ export type PanelContratoInquilino =
  */
 export interface ContratoInquilinoDetalle {
   contratoId: string;
-  /** Solo el id de la unidad (B0.6-A4, B-66). */
-  unidad: { id: string };
+  /** Id y URL temporal de la foto de la unidad. */
+  unidad: components['schemas']['UnidadDeContratoDto'];
   estado: EstadoContratoApi;
   programado: boolean;
   canon_centavos: number;
