@@ -47,7 +47,7 @@ it('usa los datos del panel y omite cifras cuando no están disponibles', async 
     anio: { anio: 2026, total_actual_centavos: 125_000_000 },
   } });
   const conPanel = await renderizarPantalla(<Cuenta />);
-  expect(textosDe(conPanel.raiz)).toEqual(expect.arrayContaining(['6 abiertos', '$ 1.250.000 en 2026']));
+  expect(textosDe(conPanel.raiz)).toEqual(expect.arrayContaining(['6 abiertos', '$1.250.000 en 2026']));
   mockPanel.mockReturnValue({ data: undefined, isError: true });
   const sinPanel = await renderizarPantalla(<Cuenta />);
   expect(hayBoton(sinPanel.raiz, 'Arreglos')).toBe(true);

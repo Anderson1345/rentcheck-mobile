@@ -2,8 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
-import { Boton } from '@/componentes/v5/Boton';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
@@ -18,7 +17,6 @@ export default function DetalleSolicitudInquilino() {
   const consulta = useMiSolicitud(id);
   const [refrescando, setRefrescando] = useState(false);
 
-  const volver = useVolver('/solicitudes');
 
   async function arrastrar() {
     setRefrescando(true);
@@ -38,9 +36,7 @@ export default function DetalleSolicitudInquilino() {
         <EstadoMensaje
           titulo="Solicitud no encontrada"
           mensaje="Puede que ya no exista o que no tengas acceso."
-        >
-          <Boton titulo="Volver" onPress={volver} />
-        </EstadoMensaje>
+        />
       );
     } else {
       cuerpo = (

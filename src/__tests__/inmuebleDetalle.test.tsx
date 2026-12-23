@@ -212,7 +212,7 @@ describe('Detalle del inmueble', () => {
     const { raiz } = await renderizarPantalla(<Detalle />);
     const textos = textosDe(raiz);
     expect(textos).toContain('Apto 302');
-    expect(textos).toContain('Apartamento · Residencial · canon base $ 1.800.000');
+    expect(textos).toContain('Apartamento · Residencial · canon base $1.800.000');
     expect(textos).toContain('58.5 m² · 2 hab. · 2 baños');
     // Datos completos: ninguna etiqueta "Por completar".
     expect(textos).not.toContain('Por completar');
@@ -277,7 +277,7 @@ describe('Detalle del inmueble', () => {
     mockObtener.mockResolvedValue(inmuebleEjemplo({ unidades: [unidadPrincipalNueva()] }));
     const { raiz } = await renderizarPantalla(<Detalle />);
     expect(textosDe(raiz).some((t) => t.endsWith('canon base Sin definir'))).toBe(true);
-    expect(textosDe(raiz).join('|')).not.toContain('$ 0');
+    expect(textosDe(raiz).join('|')).not.toContain('$0');
   });
 
   it('una unidad comercial con campos en null NO aparece "Por completar"', async () => {
@@ -402,7 +402,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(t).toContain('Apto 101');
     expect(t).toContain('Vencido');
     expect(t).toContain('Carlos Ruiz');
-    expect(t).toContain('$ 1.250.000 por cobrar · 28 días');
+    expect(t).toContain('$1.250.000 por cobrar · 28 días');
   });
 
   it('tocar la ventana de una unidad libre muestra su detalle y ofrece crear el contrato', async () => {
@@ -416,7 +416,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     expect(t).toContain('Apto 102');
     expect(t).toContain('Libre');
     expect(t).toContain('Libre desde el 1 de marzo de 2027');
-    expect(t).toContain('Apartamento · Residencial · canon base $ 1.450.000');
+    expect(t).toContain('Apartamento · Residencial · canon base $1.450.000');
 
     await pulsar(raiz, 'Crear contrato');
     expect(mockPush).toHaveBeenCalledWith({
@@ -461,7 +461,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     const t = textosSeleccion(raiz);
     expect(t).toContain('Al día');
     expect(t).toContain('Laura Gómez');
-    expect(t).toContain('$ 1.350.000');
+    expect(t).toContain('$1.350.000');
 
     await pulsar(raiz, 'Ver contrato →');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'c3' } });

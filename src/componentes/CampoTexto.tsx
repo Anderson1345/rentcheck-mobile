@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { cifras, fuentes, v5 } from '../tema';
+import { cifras, fuentes, tipografiaV6, v6 } from '../tema';
 
 interface Props extends Pick<
   TextInputProps,
@@ -49,7 +49,7 @@ interface Props extends Pick<
 }
 
 /**
- * Campo de texto (v5): etiqueta arriba y caja de 56 dp con borde; la ayuda y el error van debajo. El foco
+ * Campo de texto: etiqueta arriba y caja de 58 dp con borde; la ayuda y el error van debajo. El foco
  * y el error solo cambian el borde. No corrige ni recorta lo que escribe la persona (eso lo hace el esquema).
  *
  * El TextInput ocupa SIEMPRE el mismo lugar de la caja y nunca se vuelve a montar: cualquier toque
@@ -103,9 +103,9 @@ export function CampoTexto({
           autoCorrect={false}
           spellCheck={false}
           accessibilityLabel={etiqueta}
-          placeholderTextColor={v5.colores.textoTer}
-          cursorColor={v5.colores.tinta}
-          selectionColor={v5.colores.ambar}
+          placeholderTextColor={v6.colores.apoyo}
+          cursorColor={v6.colores.tinta}
+          selectionColor={v6.colores.ambar}
           style={[estilos.entrada, varias && estilos.varias, contrasena ? null : cifras]}
         />
         {contrasena ? (
@@ -153,19 +153,18 @@ export function PieCampo({ error, ayuda }: { error?: string; ayuda?: string }) {
 export const estilosCampo = StyleSheet.create({
   contenedor: { gap: 6 },
   caja: {
-    minHeight: 56,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: v5.colores.campoBorde,
-    backgroundColor: v5.colores.campoFondo,
+    borderRadius: v6.medidas.radioCampo,
+    borderWidth: 2,
+    borderColor: v6.colores.bordeCampo,
+    backgroundColor: v6.colores.fondo,
   },
-  // El relleno compensa el borde más grueso: el texto no se mueve al enfocar.
-  enfocado: { borderWidth: 2, borderColor: v5.colores.tinta, paddingHorizontal: 15 },
-  conError: { borderWidth: 2, borderColor: v5.colores.ladrillo, paddingHorizontal: 15 },
+  enfocado: { borderColor: v6.colores.tinta },
+  conError: { borderColor: v6.colores.rojo },
 });
 
 const estilos = StyleSheet.create({
@@ -178,8 +177,8 @@ const estilos = StyleSheet.create({
     alignItems: 'baseline',
     columnGap: 12,
   },
-  etiqueta: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.tinta },
-  prefijo: { fontFamily: fuentes.negrita, fontSize: 17, color: v5.colores.texto },
+  etiqueta: { ...tipografiaV6.etiqueta, color: v6.colores.tinta },
+  prefijo: { fontFamily: fuentes.negrita, fontSize: 19, color: v6.colores.apoyo },
   entrada: {
     flexGrow: 1,
     flexShrink: 1,
@@ -187,18 +186,17 @@ const estilos = StyleSheet.create({
     padding: 0,
     margin: 0,
     minHeight: 52,
-    fontFamily: fuentes.media,
-    fontSize: 17,
-    color: v5.colores.tinta,
+    fontFamily: fuentes.seminegrita,
+    fontSize: 19,
+    color: v6.colores.tinta,
   },
   varias: { minHeight: 96, paddingVertical: 14, textAlignVertical: 'top' },
   accion: { minWidth: 64, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
-  textoAccion: { fontFamily: fuentes.extranegrita, fontSize: 14, color: v5.colores.tinta },
+  textoAccion: { ...tipografiaV6.etiqueta, textDecorationLine: 'underline', color: v6.colores.tinta },
   error: {
+    ...tipografiaV6.apoyo,
     fontFamily: fuentes.negrita,
-    fontSize: 14,
-    lineHeight: 20,
-    color: v5.colores.ladrilloTexto,
+    color: v6.colores.rojo,
   },
-  ayuda: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  ayuda: { ...tipografiaV6.apoyo, color: v6.colores.apoyo },
 });

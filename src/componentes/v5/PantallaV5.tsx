@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { type RefreshControlProps, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { v5 } from '../../tema';
+import { v6 } from '../../tema';
 import { useSolapamientoTeclado } from '../v2/useSolapamientoTeclado';
 import { Ceja } from './Ceja';
 import { BotonAtras } from './inicio/BotonAtras';
@@ -38,7 +38,7 @@ export function CabeceraPantalla({ titulo, ceja, respaldo, accion }: PropsCabece
         {accion}
       </View>
       {ceja ? <Ceja>{ceja}</Ceja> : null}
-      <Titular tamano={32}>{titulo}</Titular>
+      <Titular tamano={31}>{titulo}</Titular>
     </View>
   );
 }
@@ -73,7 +73,7 @@ export function PantallaV5({ children, pie, refreshControl, testID, ...cabecera 
         refreshControl={refreshControl}
         contentContainerStyle={[
           estilos.contenido,
-          { paddingTop: top + 8, paddingBottom: pie ? 24 : bottom + 32 },
+          { paddingTop: top + 12, paddingBottom: pie ? 24 : bottom + 32 },
         ]}
       >
         <CabeceraPantalla {...cabecera} />
@@ -92,17 +92,15 @@ export function PantallaV5({ children, pie, refreshControl, testID, ...cabecera 
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
+  pantalla: { flex: 1, backgroundColor: v6.colores.fondo },
   lista: { flex: 1 },
-  contenido: { flexGrow: 1, paddingHorizontal: 22, gap: 20 },
+  contenido: { flexGrow: 1, paddingHorizontal: v6.medidas.margen, gap: 24 },
   cabecera: { gap: 6 },
   barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
   pie: {
-    paddingTop: 10,
-    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingHorizontal: v6.medidas.margen,
     gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: v5.colores.divisor,
-    backgroundColor: v5.colores.crema,
+    backgroundColor: v6.colores.fondo,
   },
 });

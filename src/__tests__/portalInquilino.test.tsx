@@ -458,7 +458,7 @@ describe('Mis contratos', () => {
       </>,
     );
     expect(todo(raiz)).toContain('Octubre está vencido');
-    expect(todo(raiz)).toContain('$ 1.500.000');
+    expect(todo(raiz)).toContain('$1.500.000');
 
     await pulsar(raiz, 'Carrera 7 # 80-10 · Apto 401');
 
@@ -504,7 +504,7 @@ describe('Mi panel ACTIVO', () => {
     const t = todo(raiz);
     expect(t).toContain('Noviembre: paga antes del 5 de noviembre');
     expect(t).toContain('Faltan 34 días.');
-    expect(t).toContain('$ 1.500.000');
+    expect(t).toContain('$1.500.000');
   });
 
   it('todo pagado: "Octubre está pagado", sin plazo ni envío', async () => {
@@ -525,7 +525,7 @@ describe('Mi panel ACTIVO', () => {
       periodos_vencidos: { cantidad: 2, total_pendiente_centavos: 300_000_000 },
     });
     const con = await montar(<MiPanel />);
-    expect(todo(con.raiz)).toContain('2 períodos vencidos · Total pendiente $ 3.000.000');
+    expect(todo(con.raiz)).toContain('2 períodos vencidos · Total pendiente $3.000.000');
 
     conCuenta();
     const sin = await montar(<MiPanel />);
@@ -896,10 +896,10 @@ describe('Mi contrato', () => {
   it('arriendo y garantías en filas: canon, día y forma de pago, depósito y fechas', async () => {
     const { raiz } = await montar(<MiContrato />);
     expect(celdas(raiz)).toMatchObject({
-      Canon: '$ 1.500.000',
+      Canon: '$1.500.000',
       'Día de pago': 'Día 5 de cada mes',
       'Forma de pago': 'Transferencia',
-      Depósito: '$ 3.000.000',
+      Depósito: '$3.000.000',
       Inicio: '1 de enero de 2026',
       Fin: '31 de diciembre de 2026',
     });
@@ -923,7 +923,7 @@ describe('Mi contrato', () => {
   it('incrementos de IPC', async () => {
     const { raiz } = await montar(<MiContrato />);
     expect(todo(raiz)).toContain('Incrementos de IPC');
-    expect(todo(raiz)).toContain('$ 1.428.571,43 → $ 1.500.000');
+    expect(todo(raiz)).toContain('$1.428.571,43 → $1.500.000');
     expect(todo(raiz)).toContain('IPC 5%');
   });
 
@@ -1094,7 +1094,7 @@ describe('Estado de cuenta del inquilino', () => {
     const t = todo(raiz);
     expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
     expect(t).toContain('Debes 1 mes: octubre.');
-    expect(t).toContain('Pagas $ 1.500.000 el día 5 de cada mes');
+    expect(t).toContain('Pagas $1.500.000 el día 5 de cada mes');
     expect(t).toContain('Octubre de 2026');
     expect(t).toContain('Vencido');
     expect(t).not.toContain('Fecha límite');

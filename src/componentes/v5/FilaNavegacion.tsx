@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fuentes, v5 } from '../../tema';
+import { tipografiaV6, v6 } from '../../tema';
 import { Cifra } from './Cifra';
 import { IconoV5, type NombreIconoV5 } from './iconos/IconoV5';
 
@@ -47,7 +47,7 @@ export function FilaNavegacion({
         {detalle ? <Text style={estilos.detalle}>{detalle}</Text> : null}
       </View>
       {valor ? (
-        <Cifra tamano={15} fuerte>
+        <Cifra tamano={18} fuerte>
           {valor}
         </Cifra>
       ) : null}
@@ -61,13 +61,11 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 64,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: v5.colores.divisor,
+    minHeight: 68,
+    paddingVertical: 8,
   },
   presionada: { opacity: 0.6 },
   textos: { flex: 1, minWidth: 0, gap: 2 },
-  titulo: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
-  detalle: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  titulo: { ...tipografiaV6.fila, color: v6.colores.tinta },
+  detalle: { ...tipografiaV6.apoyo, color: v6.colores.apoyo },
 });

@@ -3,7 +3,7 @@
 import { StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import { fuentes, v5 } from '../../tema';
+import { fuentes, v6 } from '../../tema';
 import { CampoCodigoSeisDigitos } from '../CampoCodigoSeisDigitos';
 import { CampoDinero } from '../CampoDinero';
 import { CampoTexto } from '../CampoTexto';
@@ -56,13 +56,13 @@ describe.each([
     expect(textos(raiz.root)).toContain('Correo');
   });
 
-  it('la etiqueta es de 14 sp en negrita, en tinta, y no es flotante (sin posición absoluta)', () => {
+  it('la etiqueta es de 17 sp en negrita, en tinta, y no es flotante (sin posición absoluta)', () => {
     const raiz = renderizar(campo());
     const etiqueta = raiz.root.findAllByType(Text).find((t) => t.props.children === 'Correo');
     const e = estilo(etiqueta as ReactTestInstance);
-    expect(e.fontSize).toBe(14);
+    expect(e.fontSize).toBe(17);
     expect(e.fontFamily).toBe(fuentes.negrita);
-    expect(e.color).toBe(v5.colores.tinta);
+    expect(e.color).toBe(v6.colores.tinta);
     expect(e.position).toBeUndefined();
   });
 
@@ -81,18 +81,18 @@ describe.each([
     expect(hijos[1].props.testID).toBe('campo-caja');
     const error = hijos[2].findByType(Text);
     expect(error.props.children).toBe('Escribe un correo válido');
-    expect(estilo(error).color).toBe(v5.colores.ladrilloTexto);
+    expect(estilo(error).color).toBe(v6.colores.rojo);
     expect(error.props.accessibilityLiveRegion).toBe('polite');
     expect(textos(raiz.root)).not.toContain('Ayuda');
   });
 
-  it('la caja mide 56 y tiene fondo claro, borde y esquinas redondeadas', () => {
+  it('la caja mide 58 y tiene fondo claro, borde y esquinas redondeadas', () => {
     const raiz = renderizar(campo());
     const c = estilo(caja(raiz));
-    expect(c.minHeight).toBe(56);
-    expect(c.backgroundColor).toBe(v5.colores.campoFondo);
-    expect(c.borderColor).toBe(v5.colores.campoBorde);
-    expect(c.borderRadius).toBe(14);
+    expect(c.minHeight).toBe(58);
+    expect(c.backgroundColor).toBe(v6.colores.fondo);
+    expect(c.borderColor).toBe(v6.colores.bordeCampo);
+    expect(c.borderRadius).toBe(v6.medidas.radioCampo);
   });
 
   it('al enfocar solo cambia el borde, a tinta, sin mover el texto; al salir vuelve', () => {
@@ -104,10 +104,10 @@ describe.each([
     };
     const antes = sangria();
     act(() => entrada(raiz).props.onFocus());
-    expect(estilo(caja(raiz)).borderColor).toBe(v5.colores.tinta);
+    expect(estilo(caja(raiz)).borderColor).toBe(v6.colores.tinta);
     expect(sangria()).toBe(antes);
     act(() => entrada(raiz).props.onBlur());
-    expect(estilo(caja(raiz)).borderColor).toBe(v5.colores.campoBorde);
+    expect(estilo(caja(raiz)).borderColor).toBe(v6.colores.bordeCampo);
   });
 
   it('el TextInput tiene la etiqueta como accessibilityLabel y no cambia de sitio al enfocar', () => {
@@ -118,10 +118,10 @@ describe.each([
     expect(JSON.stringify(estilo(entrada(raiz)))).toBe(antes);
   });
 
-  it('texto de 17 sp (20 en dinero)', () => {
+  it('texto de 19 sp (20 en dinero)', () => {
     const raiz = renderizar(campo());
     const e = estilo(entrada(raiz));
-    expect([17, 20]).toContain(e.fontSize);
+    expect([19, 20]).toContain(e.fontSize);
   });
 });
 

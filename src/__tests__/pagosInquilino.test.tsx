@@ -364,9 +364,9 @@ describe('pestaña Pagos del inquilino', () => {
     await abrirMes(raiz, '2026-10');
     const t = todo(raiz);
     expect(t).toContain('Octubre de 2026');
-    expect(t).toContain('$ 1.500.000');
+    expect(t).toContain('$1.500.000');
     expect(t).toContain('Vencido');
-    expect(t).toContain('1 período vencido · Total pendiente $ 1.500.000');
+    expect(t).toContain('1 período vencido · Total pendiente $1.500.000');
     expect(cuantos(raiz, 'Enviar comprobante')).toBe(1);
     await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
@@ -456,7 +456,7 @@ describe('pestaña Pagos del inquilino', () => {
     await abrirHistorial(raiz);
     const t = todo(raiz);
     expect(t).toContain('Mis pagos');
-    expect(t).toContain('$ 1.500.000');
+    expect(t).toContain('$1.500.000');
     expect(t).toContain('Reportado el 06/10/2026');
     expect(t).toContain('Rechazado');
     expect(t).toContain('El monto no coincide');
@@ -618,7 +618,7 @@ describe('formulario de reporte de pago', () => {
     expect(todo(raiz)).toContain('Octubre de 2026');
     await elegirElPdf(raiz);
     expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.500.000');
-    expect(todo(raiz)).toContain('Saldo del período: $ 1.500.000');
+    expect(todo(raiz)).toContain('Saldo del período: $1.500.000');
   });
 
   it('R4-A: el mes arriba con su saldo y fecha límite; la lista de períodos se abre con "Cambiar"', async () => {
@@ -630,7 +630,7 @@ describe('formulario de reporte de pago', () => {
     expect(textos).toEqual(
       expect.arrayContaining([
         'Octubre de 2026',
-        '$ 1.500.000',
+        '$1.500.000',
         expect.stringContaining('5 de octubre'),
       ]),
     );
@@ -1173,7 +1173,7 @@ describe('P1-A1: cómo pagar y referencia en la pestaña Pagos', () => {
 
   it('ACTIVO sigue usando cantidad y total del panel (sin necesitar el detalle de períodos)', async () => {
     const { raiz } = await montar(<PagosInquilino />);
-    expect(todo(raiz)).toContain('1 período vencido · Total pendiente $ 1.500.000');
+    expect(todo(raiz)).toContain('1 período vencido · Total pendiente $1.500.000');
   });
 });
 
@@ -1222,7 +1222,7 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
     expect(rutasPedidas()).toContain('/inquilino/contratos/c1/estado-cuenta');
     await abrirMes(raiz, '2026-09');
     const t = todo(raiz);
-    expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.000.000');
+    expect(t).toContain('2 períodos vencidos · Total pendiente $3.000.000');
     expect(t).toContain('Debes 2 meses: septiembre y octubre.');
     // Solo la referencia del mes abierto.
     expect(t).toContain('REF-SEPT0-AAAAA');
@@ -1262,7 +1262,7 @@ describe('P1-A1: contrato cerrado con deuda en la pestaña Pagos (B-88)', () => 
     const { raiz } = await montar(<PagosInquilino />);
     await esperar(); // el detalle se pide después de leer el panel
     const t = todo(raiz);
-    expect(t).toContain('1 período vencido · Total pendiente $ 1.500.000');
+    expect(t).toContain('1 período vencido · Total pendiente $1.500.000');
     expect(t).toContain('Nequi 300 111 2222');
     expect(t).toContain('Tu arrendador aún no registró su llave Bre-B; usa los datos de recaudo.');
   });

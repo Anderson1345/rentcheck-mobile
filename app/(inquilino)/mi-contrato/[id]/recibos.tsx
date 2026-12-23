@@ -11,7 +11,7 @@ import { HojaRecibo, nombreArchivoRecibo, useDescarga } from '@/componentes/reci
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
 import { FilaNavegacion } from '@/componentes/v5/FilaNavegacion';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { Ventana } from '@/componentes/v2/Ventana';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useEstadoCuentaInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
@@ -41,7 +41,6 @@ export default function MisRecibos() {
   const [abierto, setAbierto] = useState<string | null>(pagoId ? pagoId : null);
   const [generando, setGenerando] = useState<string | null>(null);
   const descarga = useDescarga();
-  const volver = useVolver(RESPALDO);
 
   /** "Generar recibo": pedirlo lo crea; la lista se vuelve a leer y se descarga con la URL recién pedida. */
   async function generar(pago: string) {
@@ -67,7 +66,7 @@ export default function MisRecibos() {
     return (
       <PantallaV5 titulo={TITULO} respaldo={RESPALDO}>
         {noEncontrado ? (
-          <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />
+          <ContratoNoEncontrado />
         ) : isPending ? (
           <EsqueletoCarga filas={3} />
         ) : (

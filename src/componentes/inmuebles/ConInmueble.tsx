@@ -5,9 +5,8 @@ import type { Inmueble } from '../../api/inmuebles';
 import { useInmueble } from '../../consultas/inmuebles';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { EstadoMensaje } from '../EstadoMensaje';
-import { Boton } from '../v5/Boton';
 import { ErrorConReintento } from '../v5/ErrorConReintento';
-import { PantallaV5, useVolver } from '../v5/PantallaV5';
+import { PantallaV5 } from '../v5/PantallaV5';
 
 interface Props {
   id: string;
@@ -29,7 +28,6 @@ export function ConInmueble({
   mensajeNoEncontrado = 'Esto no existe o no tienes acceso a ello.',
 }: Props) {
   const { data: inmueble, isPending, error, refetch } = useInmueble(id);
-  const volver = useVolver('/inmuebles');
 
   const noEncontrado =
     inmueble === undefined
@@ -39,9 +37,7 @@ export function ConInmueble({
   return (
     <PantallaV5 titulo={titulo} respaldo="/inmuebles">
       {noEncontrado ? (
-        <EstadoMensaje titulo="No encontrado" mensaje={mensajeNoEncontrado}>
-          <Boton titulo="Volver" onPress={volver} />
-        </EstadoMensaje>
+        <EstadoMensaje titulo="No encontrado" mensaje={mensajeNoEncontrado} />
       ) : isPending ? (
         <EsqueletoCarga filas={3} />
       ) : (

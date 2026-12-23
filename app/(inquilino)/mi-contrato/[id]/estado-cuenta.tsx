@@ -8,7 +8,7 @@ import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { DetalleDelMes } from '@/componentes/v5/inquilino/DetalleDelMes';
 import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
 import { CuadernoPagos } from '@/componentes/v5/pagos/CuadernoPagos';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import {
   useContratoInquilino,
   useEstadoCuentaInquilino,
@@ -42,7 +42,6 @@ export default function EstadoCuentaInquilino() {
   const { lista } = useContratoSeleccionado();
   const resumen = lista.data?.find((c) => c.id === id);
   const [refrescando, setRefrescando] = useState(false);
-  const volver = useVolver(RESPALDO);
 
   async function arrastrar() {
     setRefrescando(true);
@@ -58,7 +57,7 @@ export default function EstadoCuentaInquilino() {
     return (
       <PantallaV5 titulo={TITULO} respaldo={RESPALDO}>
         {noEncontrado ? (
-          <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />
+          <ContratoNoEncontrado />
         ) : isPending ? (
           <EsqueletoCarga filas={4} />
         ) : (

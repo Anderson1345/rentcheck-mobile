@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { v2 } from '../../tema';
+import { v6 } from '../../tema';
 import { useReducirMovimiento } from './useReducirMovimiento';
 
 interface Props {
@@ -24,8 +24,8 @@ interface Props {
 }
 
 /**
- * Hoja que sube desde abajo sobre un velo de tinta (motivo de rechazo, filtros): fondo yeso, esquinas
- * de 26 px arriba y el contenido que se desplaza si el teléfono es pequeño o el teclado está abierto.
+ * Hoja que sube desde abajo sobre un velo de tinta: fondo blanco, esquinas de 30 arriba y el contenido
+ * que se desplaza si el teléfono es pequeño o el teclado está abierto.
  * Con «reducir movimiento» aparece sin deslizarse.
  */
 export function HojaInferior({
@@ -77,13 +77,13 @@ export function HojaInferior({
 
 const estilos = StyleSheet.create({
   marco: { flex: 1, justifyContent: 'flex-end' },
-  velo: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,26,23,0.45)' },
+  velo: { ...StyleSheet.absoluteFill, backgroundColor: v6.colores.velo },
   hoja: {
     maxHeight: '88%',
-    backgroundColor: v2.colores.yeso,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingTop: 22,
-    paddingHorizontal: 22,
+    backgroundColor: v6.colores.fondo,
+    borderTopLeftRadius: v6.medidas.radioBanda,
+    borderTopRightRadius: v6.medidas.radioBanda,
+    paddingTop: 28,
+    paddingHorizontal: v6.medidas.margen,
   },
 });

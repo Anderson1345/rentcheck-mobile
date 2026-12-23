@@ -393,9 +393,9 @@ describe('recaudo del mes', () => {
     const textos = textosDentro(seccion(raiz, 'recaudo-mes'));
     expect(textos).toEqual(
       expect.arrayContaining([
-        '$ 13.650.000',
-        'aprobados de $ 17.600.000 que esperas',
-        'En revisión $ 3.350.000 · Sin reportar $ 600.000',
+        '$13.650.000',
+        'aprobados de $17.600.000 que esperas',
+        'En revisión $3.350.000 · Sin reportar $600.000',
       ]),
     );
   });
@@ -403,7 +403,7 @@ describe('recaudo del mes', () => {
   it('la barra dice sus tres tramos con las cifras del servidor, sin recalcular', async () => {
     const { raiz } = await montarPanel(PANEL_COMPLETO);
     expect(porTestId(raiz, 'barra-recaudo')[0].props.accessibilityLabel).toBe(
-      'Aprobado $ 13.650.000, en revisión $ 3.350.000, sin reportar $ 600.000',
+      'Aprobado $13.650.000, en revisión $3.350.000, sin reportar $600.000',
     );
     expect(porTestId(raiz, 'tramo-aprobado')).toHaveLength(1);
     expect(porTestId(raiz, 'tramo-en-revision')).toHaveLength(1);
@@ -430,7 +430,7 @@ describe('Por hacer', () => {
       .map((n) => n.props.accessibilityLabel as string);
   const TODAS = [
     'Revisar 3 comprobantes',
-    'Cobrar, 2 contratos con saldo vencido · $ 21.000.000',
+    'Cobrar, 2 contratos con saldo vencido · $21.000.000',
     '3 arreglos abiertos, 1 urgente',
     '1 terminación por confirmar',
     '2 incrementos disponibles',
@@ -674,6 +674,6 @@ describe('insignia de la pestaña Pagos (misma fuente que el Panel)', () => {
     const etiquetas = raiz.root
       .findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tab')
       .map((n) => n.props.accessibilityLabel as string);
-    expect(etiquetas).toEqual(['Inicio', 'Inmuebles', 'Contratos', 'Pagos, 3 pendientes', 'Cuenta']);
+    expect(etiquetas).toEqual(['Inicio', 'Inmuebles', 'Pagos, 3 pendientes', 'Contratos', 'Cuenta']);
   });
 });

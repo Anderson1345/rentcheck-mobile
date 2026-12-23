@@ -2,7 +2,7 @@
 // opciones excluyentes y la carga del contrato para las pantallas de formulario. Las acciones del detalle
 // del arrendador viven en v5/contratos/CambiarOTerminar. R4-E: el resumen de lo que va a pasar (ResumenCambio)
 // y los estados "no encontrado" y "no disponible" de las pantallas de acción del arrendador.
-import { type Href, useRouter } from 'expo-router';
+import { type Href } from 'expo-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -124,22 +124,11 @@ export function ResumenCambio({
 
 /** 404 de una pantalla de acción del arrendador: el contrato no existe o no es suyo. */
 export function NoEncontradoContrato() {
-  const router = useRouter();
   return (
     <EstadoMensaje
       titulo="No encontrado"
       mensaje="Este contrato no existe o no tienes acceso a él."
-    >
-      <Boton
-        titulo="Volver"
-        variante="acento"
-        ancho="completo"
-        onPress={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace('/contratos-arrendador');
-        }}
-      />
-    </EstadoMensaje>
+    />
   );
 }
 

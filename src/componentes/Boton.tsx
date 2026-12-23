@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type StyleProp, Text, type ViewStyle } from 'react-native';
 
-import { fuentes, v5 } from '../tema';
+import { tipografiaV6, v5, v6 } from '../tema';
 import { Icono, type NombreIcono } from './iconos/Icono';
 import { Indicador } from './Indicador';
 
@@ -9,7 +9,7 @@ export type VarianteBoton =
 
 const c = v5.colores;
 
-/** Los mismos cuatro botones de v5/Boton (tinta, línea y ladrillo), con los nombres de siempre. */
+/** Los mismos colores del botón v6, con los nombres de siempre. */
 const APARIENCIAS: Record<VarianteBoton, { fondo: string; texto: string; borde?: string }> = {
   primario: { fondo: c.tinta, texto: c.crema },
   acento: { fondo: c.tinta, texto: c.crema },
@@ -57,7 +57,7 @@ export function Boton({
       style={({ pressed }) => [
         estilos.base,
         { backgroundColor: fondo },
-        borde ? { borderWidth: 1.5, borderColor: borde } : null,
+        borde ? { borderWidth: 2, borderColor: borde } : null,
         ancho === 'completo' && estilos.completo,
         pressed && !inactivo && estilos.presionado,
         deshabilitado && estilos.deshabilitado,
@@ -80,13 +80,13 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     alignSelf: 'flex-start',
-    minHeight: v5.medidas.boton,
-    borderRadius: v5.medidas.radioBoton,
-    paddingHorizontal: 16,
+    minHeight: v6.medidas.boton,
+    borderRadius: v6.medidas.boton / 2,
+    paddingHorizontal: 24,
     paddingVertical: 8,
   },
   completo: { alignSelf: 'stretch' },
-  texto: { flexShrink: 1, fontFamily: fuentes.extranegrita, fontSize: 16, textAlign: 'center' },
+  texto: { flexShrink: 1, ...tipografiaV6.boton, textAlign: 'center' },
   presionado: { opacity: 0.8 },
   deshabilitado: { opacity: 0.45 },
 });

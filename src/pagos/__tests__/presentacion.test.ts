@@ -48,13 +48,13 @@ describe('compararReportadoEsperado', () => {
   it('menos que el saldo: dice cuánto falta y que el mes queda pagado en parte', () => {
     const c = compararReportadoEsperado(cuenta(40_000_000, 40_000_000));
     expect(c).toMatchObject({ tipo: 'falta', esperado: 60_000_000, diferencia: -20_000_000 });
-    expect(c.frase).toBe('Faltan $ 200.000. Si apruebas, el mes queda pagado en parte.');
+    expect(c.frase).toBe('Faltan $200.000. Si apruebas, el mes queda pagado en parte.');
   });
 
   it('más que el saldo: dice cuánto sobra', () => {
     const c = compararReportadoEsperado(cuenta(90_000_000, 40_000_000));
     expect(c).toMatchObject({ tipo: 'sobra', diferencia: 30_000_000 });
-    expect(c.frase).toBe('$ 300.000 de más.');
+    expect(c.frase).toBe('$300.000 de más.');
   });
 
   it('sin periodo_cuenta no inventa el esperado', () => {

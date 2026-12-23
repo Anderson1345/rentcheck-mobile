@@ -321,7 +321,7 @@ describe('Pestaña Contratos (R2-B)', () => {
     datos.lista = LISTA;
     const { raiz } = await montar();
     expect(textosDeFila(raiz, 'José Peña')).toEqual(
-      expect.arrayContaining(['Apto 302', 'Al día', 'oct 2026 → sep 2027', '$ 2.500.000']),
+      expect.arrayContaining(['Apto 302', 'Al día', 'oct 2026 → sep 2027', '$2.500.000']),
     );
     expect(textosDeFila(raiz, 'Laura Mejía')).toEqual(
       expect.arrayContaining(['Local 5', 'Con saldo vencido']),
@@ -345,7 +345,7 @@ describe('Pestaña Contratos (R2-B)', () => {
     expect(colorEstado('José Peña')).toBe(v5.colores.textoTer);
     await elegir(raiz, 'Programados');
     expect(textosDeFila(raiz, 'Paula Herrera')).toEqual(
-      expect.arrayContaining(['Sin cobros todavía', 'oct 2026 → sep 2027', '$ 2.500.000']),
+      expect.arrayContaining(['Sin cobros todavía', 'oct 2026 → sep 2027', '$2.500.000']),
     );
   });
 
@@ -492,7 +492,7 @@ describe('Detalle del contrato (R2-B)', () => {
     expect(textos).toContain('Apto 302 · Camilo Pardo');
     expect(textos).toEqual(expect.arrayContaining(['Aún no entra con su código', 'Al día']));
     expect(textos).toEqual(
-      expect.arrayContaining(['Canon', '$ 2.500.000', 'Paga el', '5 de cada mes']),
+      expect.arrayContaining(['Canon', '$2.500.000', 'Paga el', '5 de cada mes']),
     );
     expect(textos).toEqual(expect.arrayContaining(['01/10/2026', '30/09/2027']));
     // Hoy (simulado) es 02/10/2026: faltan 363 días.
@@ -615,7 +615,7 @@ describe('Detalle del contrato (R2-B)', () => {
       inquilino: { ...DETALLE.inquilino, correo: 'camilo@x.co' },
     };
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Depósito', '$ 5.000.000']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Depósito', '$5.000.000']));
     expect(textosDe(raiz)).toContain('camilo@x.co');
   });
 
@@ -635,7 +635,7 @@ describe('Detalle del contrato (R2-B)', () => {
     const { raiz } = await montar();
     const todo = textosDe(raiz).join('|');
     expect(todo).toContain('Incrementos de IPC');
-    expect(todo).toContain('$ 2.500.000 → $ 2.600.000');
+    expect(todo).toContain('$2.500.000 → $2.600.000');
     expect(todo).toContain('01/10/2027');
   });
 
@@ -1043,7 +1043,7 @@ describe('P1-A2: recordatorio por WhatsApp en el detalle del contrato', () => {
     const url = abrir.mock.calls[0][0] as string;
     expect(url.startsWith('https://wa.me/573001234567?text=')).toBe(true);
     expect(textoDeUrl(url)).toBe(
-      'Hola Camilo, te escribo por el arriendo de Apto 302. Según mis registros, el período de septiembre de 2026 ($ 2.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!',
+      'Hola Camilo, te escribo por el arriendo de Apto 302. Según mis registros, el período de septiembre de 2026 ($2.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!',
     );
   });
 
@@ -1055,7 +1055,7 @@ describe('P1-A2: recordatorio por WhatsApp en el detalle del contrato', () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Recordar por WhatsApp');
     expect(textoDeUrl(abrir.mock.calls[0][0] as string)).toContain(
-      'tienes 2 períodos vencidos por un total de $ 4.000.000; el más antiguo es el de agosto de 2026, que venció el 5 de agosto de 2026.',
+      'tienes 2 períodos vencidos por un total de $4.000.000; el más antiguo es el de agosto de 2026, que venció el 5 de agosto de 2026.',
     );
   });
 

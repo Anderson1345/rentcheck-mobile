@@ -278,7 +278,7 @@ describe('Reportar pago: lectura y datos', () => {
     await pulsar(raiz, 'Galería');
     expect(monto(raiz)).toBe('1.400.000');
     expect(todo(raiz)).toContain('1 de octubre de 2026');
-    expect(todo(raiz)).toContain('Son $ 100.000 menos de lo que falta.');
+    expect(todo(raiz)).toContain('Son $100.000 menos de lo que falta.');
     expect(todo(raiz)).not.toMatch(/✓|destinatario|A quién le pagaste|Nota para/);
     await escribirEn(raiz, 'Monto pagado', '1500000');
     expect(monto(raiz)).toBe('1.500.000');

@@ -69,13 +69,13 @@ const LISTA = {
 it('LISTA: valores como llegan, tono en palabras y «Se muestran N de M»', async () => {
   const raiz = await preguntar({ tarjetas: [LISTA] });
   expect(textosDe(raiz)).toEqual(
-    expect.arrayContaining(['Quién te debe', '$ 1.500.000', '$ 50.000,50', 'Sin canon', 'Vencido', 'Atención', 'Se muestran 4 de 12']),
+    expect.arrayContaining(['Quién te debe', '$1.500.000', '$50.000,50', 'Sin canon', 'Vencido', 'Atención', 'Se muestran 4 de 12']),
   );
   const tarjeta = raiz.root.findAllByProps({ testID: 'tarjeta-asistente' })[0];
   expect(etiquetas(tarjeta)).toEqual([
     'Quién te debe. 12 contratos. Se muestran 4 de 12',
-    'Persona Uno, Apto 101 · 3 días de mora, $ 1.500.000',
-    'octubre, Pago parcial, $ 50.000,50, Vencido',
+    'Persona Uno, Apto 101 · 3 días de mora, $1.500.000',
+    'octubre, Pago parcial, $50.000,50, Vencido',
     'Apto 102, Libre, Atención',
     'Apto 103, Sin canon, Bien',
   ]);
@@ -87,7 +87,7 @@ it('el ladrillo solo aparece en lo vencido', async () => {
     .findAllByType(Text)
     .filter((n) => StyleSheet.flatten(n.props.style)?.color === v5.colores.ladrilloTexto)
     .map((n) => n.props.children);
-  expect(enLadrillo).toEqual(['$ 1.500.000', 'Vencido', '$ 50.000,50']);
+  expect(enLadrillo).toEqual(['$1.500.000', 'Vencido', '$50.000,50']);
 });
 
 it('la fila con destino abre la pantalla; las demás no son tocables; el botón repetido no sale', async () => {
@@ -114,8 +114,8 @@ it('CIFRAS: la primera en grande y las demás en filas, sobre un solo papel', as
   });
   const tamano = (texto: string) =>
     StyleSheet.flatten(raiz.root.findAllByType(Text).find((n) => n.props.children === texto)?.props.style).fontSize;
-  expect(tamano('$ 3.000.000')).toBeGreaterThanOrEqual(28);
-  expect(tamano('$ 5.000.000')).toBeLessThanOrEqual(24);
+  expect(tamano('$3.000.000')).toBeGreaterThanOrEqual(28);
+  expect(tamano('$5.000.000')).toBeLessThanOrEqual(24);
   expect(raiz.root.findAllByType(Papel)).toHaveLength(1);
 });
 
@@ -132,11 +132,11 @@ it('BARRAS: cada mes se lee con su año anterior, y al tocarlo se ve en texto', 
   });
   const barras = raiz.root.findAll((n) => n.props.testID === 'barra-periodo' && typeof n.props.onPress === 'function' && n.props.accessibilityRole === 'button');
   const descripciones = [...new Set(barras.map((b) => b.props.accessibilityLabel))];
-  expect(descripciones).toEqual(['enero: $ 1.000.000. 2025: $ 900.000', 'febrero: $ 2.000.000. 2025: $ 0']);
-  expect(textosDe(raiz)).toEqual(expect.arrayContaining(['2026', '2025', 'febrero: $ 2.000.000. 2025: $ 0']));
+  expect(descripciones).toEqual(['enero: $1.000.000. 2025: $900.000', 'febrero: $2.000.000. 2025: $0']);
+  expect(textosDe(raiz)).toEqual(expect.arrayContaining(['2026', '2025', 'febrero: $2.000.000. 2025: $0']));
   expect(textosDe(raiz)).not.toContain('Aprobado');
   await act(async () => barras[0].props.onPress());
-  expect(textosDe(raiz)).toContain('enero: $ 1.000.000. 2025: $ 900.000');
+  expect(textosDe(raiz)).toContain('enero: $1.000.000. 2025: $900.000');
 });
 
 it('fuentes legales: se leen completas y solo el https se abre', async () => {

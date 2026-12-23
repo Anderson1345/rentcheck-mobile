@@ -141,9 +141,9 @@ describe('barrasDeIngresos', () => {
   });
 
   it('la descripción accesible dice el mes, lo aprobado y si está en curso', () => {
-    expect(barras[0].descripcion).toBe('agosto: $ 18.000.000 aprobados');
+    expect(barras[0].descripcion).toBe('agosto: $18.000.000 aprobados');
     expect(barras[2].descripcion).toBe(
-      'octubre: $ 13.000.000 aprobados, $ 4.000.000 en revisión y $ 20.000.000 esperados, mes en curso',
+      'octubre: $13.000.000 aprobados, $4.000.000 en revisión y $20.000.000 esperados, mes en curso',
     );
   });
 });

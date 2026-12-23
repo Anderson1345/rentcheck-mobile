@@ -27,7 +27,7 @@ export function PasoArriendoV5({
   onUsarBase,
   vivienda,
 }: Props) {
-  const texto = centavos === null ? '' : centavosAPesosTexto(centavos).replace(/^\$ /, '');
+  const texto = centavos === null ? '' : centavosAPesosTexto(centavos).replace(/^\$/, '');
   const distinto = editado && canonBase > 0 && centavos !== canonBase;
 
   function escribir(nuevo: string) {

@@ -321,7 +321,7 @@ describe('pestaña Pagos: segmento y Por revisar', () => {
     const t = todo(raiz);
     expect(textosDe(raiz)).toEqual(expect.arrayContaining(['01', '02', 'Camilo Pardo', 'Laura Gómez']));
     expect(t).toContain('Octubre de 2026 · Apto 302');
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['$ 600.000', '$ 1.000.000']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['$600.000', '$1.000.000']));
     expect(t).toContain('llegó el 6 oct');
     const filas = porTestID(raiz, 'fila-pago');
     expect(filas).toHaveLength(2);
@@ -509,7 +509,7 @@ describe('pestaña Pagos: Rechazados', () => {
     expect(mockGet).toHaveBeenCalledWith('/pagos?estado=RECHAZADO');
     const t = todo(raiz);
     expect(t).toContain('Julián Herrera · Apto 202');
-    expect(t).toContain('Octubre de 2026 · $ 600.000');
+    expect(t).toContain('Octubre de 2026 · $600.000');
     expect(t).toContain('Motivo: El monto no coincide');
     expect(t).toContain('Motivo: No se ve el pago');
     expect(t).toContain('Motivo: Foto borrosa');
@@ -575,8 +575,8 @@ describe('Revisar comprobante: mesa y panel', () => {
     const t = panel
       .findAllByType(Text)
       .map((n) => (Array.isArray(n.props.children) ? n.props.children.join('') : n.props.children));
-    expect(t).toEqual(expect.arrayContaining(['Reportado', 'Esperado', '$ 600.000', '06/10/2026']));
-    expect(t.filter((x) => x === '$ 600.000')).toHaveLength(2); // reportado = esperado (1.000.000 - 400.000)
+    expect(t).toEqual(expect.arrayContaining(['Reportado', 'Esperado', '$600.000', '06/10/2026']));
+    expect(t.filter((x) => x === '$600.000')).toHaveLength(2); // reportado = esperado (1.000.000 - 400.000)
   });
 
   it('igual al saldo: «El valor coincide…»', async () => {
@@ -587,13 +587,13 @@ describe('Revisar comprobante: mesa y panel', () => {
   it('menos que el saldo: cuánto falta y que el mes queda pagado en parte', async () => {
     datos.pago = pago('p1', { monto_centavos: 40_000_000 });
     const { raiz } = await montar(<DetallePago />);
-    expect(todo(raiz)).toContain('Faltan $ 200.000. Si apruebas, el mes queda pagado en parte.');
+    expect(todo(raiz)).toContain('Faltan $200.000. Si apruebas, el mes queda pagado en parte.');
   });
 
   it('más que el saldo: cuánto sobra', async () => {
     datos.pago = pago('p1', { monto_centavos: 90_000_000 });
     const { raiz } = await montar(<DetallePago />);
-    expect(todo(raiz)).toContain('$ 300.000 de más.');
+    expect(todo(raiz)).toContain('$300.000 de más.');
   });
 
   it('periodo_cuenta null: «Sin datos del período», ningún esperado inventado, y aprobar sigue siendo posible', async () => {
@@ -731,7 +731,7 @@ describe('aprobar un pago: siempre con la hoja de confirmación', () => {
   it('«Aprobar pago» no aprueba: abre la hoja con el resumen y «Sí, aprobar»', async () => {
     const { raiz } = await montar(<DetallePago />);
     await abrirHojaAprobar(raiz);
-    expect(todo(raiz)).toContain('Aprobar $ 600.000 de Camilo Pardo para octubre');
+    expect(todo(raiz)).toContain('Aprobar $600.000 de Camilo Pardo para octubre');
     expect(hayBoton(raiz, 'Sí, aprobar')).toBe(true);
     expect(mockPatch).not.toHaveBeenCalled();
     expect(alerta).not.toHaveBeenCalled();
@@ -790,7 +790,7 @@ describe('aprobar un pago: siempre con la hoja de confirmación', () => {
     const t = todo(raiz);
     expect(hayTestID(raiz, 'papel')).toBe(true);
     expect(t).toContain('R-000123');
-    expect(textosDe(raiz)).toContain('$ 600.000');
+    expect(textosDe(raiz)).toContain('$600.000');
     expect(t).toContain('Camilo Pardo');
     expect(t).toContain('Octubre de 2026');
     expect(hayTestID(raiz, 'panel-comparacion')).toBe(false);

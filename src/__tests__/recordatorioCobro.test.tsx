@@ -48,7 +48,7 @@ const DATOS: DatosRecordatorio = {
 };
 
 const MENSAJE_UN_PERIODO =
-  'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, el período de septiembre de 2026 ($ 1.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!';
+  'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, el período de septiembre de 2026 ($1.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!';
 const URL_UN_PERIODO = `https://wa.me/573001234567?text=${encodeURIComponent(MENSAJE_UN_PERIODO)}`;
 const YA_ENVIADO = 'Hoy ya le enviaste un recordatorio a este inquilino';
 const SIN_TELEFONO = 'Sin teléfono válido';
@@ -133,7 +133,7 @@ describe('botón "Recordar por WhatsApp" (contrato con mora)', () => {
     await tocar(raiz);
     const url = abrir.mock.calls[0][0] as string;
     const texto = decodeURIComponent(url.split('?text=')[1]);
-    expect(texto).toContain('tienes 3 períodos vencidos por un total de $ 4.200.000');
+    expect(texto).toContain('tienes 3 períodos vencidos por un total de $4.200.000');
     expect(texto).toContain(
       'el más antiguo es el de julio de 2026, que venció el 5 de julio de 2026',
     );

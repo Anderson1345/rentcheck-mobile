@@ -647,7 +647,7 @@ describe('Asistente: pasos 2 a 6', () => {
       expect.arrayContaining(['Inquilino', 'Camilo Pardo', 'CC 1020304050 · 3001234567']),
     );
     expect(filaRevisar(raiz, 'arriendo')).toEqual(
-      expect.arrayContaining(['Arriendo', '$ 2.500.000 al mes']),
+      expect.arrayContaining(['Arriendo', '$2.500.000 al mes']),
     );
     expect(filaRevisar(raiz, 'fechas').join('|')).toContain('paga el 5 de cada mes');
     expect(filaRevisar(raiz, 'pago')).toEqual(
@@ -665,7 +665,7 @@ describe('Asistente: pasos 2 a 6', () => {
     await llenarArriendo(raiz, '2600000');
     await pulsar(raiz, 'Guardar');
     expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
-    expect(filaRevisar(raiz, 'arriendo')).toContain('$ 2.600.000 al mes');
+    expect(filaRevisar(raiz, 'arriendo')).toContain('$2.600.000 al mes');
     const fila = raiz.root.find(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-arriendo',
     );
@@ -708,8 +708,8 @@ describe('Asistente v5 (RD5-5)', () => {
     const usar = () => textosDe(raiz).filter((t) => t.startsWith('Usar el canon base'));
     expect(usar()).toEqual([]);
     await llenarArriendo(raiz, '2000000');
-    expect(usar()).toEqual(['Usar el canon base · $ 1.800.000']);
-    await pulsar(raiz, 'Usar el canon base · $ 1.800.000');
+    expect(usar()).toEqual(['Usar el canon base · $1.800.000']);
+    await pulsar(raiz, 'Usar el canon base · $1.800.000');
     expect(campoDe(raiz, 'Arriendo mensual en pesos')?.props.value).toBe('1.800.000');
     expect(usar()).toEqual([]);
     expect(textosDe(raiz).join('|')).toContain('no puede pasar del IPC del año anterior');
@@ -754,7 +754,7 @@ describe('Asistente v5 (RD5-5)', () => {
     });
     await esperar(); // la petición sale al vencer el retraso; aquí se pinta la respuesta
     const cobro =
-      'Primer cobro: 5 de mayo de 2031 · $ 1.800.000. Se cobra completo, sin dividir por días.';
+      'Primer cobro: 5 de mayo de 2031 · $1.800.000. Se cobra completo, sin dividir por días.';
     expect(textosDe(raiz)).toContain(cobro);
     expect(pedidas).toHaveLength(1);
     expect(pedidas[0]).toMatch(/dia_pago=5&canon_centavos=\d+$/);
@@ -820,7 +820,7 @@ describe('Asistente v5: tope legal del canon (D-23)', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz).join('|')).toContain('supera el tope legal');
-    expect(textosDe(raiz).join('|')).toContain('$ 2.000.000');
+    expect(textosDe(raiz).join('|')).toContain('$2.000.000');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect('confirmar_supera_tope' in mockPost.mock.calls[0][1]).toBe(false);
     await pulsar(raiz, 'Crear con este canon');
@@ -1396,7 +1396,7 @@ describe('Contrato creado (v5)', () => {
   it('con períodos en el estado de cuenta muestra el primer cobro que manda el servidor', async () => {
     periodos = [periodo('2026-11'), periodo('2026-10')];
     const { raiz } = await montarCreado();
-    expect(textosDe(raiz)).toContain('Primer cobro: 5 de octubre de 2026 · $ 2.500.000');
+    expect(textosDe(raiz)).toContain('Primer cobro: 5 de octubre de 2026 · $2.500.000');
     expect(textosDe(raiz).join('|')).not.toContain('sin dividir por días');
   });
 

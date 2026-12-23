@@ -139,10 +139,10 @@ describe('fraseContraLoQueFalta', () => {
       'Es igual a lo que falta de diciembre.',
     );
     expect(fraseContraLoQueFalta(140_000_000, 150_000_000, 'diciembre')).toBe(
-      'Son $ 100.000 menos de lo que falta.',
+      'Son $100.000 menos de lo que falta.',
     );
     expect(fraseContraLoQueFalta(160_000_000, 150_000_000, 'diciembre')).toBe(
-      'Son $ 100.000 más de lo que falta.',
+      'Son $100.000 más de lo que falta.',
     );
     expect(fraseContraLoQueFalta(null, 150_000_000, 'diciembre')).toBeNull();
   });

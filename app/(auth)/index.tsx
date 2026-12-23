@@ -10,7 +10,7 @@ import { TarjetaRol } from '@/componentes/v5/acceso/TarjetaRol';
 import { useSesion } from '@/sesion/SesionProvider';
 import { v5 } from '@/tema';
 
-const RUTA_GALERIA_V5 = '/galeria-v5' as Href;
+const RUTA_GALERIA = '/galeria-v6' as Href;
 
 // Cada entrada abre «Entrar» con su pestaña y su rol: el rol nunca se adivina (ver PantallaEntrar).
 //   Soy arrendador            → /login-arrendador: «Con correo», rol arrendador.
@@ -42,7 +42,7 @@ export default function Bienvenida() {
       {__DEV__ ? (
         <View style={estilos.pruebas}>
           <BotonTexto titulo="Diagnóstico" onPress={() => router.push('/diagnostico')} />
-          <BotonTexto titulo="Galería v5" color={v5.colores.texto} onPress={() => router.push(RUTA_GALERIA_V5)} />
+          <BotonTexto titulo="Galería v6" color={v5.colores.texto} onPress={() => router.push(RUTA_GALERIA)} />
         </View>
       ) : null}
     </CarruselBienvenida>

@@ -24,15 +24,16 @@ export function ContratoNoEncontrado({
   textoBoton,
   onPress,
 }: {
-  textoBoton: string;
-  onPress: () => void;
+  /** Sin acción cuando la cabecera ya ofrece «Volver». */
+  textoBoton?: string;
+  onPress?: () => void;
 }) {
   return (
     <EstadoMensaje
       titulo="No encontramos este contrato"
       mensaje="Puede que ya no esté vinculado a tu cuenta."
     >
-      <Boton titulo={textoBoton} onPress={onPress} />
+      {textoBoton && onPress ? <Boton titulo={textoBoton} onPress={onPress} /> : null}
     </EstadoMensaje>
   );
 }

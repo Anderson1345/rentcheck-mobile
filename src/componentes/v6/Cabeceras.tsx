@@ -1,0 +1,248 @@
+// Las cabeceras de la v6 según a qué se viene (LEEME §3): Título (formularios y listas), Cifra (plata, sin ningún
+// dibujo al lado), Lugar (inmueble o unidad, con su foto) y Momento (color y objeto). La Escena de ventanas usa
+// Momento con el edificio de Escena.tsx como contenido.
+import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { type TemaV6, tipografiaV6, v6 } from '../../tema';
+import { Pildora } from './Acciones';
+import { Dibujo } from './Dibujo';
+import type { NombreDibujo } from './dibujos';
+import { Monto } from './Textos';
+import { type RenovarFoto, useFotoConRelevo } from './useFotoConRelevo';
+
+const c = v6.colores;
+
+interface PropsBarra {
+  /** «Volver», escrito. */
+  onVolver?: () => void;
+  etiquetaVolver?: string;
+  /** En las pestañas, en lugar de «Volver»: «Hola, Rodrigo», «Pagos». */
+  raiz?: string;
+  /** A la derecha: una píldora («Avisos») o una etiqueta («1 de 2»). */
+  derecha?: ReactNode;
+}
+
+function Barra({
+  onVolver,
+  etiquetaVolver = 'Volver',
+  raiz,
+  derecha,
+  sobreColor = false,
+}: PropsBarra & { sobreColor?: boolean }) {
+  if (!onVolver && !raiz && !derecha) return null;
+  return (
+    <View style={estilos.barra}>
+      {onVolver ? (
+        <Pildora titulo={etiquetaVolver} icono="atras" sobreColor={sobreColor} onPress={onVolver} />
+      ) : raiz ? (
+        <Text accessibilityRole="header" numberOfLines={2} style={estilos.raiz}>
+          {raiz}
+        </Text>
+      ) : (
+        <View />
+      )}
+      {derecha}
+    </View>
+  );
+}
+
+const useArriba = () => useSafeAreaInsets().top + 12;
+
+interface PropsTitulo extends PropsBarra {
+  titulo: string;
+  bajada?: string;
+}
+
+/** Formularios y listas: blanca y sin dibujo. */
+export function CabeceraTitulo({ titulo, bajada, ...barra }: PropsTitulo) {
+  const paddingTop = useArriba();
+  return (
+    <View style={[estilos.blanca, { paddingTop }]}>
+      <Barra {...barra} />
+      <Text accessibilityRole="header" style={estilos.titulo}>
+        {titulo}
+      </Text>
+      {bajada ? <Text style={estilos.bajada}>{bajada}</Text> : null}
+    </View>
+  );
+}
+
+interface PropsCifra extends PropsBarra {
+  /** «Te deben». */
+  frase: string;
+  /** Ya con formato («$10.723.950»). */
+  cifra: string;
+  explicacion?: ReactNode;
+  children?: ReactNode;
+}
+
+/** Todo lo de plata. */
+export function CabeceraCifra({ frase, cifra, explicacion, children, ...barra }: PropsCifra) {
+  const paddingTop = useArriba();
+  return (
+    <View style={[estilos.blanca, { paddingTop }]}>
+      <Barra {...barra} />
+      <View accessible accessibilityRole="header" accessibilityLabel={`${frase} ${cifra}`}>
+        <Text style={estilos.bajada}>{frase}</Text>
+        <Monto>{cifra}</Monto>
+      </View>
+      {typeof explicacion === 'string' ? (
+        <Text style={estilos.bajada}>{explicacion}</Text>
+      ) : (
+        explicacion
+      )}
+      {children}
+    </View>
+  );
+}
+
+interface PropsMomento extends PropsBarra {
+  tema: TemaV6;
+  /** Sin título cuando la franja lleva una cifra (`children`). */
+  titulo?: string;
+  bajada?: string;
+  /** Nunca con una cifra en la misma franja. */
+  dibujo?: NombreDibujo;
+  children?: ReactNode;
+  /** Escena de ventanas: sin esquinas redondas y pegada a lo que sigue. */
+  recta?: boolean;
+  testID?: string;
+}
+
+/** Inicio, Cuenta, arreglos y lo que tiene efecto legal: franja de color con un objeto. */
+export function CabeceraMomento({
+  tema,
+  titulo,
+  bajada,
+  dibujo,
+  children,
+  recta = false,
+  testID,
+  ...barra
+}: PropsMomento) {
+  const paddingTop = useArriba();
+  return (
+    <View
+      testID={testID}
+      style={[estilos.banda, recta && estilos.recta, { paddingTop, backgroundColor: c[tema] }]}
+    >
+      <Barra {...barra} sobreColor />
+      {titulo ? (
+        <View style={[estilos.conDibujo, dibujo && estilos.altoDibujo]}>
+          <View style={estilos.textos}>
+            <Text accessibilityRole="header" style={estilos.titulo}>
+              {titulo}
+            </Text>
+            {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}
+          </View>
+          {dibujo ? <Dibujo nombre={dibujo} tamano={128} style={estilos.dibujo} /> : null}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+interface PropsLugar extends Omit<PropsMomento, 'recta' | 'titulo' | 'dibujo'> {
+  titulo: string;
+  uri: string | null | undefined;
+  dibujo: NombreDibujo;
+  renovar?: RenovarFoto;
+  claveCache?: string | null;
+  /** Lo que muestra la foto, para el lector de pantalla. */
+  descripcion?: string;
+}
+
+/** Un inmueble o una unidad: con foto, de lado a lado y la franja encima; sin foto, su dibujo en la franja. */
+export function CabeceraLugar({
+  uri,
+  dibujo,
+  renovar,
+  claveCache,
+  descripcion,
+  titulo,
+  bajada,
+  tema,
+  children,
+  testID,
+  ...barra
+}: PropsLugar) {
+  const paddingTop = useArriba();
+  const { mostrada, alFallar } = useFotoConRelevo(uri, renovar);
+  if (!mostrada) {
+    return (
+      <CabeceraMomento
+        testID={testID}
+        tema={tema}
+        titulo={titulo}
+        bajada={bajada}
+        dibujo={dibujo}
+        {...barra}
+      >
+        {children}
+      </CabeceraMomento>
+    );
+  }
+  return (
+    <View testID={testID}>
+      <View style={[estilos.portada, { height: v6.medidas.portada + paddingTop - 12 }]}>
+        <Image
+          testID="cabecera-foto"
+          source={claveCache ? { uri: mostrada, cacheKey: claveCache } : { uri: mostrada }}
+          contentFit="cover"
+          cachePolicy="memory"
+          accessible={descripcion !== undefined}
+          accessibilityLabel={descripcion}
+          onError={alFallar}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={{ paddingTop, paddingHorizontal: v6.medidas.margen }}>
+          <Barra {...barra} sobreColor />
+        </View>
+      </View>
+      <View style={[estilos.banda, estilos.bajoFoto, { backgroundColor: c[tema] }]}>
+        <View style={estilos.textos}>
+          <Text accessibilityRole="header" style={estilos.lugar}>
+            {titulo}
+          </Text>
+          {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}
+        </View>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  barra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    minHeight: v6.medidas.areaTactil,
+    marginBottom: 8,
+  },
+  raiz: { ...tipografiaV6.raiz, flexShrink: 1, color: c.tinta },
+  blanca: { paddingHorizontal: v6.medidas.margen, gap: 5, backgroundColor: c.fondo },
+  titulo: { ...tipografiaV6.titulo, color: c.tinta },
+  lugar: { ...tipografiaV6.lugar, color: c.tinta },
+  bajada: { ...tipografiaV6.bajada, color: c.apoyo },
+  sobreColor: { color: c.tinta },
+  banda: {
+    paddingHorizontal: v6.medidas.margen,
+    paddingBottom: 24,
+    gap: 8,
+    borderBottomLeftRadius: v6.medidas.radioBanda,
+    borderBottomRightRadius: v6.medidas.radioBanda,
+  },
+  recta: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 0 },
+  conDibujo: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  altoDibujo: { minHeight: 104 },
+  textos: { flex: 1, minWidth: 0, gap: 5 },
+  dibujo: { marginRight: -6, marginVertical: -12 },
+  portada: { backgroundColor: c.gris },
+  bajoFoto: { marginTop: -28, paddingTop: 22, borderRadius: v6.medidas.radioBanda },
+});

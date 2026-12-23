@@ -239,7 +239,7 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     expect(t).toContain('Octubre: paga antes del 5 de octubre');
     expect(raiz.root.findAllByProps({ testID: 'ventana-sinReportar' })).not.toHaveLength(0);
     expect(t).toContain('Faltan 3 días.');
-    expect(t).toContain('$ 1.850.000');
+    expect(t).toContain('$1.850.000');
     await pulsar(raiz, 'Enviar comprobante');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/reportar-pago',
@@ -279,7 +279,7 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Octubre está pagado en parte');
-    expect(t).toContain('Faltan $ 850.000 para completar el arriendo.');
+    expect(t).toContain('Faltan $850.000 para completar el arriendo.');
     expect(t).not.toContain('está revisando el comprobante');
     expect(botonV5(raiz, 'Enviar comprobante')?.props.variante).toBe('ambar');
   });
@@ -297,7 +297,7 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const t = todo(raiz);
     expect(t).toContain('Septiembre está vencido');
     expect(t).toContain('Vencido hace 27 días');
-    expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.700.000');
+    expect(t).toContain('2 períodos vencidos · Total pendiente $3.700.000');
     expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
   });
 
@@ -351,8 +351,8 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const etiquetas = raiz.root
       .findAll((n) => typeof n.props.accessibilityLabel === 'string')
       .map((n) => String(n.props.accessibilityLabel));
-    expect(etiquetas).toContain('Septiembre de 2026: Pagado, $ 1.850.000');
-    expect(etiquetas).toContain('Octubre de 2026: Por pagar, $ 1.850.000');
+    expect(etiquetas).toContain('Septiembre de 2026: Pagado, $1.850.000');
+    expect(etiquetas).toContain('Octubre de 2026: Por pagar, $1.850.000');
     expect(todo(raiz)).not.toMatch(/a tiempo/);
   });
 
@@ -496,7 +496,7 @@ describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', (
     await esperar(); // el detalle se pide después de leer el panel
     const t = todo(raiz);
     expect(t).toContain('Tu contrato finalizó.');
-    expect(t).toContain('2 períodos vencidos · Total pendiente $ 3.700.000');
+    expect(t).toContain('2 períodos vencidos · Total pendiente $3.700.000');
     expect(t).toContain('Agosto está vencido');
     expect(t).toContain('REF-AGO00-BBBBB');
     expect(t).toContain('Datos de recaudo');
@@ -568,7 +568,7 @@ describe('P1-A2: el Inicio v5 no muestra la puntualidad', () => {
     const raiz = await montar();
     await esperar();
     const t = todo(raiz);
-    expect(t).toContain('1 período vencido · Total pendiente $ 1.850.000');
+    expect(t).toContain('1 período vencido · Total pendiente $1.850.000');
     expect(t).not.toMatch(LINEA);
   });
 });

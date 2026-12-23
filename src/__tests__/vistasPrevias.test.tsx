@@ -173,9 +173,9 @@ describe('Incremento: vista previa (B-90)', () => {
     const { raiz } = await montar(<Incremento />);
     expect(rutasVistaPrevia()).toEqual(['/contratos/c1/incremento/vista-previa']);
     expect(filasResumen(raiz)).toEqual([
-      'Canon actual: $ 1.000.000',
+      'Canon actual: $1.000.000',
       'Incremento: 5,1 %',
-      'Canon nuevo: $ 1.051.000',
+      'Canon nuevo: $1.051.000',
       'Rige desde: 2 de octubre de 2026',
     ]);
     await marcar(raiz);
@@ -203,9 +203,9 @@ describe('Incremento: vista previa (B-90)', () => {
       '/contratos/c1/incremento/vista-previa?porcentaje=4.5',
     ]);
     expect(filasResumen(raiz)).toEqual([
-      'Canon actual: $ 1.000.000',
+      'Canon actual: $1.000.000',
       'Incremento: 4,5 %',
-      'Canon nuevo: $ 1.045.000',
+      'Canon nuevo: $1.045.000',
       'Rige desde: 2 de octubre de 2026',
     ]);
     await marcar(raiz);
@@ -239,7 +239,7 @@ describe('Incremento: vista previa (B-90)', () => {
 
     await act(async () => lenta.resolver(VP_INCREMENTO));
     await esperar();
-    expect(filasResumen(raiz)).toContain('Canon nuevo: $ 1.051.000');
+    expect(filasResumen(raiz)).toContain('Canon nuevo: $1.051.000');
     await marcar(raiz);
     expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
   });

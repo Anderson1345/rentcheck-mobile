@@ -18,7 +18,7 @@ import {
 } from '@/componentes/v5/contratos/AccionesLegales';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
 import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
@@ -31,14 +31,13 @@ const TITULO = 'Terminación anticipada';
 // cómo va y cancelar la propia. Confirmada es solo información: sin acta ni liquidación (B-53).
 export default function TerminacionInquilino() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const volver = useVolver('/mi-panel');
   return (
     <CargaContrato
       id={id}
       titulo={TITULO}
       respaldo="/mi-panel"
       usar={useDetalleInquilino}
-      noEncontrado={() => <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />}
+      noEncontrado={() => <ContratoNoEncontrado />}
     >
       {(contrato) => <Contenido contrato={contrato} />}
     </CargaContrato>

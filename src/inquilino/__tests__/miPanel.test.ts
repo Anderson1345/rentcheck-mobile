@@ -53,9 +53,9 @@ describe('textos de la tarjeta', () => {
 
   it('períodos vencidos: cantidad y total pendiente del servidor', () => {
     expect(textoVencidosPanel(2, 300_000_000)).toBe(
-      '2 períodos vencidos · Total pendiente $ 3.000.000',
+      '2 períodos vencidos · Total pendiente $3.000.000',
     );
-    expect(textoVencidosPanel(1, 50_000_000)).toBe('1 período vencido · Total pendiente $ 500.000');
+    expect(textoVencidosPanel(1, 50_000_000)).toBe('1 período vencido · Total pendiente $500.000');
   });
 });
 

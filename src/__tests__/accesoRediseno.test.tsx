@@ -14,7 +14,6 @@ import { ErrorApi } from '../api/cliente';
 import { MENSAJE_SESION_VENCIDA } from '../api/errores';
 import { crearToken } from '../pruebas/crearToken';
 import {
-  botonDe,
   campoDe,
   escribirEn,
   hayBoton,
@@ -103,12 +102,12 @@ const rolDeCorreo = (raiz: Raiz): 'arrendador' | 'inquilino' | null => {
 const sinIniciar = () => new ErrorApi({ status: 401, codigo: 'NO_AUTENTICADO', mensaje: 'x' });
 
 describe('bienvenida', () => {
-  it('con __DEV__ ofrece "Diagnóstico" y "Galería v5"', async () => {
+  it('con __DEV__ ofrece "Diagnóstico" y "Galería v6"', async () => {
     entorno.__DEV__ = true;
     const { raiz } = await renderizarPantalla(<Bienvenida />);
     expect(hayTexto(raiz, 'Diagnóstico')).toBe(true);
     expect(hayTexto(raiz, 'Galería')).toBe(false);
-    expect(hayTexto(raiz, 'Galería v5')).toBe(true);
+    expect(hayTexto(raiz, 'Galería v6')).toBe(true);
   });
 
   it('fuera de __DEV__ no hay entradas de desarrollo', async () => {
@@ -116,7 +115,7 @@ describe('bienvenida', () => {
     const { raiz } = await renderizarPantalla(<Bienvenida />);
     expect(hayTexto(raiz, 'Diagnóstico')).toBe(false);
     expect(hayTexto(raiz, 'Galería')).toBe(false);
-    expect(hayTexto(raiz, 'Galería v5')).toBe(false);
+    expect(hayTexto(raiz, 'Galería v6')).toBe(false);
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'link')).toHaveLength(0);
   });
 
@@ -412,7 +411,7 @@ describe('Entrar (maqueta v5, capturas 03 y 04)', () => {
     expect(mockPush).toHaveBeenCalledWith('/registro-arrendador');
   });
 
-  it('pestaña «Con código de inquilino»: el campo y «Pegar código» primero, ayuda, botón ámbar y nota de 7 días', async () => {
+  it('pestaña «Con código de inquilino»: el campo y «Pegar código» primero, ayuda, botón y nota de 7 días', async () => {
     const { raiz } = await renderizarPantalla(<LoginArrendador />);
     await act(async () => pestana(raiz, 'Con código de inquilino').props.onPress());
     expect(pestanaElegida(raiz)).toBe('codigo');
@@ -421,9 +420,6 @@ describe('Entrar (maqueta v5, capturas 03 y 04)', () => {
     expect(hayBoton(raiz, 'Ver mi contrato')).toBe(true);
     expect(hayBoton(raiz, 'Abrir mi contrato')).toBe(false);
     expect(textosDe(raiz).join(' ')).toContain('sirve por 7 días');
-    // «Ver mi contrato» es el botón ámbar.
-    const boton = botonDe(raiz, 'Ver mi contrato');
-    expect(JSON.stringify(boton.props.style({ pressed: false }))).toContain('#F6C453');
   });
 
   it('inquilino: la pestaña de correo trae la fila de registro y el enlace «¿Eres arrendador?»', async () => {

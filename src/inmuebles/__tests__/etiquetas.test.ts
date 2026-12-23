@@ -21,6 +21,6 @@ describe('textoCanon', () => {
     expect(textoCanon(0)).toBe('Sin definir');
   });
   it('con valor, en pesos', () => {
-    expect(textoCanon(180_000_000)).toBe('$ 1.800.000');
+    expect(textoCanon(180_000_000)).toBe('$1.800.000');
   });
 });

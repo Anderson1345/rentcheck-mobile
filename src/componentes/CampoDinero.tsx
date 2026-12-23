@@ -18,7 +18,7 @@ interface Props {
 /** Centavos → texto del campo sin el "$" ("1.850.000"). */
 function aTextoCampo(centavos: number | null): string {
   if (centavos === null) return '';
-  return centavosAPesosTexto(centavos).replace(/^\$ /, '');
+  return centavosAPesosTexto(centavos).replace(/^\$/, '');
 }
 
 /**

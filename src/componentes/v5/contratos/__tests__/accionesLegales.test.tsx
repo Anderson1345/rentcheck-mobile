@@ -153,7 +153,7 @@ describe.each([
   it('el contrato va arriba y el botón está apagado hasta marcar la casilla', async () => {
     const { raiz } = await montar(pantalla());
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Apto 302', 'Camilo Pardo', '$ 1.000.000', 'ene 2026 → dic 2026']),
+      expect.arrayContaining(['Apto 302', 'Camilo Pardo', '$1.000.000', 'ene 2026 → dic 2026']),
     );
     expect(textosDe(raiz)).toContain('Entiendo lo que esto significa');
     expect(casilla(raiz).props.accessibilityState).toEqual({ checked: false });
@@ -252,7 +252,7 @@ describe('Resultados con sello, solo con lo que responde el servidor', () => {
     await tocarDosVeces(raiz, 'Aplicar incremento');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(haySello(raiz)).toBe(true);
-    expect(todo(raiz)).toContain('$ 1.000.000 → $ 1.045.000');
+    expect(todo(raiz)).toContain('$1.000.000 → $1.045.000');
   });
 
   it('prórroga: REGISTRADO con la fecha de fin de la respuesta; mientras envía, «Enviando…»', async () => {

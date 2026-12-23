@@ -1,0 +1,340 @@
+// Filas, pendiente principal, cuadrícula, pasos y avisos.
+import type { ReactNode } from 'react';
+import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+
+import { tipografiaV6, v6 } from '../../tema';
+import { Dibujo } from './Dibujo';
+import type { NombreDibujo } from './dibujos';
+import { Icono } from './Icono';
+
+const c = v6.colores;
+
+export type TonoV6 = 'rojo' | 'verde' | 'azul' | 'apoyo';
+
+const COLOR_TONO: Record<TonoV6, string> = { rojo: c.rojo, verde: c.verde, azul: c.azul, apoyo: c.apoyo };
+
+interface PropsFila {
+  titulo: string;
+  detalle?: string;
+  /** El color del detalle. Siempre acompaña palabras («Hay 1 urgente»). */
+  tono?: TonoV6;
+  /** Un objeto de la app. */
+  dibujo?: NombreDibujo;
+  /** O una imagen propia de 62 (un `Lugar`). */
+  imagen?: ReactNode;
+  /** A la derecha del título, en su misma línea (una cifra). */
+  valor?: string;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  /** Debajo del texto (una barra de proporción). */
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+/** Imagen de 62, nombre, un dato y flecha. Si falta la imagen, el texto no cambia de sangría dentro de la lista. */
+export function Fila({
+  titulo,
+  detalle,
+  tono = 'apoyo',
+  dibujo,
+  imagen,
+  valor,
+  onPress,
+  accessibilityLabel,
+  children,
+  style,
+  testID,
+}: PropsFila) {
+  const contenido = (
+    <>
+      {imagen ?? (dibujo ? <Dibujo nombre={dibujo} /> : null)}
+      <View style={estilos.textos}>
+        <View style={estilos.linea}>
+          <Text style={estilos.tituloFila}>{titulo}</Text>
+          {valor ? (
+            <Text numberOfLines={1} style={estilos.valor}>
+              {valor}
+            </Text>
+          ) : null}
+        </View>
+        {detalle ? (
+          <Text
+            style={[
+              estilos.detalle,
+              { color: COLOR_TONO[tono] },
+              tono !== 'apoyo' && estilos.detalleFuerte,
+            ]}
+          >
+            {detalle}
+          </Text>
+        ) : null}
+        {children}
+      </View>
+      {onPress ? <Icono nombre="adelante" tamano={18} color={c.flecha} /> : null}
+    </>
+  );
+  const etiqueta = accessibilityLabel ?? [titulo, valor, detalle].filter(Boolean).join(', ');
+  if (!onPress) {
+    return (
+      <View testID={testID} accessible accessibilityLabel={etiqueta} style={[estilos.fila, style]}>
+        {contenido}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={etiqueta}
+      onPress={onPress}
+      style={({ pressed }) => [estilos.fila, pressed && estilos.presionada, style]}
+    >
+      {contenido}
+    </Pressable>
+  );
+}
+
+interface PropsPendiente {
+  titulo: string;
+  detalle?: string;
+  imagen?: ReactNode;
+  /** El botón principal de la pantalla. */
+  children: ReactNode;
+  testID?: string;
+}
+
+/** Lo primero que toca hacer. Una sola vez por pantalla. */
+export function PendientePrincipal({ titulo, detalle, imagen, children, testID }: PropsPendiente) {
+  return (
+    <View testID={testID} style={estilos.pendiente}>
+      <View style={estilos.cabezaPendiente}>
+        <View style={estilos.textos}>
+          <Text style={estilos.tituloPendiente}>{titulo}</Text>
+          {detalle ? <Text style={estilos.detallePendiente}>{detalle}</Text> : null}
+        </View>
+        {imagen}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Lugares u objetos para escoger, de a `columnas` por fila. Cada hijo es un `Celda`. */
+export function Cuadricula({ children, columnas = 2 }: { children: ReactNode[]; columnas?: 2 | 3 }) {
+  return (
+    <View style={estilos.cuadricula}>
+      {children.map((hijo, i) => (
+        <View key={i} style={{ width: `${100 / columnas}%`, paddingHorizontal: 6 }}>
+          {hijo}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface PropsCelda {
+  titulo: string;
+  detalle?: string;
+  tono?: TonoV6;
+  dibujo?: NombreDibujo;
+  /** O una imagen propia (un `Lugar`), de 118 de alto. */
+  imagen?: ReactNode;
+  fondo?: string;
+  /** Si se escoge entre varias; sin él, la celda es un botón que abre algo. */
+  elegida?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+/** El objeto es el botón; el texto va debajo. */
+export function Celda({
+  titulo,
+  detalle,
+  tono = 'apoyo',
+  dibujo,
+  imagen,
+  fondo = c.relleno,
+  elegida,
+  onPress,
+  accessibilityLabel,
+  testID,
+}: PropsCelda) {
+  const seElige = elegida !== undefined;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole={seElige ? 'radio' : 'button'}
+      accessibilityLabel={accessibilityLabel ?? [titulo, detalle].filter(Boolean).join(', ')}
+      accessibilityState={seElige ? { checked: elegida } : undefined}
+      onPress={onPress}
+      style={({ pressed }) => [estilos.celda, pressed && estilos.presionada]}
+    >
+      <View
+        style={[
+          estilos.cajaCelda,
+          { backgroundColor: elegida ? c.ambarSuave : fondo },
+          elegida && estilos.celdaElegida,
+        ]}
+      >
+        {imagen ?? (dibujo ? <Dibujo nombre={dibujo} tamano={100} /> : null)}
+      </View>
+      <Text style={estilos.tituloCelda}>{titulo}</Text>
+      {detalle ? (
+        <Text
+          style={[
+            estilos.detalle,
+            { color: COLOR_TONO[tono] },
+            tono !== 'apoyo' && estilos.detalleFuerte,
+          ]}
+        >
+          {detalle}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export interface PasoV6 {
+  dibujo: NombreDibujo;
+  /** Cuándo («Hoy», «Primero»). */
+  cuando: string;
+  que: string;
+  /** Todavía no llega. */
+  apagado?: boolean;
+}
+
+/** Lo que pasa en orden: «Qué va a pasar», «Cómo va». */
+export function Pasos({ pasos }: { pasos: readonly PasoV6[] }) {
+  return (
+    <View>
+      {pasos.map((p, i) => (
+        <View
+          key={`${p.cuando}-${p.que}`}
+          accessible
+          accessibilityLabel={`${p.cuando}: ${p.que}`}
+          style={[estilos.paso, p.apagado && estilos.apagado]}
+        >
+          <View style={estilos.columnaPaso}>
+            <Dibujo nombre={p.dibujo} />
+            {i < pasos.length - 1 ? <View style={estilos.camino} /> : null}
+          </View>
+          <View style={[estilos.textos, estilos.textosPaso]}>
+            <Text style={estilos.cuando}>{p.cuando}</Text>
+            <Text style={estilos.que}>{p.que}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface PropsAviso {
+  dibujo: NombreDibujo;
+  titulo: string;
+  texto?: string;
+  /** Sin tono solo informa. `rojo` y `ambar` piden atención: franja de lado a lado. */
+  tono?: 'rojo' | 'ambar';
+  children?: ReactNode;
+  testID?: string;
+}
+
+export function AvisoV6({ dibujo, titulo, texto, tono, children, testID }: PropsAviso) {
+  return (
+    <View
+      testID={testID}
+      style={[
+        estilos.aviso,
+        tono && estilos.franja,
+        tono && { backgroundColor: tono === 'rojo' ? c.rojoSuave : c.ambarSuave },
+      ]}
+    >
+      <Dibujo nombre={dibujo} tamano={52} />
+      <View style={estilos.textos}>
+        <Text style={estilos.tituloAviso}>{titulo}</Text>
+        {texto ? <Text style={estilos.textoAviso}>{texto}</Text> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** Un dato con su nombre encima. */
+export function Dato({ nombre, valor, testID }: { nombre: string; valor: string; testID?: string }) {
+  return (
+    <View testID={testID} accessible accessibilityLabel={`${nombre}: ${valor}`} style={estilos.dato}>
+      <Text style={[estilos.detalle, { color: c.apoyo }]}>{nombre}</Text>
+      <Text style={estilos.valorDato}>{valor}</Text>
+    </View>
+  );
+}
+
+/** Una palabra de estado sobre blanco («Debe 3 meses»). */
+export function Etiqueta({
+  texto,
+  tono,
+  sobreGris = false,
+}: {
+  texto: string;
+  tono?: TonoV6;
+  sobreGris?: boolean;
+}) {
+  return (
+    <View style={[estilos.etiqueta, sobreGris && { backgroundColor: c.relleno }]}>
+      <Text style={[estilos.textoEtiqueta, { color: tono ? COLOR_TONO[tono] : c.tinta }]}>{texto}</Text>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  presionada: { opacity: 0.6 },
+  apagado: { opacity: 0.55 },
+  textos: { flex: 1, minWidth: 0, gap: 2 },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: v6.medidas.fila,
+    paddingVertical: 6,
+  },
+  linea: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10 },
+  tituloFila: { ...tipografiaV6.fila, flexShrink: 1, color: c.tinta },
+  valor: { ...tipografiaV6.fila, fontVariant: ['tabular-nums'], color: c.tinta },
+  detalle: { ...tipografiaV6.apoyo },
+  detalleFuerte: { fontFamily: tipografiaV6.fila.fontFamily },
+  pendiente: { gap: 14 },
+  cabezaPendiente: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tituloPendiente: { ...tipografiaV6.pendiente, color: c.tinta },
+  detallePendiente: { ...tipografiaV6.bajada, color: c.apoyo },
+  cuadricula: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, rowGap: 18 },
+  celda: { gap: 2 },
+  cajaCelda: {
+    height: 118,
+    marginBottom: 6,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  celdaElegida: { borderWidth: 3, borderColor: c.tinta },
+  tituloCelda: { ...tipografiaV6.fila, fontSize: 18, lineHeight: 22, color: c.tinta },
+  paso: { flexDirection: 'row', gap: 16 },
+  columnaPaso: { alignItems: 'center' },
+  camino: { width: 4, flexGrow: 1, minHeight: 18, borderRadius: 2, backgroundColor: c.gris },
+  textosPaso: { minHeight: 62, justifyContent: 'center', marginBottom: 18, flexGrow: 1 },
+  cuando: { ...tipografiaV6.apoyo, color: c.apoyo },
+  que: { ...tipografiaV6.fila, fontSize: 20, color: c.tinta },
+  aviso: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  franja: {
+    marginHorizontal: -v6.medidas.margen,
+    paddingHorizontal: v6.medidas.margen,
+    paddingVertical: 16,
+  },
+  tituloAviso: { ...tipografiaV6.etiqueta, fontSize: 18, lineHeight: 23, color: c.tinta },
+  textoAviso: { ...tipografiaV6.bajada, color: c.tinta },
+  dato: { paddingVertical: 9, gap: 1 },
+  valorDato: { ...tipografiaV6.dato, color: c.tinta },
+  etiqueta: { alignSelf: 'flex-start', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: c.fondo },
+  textoEtiqueta: { ...tipografiaV6.etiqueta, fontSize: 16, lineHeight: 21 },
+});

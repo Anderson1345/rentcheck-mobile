@@ -191,7 +191,7 @@ describe('Mis recibos', () => {
         'Generar recibo',
       ]),
     );
-    expect(t.filter((x) => x === '$ 1.500.000')).toHaveLength(2);
+    expect(t.filter((x) => x === '$1.500.000')).toHaveLength(2);
     expect(t.indexOf('Octubre de 2026')).toBeLessThan(t.indexOf('Septiembre de 2026'));
   });
 

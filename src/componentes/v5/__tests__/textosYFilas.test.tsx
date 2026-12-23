@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Animated, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import { tipografiaV5, v2, v5 } from '../../../tema';
+import { tipografiaV5, v2, v5, v6 } from '../../../tema';
 import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
 import { FilaCola } from '../FilaCola';
@@ -32,48 +32,30 @@ const nativo = (raiz: ReactTestRenderer, id: string) =>
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('tokens v5', () => {
-  it('reutiliza los colores de la v2 y agrega los nuevos del LEEME', () => {
-    expect(v5.colores.crema).toBe(v2.colores.yeso);
-    expect(v5.colores.tinta).toBe(v2.colores.tinta);
-    expect(v5.colores.ambar).toBe(v2.colores.ambar);
+describe('tokens de las pantallas sin migrar', () => {
+  it('los nombres v2 y v5 apuntan a la paleta v6', () => {
     expect(v5.colores).toMatchObject({
-      papel: '#FFFDF8',
-      sello: '#8A5A00',
-      campoFondo: '#FBF8F2',
-      campoBorde: '#CFC4B2',
-      segmentoFondo: '#E9E2D5',
-      resaltado: '#FBEFC8',
-      navTexto: '#AEBBB5',
-      insignia: '#E36A3C',
-      emergenciaFondo: '#F7DED3',
-      emergenciaTexto: '#5E2410',
-      tintaSuave: '#C9D3CE',
-      anotacion: '#2F5A86',
+      crema: v6.colores.fondo,
+      tinta: v6.colores.tinta,
+      ambar: v6.colores.ambar,
+      ladrillo: v6.colores.rojo,
     });
+    expect(v2.colores.yeso).toBe(v6.colores.fondo);
   });
 
-  it('la ceja es Plex Mono 12 en mayúsculas con interletra 0,7 y la cifra es tabular', () => {
-    expect(tipografiaV5.ceja).toMatchObject({
-      fontFamily: v2.fuentes.mono,
-      fontSize: 12,
-      letterSpacing: 0.7,
-      textTransform: 'uppercase',
-    });
-    expect(tipografiaV5.cifra).toMatchObject({
-      fontFamily: v2.fuentes.mono,
-      fontVariant: ['tabular-nums'],
-    });
+  it('la ceja se lee normal (15, sin mayúsculas forzadas) y la cifra es tabular', () => {
+    expect(tipografiaV5.ceja).toMatchObject({ fontFamily: v2.fuentes.mono, fontSize: 15 });
+    expect(tipografiaV5.ceja).not.toHaveProperty('textTransform');
+    expect(tipografiaV5.cifra).toMatchObject({ fontVariant: ['tabular-nums'] });
   });
 });
 
 describe('Ceja, Titular y Cifra', () => {
-  it('Ceja: mayúsculas visuales sin cambiar el texto', () => {
+  it('Ceja: se lee como está escrita', () => {
     const raiz = montar(<Ceja>Diciembre 2026</Ceja>);
     expect(textos(raiz)).toEqual(['Diciembre 2026']);
     expect(estiloDe(raiz.root.findByType(Text))).toMatchObject({
-      textTransform: 'uppercase',
-      fontSize: 12,
+      fontSize: 15,
       color: v5.colores.textoTer,
     });
   });
@@ -103,10 +85,10 @@ describe('Ceja, Titular y Cifra', () => {
     expect(estiloDe(grande.root.findByType(Text)).fontSize).toBe(26);
   });
 
-  it('Cifra: Plex Mono tabular, 13 a 24, y la fuerte usa el peso 600', () => {
+  it('Cifra: tabular, 13 a 24, y la fuerte usa el peso 600', () => {
     const raiz = montar(
       <Cifra tamano={60} fuerte>
-        $ 1.850.000
+        $1.850.000
       </Cifra>,
     );
     expect(estiloDe(raiz.root.findByType(Text))).toMatchObject({
@@ -190,7 +172,7 @@ describe('FilaLibro', () => {
         ventana="revision"
         mes="Diciembre"
         estado="En revisión"
-        monto="$ 1.850.000"
+        monto="$1.850.000"
         abierta={false}
         onCambiar={alCambiar}
       >
@@ -198,7 +180,7 @@ describe('FilaLibro', () => {
       </FilaLibro>,
     );
     expect(botones(raiz)[0].props.accessibilityLabel).toBe(
-      'Diciembre: En revisión, $ 1.850.000',
+      'Diciembre: En revisión, $1.850.000',
     );
     act(() => botones(raiz)[0].props.onPress());
     expect(alCambiar).toHaveBeenCalledWith(true);

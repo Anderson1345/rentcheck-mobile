@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fuentes, v5 } from '../../../tema';
+import { fuentes, tipografiaV6, v5, v6 } from '../../../tema';
 
 export function MensajeError({ mensaje }: { mensaje: string }) {
   return (
@@ -95,39 +95,42 @@ export function FilaEleccion({
 }
 
 export function Punto({ elegido }: { elegido: boolean }) {
-  return <View style={estilos.aro}>{elegido ? <View style={estilos.punto} /> : null}</View>;
+  return (
+    <View style={[estilos.aro, elegido && estilos.aroElegido]}>
+      {elegido ? <View style={estilos.punto} /> : null}
+    </View>
+  );
 }
 
 export const estilosPaso = StyleSheet.create({
   grupo: { gap: 12 },
-  etiqueta: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.tinta },
-  titulo: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
-  detalle: { fontFamily: fuentes.media, fontSize: 14, color: v5.colores.texto },
+  etiqueta: { ...tipografiaV6.etiqueta, color: v5.colores.tinta },
+  titulo: { ...tipografiaV6.fila, color: v5.colores.tinta },
+  detalle: { ...tipografiaV6.apoyo, color: v5.colores.texto },
 });
 
 const estilos = StyleSheet.create({
-  error: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.ladrilloTexto },
-  ayuda: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  error: { ...tipografiaV6.apoyo, fontFamily: fuentes.negrita, color: v5.colores.ladrilloTexto },
+  ayuda: { ...tipografiaV6.apoyo, color: v5.colores.texto },
   fichas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ficha: {
     flexGrow: 1,
     minWidth: 76,
-    minHeight: v5.medidas.areaTactil,
-    borderRadius: 14,
-    paddingHorizontal: 10,
+    minHeight: 54,
+    borderRadius: 18,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: v5.colores.segmentoFondo,
+    backgroundColor: v6.colores.relleno,
   },
   fichaElegida: { backgroundColor: v5.colores.tinta },
   textoFicha: {
-    fontFamily: fuentes.extranegrita,
-    fontSize: 15,
+    ...tipografiaV6.etiqueta,
     color: v5.colores.tinta,
     textAlign: 'center',
   },
-  subFicha: { fontFamily: fuentes.media, fontSize: 12, color: v5.colores.tinta, marginTop: 2 },
+  subFicha: { ...tipografiaV6.chica, color: v5.colores.tinta, marginTop: 2 },
   sobreTinta: { color: v5.colores.crema },
   fila: {
     flexDirection: 'row',
@@ -135,18 +138,17 @@ const estilos = StyleSheet.create({
     gap: 12,
     minHeight: 64,
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: v5.colores.divisor,
   },
   cuerpoFila: { flex: 1, minWidth: 0, gap: 2 },
   aro: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: v5.colores.tinta,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2.5,
+    borderColor: v6.colores.bordeControl,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  punto: { width: 12, height: 12, borderRadius: 6, backgroundColor: v5.colores.tinta },
+  aroElegido: { borderWidth: 0, backgroundColor: v6.colores.tinta },
+  punto: { width: 12, height: 12, borderRadius: 6, backgroundColor: v6.colores.ambar },
 });

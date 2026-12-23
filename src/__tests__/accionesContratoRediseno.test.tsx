@@ -250,11 +250,11 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     expect(filasDelCuaderno(raiz)).toHaveLength(5);
     const textos = textosDe(raiz);
     expect(textos).toContain('Septiembre de 2026');
-    expect(textos).toContain('$ 1.000.000');
+    expect(textos).toContain('$1.000.000');
     expect(textos).toContain('Vencido');
     // La fecha límite de cada mes se ve al abrirlo.
     await act(async () =>
-      porEtiqueta(raiz, 'Septiembre de 2026: Vencido, $ 1.000.000').props.onPress(),
+      porEtiqueta(raiz, 'Septiembre de 2026: Vencido, $1.000.000').props.onPress(),
     );
     await esperar();
     expect(textosDe(raiz)).toContain('Fecha límite: 5 de septiembre de 2026');
@@ -391,9 +391,9 @@ describe('Incremento: resumen y avisos (R4-E)', () => {
   it('resumen correcto antes de confirmar: canon actual → nuevo (lo calcula el servidor, con la vista previa)', async () => {
     const { raiz } = await montar(<Incremento />);
     expect(filasResumen(raiz)).toEqual([
-      'Canon actual: $ 1.000.000',
+      'Canon actual: $1.000.000',
       'Incremento: 4 %',
-      'Canon nuevo: $ 1.040.000',
+      'Canon nuevo: $1.040.000',
       'Rige desde: 2 de octubre de 2026',
     ]);
 

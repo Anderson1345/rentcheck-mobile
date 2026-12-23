@@ -348,7 +348,7 @@ describe('RP20-B: tarjeta del resultado', () => {
     expect(t).toEqual(
       expect.arrayContaining([
         'Todo coincide',
-        'Monto: coincide ($ 1.500.000).',
+        'Monto: coincide ($1.500.000).',
         'Fecha: coincide (01/10/2026).',
         'Referencia: coincide (REF-AAAAA-BBBBB).',
         'La IA solo lee; quien aprueba es el arrendador.',
@@ -372,7 +372,7 @@ describe('RP20-B: tarjeta del resultado', () => {
     expect(t).toEqual(
       expect.arrayContaining([
         'Revisa algunos datos',
-        'Monto: coincide ($ 1.500.000).',
+        'Monto: coincide ($1.500.000).',
         'Fecha: la IA no la encontró en la foto.',
         'Referencia: la IA no la encontró en la foto. La de este período es REF-AAAAA-BBBBB.',
         NOTA_SOLO_LEE,
@@ -397,7 +397,7 @@ describe('RP20-B: tarjeta del resultado', () => {
     expect(t).toEqual(
       expect.arrayContaining([
         'Hay datos que no coinciden',
-        'Monto: no coincide. El comprobante dice $ 1.400.000, escribiste $ 1.500.000, el saldo del período es $ 1.500.000.',
+        'Monto: no coincide. El comprobante dice $1.400.000, escribiste $1.500.000, el saldo del período es $1.500.000.',
         'Fecha: coincide (01/10/2026).',
         'Referencia: la del comprobante no es la de este período (REF-AAAAA-BBBBB).',
         NOTA_SOLO_LEE,

@@ -3,7 +3,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ErrorApi } from '@/api/cliente';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { Boton } from '@/componentes/v5/Boton';
 import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { RevisarComprobante } from '@/componentes/v5/pagos/RevisarComprobante';
@@ -32,9 +31,7 @@ export default function PagoDetalle() {
           <EstadoMensaje
             titulo="Pago no encontrado"
             mensaje="Este pago no existe o no tienes acceso a él."
-          >
-            <Boton titulo="Volver" onPress={volver} />
-          </EstadoMensaje>
+          />
         ) : isPending ? (
           <EsqueletoV2 filas={4} />
         ) : (

@@ -278,7 +278,7 @@ describe('contrato en una frase', () => {
     await preguntar(raiz);
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
-        'Contrato por revisar', 'Aún no se ha creado', 'Apto 101', 'Nombre Apellido', '$ 1.200.000 al mes',
+        'Contrato por revisar', 'Aún no se ha creado', 'Apto 101', 'Nombre Apellido', '$1.200.000 al mes',
         '1 de noviembre de 2026 a 31 de octubre de 2027', 'El 5 de cada mes', 'Hasta el 5 de noviembre de 2026',
         'Falta: la cédula del inquilino y el teléfono del inquilino. Lo completas en el formulario.',
       ]),
@@ -496,7 +496,7 @@ describe('cobros preparados', () => {
     await preguntar(raiz);
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
-        'Cobros listos para enviar', 'Aún no se ha enviado', '$ 3.000.000', '1 mes · 27 días de mora',
+        'Cobros listos para enviar', 'Aún no se ha enviado', '$3.000.000', '1 mes · 27 días de mora',
         'Sin teléfono válido', 'Quedan 2 contratos por fuera de esta lista.',
       ]),
     );
@@ -538,10 +538,10 @@ describe('cobros preparados', () => {
     borradorDelServidor = cobros('c1', 'c2');
     const { raiz } = await abrir('/asistente-arrendador');
     await preguntar(raiz);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Ya no debe: no hace falta escribirle.', '$ 400.000']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Ya no debe: no hace falta escribirle.', '$400.000']));
     expect(raiz.root.findAllByProps({ accessibilityLabel: 'Escribir a Persona c1' })).toHaveLength(0);
     await tocar(raiz, 'Escribir a Persona c2');
-    expect(decodeURIComponent(abrirUrl.mock.calls[0][0])).toContain('$ 400.000');
+    expect(decodeURIComponent(abrirUrl.mock.calls[0][0])).toContain('$400.000');
   });
 
   it('con la lista del Panel recortada no afirma que ya pagó', async () => {

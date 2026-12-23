@@ -333,10 +333,10 @@ describe('barra inferior del arrendador (layouts reales)', () => {
   it('el arrendador ve las 5 pestañas, con "Inicio" activa y las etiquetas siempre visibles', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'panel']);
 
-    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']);
+    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Inmuebles', 'Pagos', 'Contratos', 'Cuenta']);
     expect(m.pestana('Inicio').props).toMatchObject({ accessibilityState: { selected: true } });
     expect(m.pestana('Inmuebles').props).toMatchObject({ accessibilityState: { selected: false } });
-    for (const etiqueta of ['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']) {
+    for (const etiqueta of ['Inicio', 'Inmuebles', 'Pagos', 'Contratos', 'Cuenta']) {
       expect(m.textos()).toContain(etiqueta);
     }
     // RD5-3: el Inicio v5 no trae el círculo de iniciales (el perfil está en Cuenta); aquí el Panel no

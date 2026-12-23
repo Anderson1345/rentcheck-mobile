@@ -39,7 +39,7 @@ describe('AvisoEmergencia', () => {
 });
 
 describe('EstadoVacio', () => {
-  it('ventana punteada, frase y acción', () => {
+  it('frase y acción', () => {
     const alPulsar = jest.fn();
     const raiz = montar(
       <EstadoVacio
@@ -48,7 +48,6 @@ describe('EstadoVacio', () => {
         accion={{ titulo: 'Ver pagos aprobados', onPress: alPulsar }}
       />,
     );
-    expect(nativo(raiz, 'ventana-fuera')).toHaveLength(1);
     expect(textos(raiz)).toEqual([
       'No hay comprobantes por revisar',
       'Cuando un inquilino envíe uno, aparece aquí.',

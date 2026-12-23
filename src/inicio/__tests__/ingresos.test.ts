@@ -81,10 +81,10 @@ describe('mesesDelRango', () => {
 
 describe('textoComparacion', () => {
   it('variación y total del mismo tramo, del servidor', () => {
-    expect(textoComparacion(MARZO.anio)).toBe('+100% frente a $ 3 del mismo tramo de 2025');
+    expect(textoComparacion(MARZO.anio)).toBe('+100% frente a $3 del mismo tramo de 2025');
     expect(
       textoComparacion({ ...MARZO.anio, variacion_porcentual: -8, total_anterior_centavos: 11_000_000 }),
-    ).toBe('−8% frente a $ 110.000 del mismo tramo de 2025');
+    ).toBe('−8% frente a $110.000 del mismo tramo de 2025');
   });
 
   it('sin variación del servidor no inventa la comparación', () => {

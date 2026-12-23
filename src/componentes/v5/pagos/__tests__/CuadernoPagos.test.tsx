@@ -68,7 +68,7 @@ describe('CuadernoPagos', () => {
   it('cada fila dice mes, estado en palabras y monto del período', () => {
     const t = textos(montar(periodos));
     expect(t).toEqual(
-      expect.arrayContaining(['En revisión', 'Vencido', 'Pagado', '$ 1.000.000']),
+      expect.arrayContaining(['En revisión', 'Vencido', 'Pagado', '$1.000.000']),
     );
   });
 

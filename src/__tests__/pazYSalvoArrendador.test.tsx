@@ -263,7 +263,7 @@ describe('emitir', () => {
     );
     const { raiz } = await montar();
     await emitir(raiz);
-    expect(todo(raiz)).toContain('No se puede emitir: hay 2 períodos vencidos por $ 3.000.000');
+    expect(todo(raiz)).toContain('No se puede emitir: hay 2 períodos vencidos por $3.000.000');
   });
 
   it('409 PAGO_EN_REVISION: pide revisar el comprobante y lleva a Validar pagos', async () => {

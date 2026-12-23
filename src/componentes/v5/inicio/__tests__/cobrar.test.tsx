@@ -146,7 +146,7 @@ describe('encabezado y filas', () => {
     const { raiz } = await montar();
     const t = textosDe(raiz);
     expect(t).toEqual(
-      expect.arrayContaining(['Por cobrar', '$ 6.000.000', '3 contratos con saldo vencido']),
+      expect.arrayContaining(['Por cobrar', '$6.000.000', '3 contratos con saldo vencido']),
     );
     expect(t.some((x) => x.startsWith('Se muestran'))).toBe(false);
   });
@@ -166,7 +166,7 @@ describe('encabezado y filas', () => {
       expect.arrayContaining([
         'Andrés Villa',
         'Apto 101 · Los Almendros',
-        '$ 1.000.000',
+        '$1.000.000',
         '2 meses · 27 días de mora',
         'Agosto',
         'Septiembre',

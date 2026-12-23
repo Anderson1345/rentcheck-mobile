@@ -84,7 +84,7 @@ export default function ReportarPago() {
   if (!contrato) {
     return (
       <MarcoReporte titulo={SIN_MES} onCerrar={volver}>
-        <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />
+        <ContratoNoEncontrado />
       </MarcoReporte>
     );
   }

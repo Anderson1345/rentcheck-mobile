@@ -228,9 +228,9 @@ describe('encabezado de Mis pagos', () => {
     expect(t).toContain('Apto 302 · Calle 45 # 12-30');
     expect(textosDe(raiz)).toContain('Mis pagos');
     expect(t).toContain('Debes 2 meses: julio y agosto. Septiembre está en revisión.');
-    expect(t).toContain('2 períodos vencidos · Total pendiente $ 2.200.000');
+    expect(t).toContain('2 períodos vencidos · Total pendiente $2.200.000');
     // Aprobado en 2026: junio + la parte de julio (diciembre de 2025 no cuenta).
-    expect(t).toContain('Aprobado en 2026 | $ 1.700.000');
+    expect(t).toContain('Aprobado en 2026 | $1.700.000');
     expect(t).toContain('Recibos | 2');
     expect(t).toContain('Próximo | 5 oct');
     expect(t).toContain('A tiempo | 8 de 9');
@@ -280,7 +280,7 @@ describe('cuaderno de Mis pagos', () => {
     await abrir(raiz, '2025-12');
     const t = todo(raiz);
     expect(t).toContain('Arriendo de diciembre de 2025');
-    expect(t).toContain('$ 9.900.000');
+    expect(t).toContain('$9.900.000');
     expect(t).not.toContain('Recibo N.º');
     expect(controles(raiz, 'Descargar PDF')).toHaveLength(0);
   });
@@ -289,8 +289,8 @@ describe('cuaderno de Mis pagos', () => {
     const raiz = await montar();
     await abrir(raiz, '2026-07');
     const t = todo(raiz);
-    expect(t).toContain('Aprobado: $ 400.000 de $ 1.300.000');
-    expect(t).toContain('Falta: $ 900.000');
+    expect(t).toContain('Aprobado: $400.000 de $1.300.000');
+    expect(t).toContain('Falta: $900.000');
     expect(t).toContain('Recibo N.º R-000070');
     expect(textosDe(raiz)).toContain('ABONO');
     expect(textosDe(raiz)).not.toContain('PAGADO');
@@ -327,7 +327,7 @@ describe('cuaderno de Mis pagos', () => {
     await abrir(raiz, '2026-09');
     // El monto va aparte, en cifra: la frase se parte en dos textos.
     expect(todo(raiz)).toContain('Lo enviaste el 2 de septiembre por . Marta todavía no lo revisa.');
-    expect(textosDe(raiz)).toContain('$ 1.300.000');
+    expect(textosDe(raiz)).toContain('$1.300.000');
     expect(todo(raiz)).not.toContain('REF-2026-09');
     const antes = llamadasA('/pagos/mios?contratoId=c1');
     await pulsar(raiz, 'Ver lo que envié');

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { v5 } from '../../../tema';
+import { v6 } from '../../../tema';
 import { Boton } from '../Boton';
 import { BotonTexto } from '../BotonTexto';
 import { Segmento } from '../Segmento';
@@ -73,7 +73,7 @@ describe('Segmento', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('cada opción mide al menos 48 dp y la activa va en tinta', () => {
+  it('cada opción mide al menos 48 dp y la activa resalta sobre la barra', () => {
     const raiz = montar(
       <Segmento
         testID="seg"
@@ -83,8 +83,8 @@ describe('Segmento', () => {
         onCambiar={jest.fn()}
       />,
     );
-    expect(estiloNativo(raiz, 'seg').backgroundColor).toBe(v5.colores.segmentoFondo);
-    expect(estiloNativo(raiz, 'seg-revisar').backgroundColor).toBe(v5.colores.tinta);
+    expect(estiloNativo(raiz, 'seg').backgroundColor).toBe(v6.colores.gris);
+    expect(estiloNativo(raiz, 'seg-revisar').backgroundColor).toBe(v6.colores.fondo);
     expect(estiloNativo(raiz, 'seg-inquilino').backgroundColor).toBeUndefined();
     expect(estiloNativo(raiz, 'seg-inquilino').minHeight).toBeGreaterThanOrEqual(48);
   });
@@ -92,15 +92,15 @@ describe('Segmento', () => {
 
 describe('Boton v5', () => {
   it.each([
-    ['tinta', v5.colores.tinta],
-    ['ambar', v5.colores.ambar],
-    ['linea', 'transparent'],
-    ['ladrillo', v5.colores.ladrillo],
-  ] as const)('variante %s: 54 px de alto y su fondo', (variante, fondo) => {
+    ['tinta', v6.colores.tinta],
+    ['ambar', v6.colores.tinta],
+    ['linea', v6.colores.fondo],
+    ['ladrillo', v6.colores.rojo],
+  ] as const)('variante %s: 64 px de alto y su fondo', (variante, fondo) => {
     const raiz = montar(
       <Boton testID="boton" titulo="Aprobar pago" variante={variante} onPress={jest.fn()} />,
     );
-    expect(estiloNativo(raiz, 'boton')).toMatchObject({ minHeight: 54, backgroundColor: fondo });
+    expect(estiloNativo(raiz, 'boton')).toMatchObject({ minHeight: 64, backgroundColor: fondo });
     expect(porRol(raiz, 'button')[0].props.accessibilityLabel).toBe('Aprobar pago');
   });
 

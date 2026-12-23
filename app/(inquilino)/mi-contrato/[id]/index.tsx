@@ -16,7 +16,7 @@ import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { FilaDato } from '@/componentes/v5/FilaDato';
 import { FilaNavegacion } from '@/componentes/v5/FilaNavegacion';
 import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { Titular } from '@/componentes/v5/Titular';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useContratoInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
@@ -47,7 +47,6 @@ export default function MiContrato() {
   const { lista } = useContratoSeleccionado();
   const resumen = lista.data?.find((c) => c.id === id) ?? null;
   const [refrescando, setRefrescando] = useState(false);
-  const volver = useVolver(RESPALDO);
 
   async function arrastrar() {
     setRefrescando(true);
@@ -63,7 +62,7 @@ export default function MiContrato() {
     return (
       <PantallaV5 titulo="Mi contrato" respaldo={RESPALDO}>
         {noEncontrado ? (
-          <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />
+          <ContratoNoEncontrado />
         ) : isPending ? (
           <EsqueletoCarga filas={4} />
         ) : (

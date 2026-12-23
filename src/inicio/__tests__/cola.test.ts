@@ -42,7 +42,7 @@ describe('colaDeTareas', () => {
   it('cada fila con su texto', () => {
     expect(colaDeTareas(COMPLETO).map((t) => [t.titulo, t.detalle, t.urgentes])).toEqual([
       ['Revisar 2 comprobantes', null, null],
-      ['Cobrar', '3 contratos con saldo vencido · $ 4.923.950', null],
+      ['Cobrar', '3 contratos con saldo vencido · $4.923.950', null],
       ['6 arreglos abiertos', null, '1 urgente'],
       ['1 terminación por confirmar', null, null],
       ['1 incremento disponible', null, null],
@@ -74,7 +74,7 @@ describe('colaDeTareas', () => {
     );
     expect(cola.map((t) => [t.titulo, t.detalle, t.urgentes])).toEqual([
       ['Revisar 1 comprobante', null, null],
-      ['Cobrar', '1 contrato con saldo vencido · $ 1.000', null],
+      ['Cobrar', '1 contrato con saldo vencido · $1.000', null],
       ['1 arreglo abierto', null, null],
     ]);
   });

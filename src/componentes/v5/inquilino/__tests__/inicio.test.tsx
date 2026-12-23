@@ -172,7 +172,7 @@ describe('Inicio del inquilino: los seis casos', () => {
     const t = todo(raiz);
     expect(t).toContain('Septiembre está en revisión');
     expect(t).toContain('Marta está revisando el comprobante que enviaste.');
-    expect(t).toContain('$ 1.500.000');
+    expect(t).toContain('$1.500.000');
     expect(t).toContain('Enviado el 03/09/2026');
     expect(hayVentana(raiz, 'revision')).toBe(true);
     const miniatura = raiz.root.findAll(
@@ -253,7 +253,7 @@ describe('Inicio del inquilino: los seis casos', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Septiembre está pagado en parte');
-    expect(t).toContain('Marta aprobó $ 1.000.000. Faltan $ 500.000 para completar el arriendo.');
+    expect(t).toContain('Marta aprobó $1.000.000. Faltan $500.000 para completar el arriendo.');
     expect(t).toContain('@marta.rios');
     expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
     expect(hayVentana(raiz, 'parcial')).toBe(true);
@@ -265,7 +265,7 @@ describe('Inicio del inquilino: los seis casos', () => {
       [
         pago('p1', '2026-09', 'RECHAZADO', {
           motivo_rechazo: 'MONTO_NO_COINCIDE',
-          mensaje_rechazo: 'Faltan $ 300.000',
+          mensaje_rechazo: 'Faltan $300.000',
         }),
       ],
     );
@@ -274,7 +274,7 @@ describe('Inicio del inquilino: los seis casos', () => {
     expect(t).toContain('Comprobante rechazado');
     expect(t).toContain('Motivo de Marta');
     expect(t).toContain('El monto no coincide');
-    expect(t).toContain('“Faltan $ 300.000”');
+    expect(t).toContain('“Faltan $300.000”');
     expect(t).toContain('Revisa en tu banco que el dinero salió');
     expect(hayVentana(raiz, 'mora')).toBe(true);
     await pulsar(raiz, 'Enviar otro comprobante');
@@ -397,7 +397,7 @@ describe('Inicio del inquilino: la llave (regla 11), la foto y el cuaderno', () 
     const raiz = await montar();
     expect(todo(raiz)).toContain('Tu cuaderno de pagos');
     for (const mes of ['07', '08', '09', '10']) {
-      expect(tocable(raiz, `${{ '07': 'Julio', '08': 'Agosto', '09': 'Septiembre', '10': 'Octubre' }[mes]} de 2026: ${mes === '10' ? 'Por pagar' : 'Pagado'}, $ 1.500.000`)).toBeTruthy();
+      expect(tocable(raiz, `${{ '07': 'Julio', '08': 'Agosto', '09': 'Septiembre', '10': 'Octubre' }[mes]} de 2026: ${mes === '10' ? 'Por pagar' : 'Pagado'}, $1.500.000`)).toBeTruthy();
     }
     expect(hay(raiz, 'fila-libro-2026-06-01')).toBe(false);
     await pulsar(raiz, 'Contrato hasta el 31 de diciembre de 2027');

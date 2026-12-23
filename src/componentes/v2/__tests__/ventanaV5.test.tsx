@@ -79,7 +79,6 @@ describe('Ventana v5', () => {
       borderStyle: 'dashed',
       borderColor: v5.colores.bordeFuera,
     });
-    expect(v5.colores.bordeFuera).toBe('#B9AE9C');
   });
 
   it('rechazado: contorno ladrillo con «×»', () => {

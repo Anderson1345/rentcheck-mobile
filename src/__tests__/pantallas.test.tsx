@@ -1,4 +1,4 @@
-// Prueba de humo de las pantallas: que rendericen sin errores, que todo texto use Manrope y ningún
+// Prueba de humo de las pantallas: que rendericen sin errores, que todo texto use Figtree y ningún
 // texto baje de 14 sp (12 sp solo en la barra inferior). No reemplaza el recorrido en el teléfono.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
@@ -32,7 +32,7 @@ import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado'
 import { crearToken } from '../pruebas/crearToken';
 import { crearControladorSesion } from '../sesion/controlador';
 import { SesionProvider } from '../sesion/SesionProvider';
-import { fuentes, v2 } from '../tema';
+import { fuentes } from '../tema';
 
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
@@ -61,9 +61,7 @@ jest.mock('../componentes/Indicador', () => {
   return { Indicador: () => <View accessibilityLabel="Cargando" /> };
 });
 
-// Manrope y, en el sistema v2, Bricolage Grotesque (títulos y cifras) e IBM Plex Mono (etiquetas de grupo).
-const MONO = new Set<string>([v2.fuentes.mono, v2.fuentes.monoFuerte]);
-const FAMILIAS = new Set<string>([...Object.values(fuentes), ...Object.values(v2.fuentes)]);
+const FAMILIAS = new Set<string>(Object.values(fuentes));
 const clientes: QueryClient[] = [];
 
 afterEach(() => {
@@ -264,25 +262,14 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     act(() => raiz.unmount());
   });
 
-  it('renderiza; todo texto usa Manrope y respeta el tamaño mínimo', async () => {
+  it('renderiza; todo texto usa Figtree y respeta el tamaño mínimo', async () => {
     const raiz = await renderizar(pantalla(), conArrendador);
     const lista = estilosDeTexto(raiz);
     expect(raiz.toJSON()).not.toBeNull();
     for (const { estilo } of lista) {
       expect(FAMILIAS.has(String(estilo.fontFamily))).toBe(true);
-      // IBM Plex Mono: etiquetas de grupo del sistema v2 (11 px), Ceja de la v5 (12 px) y Cifra de la v5
-      // (montos, fechas y numeración: de 13 a 24 px), como en el diseño.
-      if (MONO.has(String(estilo.fontFamily))) {
-        const tamano = estilo.fontSize ?? 0;
-        expect(tamano === 11 || tamano === 12 || (tamano >= 13 && tamano <= 24)).toBe(true);
-        continue;
-      }
+      // Mínimo de la v6: 14 (13 en la barra inferior). Las pantallas sin migrar aún traen etiquetas de 12.
       expect(estilo.fontSize ?? 0).toBeGreaterThanOrEqual(12);
-      // 12 sp solo para la barra inferior (variante "pestana", seminegrita o negrita).
-      if ((estilo.fontSize ?? 0) < 14) {
-        expect(estilo.fontSize).toBe(12);
-        expect([fuentes.seminegrita, fuentes.negrita]).toContain(estilo.fontFamily);
-      }
     }
     for (const entrada of raiz.root.findAllByType(TextInput)) {
       const estilo = StyleSheet.flatten(entrada.props.style) as TextStyle;

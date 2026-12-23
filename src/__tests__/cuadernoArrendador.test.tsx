@@ -179,7 +179,7 @@ describe('Cuaderno de pagos: cabecera', () => {
     expect(t).toContain('Camilo Pardo · Apto 302');
     expect(t).toContain('Diciembre en revisión');
     expect(t.join(' | ')).toContain('Paga');
-    expect(t).toContain('$ 1.000.000');
+    expect(t).toContain('$1.000.000');
     expect(t.join(' | ')).toContain('el día 5 de cada mes');
     expect(t).toContain('Contrato 1 oct. 2025 → 30 sep. 2027');
     expect(t).toContain('Cuaderno de pagos');
@@ -243,7 +243,7 @@ describe('Cuaderno de pagos: filas del más reciente al más antiguo', () => {
     expect(todo(raiz)).toContain('Camilo Pardo');
     expect(porTestID(raiz, 'papel').length).toBe(1);
     expect(todo(raiz)).toContain('R-000046');
-    expect(textosDe(raiz)).toContain('$ 1.000.000');
+    expect(textosDe(raiz)).toContain('$1.000.000');
     expect(hayBoton(raiz, 'Descargar PDF')).toBe(true);
   });
 
@@ -284,8 +284,8 @@ describe('Cuaderno de pagos: filas del más reciente al más antiguo', () => {
     const { raiz } = await montar();
     await abrir(raiz, 'Octubre de 2026');
     const t = todo(raiz);
-    expect(t).toContain('Aprobado $ 500.000 de $ 1.000.000');
-    expect(t).toContain('Falta $ 500.000');
+    expect(t).toContain('Aprobado $500.000 de $1.000.000');
+    expect(t).toContain('Falta $500.000');
   });
 
   it('EN_REVISION: «Revisar comprobante» abre el pago por revisar de ese contrato y período', async () => {

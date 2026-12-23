@@ -14,7 +14,6 @@ import { FilaAccionContrato } from '@/componentes/contratos/FilaAccionContrato';
 import { FilaPeriodo } from '@/componentes/contratos/LecturaContrato';
 import { ESTADOS_CONTRATO } from '@/componentes/estados';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { Boton } from '@/componentes/v5/Boton';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { BotonTexto } from '@/componentes/v5/BotonTexto';
@@ -69,9 +68,7 @@ export default function DetalleContrato() {
         <EstadoMensaje
           titulo="Contrato no encontrado"
           mensaje="Este contrato no existe o no tienes acceso a él."
-        >
-          <Boton titulo="Volver" onPress={volver} />
-        </EstadoMensaje>
+        />
       );
     } else {
       cuerpo = (

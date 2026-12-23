@@ -254,11 +254,11 @@ describe('Estado de cuenta', () => {
       expect(textos).toContain(t);
     }
     expect(textos).toContain('Agosto de 2026');
-    expect(textos).toContain('$ 1.000.000');
+    expect(textos).toContain('$1.000.000');
     // El detalle de cada mes solo se ve al abrirlo.
-    expect(textos).not.toContain('Aprobado $ 500.000 de $ 1.000.000');
+    expect(textos).not.toContain('Aprobado $500.000 de $1.000.000');
     await abrirMes(raiz, 'Septiembre de 2026');
-    expect(textosDe(raiz)).toContain('Aprobado $ 500.000 de $ 1.000.000');
+    expect(textosDe(raiz)).toContain('Aprobado $500.000 de $1.000.000');
     await abrirMes(raiz, 'Octubre de 2026');
     expect(textosDe(raiz)).toContain('Fecha límite: 5 de octubre de 2026');
   });
@@ -542,7 +542,7 @@ describe('Incremento anual', () => {
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
         'IPC del año anterior (lo calcula el servidor)',
-        '$ 1.000.000',
+        '$1.000.000',
         'Se genera un otrosí.',
       ]),
     );
@@ -555,7 +555,7 @@ describe('Incremento anual', () => {
       tiempo: 60_000,
     });
     const textos = textosDe(raiz);
-    expect(textos).toContain('$ 1.000.000 → $ 1.040.000');
+    expect(textos).toContain('$1.000.000 → $1.040.000');
     expect(textos).toContain('Porcentaje aplicado: 4 %');
     // Lista, documentos y estado de cuenta quedan marcados para actualizarse; el detalle se vuelve a pedir.
     for (const clave of [
@@ -582,7 +582,7 @@ describe('Incremento anual', () => {
     await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
     expect(textosDe(raiz).join(' ')).toContain(
-      'El arriendo de $ 1.040.000 supera el tope legal de esta vivienda, calculado con el avalúo del inmueble: máximo $ 1.020.000.',
+      'El arriendo de $1.040.000 supera el tope legal de esta vivienda, calculado con el avalúo del inmueble: máximo $1.020.000.',
     );
     expect(mockPost).toHaveBeenCalledTimes(1);
     await pulsar(raiz, 'Cambiar el porcentaje');
@@ -678,7 +678,7 @@ describe('Incremento anual', () => {
     await marcar(raiz);
     await pulsar(raiz, 'Aplicar incremento');
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(textosDe(raiz).join('|')).toContain('$ 1.000.000 → $ 1.040.000');
+    expect(textosDe(raiz).join('|')).toContain('$1.000.000 → $1.040.000');
   });
 
   it('sin respuesta y nada cambió: se puede reintentar; sin respuesta de la verificación: "Verificar"', async () => {
@@ -700,7 +700,7 @@ describe('Incremento anual', () => {
       ruta === '/contratos/c1' ? { ...BASE, canon_centavos: 104_000_000 } : [],
     );
     await pulsar(raiz, 'Verificar');
-    expect(textosDe(raiz).join('|')).toContain('$ 1.000.000 → $ 1.040.000');
+    expect(textosDe(raiz).join('|')).toContain('$1.000.000 → $1.040.000');
   });
 
   it('nada de montos ni porcentajes en los logs', async () => {

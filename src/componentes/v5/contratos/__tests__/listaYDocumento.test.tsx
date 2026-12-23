@@ -153,7 +153,7 @@ describe('Lista de contratos', () => {
     expect(textos).not.toContain('Aún no entra con su código');
     expect(textos).toContain('4 contratos');
     expect(textos).toContain('ene 2026 → dic 2026');
-    expect(textos).toContain('$ 2.500.000');
+    expect(textos).toContain('$2.500.000');
     expect(textos).toContain('Apto 302 · Calle 45 #12-30');
     expect(mockGet.mock.calls.map((c) => c[0])).not.toContain('/contratos/a/estado-cuenta');
 
@@ -174,7 +174,7 @@ describe('Documento del contrato', () => {
 
     detalle = { ...DETALLE, tipo_plantilla: 'LOCAL_COMERCIAL', deposito_centavos: 500_000_000 };
     ({ raiz } = await montar(<Detalle />));
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Depósito', '$ 5.000.000']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Depósito', '$5.000.000']));
 
     detalle = { ...DETALLE, tipo_plantilla: 'LOCAL_COMERCIAL', deposito_centavos: 0 };
     ({ raiz } = await montar(<Detalle />));

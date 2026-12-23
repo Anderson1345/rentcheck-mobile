@@ -187,7 +187,7 @@ describe('gráfica de ingresos', () => {
     );
     const sel = barras(raiz).map((b) => b.props.accessibilityState.selected);
     expect(sel).toEqual([false, false, false, false, false, true]);
-    expect(detalle(raiz)).toEqual(expect.arrayContaining(['diciembre 2026 · en curso', '$ 5.850.000']));
+    expect(detalle(raiz)).toEqual(expect.arrayContaining(['diciembre 2026 · en curso', '$5.850.000']));
     expect(textosDe(raiz)).toContain(' aprobados.');
   });
 
@@ -251,12 +251,12 @@ describe('gráfica de ingresos', () => {
     // La lista dice el año de cada mes: ya no caben dos columnas «este año / el anterior».
     await act(async () => pestana(raiz, 'Lista').props.onPress());
     expect(porTestId(raiz, 'fila-mes').map((f) => f.props.accessibilityLabel)).toEqual([
-      'Febrero de 2026, en curso: $ 6.000.000; $ 2.000.000 en 2025',
-      'Enero de 2026: $ 5.000.000; $ 2.000.000 en 2025',
-      'Diciembre de 2025: $ 4.000.000',
-      'Noviembre de 2025: $ 3.000.000',
-      'Octubre de 2025: $ 0',
-      'Septiembre de 2025: $ 1.000.000',
+      'Febrero de 2026, en curso: $6.000.000; $2.000.000 en 2025',
+      'Enero de 2026: $5.000.000; $2.000.000 en 2025',
+      'Diciembre de 2025: $4.000.000',
+      'Noviembre de 2025: $3.000.000',
+      'Octubre de 2025: $0',
+      'Septiembre de 2025: $1.000.000',
     ]);
     await act(async () => pestana(raiz, '3 meses').props.onPress());
     expect(textosDe(raiz)).toContain('dic 2025 – feb 2026');
@@ -268,10 +268,10 @@ describe('gráfica de ingresos', () => {
     await act(async () => barras(raiz)[4].props.onPress());
     expect(barras(raiz)[4].props.accessibilityState.selected).toBe(true);
     const t = detalle(raiz);
-    expect(t).toEqual(expect.arrayContaining(['noviembre 2026', '$ 14.000.000']));
+    expect(t).toEqual(expect.arrayContaining(['noviembre 2026', '$14.000.000']));
     expect(t).not.toContain('En revisión');
     expect(t).not.toContain('Esperado del mes');
-    expect(t).toEqual(expect.arrayContaining(['Noviembre de 2025', '$ 11.000.000']));
+    expect(t).toEqual(expect.arrayContaining(['Noviembre de 2025', '$11.000.000']));
   });
 
   it('el mes en curso agrega lo que entrega el recaudo: en revisión, sin reportar y esperado', async () => {
@@ -279,13 +279,13 @@ describe('gráfica de ingresos', () => {
     expect(detalle(raiz)).toEqual(
       expect.arrayContaining([
         'En revisión',
-        '$ 2.400.000',
+        '$2.400.000',
         'Sin reportar',
-        '$ 1.850.000',
+        '$1.850.000',
         'Esperado del mes',
-        '$ 10.100.000',
+        '$10.100.000',
         'Diciembre de 2025',
-        '$ 12.000.000',
+        '$12.000.000',
       ]),
     );
   });
@@ -306,12 +306,12 @@ describe('lista, año e inmuebles', () => {
     await act(async () => pestana(raiz, 'Lista').props.onPress());
     expect(barras(raiz)).toHaveLength(0);
     expect(filasMes(raiz).map((f) => f.props.accessibilityLabel)).toEqual([
-      'Diciembre, en curso: $ 5.850.000 en 2026, $ 12.000.000 en 2025',
-      'Noviembre: $ 14.000.000 en 2026, $ 11.000.000 en 2025',
-      'Octubre: $ 13.000.000 en 2026, $ 10.000.000 en 2025',
-      'Septiembre: $ 12.000.000 en 2026, $ 10.000.000 en 2025',
-      'Agosto: $ 11.000.000 en 2026, $ 9.000.000 en 2025',
-      'Julio: $ 10.000.000 en 2026, $ 9.000.000 en 2025',
+      'Diciembre, en curso: $5.850.000 en 2026, $12.000.000 en 2025',
+      'Noviembre: $14.000.000 en 2026, $11.000.000 en 2025',
+      'Octubre: $13.000.000 en 2026, $10.000.000 en 2025',
+      'Septiembre: $12.000.000 en 2026, $10.000.000 en 2025',
+      'Agosto: $11.000.000 en 2026, $9.000.000 en 2025',
+      'Julio: $10.000.000 en 2026, $9.000.000 en 2025',
     ]);
     await act(async () => pestana(raiz, '3 meses').props.onPress());
     expect(filasMes(raiz)).toHaveLength(3);
@@ -323,8 +323,8 @@ describe('lista, año e inmuebles', () => {
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
         'Ingresos de 2026',
-        '$ 130.650.000',
-        '+12% frente a $ 110.000.000 del mismo tramo de 2025',
+        '$130.650.000',
+        '+12% frente a $110.000.000 del mismo tramo de 2025',
         'Son pagos aprobados, según la fecha en que el inquilino dice haber pagado.',
       ]),
     );
@@ -344,11 +344,11 @@ describe('lista, año e inmuebles', () => {
     const textoSeccion = () => porTestId(raiz, 'por-inmueble')[0].findAll(
       (n) => typeof n.type === 'string' && typeof n.props.children === 'string',
     ).map((n) => n.props.children);
-    expect(textoSeccion()).toEqual(expect.arrayContaining(['jul – dic 2026', '$ 399.000.000']));
+    expect(textoSeccion()).toEqual(expect.arrayContaining(['jul – dic 2026', '$399.000.000']));
     await act(async () => pestana(raiz, '3 meses').props.onPress());
-    expect(textoSeccion()).toEqual(expect.arrayContaining(['oct – dic 2026', '$ 231.000.000']));
+    expect(textoSeccion()).toEqual(expect.arrayContaining(['oct – dic 2026', '$231.000.000']));
     await act(async () => pestana(raiz, 'Año 2026').props.onPress());
-    expect(textoSeccion()).toEqual(expect.arrayContaining(['ene – dic 2026', '$ 546.000.000']));
+    expect(textoSeccion()).toEqual(expect.arrayContaining(['ene – dic 2026', '$546.000.000']));
     expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(5);
     expect(
       raiz.root.findAll((n) => n.props.source?.uri === 'https://fotos/i1.jpg').length,

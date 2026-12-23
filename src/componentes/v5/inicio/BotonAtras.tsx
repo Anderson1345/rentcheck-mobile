@@ -1,30 +1,6 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pildora } from '../../v6/Acciones';
 
-import { v5 } from '../../../tema';
-import { IconoV5 } from '../iconos/IconoV5';
-
-/** El «atrás» de las pantallas v5 sin cabecera nativa. */
+/** El «Volver» de las pantallas sin cabecera nativa. */
 export function BotonAtras({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Volver"
-      onPress={onPress}
-      style={estilos.boton}
-    >
-      <IconoV5 nombre="atras" grosor={2.2} />
-    </Pressable>
-  );
+  return <Pildora titulo="Volver" icono="atras" onPress={onPress} style={{ alignSelf: 'flex-start' }} />;
 }
-
-const estilos = StyleSheet.create({
-  boton: {
-    alignSelf: 'flex-start',
-    width: v5.medidas.areaTactil,
-    height: v5.medidas.areaTactil,
-    borderRadius: 16,
-    backgroundColor: v5.colores.segmentoFondo,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
