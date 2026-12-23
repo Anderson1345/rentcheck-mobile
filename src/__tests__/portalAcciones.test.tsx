@@ -135,7 +135,7 @@ const AVISO_PROPIO = {
 
 const detalle = (extra: Partial<ContratoInquilinoDetalle> = {}): ContratoInquilinoDetalle => ({
   contratoId: 'c1',
-  unidad: { id: 'u1', foto_principal_url: null },
+  unidad: { id: 'u1', nombre: 'Apto 302', tipo: 'APARTAMENTO', foto_principal_url: null },
   estado: 'ACTIVO',
   programado: false,
   canon_centavos: 150_000_000,

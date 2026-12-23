@@ -559,7 +559,7 @@ describe('tipos del portal con unidad.id', () => {
       estado_pago: 'al_dia',
     };
     expect(resumen.unidad.id).toBe('u1');
-    const detalle: Pick<ContratoInquilinoDetalle, 'unidad'> = { unidad: { id: 'u1', foto_principal_url: null } };
+    const detalle: Pick<ContratoInquilinoDetalle, 'unidad'> = { unidad: { id: 'u1', nombre: 'Apto 302', tipo: 'APARTAMENTO', foto_principal_url: null } };
     expect(detalle.unidad.id).toBe('u1');
   });
 });
