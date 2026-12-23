@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { UrgenciaSolicitud } from '@/api/mantenimiento';
+import { type Entrega, leerEntrega, marcarUso, soltarEntrega } from '@/asistente/memoria';
 import { Aviso } from '@/componentes/Aviso';
 import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
 import { Boton } from '@/componentes/v5/Boton';
@@ -32,13 +34,23 @@ import type { AdjuntoElegido } from '@/utilidades/adjuntoSolicitud';
 const TITULO = 'Nueva solicitud';
 const RESPALDO = '/solicitudes';
 
+type Preparada = Extract<Entrega, { tipo: 'ARREGLO' }>;
+
 // Pantalla de pila propia (necesita todo el ancho y el teclado; dos grupos de rutas no pueden
 // compartir URL). La unidad sale del contrato seleccionado (`unidad.id`): nunca se le pide a la
 // persona. Sin confirmación previa: no es una acción de dinero ni legal. R4-A: etiquetas fuera de la
 // caja y "Enviar solicitud" (con el progreso y "Cancelar envío") en la barra fija.
 export default function NuevaSolicitud() {
   const volver = useVolver(RESPALDO);
-  const { lista, contrato } = useContratoSeleccionado();
+  const { lista, contrato: seleccionado } = useContratoSeleccionado();
+  const { desde } = useLocalSearchParams<{ desde?: string }>();
+  // Lo que preparó el asistente llega por la memoria (nunca en la URL) y se suelta al recibirlo.
+  const [preparada] = useState(() => (desde === 'asistente' ? leerEntrega('ARREGLO') : null));
+  useEffect(soltarEntrega, []);
+  // La solicitud va al contrato que se dijo en el chat, sin cambiar el que está elegido en la app.
+  const contrato = preparada
+    ? (lista.data?.find((c) => c.id === preparada.contratoId) ?? null)
+    : seleccionado;
 
   let cuerpo;
   if (lista.data === undefined) {
@@ -46,6 +58,15 @@ export default function NuevaSolicitud() {
       <EsqueletoCarga filas={3} />
     ) : (
       <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+    );
+  } else if (contrato === null && preparada) {
+    cuerpo = (
+      <EstadoMensaje
+        titulo="No encontramos ese contrato"
+        mensaje="El contrato de esta solicitud ya no está en tu cuenta. No se envió nada."
+      >
+        <Boton titulo="Volver al asistente" onPress={volver} />
+      </EstadoMensaje>
     );
   } else if (contrato === null) {
     cuerpo = (
@@ -67,7 +88,7 @@ export default function NuevaSolicitud() {
       </EstadoMensaje>
     );
   } else {
-    return <Formulario contrato={contrato} onListo={volver} />;
+    return <Formulario contrato={contrato} preparada={preparada} onListo={volver} />;
   }
 
   return (
@@ -79,15 +100,24 @@ export default function NuevaSolicitud() {
 
 function Formulario({
   contrato,
+  preparada,
   onListo,
 }: {
   contrato: ContratoInquilinoResumen;
+  preparada: Preparada | null;
   onListo: () => void;
 }) {
   const envio = useCrearSolicitud(contrato.id);
-  const [descripcion, setDescripcion] = useState('');
-  const [urgencia, setUrgencia] = useState<UrgenciaSolicitud>(URGENCIA_POR_DEFECTO);
+  const [descripcion, setDescripcion] = useState(preparada?.descripcion ?? '');
+  const [urgencia, setUrgencia] = useState<UrgenciaSolicitud>(
+    preparada?.urgencia ?? URGENCIA_POR_DEFECTO,
+  );
   const [adjunto, setAdjunto] = useState<AdjuntoElegido | null>(null);
+
+  const enviada = envio.fase === 'exito';
+  useEffect(() => {
+    if (enviada && preparada) marcarUso(preparada.clave, { tipo: 'SOLICITUD_ENVIADA' });
+  }, [enviada, preparada]);
 
   const validacion = validarDescripcion(descripcion);
   const enviando = envio.fase === 'enviando';
@@ -106,12 +136,17 @@ function Formulario({
     });
   }
 
-  if (envio.fase === 'exito') {
+  if (enviada) {
     return (
       <PantallaV5
         titulo={TITULO}
         respaldo={RESPALDO}
-        pie={<Boton titulo="Volver a Solicitudes" onPress={onListo} />}
+        pie={
+          <Boton
+            titulo={preparada ? 'Volver al asistente' : 'Volver a Solicitudes'}
+            onPress={onListo}
+          />
+        }
       >
         <Aviso tono="exito" mensaje="Solicitud enviada · sin iniciar" />
       </PantallaV5>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { aplicarIncremento } from '@/api/contratos';
+import { ErrorApi } from '@/api/cliente';
 import { mensajeDeErrorAccion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
@@ -17,8 +18,10 @@ import { Ayuda } from '@/componentes/v5/formulario/Controles';
 import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
 import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
+import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
 import { useVistaPreviaIncremento } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, formatearPorcentaje, parsearPorcentaje } from '@/contratos/acciones';
+import { numeroDe } from '@/contratos/detallesError';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
@@ -53,6 +56,12 @@ export default function IncrementoContrato() {
   const [texto, setTexto] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [marcada, setMarcada] = useState(false);
+  // El canon nuevo supera el tope legal: se muestra y se pide confirmar ese mismo porcentaje (D-23).
+  const [tope, setTope] = useState<{
+    canonCentavos: number;
+    topeCentavos: number | null;
+    porcentaje: number | undefined;
+  } | null>(null);
 
   // Lo que se le pide al servidor: undefined = IPC; un número; null = lo escrito no se puede leer.
   let escrito: number | undefined | null = undefined;
@@ -121,7 +130,24 @@ export default function IncrementoContrato() {
           setErrorLocal(null);
           // Sin la vista previa de ESTE valor no se confirma.
           if (!previa || !marcada) return;
-          void accion.iniciar(() => aplicarIncremento(id, porcentaje));
+          enviar(porcentaje, previa.canon_nuevo_centavos);
+        }
+
+        function enviar(porcentaje: number | undefined, canonNuevo: number, confirmado = false) {
+          void accion.iniciar(
+            () => aplicarIncremento(id, porcentaje, confirmado),
+            undefined,
+            (falla) => {
+              if (!(falla instanceof ErrorApi) || falla.codigo !== 'CANON_SUPERA_TOPE_LEGAL')
+                return false;
+              setTope({
+                canonCentavos: numeroDe(falla.detalles, 'canon_centavos') ?? canonNuevo,
+                topeCentavos: numeroDe(falla.detalles, 'tope_centavos'),
+                porcentaje,
+              });
+              return true;
+            },
+          );
         }
 
         const filas = [
@@ -208,6 +234,21 @@ export default function IncrementoContrato() {
               recargable={accion.recargable}
               onRecargar={() => void accion.recargar()}
             />
+            {tope ? (
+              <HojaTope
+                titulo="¿Aplicar este incremento?"
+                confirmar="Aplicar con este canon"
+                cambiar="Cambiar el porcentaje"
+                canonCentavos={tope.canonCentavos}
+                topeCentavos={tope.topeCentavos}
+                onConfirmar={() => {
+                  setTope(null);
+                  enviar(tope.porcentaje, tope.canonCentavos, true);
+                }}
+                onCambiar={() => setTope(null)}
+                onCerrar={() => setTope(null)}
+              />
+            ) : null}
           </MesaDecision>
         );
       }}

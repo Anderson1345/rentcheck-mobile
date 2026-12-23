@@ -2,6 +2,7 @@
 // pantallas con useSyncExternalStore.
 
 import type { RespuestaAutenticacion } from '../api/auth';
+import { limpiarAsistente } from '../asistente/memoria';
 import type { AlmacenSesion } from './almacen';
 import { limpiarCodigoPendiente } from './codigoPendiente';
 import { decodificarToken, estaVencido } from './jwt';
@@ -87,6 +88,8 @@ export function crearControladorSesion({
     token = null;
     // Un código de activación pendiente no debe sobrevivir a la sesión que se cierra.
     limpiarCodigoPendiente();
+    // La conversación con el asistente y sus borradores son de quien tenía la sesión.
+    limpiarAsistente();
     publicar({ estado: 'anonimo', usuario: null, aviso });
     await intentar(() => almacen.borrar());
     limpiarCache();
@@ -105,6 +108,8 @@ export function crearControladorSesion({
     obtenerToken: () => token,
 
     async arrancar() {
+      // En Android la app puede reabrirse sobre la misma memoria: lo de antes de cerrarla no vuelve.
+      limpiarAsistente();
       const guardada = await almacen.leer();
       if (!guardada) {
         publicar({ estado: 'anonimo', usuario: null, aviso: null });
@@ -128,6 +133,7 @@ export function crearControladorSesion({
       // Solo el inquilino vincula contratos con un código: en otra sesión no debe quedar pendiente.
       if (datos.rol === 'arrendador') limpiarCodigoPendiente();
       token = datos.token;
+      limpiarAsistente();
       publicar({ estado: datos.rol, usuario: datos.usuario, aviso: null });
       await intentar(() => almacen.guardar(datos));
     },

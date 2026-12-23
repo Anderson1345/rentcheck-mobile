@@ -1,13 +1,14 @@
 // Lo que se abre al tocar un mes del cuaderno de pagos del arrendador. Cada detalle pide lo suyo solo cuando
-// se monta (es decir, al expandir): el recibo de un mes PAGADO y los comprobantes por revisar de un mes en
-// revisión salen de las listas de pagos del arrendador, que el servidor no filtra por contrato: la app
-// los filtra por contrato y período (G-13).
+// se monta (es decir, al expandir): los recibos y los comprobantes por revisar llegan ya filtrados por
+// contrato (G-13), y aquí se busca el del período.
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { PeriodoCuenta } from '../../../api/contratos';
-import { usePagos } from '../../../consultas/pagos';
-import { pagosAprobadosDelPeriodo, pagosPorRevisarDelPeriodo } from '../../../pagos/presentacion';
+import { usePagosDeContrato } from '../../../consultas/pagos';
+import { useRecibosDeContrato } from '../../../consultas/recibos';
+import { pagosPorRevisarDelPeriodo } from '../../../pagos/presentacion';
+import { diaDePeriodo } from '../../../pagos/reglas';
 import { fuentes, v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -20,12 +21,14 @@ import { ReciboEnPapel } from './ReciboEnPapel';
 interface Props {
   periodo: PeriodoCuenta;
   contratoId: string;
+  /** Para el recibo; sin él (el detalle no cargó), el papel sale sin esa línea. */
+  inquilino?: string;
 }
 
-export function DetallePeriodo({ periodo, contratoId }: Props) {
+export function DetallePeriodo({ periodo, contratoId, inquilino }: Props) {
   switch (periodo.estado) {
     case 'PAGADO':
-      return <DetallePagado periodo={periodo} contratoId={contratoId} />;
+      return <DetallePagado periodo={periodo} contratoId={contratoId} inquilino={inquilino} />;
     case 'PARCIAL':
       return <DetalleParcial periodo={periodo} />;
     case 'EN_REVISION':
@@ -65,8 +68,8 @@ function DetalleParcial({ periodo }: { periodo: PeriodoCuenta }) {
 }
 
 /** PAGADO: el recibo (o los recibos, si el mes se pagó en varios abonos) en papel. */
-function DetallePagado({ periodo, contratoId }: Props) {
-  const aprobados = usePagos('APROBADO');
+function DetallePagado({ periodo, contratoId, inquilino }: Props) {
+  const aprobados = useRecibosDeContrato(contratoId);
   if (aprobados.data === undefined) {
     return aprobados.isPending ? (
       <EsqueletoV2 filas={2} />
@@ -74,7 +77,8 @@ function DetallePagado({ periodo, contratoId }: Props) {
       <ErrorConReintento error={aprobados.error} onReintentar={() => void aprobados.refetch()} />
     );
   }
-  const pagos = pagosAprobadosDelPeriodo(aprobados.data, contratoId, periodo.periodo);
+  const dia = diaDePeriodo(periodo.periodo);
+  const pagos = aprobados.data.filter((p) => diaDePeriodo(p.periodo) === dia);
   if (pagos.length === 0) {
     return (
       <View style={estilos.bloque}>
@@ -86,10 +90,11 @@ function DetallePagado({ periodo, contratoId }: Props) {
     <View style={estilos.bloque}>
       {pagos.map((p) => (
         <ReciboEnPapel
-          key={p.id}
-          pagoId={p.id}
+          key={p.pago_id}
+          pagoId={p.pago_id}
+          emitido={p.recibo}
           montoCentavos={p.monto_centavos}
-          inquilino={p.contrato.inquilino.nombre}
+          inquilino={inquilino}
           periodo={p.periodo}
         />
       ))}
@@ -100,7 +105,7 @@ function DetallePagado({ periodo, contratoId }: Props) {
 /** EN_REVISION: lleva a revisar el comprobante que espera. */
 function DetalleEnRevision({ periodo, contratoId }: Props) {
   const router = useRouter();
-  const pendientes = usePagos('PENDIENTE');
+  const pendientes = usePagosDeContrato(contratoId, 'PENDIENTE');
   if (pendientes.data === undefined) {
     return pendientes.isPending ? (
       <EsqueletoV2 filas={1} />

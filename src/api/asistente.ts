@@ -8,7 +8,11 @@ import { api } from './cliente';
 import type { components } from './tipos.gen';
 
 export type MensajeAsistente = components['schemas']['MensajeAsistenteDto'];
-export type RespuestaAsistente = components['schemas']['RespuestaAsistenteDto'];
+type RespuestaCompleta = components['schemas']['RespuestaAsistenteDto'];
+/** Lo que agregó IA2-B2. Un servidor anterior no lo manda: aquí es opcional. */
+type CamposNuevos = 'calculado_en' | 'tarjetas' | 'fuentes_legales' | 'borrador';
+export type RespuestaAsistente = Omit<RespuestaCompleta, CamposNuevos> &
+  Partial<Pick<RespuestaCompleta, CamposNuevos>>;
 export type AccionAsistente = components['schemas']['AccionAsistenteDto'];
 export type TurnoHistorial = components['schemas']['TurnoHistorialDto'];
 export type RolAsistente = NonNullable<MensajeAsistente['rol']>;

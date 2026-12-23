@@ -72,24 +72,24 @@ beforeEach(() => {
 });
 
 describe('Asistente v5 en ambas rutas', () => {
-  it('la ruta del arrendador usa la pantalla v5: texto fijo, «solo consulta» y sus sugerencias', async () => {
+  it('la ruta del arrendador usa la pantalla v5: texto fijo, ceja y sus sugerencias', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
     const textos = textosDe(raiz);
-    expect(textos).toContain('Solo consulta, no cambia nada');
+    expect(textos).toContain('Prepara borradores, tú confirmas');
     expect(textos).toContain(
-      'Responde con los datos que ya tienes en RentCheck. Lo que diga de la ley orienta; no reemplaza a un abogado.',
+      'Prepara borradores que tú confirmas. No envía ni aprueba nada solo. En temas legales orienta; no reemplaza a un abogado.',
     );
-    for (const pregunta of ['¿Quién me debe?', '¿Qué pagos tengo por validar?', '¿Qué contratos vencen pronto?']) {
+    for (const pregunta of ['Escribir un contrato en una frase', 'Prepara los cobros', '¿Cómo me fue este año?', '¿Qué unidades tengo libres?']) {
       expect(hayBoton(raiz, pregunta)).toBe(true);
     }
-    expect(hayBoton(raiz, '¿Cuánto debo?')).toBe(false);
-    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3]);
+    expect(hayBoton(raiz, 'Reportar un daño')).toBe(false);
+    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3, 4]);
   });
 
   it('la ruta del inquilino sigue con las suyas (misma pantalla, otro rol)', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteInquilino />, sesionInquilino);
-    expect(hayBoton(raiz, '¿Cuánto debo?')).toBe(true);
-    expect(hayBoton(raiz, '¿Quién me debe?')).toBe(false);
+    expect(hayBoton(raiz, 'Reportar un daño')).toBe(true);
+    expect(hayBoton(raiz, 'Prepara los cobros')).toBe(false);
     expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3]);
   });
 
@@ -98,16 +98,16 @@ describe('Asistente v5 en ambas rutas', () => {
     let responder!: (valor: typeof RESPUESTA) => void;
     mockEnviar.mockReturnValueOnce(new Promise((resolve) => { responder = resolve; }));
     const reloj = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 12, 14));
-    await act(async () => botonDe(raiz, '¿Quién me debe?').props.onPress());
+    await act(async () => botonDe(raiz, 'Prepara los cobros').props.onPress());
     reloj.mockReturnValue(Date.UTC(2026, 11, 12, 15, 30));
     await act(async () => responder(RESPUESTA));
     await esperar();
-    expect(mockEnviar).toHaveBeenCalledWith({ mensaje: '¿Quién me debe?' });
+    expect(mockEnviar).toHaveBeenCalledWith({ mensaje: 'Prepara los cobros' });
     const titulo = raiz.root.findAll(
       (n) => n.props.testID === 'burbuja-persona' && typeof n.type === 'string',
     )[0];
     expect(titulo.props.accessibilityRole).toBe('header');
-    expect(titulo.props.accessibilityLabel).toBe('Tú: ¿Quién me debe?');
+    expect(titulo.props.accessibilityLabel).toBe('Tú: Prepara los cobros');
     const textos = textosDe(raiz);
     expect(textos).toEqual(expect.arrayContaining(['Consultado a las 10:30 a. m.', 'Te deben $1.500.000 este mes.']));
     await act(async () => botonDe(raiz, 'Ver estado de cuenta').props.onPress());
@@ -115,9 +115,9 @@ describe('Asistente v5 en ambas rutas', () => {
       pathname: '/contrato/[id]',
       params: { id: 'c1' },
     });
-    await act(async () => botonDe(raiz, 'Nueva consulta').props.onPress());
+    await act(async () => botonDe(raiz, 'Nueva conversación').props.onPress());
     expect(textosDe(raiz)).not.toContain(RESPUESTA.respuesta);
-    expect(raiz.root.findAllByType(FilaCola)).toHaveLength(3);
+    expect(raiz.root.findAllByType(FilaCola)).toHaveLength(4);
   });
 });
 

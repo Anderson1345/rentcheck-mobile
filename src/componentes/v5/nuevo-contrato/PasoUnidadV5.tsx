@@ -8,6 +8,7 @@ import { fuentes, v5 } from '../../../tema';
 import { formatearFechaCorta } from '../../../utilidades/fechas';
 import { PortadaInmueble } from '../../inmuebles/PortadaInmueble';
 import { Boton } from '../Boton';
+import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
 import { Titular } from '../Titular';
 import { estilosPaso, MensajeError, Punto } from '../formulario/Controles';
@@ -21,6 +22,8 @@ interface Props {
   ocupacion: Record<string, OcupacionUnidad>;
   onElegirUnidad: (inmueble: Inmueble, unidad: UnidadInmueble) => void;
   onIrAInmuebles: () => void;
+  /** Abre el asistente con un ejemplo para editar; sin esto, el enlace no se ofrece. */
+  onEscribirEnUnaFrase?: () => void;
 }
 
 /** Paso 1: las unidades como respuestas grandes con su foto; aparte, las que ya tienen contrato. */
@@ -32,6 +35,7 @@ export function PasoUnidadV5({
   ocupacion,
   onElegirUnidad,
   onIrAInmuebles,
+  onEscribirEnUnaFrase,
 }: Props) {
   const ordenados = [
     ...inmuebles.filter((i) => i.id === inmuebleId),
@@ -63,6 +67,14 @@ export function PasoUnidadV5({
 
   return (
     <View style={estilosPaso.grupo}>
+      {onEscribirEnUnaFrase ? (
+        <BotonTexto
+          titulo="Escribirlo en una frase"
+          icono="flecha"
+          iconoAlFinal
+          onPress={onEscribirEnUnaFrase}
+        />
+      ) : null}
       {grupos.map((grupo) => (
         <View key={grupo.titulo} style={estilos.seccion} accessibilityRole="radiogroup">
           <Ceja>{grupo.titulo}</Ceja>

@@ -14,6 +14,7 @@ import { BotonSalir } from './Marco';
 
 export function HojaSalir({
   paso,
+  reemplaza = false,
   error,
   onGuardar,
   onDescartar,
@@ -21,6 +22,8 @@ export function HojaSalir({
 }: {
   /** Número del paso (1 a 6). */
   paso: number;
+  /** Hay otro contrato guardado, que este reemplazaría. */
+  reemplaza?: boolean;
   error: string | null;
   onGuardar: () => void;
   onDescartar: () => void;
@@ -33,6 +36,12 @@ export function HojaSalir({
         <Text style={estilos.texto}>
           {`Puedes guardarlo como borrador y seguir en el paso ${paso} cuando vuelvas.`}
         </Text>
+        {reemplaza ? (
+          <Text style={estilos.texto}>
+            Ya tienes otro borrador guardado: si guardas este, lo reemplaza. Si sales sin guardar, el otro
+            sigue ahí.
+          </Text>
+        ) : null}
         {error ? <MensajeError mensaje={error} /> : null}
         <Boton titulo="Guardar borrador y salir" onPress={onGuardar} />
         <Boton titulo="Salir sin guardar" variante="linea" onPress={onDescartar} />
@@ -48,15 +57,17 @@ export function HojaTope({
   topeCentavos,
   titulo = '¿Crear con este arriendo?',
   confirmar = 'Crear con este canon',
+  cambiar = 'Cambiar el arriendo',
   onConfirmar,
   onCambiar,
   onCerrar,
 }: {
   canonCentavos: number;
   topeCentavos: number | null;
-  /** La pregunta y el botón, según lo que se esté haciendo (crear o corregir). */
+  /** La pregunta y los botones, según lo que se esté haciendo (crear, corregir o incrementar). */
   titulo?: string;
   confirmar?: string;
+  cambiar?: string;
   onConfirmar: () => void;
   onCambiar: () => void;
   onCerrar: () => void;
@@ -70,7 +81,7 @@ export function HojaTope({
           {`El arriendo de ${centavosAPesosTexto(canonCentavos)} supera el tope legal de esta vivienda, calculado con el avalúo del inmueble${maximo}.`}
         </Text>
         <Boton titulo={confirmar} variante="ladrillo" onPress={onConfirmar} />
-        <Boton titulo="Cambiar el arriendo" variante="linea" onPress={onCambiar} />
+        <Boton titulo={cambiar} variante="linea" onPress={onCambiar} />
       </View>
     </HojaInferior>
   );

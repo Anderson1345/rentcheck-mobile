@@ -103,7 +103,12 @@ export function useAccionContrato<R = unknown, T = unknown, D extends object = C
     }
   }
 
-  async function iniciar(ejecutar: () => Promise<R>, comprobacion?: Verificador<T>) {
+  /** `atender` recibe el fallo primero; si devuelve true (p. ej. pide una confirmación), no hay mensaje. */
+  async function iniciar(
+    ejecutar: () => Promise<R>,
+    comprobacion?: Verificador<T>,
+    atender?: (falla: unknown) => boolean,
+  ) {
     if (enCurso.current) return;
     enCurso.current = true;
     verificador.current = comprobacion ?? null;
@@ -132,6 +137,7 @@ export function useAccionContrato<R = unknown, T = unknown, D extends object = C
         }
       } else {
         setFase('inactivo');
+        if (atender?.(falla)) return;
         setError((fuente.mensajeError ?? mensajeDeErrorAccion)(falla));
         // Alguien cambió el contrato: se refresca el detalle y se invita a recargar.
         if (esConflictoDeEstado(falla)) {

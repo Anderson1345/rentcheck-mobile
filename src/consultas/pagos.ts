@@ -4,6 +4,7 @@ import {
   type FiltroPagos,
   listarMisPagos,
   listarPagos,
+  listarPagosDeContrato,
   obtenerPago,
   type PagoRespuesta,
   reportarPago,
@@ -52,6 +53,8 @@ export function useReportarPagoMutacion(contratoId: string) {
 export const clavesPagos = {
   todos: clavesContratos.todos,
   lista: (estado: FiltroPagos) => ['contratos', 'pagos', 'lista', estado] as const,
+  deContrato: (contratoId: string, estado: FiltroPagos) =>
+    ['contratos', 'pagos', 'contrato', contratoId, estado] as const,
   detalle: (id: string) => ['contratos', 'pagos', 'detalle', id] as const,
 };
 
@@ -59,6 +62,15 @@ export function usePagos(estado: FiltroPagos) {
   return useQuery({
     queryKey: clavesPagos.lista(estado),
     queryFn: () => listarPagos(estado),
+    staleTime: 30_000,
+  });
+}
+
+/** Los pagos de un solo contrato, en un estado (G-13). */
+export function usePagosDeContrato(contratoId: string, estado: FiltroPagos) {
+  return useQuery({
+    queryKey: clavesPagos.deContrato(contratoId, estado),
+    queryFn: () => listarPagosDeContrato(contratoId, estado),
     staleTime: 30_000,
   });
 }

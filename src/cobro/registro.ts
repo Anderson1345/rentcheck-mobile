@@ -10,6 +10,16 @@ const FORMATO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 const enMemoria = new Map<string, string>();
 
+const oyentes = new Set<() => void>();
+
+/** Avisa cuando se registra un recordatorio: dos pantallas abiertas a la vez deben saberlo. */
+export function suscribirRecordatorios(oyente: () => void): () => void {
+  oyentes.add(oyente);
+  return () => {
+    oyentes.delete(oyente);
+  };
+}
+
 // Las claves de SecureStore admiten solo letras, números, ".", "-" y "_".
 const claveDe = (contratoId: string) => `${PREFIJO}${contratoId.replace(/[^A-Za-z0-9._-]/g, '_')}`;
 
@@ -33,6 +43,7 @@ export async function guardarRecordatorio(contratoId: string, dia: string): Prom
   } catch {
     // Se queda en memoria.
   }
+  oyentes.forEach((oyente) => oyente());
 }
 
 export async function yaSeRecordoHoy(contratoId: string, hoy: string): Promise<boolean> {

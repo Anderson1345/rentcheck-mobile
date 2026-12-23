@@ -18,6 +18,8 @@ export interface BorradorGuardado {
   canonEditado: boolean;
   /** La persona eligió la fecha de inicio (no se pisa al cambiar de unidad). */
   inicioManual: boolean;
+  /** Salió de un borrador del asistente: la clave de ese mensaje (ver asistente/conversacion). */
+  delAsistente?: string;
 }
 
 export type ResultadoGuardar = 'GUARDADO' | 'DEMASIADO_GRANDE' | 'FALLO';
@@ -36,6 +38,7 @@ const esquema = z.object({
     .max(TOTAL_PASOS - 1),
   canonEditado: z.boolean(),
   inicioManual: z.boolean(),
+  delAsistente: texto.optional(),
   datos: z.object({
     inmuebleId: textoONulo,
     unidadId: textoONulo,
@@ -125,6 +128,6 @@ export async function leerBorrador(arrendadorId: string): Promise<BorradorGuarda
     await borrarBorrador();
     return null;
   }
-  const { paso, datos, canonEditado, inicioManual } = leido.data;
-  return { paso, datos, canonEditado, inicioManual };
+  const { paso, datos, canonEditado, inicioManual, delAsistente } = leido.data;
+  return { paso, datos, canonEditado, inicioManual, ...(delAsistente ? { delAsistente } : {}) };
 }

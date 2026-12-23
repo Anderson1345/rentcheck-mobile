@@ -568,6 +568,39 @@ describe('Incremento anual', () => {
     expect(mockGet.mock.calls.filter((c) => c[0] === '/contratos/c1').length).toBeGreaterThan(1);
   });
 
+  it('si supera el tope legal: lo muestra y solo se aplica al confirmar, con el mismo porcentaje', async () => {
+    mockPost.mockResolvedValue(RESPUESTA);
+    mockPost.mockRejectedValueOnce(
+      new ErrorApi({
+        status: 409,
+        codigo: 'CANON_SUPERA_TOPE_LEGAL',
+        mensaje: 'x',
+        detalles: { tope_centavos: 102_000_000, canon_centavos: 104_000_000 },
+      }),
+    );
+    const { raiz } = await montar();
+    await marcar(raiz);
+    await pulsar(raiz, 'Aplicar incremento');
+    expect(textosDe(raiz).join(' ')).toContain(
+      'El arriendo de $ 1.040.000 supera el tope legal de esta vivienda, calculado con el avalúo del inmueble: máximo $ 1.020.000.',
+    );
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    await pulsar(raiz, 'Cambiar el porcentaje');
+    expect(mockPost).toHaveBeenCalledTimes(1);
+
+    mockPost.mockRejectedValueOnce(
+      new ErrorApi({ status: 409, codigo: 'CANON_SUPERA_TOPE_LEGAL', mensaje: 'x', detalles: {} }),
+    );
+    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Aplicar con este canon');
+    expect(mockPost).toHaveBeenLastCalledWith(
+      '/contratos/c1/aplicar-incremento',
+      { confirmar_supera_tope: true },
+      { tiempo: 60_000 },
+    );
+    expect(textosDe(raiz)).toContain('Porcentaje aplicado: 4 %');
+  });
+
   it('"Otro porcentaje": admite coma, envía el número y el resumen lo dice', async () => {
     const porDefecto = mockGet.getMockImplementation()!;
     mockGet.mockImplementation(async (ruta: string) =>

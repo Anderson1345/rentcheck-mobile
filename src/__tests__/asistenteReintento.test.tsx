@@ -209,13 +209,13 @@ describe('Asistente: proveedor ocupado → Reintentar con cuenta regresiva', () 
     ]);
   });
 
-  it('"Nueva consulta" quita el error y el botón de reintento', async () => {
+  it('"Nueva conversación" quita el error y el botón de reintento', async () => {
     mockEnviar.mockRejectedValueOnce(ocupado(30));
     const raiz = await montar();
     await mandar(raiz, 'hola');
     expect(hayBoton(raiz, 'Reintentar en 30 s')).toBe(true);
     await act(async () => {
-      botonDe(raiz, 'Nueva consulta').props.onPress();
+      botonDe(raiz, 'Nueva conversación').props.onPress();
     });
     expect(hayBoton(raiz, 'Reintentar')).toBe(false);
     expect(hayBoton(raiz, 'Reintentar en 30 s')).toBe(false);
