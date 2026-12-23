@@ -10,7 +10,6 @@ import { Ceja } from '../Ceja';
 import { Cifra } from '../Cifra';
 import { Ayuda, estilosPaso, Fichas, MensajeError } from '../formulario/Controles';
 import { opcionesInicio } from './pasos';
-import { REGLA_PRIMER_COBRO } from './textos';
 
 interface Props {
   valores: BorradorContrato;
@@ -18,6 +17,8 @@ interface Props {
   hoy: string;
   /** Día siguiente al contrato que hoy tiene la unidad, si lo tiene. */
   sugerida: string | null | undefined;
+  /** Cuándo y cuánto es el primer cobro (o la regla, si no se sabe). */
+  primerCobro: string;
   cambiar: (parcial: Partial<BorradorContrato>) => void;
 }
 
@@ -27,8 +28,8 @@ const OTRA = 'otra';
 
 const fechaLarga = (fecha: string) => (fecha ? formatearFechaLarga(fecha) : '—');
 
-/** Paso 4: cuándo empieza, cuánto dura y qué día paga. El primer cobro va como regla, sin fecha. */
-export function PasoFechasV5({ valores, errores, hoy, sugerida, cambiar }: Props) {
+/** Paso 4: cuándo empieza, cuánto dura y qué día paga. */
+export function PasoFechasV5({ valores, errores, hoy, sugerida, primerCobro, cambiar }: Props) {
   const inicios = opcionesInicio(hoy, sugerida);
   const [otraElegida, setOtraElegida] = useState(false);
   const otra = otraElegida || !inicios.some((o) => o.fecha === valores.fechaInicio);
@@ -129,7 +130,7 @@ export function PasoFechasV5({ valores, errores, hoy, sugerida, cambiar }: Props
             </Cifra>
           </View>
         </View>
-        <Text style={[estilosPaso.detalle, estilos.regla]}>{REGLA_PRIMER_COBRO}</Text>
+        <Text style={[estilosPaso.detalle, estilos.regla]}>{primerCobro}</Text>
       </View>
     </View>
   );

@@ -11,7 +11,6 @@ import {
   inicialDeMes,
   mesDelPeriodo,
   mesesRecientes,
-  pagosAprobadosDelPeriodo,
   primerNombre,
   selloDePeriodo,
   siguienteEnCola,
@@ -217,31 +216,6 @@ describe('fechas y nombres', () => {
     expect(fotoDeUnidad({ unidad: {} })).toBeNull();
     expect(fotoDeUnidad({ unidad: { foto_principal_url: null } })).toBeNull();
     expect(fotoDeUnidad(undefined)).toBeNull();
-  });
-});
-
-describe('pagosAprobadosDelPeriodo (G-13: se filtra en la app)', () => {
-  const p = (id: string, extra: Partial<PagoRespuesta> = {}) =>
-    ({
-      id,
-      contrato_id: 'c1',
-      periodo: '2026-10-01T00:00:00.000Z',
-      estado: 'APROBADO',
-      ...extra,
-    }) as PagoRespuesta;
-
-  it('solo APROBADO, del contrato y del período pedidos', () => {
-    const lista = [
-      p('a'),
-      p('b', { contrato_id: 'c2' }),
-      p('c', { periodo: '2026-11-01T00:00:00.000Z' }),
-      p('d', { estado: 'RECHAZADO' }),
-      p('e', { periodo: '2026-10-01' }),
-    ];
-    expect(pagosAprobadosDelPeriodo(lista, 'c1', '2026-10-01T00:00:00.000Z').map((x) => x.id)).toEqual([
-      'a',
-      'e',
-    ]);
   });
 });
 

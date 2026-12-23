@@ -189,12 +189,18 @@ export interface ProrrogaAplicada {
 /**
  * Sin porcentaje, el servidor usa el IPC del año anterior. Genera el otrosí (PDF) antes de responder:
  * mismo tiempo de espera largo que crear un contrato. Sin Idempotency-Key. La respuesta NO tiene la
- * forma de ContratoDetalle: después hay que volver a pedir el detalle.
+ * forma de ContratoDetalle: después hay que volver a pedir el detalle. `confirmarSuperaTope` solo va cuando
+ * la persona aceptó el aviso de CANON_SUPERA_TOPE_LEGAL.
  */
-export const aplicarIncremento = (id: string, porcentaje?: number) =>
+export const aplicarIncremento = (id: string, porcentaje?: number, confirmarSuperaTope = false) =>
   api.post<{ incremento_ipc: IncrementoAplicado }>(
     `/contratos/${encodeURIComponent(id)}/aplicar-incremento`,
-    porcentaje === undefined ? undefined : { porcentaje },
+    porcentaje === undefined && !confirmarSuperaTope
+      ? undefined
+      : {
+          ...(porcentaje === undefined ? {} : { porcentaje }),
+          ...(confirmarSuperaTope ? { confirmar_supera_tope: true } : {}),
+        },
     { tiempo: TIMEOUT_CREAR_CONTRATO_MS },
   );
 
@@ -220,6 +226,22 @@ export const obtenerVistaPreviaIncremento = (id: string, porcentaje?: number) =>
     `/contratos/${encodeURIComponent(id)}/incremento/vista-previa${
       porcentaje === undefined ? '' : `?porcentaje=${porcentaje}`
     }`,
+  );
+
+export type VistaPreviaPrimerCobro = components['schemas']['VistaPreviaPrimerCobroDto'];
+
+/** Lo que el servidor necesita para decir cuál sería el primer cobro de un contrato sin crear. */
+export interface DatosPrimerCobro {
+  /** "AAAA-MM-DD". */
+  fechaInicio: string;
+  fechaFin: string;
+  diaPago: number;
+  canonCentavos: number;
+}
+
+export const obtenerVistaPreviaPrimerCobro = (d: DatosPrimerCobro) =>
+  api.get<VistaPreviaPrimerCobro>(
+    `/contratos/vista-previa-primer-cobro?fecha_inicio=${d.fechaInicio}&fecha_fin=${d.fechaFin}&dia_pago=${d.diaPago}&canon_centavos=${d.canonCentavos}`,
   );
 
 /** Sin meses, el término inicial del contrato. Errores como los del POST (PRORROGA_FUERA_DE_VENTANA…). */

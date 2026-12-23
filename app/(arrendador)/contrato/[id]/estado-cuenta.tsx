@@ -97,7 +97,9 @@ export default function EstadoCuenta() {
         ) : null}
         <CuadernoPagos
           periodos={data.periodos}
-          detalle={(p) => <DetallePeriodo periodo={p} contratoId={id} />}
+          detalle={(p) => (
+            <DetallePeriodo periodo={p} contratoId={id} inquilino={detalle?.inquilino.nombre} />
+          )}
         />
       </View>
     </ScrollView>

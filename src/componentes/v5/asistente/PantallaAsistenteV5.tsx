@@ -4,7 +4,9 @@ import {
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
+  Text,
   TextInput,
+  type TextInputInstance,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +23,7 @@ import {
   LARGO_MAXIMO_MENSAJE,
   type MensajeChat,
 } from '@/asistente/conversacion';
-import { SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
+import { type Sugerencia, SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
 import { mencionaEmergencia, resumenDeTexto, textoConsultado } from '@/asistente/textos';
 import { useConversacion } from '@/asistente/useConversacion';
 import type { RolSesion } from '@/sesion/tipos';
@@ -46,11 +48,6 @@ import { BorradorCobrosChat } from './BorradorCobrosChat';
 import { BorradorContratoChat } from './BorradorContratoChat';
 import { FuentesLegales } from './FuentesLegales';
 import { TarjetaRespuesta } from './TarjetaRespuesta';
-
-const NOTAS = {
-  arrendador: ['Saldo vencido por persona', 'Comprobantes pendientes de revisión', 'Próximos vencimientos'],
-  inquilino: ['Saldo de tu arriendo', 'Fecha límite del próximo pago', 'Recibo de tu último pago aprobado'],
-};
 
 export const LARGO_MAXIMO_CAMPO = LARGO_MAXIMO_MENSAJE;
 /** Una línea del compositor, en px (tamaño de letra 16 con interlineado 22). */
@@ -87,6 +84,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [avisoAccion, setAvisoAccion] = useState<string | null>(null);
   const desplazamiento = useRef<ScrollViewInstance>(null);
+  const campo = useRef<TextInputInstance>(null);
   const inicioUltimoTurno = useRef(0);
   const ultimoDesplazado = useRef<string | null>(null);
   const documentoEnCurso = useRef(false);
@@ -96,7 +94,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
   const usadas = new Set(
     mensajes.filter((mensaje) => mensaje.autor === 'USUARIO').map((mensaje) => mensaje.texto),
   );
-  const restantes = sugerencias.filter((pregunta) => !usadas.has(pregunta));
+  const restantes = sugerencias.filter((s) => !usadas.has(s.titulo));
 
   const vacio = texto.trim() === '';
 
@@ -104,6 +102,16 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
   function mandar(textoAEnviar: string) {
     setAvisoAccion(null);
     void enviar(textoAEnviar);
+  }
+
+  /** Una pregunta se envía; una que trae ejemplo lo deja en el campo, sin pisar lo que ya se escribió. */
+  function usarSugerencia({ titulo, ejemplo }: Sugerencia) {
+    if (ejemplo === undefined) {
+      mandar(titulo);
+      return;
+    }
+    if (vacio) escribir(ejemplo);
+    campo.current?.focus();
   }
 
   function reintentarUltimo() {
@@ -170,11 +178,11 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
       <View style={[estilos.encabezado, { paddingTop: top + 8 }]}>
         <CabeceraPantalla
           titulo="Asistente"
-          ceja="Solo consulta, no cambia nada"
+          ceja="Prepara borradores, tú confirmas"
           respaldo={rol === 'arrendador' ? '/mas-arrendador' : '/mas'}
           accion={
             mensajes.length > 0 || error || !vacio ? (
-              <BotonTexto titulo="Nueva consulta" onPress={reiniciar} />
+              <BotonTexto titulo="Nueva conversación" onPress={reiniciar} />
             ) : null
           }
         />
@@ -191,20 +199,20 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
         {sinMensajes ? (
           <View style={estilos.sugerencias} testID="sugerencias">
             <Titular nivel="seccion">
-              {rol === 'arrendador' ? 'Pregunta sobre tus arriendos' : 'Pregunta sobre tu arriendo'}
+              ¿En qué te ayudo?
             </Titular>
-            {sugerencias.map((pregunta, indice) => (
+            {sugerencias.map((sugerencia, indice) => (
               <FilaCola
-                key={pregunta}
+                key={sugerencia.titulo}
                 numero={indice + 1}
-                titulo={pregunta}
-                subtitulo={NOTAS[rol][indice]}
-                accessibilityLabel={pregunta}
-                onPress={() => mandar(pregunta)}
+                titulo={sugerencia.titulo}
+                subtitulo={sugerencia.nota}
+                accessibilityLabel={sugerencia.titulo}
+                onPress={() => usarSugerencia(sugerencia)}
               />
             ))}
             <TextoV2 variante="filaSubtitulo" style={estilos.orientacion} testID="texto-fijo-asistente">
-              Responde con los datos que ya tienes en RentCheck. Lo que diga de la ley orienta; no reemplaza a un abogado.
+              Prepara borradores que tú confirmas. No envía ni aprueba nada solo. En temas legales orienta; no reemplaza a un abogado.
             </TextoV2>
           </View>
         ) : null}
@@ -250,9 +258,9 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
         {!sinMensajes && !enviando && restantes.length > 0 ? (
           <View style={estilos.sugerencias}>
             <Ceja>También puedes preguntar</Ceja>
-            {restantes.map((pregunta) => (
-              <BotonTexto key={pregunta} titulo={pregunta} icono="flecha" iconoAlFinal
-                onPress={() => mandar(pregunta)} />
+            {restantes.map((sugerencia) => (
+              <BotonTexto key={sugerencia.titulo} titulo={sugerencia.titulo} icono="flecha" iconoAlFinal
+                onPress={() => usarSugerencia(sugerencia)} />
             ))}
           </View>
         ) : null}
@@ -268,6 +276,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
       >
         <View style={estilos.filaCompositor}>
           <TextInput
+            ref={campo}
             accessibilityLabel="Escribe tu pregunta"
             placeholder={mensajes.length > 0 ? 'Escribe otra pregunta…' : 'Escribe tu pregunta…'}
             placeholderTextColor={v5.colores.texto}
@@ -291,6 +300,10 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
             onPress={() => mandar(texto)}
           />
         </View>
+        {texto === '' ? (
+          <Text style={estilos.notaCampo}>También puedes dictar con el micrófono del teclado.</Text>
+        ) : null}
+        <Text style={estilos.notaCampo}>No escribas cédulas ni teléfonos.</Text>
       </View>
     </View>
   );
@@ -401,8 +414,9 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 10,
-
+    marginBottom: 6,
   },
+  notaCampo: { fontFamily: fuentes.media, fontSize: 13, lineHeight: 18, color: v5.colores.texto },
   campo: {
     flex: 1,
     minHeight: ALTO_MINIMO_CAMPO,

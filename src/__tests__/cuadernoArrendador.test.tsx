@@ -1,7 +1,8 @@
 // Cuaderno de pagos del arrendador (RD5-1): foto de la unidad, ceja «Nombre · Unidad», el titular que sale
 // del estado de cuenta y una fila por período que se expande en el sitio: recibo en papel (PAGADO), lo
 // aprobado y lo que falta (PARCIAL), «Revisar comprobante» (EN_REVISION) o la fecha límite. Los recibos y
-// los pagos se piden solo al expandir y se filtran por contrato y período en la app (G-13).
+// los pagos se piden solo al expandir, ya filtrados por contrato (G-13).
+import * as Clipboard from 'expo-clipboard';
 import { act } from 'react-test-renderer';
 
 import EstadoCuentaPantalla from '../../app/(arrendador)/contrato/[id]/estado-cuenta';
@@ -95,6 +96,19 @@ const RECIBO = {
   url_verificacion: 'https://b.test/verificar/recibo/ABC',
 };
 
+/** Una fila de GET /contratos/:id/recibos; sin etiqueta, el recibo no se ha emitido. */
+const aprobado = (id: string, mes: string, etiqueta: string | null) => ({
+  pago_id: id,
+  periodo: `2026-${mes}-01T00:00:00.000Z`,
+  monto_centavos: 100_000_000,
+  recibo: etiqueta && {
+    numero: 46,
+    etiqueta,
+    emitido_en: RECIBO.emitido_en,
+    url_firmada: RECIBO.url_firmada,
+  },
+});
+
 const datos: {
   detalle: unknown;
   cuenta: unknown;
@@ -113,11 +127,7 @@ beforeEach(() => {
       periodo('12', 'EN_REVISION'),
     ],
   };
-  datos.aprobados = [
-    pagoDe('otro-contrato', '11', 'APROBADO', { contrato_id: 'c2' }),
-    pagoDe('otro-mes', '10', 'APROBADO'),
-    pagoDe('pa-nov', '11', 'APROBADO'),
-  ];
+  datos.aprobados = [aprobado('otro-mes', '10', 'R-000045'), aprobado('pa-nov', '11', 'R-000046')];
   datos.pendientes = [
     pagoDe('otro-contrato-rev', '12', 'PENDIENTE', { contrato_id: 'c2' }),
     pagoDe('pp-dic', '12', 'PENDIENTE'),
@@ -125,8 +135,8 @@ beforeEach(() => {
   mockGet.mockImplementation(async (ruta: string) => {
     if (ruta === '/contratos/c1') return datos.detalle;
     if (ruta === '/contratos/c1/estado-cuenta') return datos.cuenta;
-    if (ruta === '/pagos?estado=APROBADO') return datos.aprobados;
-    if (ruta === '/pagos?estado=PENDIENTE') return datos.pendientes;
+    if (ruta === '/contratos/c1/recibos') return datos.aprobados;
+    if (ruta === '/pagos?contratoId=c1&estado=PENDIENTE') return datos.pendientes;
     if (/^\/pagos\/[\w-]+\/recibo$/.test(ruta)) return RECIBO;
     throw new Error(`GET inesperado ${ruta}`);
   });
@@ -220,23 +230,42 @@ describe('Cuaderno de pagos: filas del más reciente al más antiguo', () => {
     expect(t.indexOf('Diciembre de 2026')).toBeLessThan(t.indexOf('Noviembre de 2026'));
     expect(t.indexOf('Noviembre de 2026')).toBeLessThan(t.indexOf('Octubre de 2026'));
     expect(t).toEqual(expect.arrayContaining(['En revisión', 'Pagado']));
-    expect(llamadasA('/pagos?estado=APROBADO')).toBe(0);
-    expect(llamadasA('/pagos?estado=PENDIENTE')).toBe(0);
+    expect(mockGet.mock.calls.some(([u]) => /^\/pagos/.test(String(u)))).toBe(false);
     expect(mockGet.mock.calls.some(([u]) => /recibo/.test(String(u)))).toBe(false);
   });
 
-  it('PAGADO: al expandir busca el pago aprobado del contrato y del período, pide su recibo y lo pone en papel', async () => {
+  it('PAGADO: al expandir pide una vez los recibos del contrato y pone en papel el del período, sin pedirlo aparte', async () => {
     const { raiz } = await montar();
     await abrir(raiz, 'Noviembre de 2026');
-    await esperar(); // primero llega la lista de pagos, después el recibo
-    expect(llamadasA('/pagos?estado=APROBADO')).toBe(1);
-    expect(mockGet).toHaveBeenCalledWith('/pagos/pa-nov/recibo');
-    expect(mockGet).not.toHaveBeenCalledWith('/pagos/otro-contrato/recibo');
-    expect(mockGet).not.toHaveBeenCalledWith('/pagos/otro-mes/recibo');
+    expect(llamadasA('/contratos/c1/recibos')).toBe(1);
+    expect(mockGet.mock.calls.some(([u]) => /^\/pagos/.test(String(u)))).toBe(false);
+    expect(todo(raiz)).not.toContain('R-000045');
+    expect(todo(raiz)).toContain('Camilo Pardo');
     expect(porTestID(raiz, 'papel').length).toBe(1);
     expect(todo(raiz)).toContain('R-000046');
     expect(textosDe(raiz)).toContain('$ 1.000.000');
     expect(hayBoton(raiz, 'Descargar PDF')).toBe(true);
+  });
+
+  it('PAGADO: la huella no viene en la lista; se pide al tocar «Copiar huella»', async () => {
+    const { raiz } = await montar();
+    await abrir(raiz, 'Noviembre de 2026');
+    await act(async () => botonDe(raiz, 'Copiar huella').props.onPress());
+    await esperar();
+    expect(llamadasA('/pagos/pa-nov/recibo')).toBe(1);
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(RECIBO.hash_sha256);
+    expect(todo(raiz)).toContain('Huella copiada');
+  });
+
+  it('PAGADO sin recibo emitido: pide solo ese, y el servidor lo emite', async () => {
+    datos.aprobados = [aprobado('otro-mes', '10', null), aprobado('pa-nov', '11', null)];
+    const { raiz } = await montar();
+    await abrir(raiz, 'Noviembre de 2026');
+    await esperar();
+    expect(mockGet.mock.calls.map(([u]) => u).filter((u) => /recibo$/.test(u))).toEqual([
+      '/pagos/pa-nov/recibo',
+    ]);
+    expect(todo(raiz)).toContain('R-000046');
   });
 
   it('PAGADO sin pago aprobado en la lista: lo dice, sin inventar un número', async () => {

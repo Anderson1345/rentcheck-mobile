@@ -263,19 +263,6 @@ export function ventanaDelMes(periodos: readonly PeriodoCuenta[], dia: string): 
   return encontrado ? ventanaDePeriodo(encontrado.estado) : 'fuera';
 }
 
-/** Los pagos APROBADOS de un contrato y período (G-13: la lista del arrendador no se filtra en el servidor). */
-export function pagosAprobadosDelPeriodo(
-  pagos: readonly PagoRespuesta[],
-  contratoId: string,
-  periodo: string,
-): PagoRespuesta[] {
-  const dia = diaDePeriodo(periodo);
-  return pagos.filter(
-    (p) =>
-      p.estado === 'APROBADO' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
-  );
-}
-
 /** Los pagos por revisar (PENDIENTE) de un contrato y período. */
 export function pagosPorRevisarDelPeriodo(
   pagos: readonly PagoRespuesta[],

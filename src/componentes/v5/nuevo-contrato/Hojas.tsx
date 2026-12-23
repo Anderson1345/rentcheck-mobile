@@ -57,15 +57,17 @@ export function HojaTope({
   topeCentavos,
   titulo = '¿Crear con este arriendo?',
   confirmar = 'Crear con este canon',
+  cambiar = 'Cambiar el arriendo',
   onConfirmar,
   onCambiar,
   onCerrar,
 }: {
   canonCentavos: number;
   topeCentavos: number | null;
-  /** La pregunta y el botón, según lo que se esté haciendo (crear o corregir). */
+  /** La pregunta y los botones, según lo que se esté haciendo (crear, corregir o incrementar). */
   titulo?: string;
   confirmar?: string;
+  cambiar?: string;
   onConfirmar: () => void;
   onCambiar: () => void;
   onCerrar: () => void;
@@ -79,7 +81,7 @@ export function HojaTope({
           {`El arriendo de ${centavosAPesosTexto(canonCentavos)} supera el tope legal de esta vivienda, calculado con el avalúo del inmueble${maximo}.`}
         </Text>
         <Boton titulo={confirmar} variante="ladrillo" onPress={onConfirmar} />
-        <Boton titulo="Cambiar el arriendo" variante="linea" onPress={onCambiar} />
+        <Boton titulo={cambiar} variante="linea" onPress={onCambiar} />
       </View>
     </HojaInferior>
   );

@@ -1,6 +1,6 @@
 // La conversación del asistente, SOLO en memoria (IA2-A): vive fuera de la pantalla para que siga ahí al volver
 // y nunca se escribe en disco, en la caché de consultas ni en logs. Es de UN usuario en UN rol (`dueno`): con
-// otro dueño se lee vacía. La borran «Nueva consulta» y la sesión (al arrancar la app, al entrar y al cerrar, a
+// otro dueño se lee vacía. La borran «Nueva conversación» y la sesión (al arrancar la app, al entrar y al cerrar, a
 // mano o por 401: ver sesion/controlador). Sin React y sin API: aquí solo está el estado.
 import type { RolSesion } from '../sesion/tipos';
 import type { UrgenciaSolicitud } from '../api/mantenimiento';

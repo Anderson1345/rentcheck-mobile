@@ -43,7 +43,7 @@ import {
   prepararRetoma,
   primerPasoConErrores,
 } from '@/componentes/v5/nuevo-contrato/pasos';
-import { REGLA_PRIMER_COBRO, textoDeLlave } from '@/componentes/v5/nuevo-contrato/textos';
+import { textoDeLlave, textoPrimerCobro } from '@/componentes/v5/nuevo-contrato/textos';
 import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
 import { useIaActiva } from '@/consultas/capacidades';
 import {
@@ -55,6 +55,7 @@ import {
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePerfil } from '@/consultas/perfil';
+import { usePrimerCobro } from '@/consultas/vistasPrevias';
 import { borrarBorrador, type BorradorGuardado, guardarBorrador } from '@/contratos/borrador';
 import { completarDelAsistente, datosDeUnidad } from '@/contratos/borradorAsistente';
 import { construirCuerpo } from '@/contratos/cuerpo';
@@ -181,6 +182,7 @@ export default function NuevoContrato() {
     defaultValues: { ...borradorInicial(hoy), fechaFin: fechaFinPorMeses(hoy, 12) },
   });
   const valores = useWatch({ control }) as BorradorContrato;
+  const primerCobro = textoPrimerCobro(usePrimerCobro(valores));
   const llave = perfil.data?.llave_breb?.trim() || null;
 
   /** «Cómo te paga» llega con la llave Bre-B del perfil ya puesta. */
@@ -710,7 +712,7 @@ export default function NuevoContrato() {
       ? `Se crea el contrato${tipoContrato} y queda programado hasta el ${inicio}.`
       : `Se crea el contrato${tipoContrato} y queda activo.`,
     `Se genera el código para ${nombreInquilino}, válido por 7 días.`,
-    REGLA_PRIMER_COBRO,
+    primerCobro,
   ];
 
   const revisando = paso === PASO_NUEVO.REVISAR;
@@ -782,6 +784,7 @@ export default function NuevoContrato() {
             errores={erroresPlanos}
             hoy={hoy}
             sugerida={unidad ? ocupacion[unidad.id]?.fechaInicioSugerida : null}
+            primerCobro={primerCobro}
             cambiar={cambiarFechas}
           />
         ) : null}

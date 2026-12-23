@@ -6,6 +6,7 @@ import Creado from '../../app/(arrendador)/contrato/[id]/creado';
 import Nuevo from '../../app/(arrendador)/contrato/nuevo';
 import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
 import { CLAVE_BORRADOR } from '../contratos/borrador';
+import { RETRASO_VISTA_PREVIA_MS } from '../contratos/vistaPrevia';
 import { crearToken } from '../pruebas/crearToken';
 import type { DatosSesion } from '../sesion/tipos';
 import type { ContratoDetalle, ContratoResumen } from '../api/contratos';
@@ -717,6 +718,38 @@ describe('Asistente v5 (RD5-5)', () => {
     for (const texto of textosDe(raiz).filter((t) => /primer cobro/i.test(t))) {
       expect(texto).not.toMatch(/\d/);
     }
+  });
+
+  it('G-3: con canon, fechas y día válidos muestra el primer cobro que calcula el servidor', async () => {
+    const base = mockGet.getMockImplementation() as (ruta: string) => Promise<unknown>;
+    const pedidas: string[] = [];
+    mockGet.mockImplementation(async (ruta: string) => {
+      if (!ruta.startsWith('/contratos/vista-previa-primer-cobro')) return base(ruta);
+      pedidas.push(ruta);
+      return {
+        periodo: '2031-05-01T00:00:00.000Z',
+        fecha_limite: '2031-05-05T00:00:00.000Z',
+        monto_centavos: 180_000_000,
+      };
+    });
+    const { raiz } = await montar({ unidadId: 'u1' });
+    await pulsar(raiz, 'Siguiente');
+    await hastaFechas(raiz);
+    expect(pedidas).toEqual([]);
+    await llenarDia(raiz);
+    await act(async () => {
+      await new Promise<void>((r) => setTimeout(r, RETRASO_VISTA_PREVIA_MS + 100));
+    });
+    await esperar(); // la petición sale al vencer el retraso; aquí se pinta la respuesta
+    const cobro =
+      'Primer cobro: 5 de mayo de 2031 · $ 1.800.000. Se cobra completo, sin dividir por días.';
+    expect(textosDe(raiz)).toContain(cobro);
+    expect(pedidas).toHaveLength(1);
+    expect(pedidas[0]).toMatch(/dia_pago=5&canon_centavos=\d+$/);
+    await pulsar(raiz, 'Siguiente');
+    await llenarPago(raiz);
+    await pulsar(raiz, 'Siguiente');
+    expect(textosDe(raiz)).toContain(cobro);
   });
 
   it('precarga la llave Bre-B del perfil y permite escribir otra cuenta', async () => {

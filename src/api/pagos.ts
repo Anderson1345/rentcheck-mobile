@@ -51,6 +51,12 @@ export const reportarPago = (datos: DatosReporte) =>
 
 // ---- Arrendador (E7-B) ----
 
+/** Los de un solo contrato (404 si es ajeno). */
+export const listarPagosDeContrato = (contratoId: string, estado: FiltroPagos) =>
+  api.get<PagoRespuesta[]>(
+    `/pagos?contratoId=${encodeURIComponent(contratoId)}&estado=${estado}`,
+  );
+
 /** Sus pagos, del más reciente al más antiguo (orden del servidor). Sin filtro, todos los estados. */
 export const listarPagos = (estado?: FiltroPagos) =>
   api.get<PagoRespuesta[]>(estado ? `/pagos?estado=${estado}` : '/pagos');

@@ -39,6 +39,10 @@ const id = encodeURIComponent;
 /** 409 PAGO_NO_APROBADO si el pago no está aprobado; si no tiene recibo, lo crea. 404 si es ajeno. */
 export const obtenerRecibo = (pagoId: string) => api.get<Recibo>(`/pagos/${id(pagoId)}/recibo`);
 
+/** Los pagos aprobados del contrato con su recibo (o null: se emite al pedirlo con `obtenerRecibo`). */
+export const listarRecibosDeContrato = (contratoId: string) =>
+  api.get<PagoConRecibo[]>(`/contratos/${id(contratoId)}/recibos`);
+
 /** Del más reciente al más antiguo (orden del servidor). */
 export const listarPazYSalvo = (contratoId: string) =>
   api.get<PazYSalvo[]>(`/contratos/${id(contratoId)}/paz-y-salvo`);

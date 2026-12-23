@@ -4,9 +4,19 @@
 // hoy) y no se reutilizan entre visitas: staleTime 0 y, mientras se vuelve a pedir, cuentan como cargando.
 import { useQuery } from '@tanstack/react-query';
 
-import { obtenerVistaPreviaIncremento, obtenerVistaPreviaProrroga } from '../api/contratos';
+import {
+  type DatosPrimerCobro,
+  obtenerVistaPreviaIncremento,
+  obtenerVistaPreviaPrimerCobro,
+  obtenerVistaPreviaProrroga,
+} from '../api/contratos';
+import type { BorradorContrato } from '../contratos/esquemas';
+import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '../contratos/vistaPrevia';
+import { compararFechas } from '../utilidades/fechas';
 
 export const clavesVistasPrevias = {
+  primerCobro: (datos: DatosPrimerCobro | null) =>
+    ['vistas-previas', 'primer-cobro', datos] as const,
   incremento: (id: string, porcentaje: number | undefined) =>
     ['vistas-previas', 'incremento', id, porcentaje ?? 'ipc'] as const,
   prorroga: (id: string, meses: number | undefined) =>
@@ -37,4 +47,37 @@ export function useVistaPreviaProrroga(id: string, meses: number | undefined, ha
     staleTime: 0,
     retry: false,
   });
+}
+
+type CamposPrimerCobro = Pick<
+  BorradorContrato,
+  'canonCentavos' | 'fechaInicio' | 'fechaFin' | 'diaPago'
+>;
+
+/** Los datos para pedir el primer cobro, o null mientras falte alguno o no sirva. */
+function datosPrimerCobro(v: CamposPrimerCobro): DatosPrimerCobro | null {
+  const diaPago = /^\d{1,2}$/.test(v.diaPago.trim()) ? Number(v.diaPago) : 0;
+  if (!v.canonCentavos || v.canonCentavos <= 0 || diaPago < 1 || diaPago > 31) return null;
+  if (!v.fechaInicio || !v.fechaFin || compararFechas(v.fechaFin, v.fechaInicio) <= 0) return null;
+  return {
+    fechaInicio: v.fechaInicio,
+    fechaFin: v.fechaFin,
+    diaPago,
+    canonCentavos: v.canonCentavos,
+  };
+}
+
+/** El primer cobro del contrato que se está armando (G-3); undefined si aún no se sabe o falló. */
+export function usePrimerCobro(valores: CamposPrimerCobro) {
+  const clave = JSON.stringify(datosPrimerCobro(valores));
+  const { valor, esperando } = useValorConRetraso(clave, RETRASO_VISTA_PREVIA_MS);
+  const datos = JSON.parse(valor) as DatosPrimerCobro | null;
+  const consulta = useQuery({
+    queryKey: clavesVistasPrevias.primerCobro(datos),
+    queryFn: () => obtenerVistaPreviaPrimerCobro(datos!),
+    enabled: datos !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+  return esperando ? undefined : consulta.data;
 }
