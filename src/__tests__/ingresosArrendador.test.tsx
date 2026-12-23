@@ -1,9 +1,9 @@
-// Ingresos del arrendador v5 (RD5-3): el total del año y su comparación, rango de 3, 6 o 12 meses como
-// gráfico (con el detalle del mes que se toca) o como lista, y el rango por inmueble. Todo sale del Panel del
-// servidor (la API y el router son dobles); lo que el servidor no entrega no se dibuja. La mora vive en
-// Cobrar y la ocupación en Inmuebles.
+// Ingresos del arrendador (v6): el total del año y su comparación, 3 meses, 6 meses o este año como gráfica (tocar o
+// arrastrar un mes cambia la cifra) o como lista, y lo de cada inmueble, que filtra. Todo sale del Panel del
+// servidor (la API y el router son dobles); lo que el servidor no entrega no se dibuja. La mora vive en Pagos y la
+// ocupación en Inmuebles.
 import { RefreshControl } from 'react-native';
-import { act, type ReactTestRenderer } from 'react-test-renderer';
+import { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import IngresosYCartera from '../../app/(arrendador)/ingresos';
 import { ErrorSinConexion } from '../api/cliente';
@@ -154,9 +154,9 @@ async function montar(panel: PanelArrendador | Error = PANEL) {
 }
 
 const barras = (raiz: ReactTestRenderer) =>
-  raiz.root.findAll(
-    (n) => n.props.testID === 'barra-periodo' && typeof n.props.onPress === 'function',
-  );
+  raiz.root.findAll((n) => n.props.testID === 'barra-mes' && typeof n.props.onPress === 'function', {
+    deep: false,
+  });
 const pestana = (raiz: ReactTestRenderer, etiqueta: string) =>
   raiz.root.find(
     (n) =>
@@ -166,10 +166,27 @@ const pestana = (raiz: ReactTestRenderer, etiqueta: string) =>
   );
 const porTestId = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === testID);
-const detalle = (raiz: ReactTestRenderer) =>
-  porTestId(raiz, 'detalle-mes')[0]
-    .findAll((h) => typeof h.type === 'string' && typeof h.props.children === 'string')
-    .map((h) => h.props.children as string);
+const tocar = (n: ReactTestInstance) => act(async () => n.props.onPress());
+/** «En 2026 has recibido $130.650.000»: la frase y la cifra de arriba. */
+const cifra = (raiz: ReactTestRenderer) =>
+  raiz.root
+    .findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'header')
+    .map((n) => n.props.accessibilityLabel as string | undefined)
+    .find((e) => e !== undefined);
+const textosEn = (raiz: ReactTestRenderer, testID: string) =>
+  (porTestId(raiz, testID)[0]?.findAll((h) => typeof h.type === 'string') ?? [])
+    .flatMap((h) => h.props.children)
+    .filter((x): x is string => typeof x === 'string');
+const leer = (n: ReactTestInstance | string): string =>
+  typeof n === 'string' ? n : n.children.map(leer).join('');
+const comparacion = (raiz: ReactTestRenderer) =>
+  leer(porTestId(raiz, 'comparacion')[0]).replace('Ver todo', '');
+const filaInmueble = (raiz: ReactTestRenderer, etiqueta: string) =>
+  raiz.root.findAll(
+    (n) => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function',
+  )[0];
+const inmueblesEnPantalla = (raiz: ReactTestRenderer) =>
+  porTestId(raiz, 'fila-inmueble').map((f) => f.props.accessibilityLabel as string);
 
 beforeEach(() => {
   mockGet.mockReset();
@@ -178,30 +195,146 @@ beforeEach(() => {
   mockReplace.mockReset();
 });
 
+/** Enero: el año solo trae un mes y la tendencia casi toda es del año pasado. */
+const ENERO = panelEjemplo({
+  mes: '2027-01',
+  calculado_para: '2027-01-10',
+  tendencia: ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01'].map((mes, i) => ({
+    mes,
+    ingresos_centavos: i === 1 ? 0 : (i + 1) * M,
+  })),
+  anio: {
+    anio: 2027,
+    meses: [mensual('2027-01', 6, 8)],
+    total_actual_centavos: 6 * M,
+    total_anterior_centavos: 3 * M,
+    variacion_porcentual: 100,
+  },
+  por_inmueble: [1, 2].map((n) => ({
+    inmueble_id: `i${n}`,
+    direccion: `Inmueble ${n}`,
+    ingresos_anio_centavos: n * 2 * M,
+    unidades: 1,
+    ocupadas: 1,
+    meses: [{ mes: '2027-01', ingresos_centavos: n * 2 * M }],
+  })),
+});
+
 describe('gráfica de ingresos', () => {
-  it('abre en 6 meses, con el mes en curso seleccionado y su detalle', async () => {
+  it('abre en «Este año»: el total, el porcentaje del servidor y una barra por mes, ninguna elegida', async () => {
     const { raiz } = await montar();
-    expect(barras(raiz)).toHaveLength(6);
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['jul – dic 2026', 'Millones de pesos · COP', 'Corte 3 dic. 2026']),
-    );
-    const sel = barras(raiz).map((b) => b.props.accessibilityState.selected);
-    expect(sel).toEqual([false, false, false, false, false, true]);
-    expect(detalle(raiz)).toEqual(expect.arrayContaining(['diciembre 2026 · en curso', '$5.850.000']));
-    expect(textosDe(raiz)).toContain(' aprobados.');
+    expect(pestana(raiz, 'Este año').props.accessibilityState.checked).toBe(true);
+    expect(cifra(raiz)).toBe('En 2026 has recibido $130.650.000');
+    expect(comparacion(raiz)).toBe('12 % más que a esta fecha en 2025');
+    expect(barras(raiz)).toHaveLength(12);
+    expect(barras(raiz).some((b) => b.props.accessibilityState.selected)).toBe(false);
+    expect(hayBoton(raiz, 'Ver todo')).toBe(false);
   });
 
-  it('las pestañas cambian a 3 meses o al año (el año: los meses con datos del servidor)', async () => {
+  it('el eje en pesos cortos, la leyenda y las marcas del año anterior', async () => {
     const { raiz } = await montar();
-    await act(async () => pestana(raiz, '3 meses').props.onPress());
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['$20 M', '$10 M', '$0', '2026', '2025', 'Promedio $10,3 M']),
+    );
+    expect(porTestId(raiz, 'marca-anterior')).toHaveLength(12);
+    // Doce meses: solo la inicial; con seis cabe el nombre corto.
+    expect(textosDe(raiz)).not.toContain('dic');
+    await tocar(pestana(raiz, '6 meses'));
+    expect(textosDe(raiz)).toContain('dic');
+  });
+
+  it('3 y 6 meses: lo recibido en esos meses, sin una comparación que el servidor no da', async () => {
+    const { raiz } = await montar();
+    await tocar(pestana(raiz, '3 meses'));
     expect(barras(raiz)).toHaveLength(3);
-    await act(async () => pestana(raiz, 'Año 2026').props.onPress());
-    expect(barras(raiz)).toHaveLength(12);
-    expect(pestana(raiz, 'Año 2026').props.accessibilityState.checked).toBe(true);
+    expect(cifra(raiz)).toBe('En los últimos 3 meses $32.850.000');
+    expect(comparacion(raiz)).toBe('oct – dic 2026');
+    await tocar(pestana(raiz, '6 meses'));
+    expect(barras(raiz)).toHaveLength(6);
+    expect(cifra(raiz)).toBe('En los últimos 6 meses $65.850.000');
+  });
+
+  it('tocar un mes cerrado cambia la cifra, la diferencia y de dónde salió; «Ver todo» vuelve', async () => {
+    const { raiz } = await montar();
+    await tocar(barras(raiz)[10]);
+    expect(barras(raiz)[10].props.accessibilityState.selected).toBe(true);
+    expect(cifra(raiz)).toBe('Noviembre de 2026 $14.000.000');
+    expect(comparacion(raiz)).toBe('$3.000.000 más que hace un año');
+    expect(textosDe(raiz)).toContain('De dónde salió en noviembre');
+    expect(inmueblesEnPantalla(raiz)[0]).toBe('Inmueble 1, $77.000.000');
+    expect(porTestId(raiz, 'mes-en-curso')).toHaveLength(0);
+    await tocar(botonDe(raiz, 'Ver todo'));
+    expect(cifra(raiz)).toBe('En 2026 has recibido $130.650.000');
+    expect(textosDe(raiz)).toContain('Por inmueble');
+  });
+
+  it('tocar el mes elegido lo suelta, y cambiar de período también', async () => {
+    const { raiz } = await montar();
+    await tocar(barras(raiz)[10]);
+    await tocar(barras(raiz)[10]);
+    expect(cifra(raiz)).toMatch(/^En 2026/);
+    await tocar(barras(raiz)[10]);
+    await tocar(pestana(raiz, '3 meses'));
+    expect(cifra(raiz)).toMatch(/^En los últimos 3 meses/);
+  });
+
+  it('el mes en curso no se compara como si estuviera completo; dice por revisar, falta y esperado', async () => {
+    const { raiz } = await montar();
+    await tocar(barras(raiz)[11]);
+    expect(cifra(raiz)).toBe('Diciembre de 2026 $5.850.000');
+    expect(comparacion(raiz)).toBe('El mes va en curso. Hace un año fueron $12.000.000.');
+    expect(textosEn(raiz, 'mes-en-curso')).toEqual([
+      'Por revisar',
+      '$2.400.000',
+      'Falta',
+      '$1.850.000',
+      'Esperas este mes',
+      '$10.100.000',
+    ]);
+  });
+
+  it('arrastrar de lado recorre los meses; hacia abajo no captura el gesto (la pantalla se desplaza)', async () => {
+    const { raiz } = await montar();
+    const zona = raiz.root.find(
+      (n) => n.props.testID === 'zona-grafica' && typeof n.type === 'string',
+    ).props;
+    const e = (pageX: number, pageY: number) => ({ nativeEvent: { pageX, pageY } });
+    expect(zona.onStartShouldSetResponderCapture(e(100, 100))).toBe(false);
+    expect(zona.onMoveShouldSetResponderCapture(e(103, 130))).toBe(false);
+    expect(zona.onMoveShouldSetResponderCapture(e(105, 100))).toBe(false);
+    expect(zona.onMoveShouldSetResponderCapture(e(130, 104))).toBe(true);
+  });
+});
+
+describe('lo que el servidor no da no se muestra', () => {
+  it('en enero abre en 6 meses; un mes del año pasado no trae desglose ni comparación', async () => {
+    const { raiz } = await montar(ENERO);
+    expect(pestana(raiz, '6 meses').props.accessibilityState.checked).toBe(true);
+    expect(barras(raiz)).toHaveLength(6);
+    expect(comparacion(raiz)).toBe('ago 2026 – ene 2027');
+    // Por inmueble solo se sabe lo del año del Panel, y lo dice.
+    expect(textosDe(raiz)).toContain('Por inmueble en 2027');
+    await tocar(barras(raiz)[4]);
+    expect(cifra(raiz)).toBe('Diciembre de 2026 $5.000.000');
+    expect(comparacion(raiz)).toBe('');
+    expect(porTestId(raiz, 'por-inmueble')).toHaveLength(0);
+    // Enero sí es del año: con su desglose y su marca.
+    await tocar(barras(raiz)[5]);
+    expect(textosDe(raiz)).toContain('De dónde salió en enero');
+    expect(comparacion(raiz)).toBe('El mes va en curso. Hace un año fueron $8.000.000.');
+  });
+
+  it('en enero, tocar un inmueble pasa al año, que es de lo que hay desglose', async () => {
+    const { raiz } = await montar(ENERO);
+    await tocar(filaInmueble(raiz, 'Inmueble 2, $4.000.000'));
+    expect(pestana(raiz, 'Este año').props.accessibilityState.checked).toBe(true);
+    expect(cifra(raiz)).toBe('Inmueble 2. En 2027 has recibido $4.000.000');
+    // Volver a un rango que cruza de año suelta el filtro.
+    await tocar(pestana(raiz, '6 meses'));
+    expect(cifra(raiz)).toMatch(/^En los últimos 6 meses/);
   });
 
   it('con menos meses de datos que el período, dibuja los que hay (sin inventar)', async () => {
-    // La tendencia trae meses de 2025 que no están en `anio.meses`: no entran en «Año 2026».
     const { raiz } = await montar(
       panelEjemplo({
         mes: '2026-02',
@@ -220,157 +353,109 @@ describe('gráfica de ingresos', () => {
         },
       }),
     );
-    await act(async () => pestana(raiz, 'Año 2026').props.onPress());
     expect(barras(raiz)).toHaveLength(2);
-    expect(textosDe(raiz)).toContain('ene – feb 2026');
-    // «3 meses» y «6 meses» salen de la tendencia: solo los que trae, sin rellenar.
-    await act(async () => pestana(raiz, '6 meses').props.onPress());
+    await tocar(pestana(raiz, '6 meses'));
     expect(barras(raiz)).toHaveLength(3);
-    expect(textosDe(raiz)).toContain('dic 2025 – feb 2026');
+    expect(cifra(raiz)).toBe('En los últimos 3 meses $16.000.000');
+    expect(comparacion(raiz)).toBe('dic 2025 – feb 2026');
   });
 
-  it('en febrero, «6 meses» va de septiembre del año anterior a febrero, con sus ceros reales', async () => {
-    const { raiz } = await montar(
-      panelEjemplo({
-        mes: '2026-02',
-        calculado_para: '2026-02-10',
-        tendencia: ['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02'].map(
-          (mes, i) => ({ mes, ingresos_centavos: i === 1 ? 0 : (i + 1) * M }),
-        ),
-        anio: {
-          anio: 2026,
-          meses: [mensual('2026-01', 5, 2), mensual('2026-02', 6, 2)],
-          total_actual_centavos: 11 * M,
-          total_anterior_centavos: 4 * M,
-          variacion_porcentual: 175,
-        },
-      }),
-    );
-    expect(barras(raiz)).toHaveLength(6);
-    expect(textosDe(raiz)).toContain('sep 2025 – feb 2026');
-    // La lista dice el año de cada mes: ya no caben dos columnas «este año / el anterior».
-    await act(async () => pestana(raiz, 'Lista').props.onPress());
-    expect(porTestId(raiz, 'fila-mes').map((f) => f.props.accessibilityLabel)).toEqual([
-      'Febrero de 2026, en curso: $6.000.000; $2.000.000 en 2025',
-      'Enero de 2026: $5.000.000; $2.000.000 en 2025',
-      'Diciembre de 2025: $4.000.000',
-      'Noviembre de 2025: $3.000.000',
-      'Octubre de 2025: $0',
-      'Septiembre de 2025: $1.000.000',
-    ]);
-    await act(async () => pestana(raiz, '3 meses').props.onPress());
-    expect(textosDe(raiz)).toContain('dic 2025 – feb 2026');
-  });
-
-  it('tocar una barra muestra su mes: sin revisión ni esperado en un mes cerrado, con el año anterior', async () => {
-    const { raiz } = await montar();
-    // Barras de los últimos 6 meses: jul, ago, sep, oct, nov, dic. Se toca noviembre.
-    await act(async () => barras(raiz)[4].props.onPress());
-    expect(barras(raiz)[4].props.accessibilityState.selected).toBe(true);
-    const t = detalle(raiz);
-    expect(t).toEqual(expect.arrayContaining(['noviembre 2026', '$14.000.000']));
-    expect(t).not.toContain('En revisión');
-    expect(t).not.toContain('Esperado del mes');
-    expect(t).toEqual(expect.arrayContaining(['Noviembre de 2025', '$11.000.000']));
-  });
-
-  it('el mes en curso agrega lo que entrega el recaudo: en revisión, sin reportar y esperado', async () => {
-    const { raiz } = await montar();
-    expect(detalle(raiz)).toEqual(
-      expect.arrayContaining([
-        'En revisión',
-        '$2.400.000',
-        'Sin reportar',
-        '$1.850.000',
-        'Esperado del mes',
-        '$10.100.000',
-        'Diciembre de 2025',
-        '$12.000.000',
-      ]),
-    );
-  });
-
-  it('cambiar de período vuelve a seleccionar el mes en curso', async () => {
-    const { raiz } = await montar();
-    await act(async () => barras(raiz)[4].props.onPress());
-    await act(async () => pestana(raiz, '3 meses').props.onPress());
-    expect(detalle(raiz)).toContain('diciembre 2026 · en curso');
-  });
-});
-
-describe('lista, año e inmuebles', () => {
-  const filasMes = (raiz: ReactTestRenderer) => porTestId(raiz, 'fila-mes');
-
-  it('«Lista»: una fila por mes del rango, del más nuevo al más antiguo, con este año y el anterior', async () => {
-    const { raiz } = await montar();
-    await act(async () => pestana(raiz, 'Lista').props.onPress());
-    expect(barras(raiz)).toHaveLength(0);
-    expect(filasMes(raiz).map((f) => f.props.accessibilityLabel)).toEqual([
-      'Diciembre, en curso: $5.850.000 en 2026, $12.000.000 en 2025',
-      'Noviembre: $14.000.000 en 2026, $11.000.000 en 2025',
-      'Octubre: $13.000.000 en 2026, $10.000.000 en 2025',
-      'Septiembre: $12.000.000 en 2026, $10.000.000 en 2025',
-      'Agosto: $11.000.000 en 2026, $9.000.000 en 2025',
-      'Julio: $10.000.000 en 2026, $9.000.000 en 2025',
-    ]);
-    await act(async () => pestana(raiz, '3 meses').props.onPress());
-    expect(filasMes(raiz)).toHaveLength(3);
-    expect(textosDe(raiz)).toContain('oct – dic 2026');
-  });
-
-  it('el total del año como titular, con la comparación del servidor y qué se cuenta', async () => {
-    const { raiz } = await montar();
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining([
-        'Ingresos de 2026',
-        '$130.650.000',
-        '+12% frente a $110.000.000 del mismo tramo de 2025',
-        'Son pagos aprobados, según la fecha en que el inquilino dice haber pagado.',
-      ]),
-    );
-  });
-
-  it('sin variación del servidor lo dice', async () => {
+  it('sin ingresos el año anterior: ni marca, ni porcentaje, ni diferencia', async () => {
     const { raiz } = await montar({
       ...PANEL,
-      anio: { ...PANEL.anio, variacion_porcentual: null },
+      anio: {
+        ...PANEL.anio,
+        meses: PANEL.anio.meses.map((m) => ({ ...m, anterior_centavos: 0 })),
+        total_anterior_centavos: 0,
+        variacion_porcentual: null,
+      },
     });
-    expect(textosDe(raiz)).toContain('Sin dato para comparar con 2025');
-  });
-
-  it('por inmueble: el rango, máximo 5 y «Ver todos» despliega el resto', async () => {
-    const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Por inmueble');
-    const textoSeccion = () => porTestId(raiz, 'por-inmueble')[0].findAll(
-      (n) => typeof n.type === 'string' && typeof n.props.children === 'string',
-    ).map((n) => n.props.children);
-    expect(textoSeccion()).toEqual(expect.arrayContaining(['jul – dic 2026', '$399.000.000']));
-    await act(async () => pestana(raiz, '3 meses').props.onPress());
-    expect(textoSeccion()).toEqual(expect.arrayContaining(['oct – dic 2026', '$231.000.000']));
-    await act(async () => pestana(raiz, 'Año 2026').props.onPress());
-    expect(textoSeccion()).toEqual(expect.arrayContaining(['ene – dic 2026', '$546.000.000']));
-    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(5);
-    expect(
-      raiz.root.findAll((n) => n.props.source?.uri === 'https://fotos/i1.jpg').length,
-    ).toBeGreaterThan(0);
-    await act(async () => botonDe(raiz, 'Ver todos').props.onPress());
-    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(7);
-    expect(hayBoton(raiz, 'Ver todos')).toBe(false);
-  });
-
-  it('ya no trae la cartera en mora ni la ocupación', async () => {
-    const { raiz } = await montar();
-    const t = textosDe(raiz);
-    expect(t).not.toContain('Cartera en mora');
-    expect(t).not.toContain('Ocupación');
-    expect(t).not.toContain('Andrés Villa');
+    expect(comparacion(raiz)).toBe('');
+    expect(porTestId(raiz, 'marca-anterior')).toHaveLength(0);
+    expect(textosDe(raiz)).not.toContain('2025');
+    expect(textosDe(raiz).join(' ')).not.toContain('%');
+    await tocar(barras(raiz)[10]);
+    expect(comparacion(raiz)).toBe('');
   });
 
   it('arrendador nuevo en cero: sin barras inventadas y sin inmuebles', async () => {
     const { raiz } = await montar(panelEjemplo());
     expect(barras(raiz)).toHaveLength(0);
-    expect(textosDe(raiz)).toContain('Aún no hay ingresos para mostrar.');
+    expect(textosDe(raiz)).toContain('Aún no hay ingresos para mostrar');
     expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(0);
+  });
+});
+
+describe('lista e inmuebles', () => {
+  const filasMes = (raiz: ReactTestRenderer) =>
+    porTestId(raiz, 'fila-mes').map((f) => f.props.accessibilityLabel as string);
+
+  it('«Ver como lista»: un renglón por mes, del más nuevo al más antiguo, con el año anterior; y se vuelve', async () => {
+    const { raiz } = await montar();
+    await tocar(pestana(raiz, '6 meses'));
+    await tocar(botonDe(raiz, 'Ver como lista'));
+    expect(barras(raiz)).toHaveLength(0);
+    expect(filasMes(raiz)).toEqual([
+      'Diciembre, en curso: $5.850.000; $12.000.000 en 2025',
+      'Noviembre: $14.000.000; $11.000.000 en 2025',
+      'Octubre: $13.000.000; $10.000.000 en 2025',
+      'Septiembre: $12.000.000; $10.000.000 en 2025',
+      'Agosto: $11.000.000; $9.000.000 en 2025',
+      'Julio: $10.000.000; $9.000.000 en 2025',
+    ]);
+    await tocar(botonDe(raiz, 'Ver como gráfica'));
+    expect(barras(raiz)).toHaveLength(6);
+  });
+
+  it('si el rango cruza de año, cada renglón dice el suyo, con sus ceros reales', async () => {
+    const { raiz } = await montar(ENERO);
+    await tocar(botonDe(raiz, 'Ver como lista'));
+    expect(filasMes(raiz)).toEqual([
+      'Enero de 2027, en curso: $6.000.000; $8.000.000 en 2026',
+      'Diciembre de 2026: $5.000.000',
+      'Noviembre de 2026: $4.000.000',
+      'Octubre de 2026: $3.000.000',
+      'Septiembre de 2026: $0',
+      'Agosto de 2026: $1.000.000',
+    ]);
+  });
+
+  it('por inmueble: lo de los meses que se ven, máximo 5 y «Ver todos» despliega el resto', async () => {
+    const { raiz } = await montar();
+    expect(inmueblesEnPantalla(raiz)).toHaveLength(5);
+    expect(inmueblesEnPantalla(raiz)[0]).toBe('Inmueble 1, $546.000.000');
+    await tocar(pestana(raiz, '6 meses'));
+    expect(inmueblesEnPantalla(raiz)[0]).toBe('Inmueble 1, $399.000.000');
+    await tocar(pestana(raiz, '3 meses'));
+    expect(inmueblesEnPantalla(raiz)[0]).toBe('Inmueble 1, $231.000.000');
+    expect(
+      raiz.root.findAll((n) => n.props.source?.uri === 'https://fotos/i1.jpg').length,
+    ).toBeGreaterThan(0);
+    await tocar(botonDe(raiz, 'Ver todos'));
+    expect(inmueblesEnPantalla(raiz)).toHaveLength(7);
+    expect(hayBoton(raiz, 'Ver todos')).toBe(false);
+  });
+
+  it('tocar un inmueble deja ver solo ese, sin año anterior; tocarlo otra vez vuelve', async () => {
+    const { raiz } = await montar();
+    await tocar(filaInmueble(raiz, 'Inmueble 1, $546.000.000'));
+    expect(cifra(raiz)).toBe('Inmueble 1. En 2026 has recibido $546.000.000');
+    expect(comparacion(raiz)).toBe('Solo este inmueble');
+    expect(porTestId(raiz, 'marca-anterior')).toHaveLength(0);
+    await tocar(barras(raiz)[10]);
+    expect(cifra(raiz)).toBe('Inmueble 1. Noviembre de 2026 $77.000.000');
+    await tocar(filaInmueble(raiz, 'Inmueble 1, $77.000.000'));
+    expect(cifra(raiz)).toBe('Noviembre de 2026 $14.000.000');
+  });
+
+  it('dice qué se cuenta y de cuándo son los datos; la mora y la ocupación viven en otra parte', async () => {
+    const { raiz } = await montar();
+    const t = textosDe(raiz);
+    expect(t).toContain(
+      'Son pagos aprobados, según la fecha en que el inquilino dice haber pagado. Datos del 3 dic. 2026',
+    );
+    expect(t).not.toContain('Andrés Villa');
+    expect(t.join(' ')).not.toMatch(/mora|ocupaci/i);
   });
 });
 
@@ -402,7 +487,7 @@ describe('navegación, carga y error', () => {
     programar(PANEL);
     await act(async () => botonDe(raiz, 'Reintentar').props.onPress());
     await esperar();
-    expect(barras(raiz)).toHaveLength(6);
+    expect(barras(raiz)).toHaveLength(12);
   });
 
   it('pull-to-refresh vuelve a pedir el Panel', async () => {

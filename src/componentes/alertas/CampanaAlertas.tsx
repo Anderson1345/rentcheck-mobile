@@ -5,9 +5,10 @@ import type { RolAlertas } from '../../api/alertas';
 import { useConteoAlertas } from '../../consultas/alertas';
 import { useRefrescarAlEnfocar } from '../../consultas/enfoque';
 import { useRefrescarAlVolverAPrimerPlano } from '../../consultas/primerPlano';
-import { v2 } from '../../tema';
+import { v2, v6 } from '../../tema';
 import { BotonIcono } from '../BotonIcono';
 import { TextoV2 } from '../v2/TextoV2';
+import { Pildora } from '../v6/Acciones';
 
 /**
  * Campana de las cabeceras de tinta (Panel del arrendador y Mi panel del inquilino): punto lima si el
@@ -17,13 +18,15 @@ import { TextoV2 } from '../v2/TextoV2';
  *
  * `variante="v2"` (rediseño «Ventanas encendidas»): sin cabecera de tinta ni ícono; es la palabra
  * «Alertas» y, si hay sin leer, un glifo de ventana lleno de tinta (el mismo de la barra inferior).
+ *
+ * `variante="pildora"` (v6): campana con la palabra «Avisos» y un punto rojo si hay sin leer.
  */
 export function CampanaAlertas({
   rol,
   variante = 'icono',
 }: {
   rol: RolAlertas;
-  variante?: 'icono' | 'v2';
+  variante?: 'icono' | 'v2' | 'pildora';
 }) {
   const router = useRouter();
   const conteo = useConteoAlertas(rol);
@@ -34,6 +37,22 @@ export function CampanaAlertas({
   const abrir = () => router.push(rol === 'arrendador' ? '/alertas-arrendador' : '/alertas');
   const etiqueta = hayNuevas ? 'Alertas, hay sin leer' : 'Alertas';
 
+  if (variante === 'pildora') {
+    return (
+      <View>
+        <Pildora
+          titulo="Avisos"
+          icono="campana"
+          sobreColor
+          accessibilityLabel={hayNuevas ? 'Avisos, hay sin leer' : 'Avisos'}
+          onPress={abrir}
+        />
+        {hayNuevas ? (
+          <View testID="punto-avisos" pointerEvents="none" style={estilos.punto} />
+        ) : null}
+      </View>
+    );
+  }
   if (variante === 'v2') {
     return (
       <Pressable
@@ -55,6 +74,17 @@ export function CampanaAlertas({
 }
 
 const estilos = StyleSheet.create({
+  punto: {
+    position: 'absolute',
+    top: 8,
+    left: 29,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: v6.colores.fondo,
+    backgroundColor: v6.colores.rojo,
+  },
   enlace: {
     minHeight: v2.medidas.areaTactilMinima,
     flexDirection: 'row',

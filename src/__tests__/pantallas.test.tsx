@@ -10,7 +10,10 @@ import ContratosArrendador from '../../app/(arrendador)/(pestanas)/contratos-arr
 import MasArrendador from '../../app/(arrendador)/(pestanas)/mas-arrendador';
 import PagosArrendador from '../../app/(arrendador)/(pestanas)/pagos-arrendador';
 import PanelArrendador from '../../app/(arrendador)/(pestanas)/panel';
+import Ingresos from '../../app/(arrendador)/ingresos';
 import NuevoInmueble from '../../app/(arrendador)/inmueble/nuevo';
+import ReciboDelPago from '../../app/(arrendador)/pago/[id]/recibo';
+import PagosNoAprobados from '../../app/(arrendador)/pagos-no-aprobados';
 import MasInquilino from '../../app/(inquilino)/(pestanas)/mas';
 import MiPanel from '../../app/(inquilino)/(pestanas)/mi-panel';
 import PagosInquilino from '../../app/(inquilino)/(pestanas)/pagos';
@@ -176,10 +179,12 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     false,
     { texto: 'Esta pantalla no está disponible' },
   ],
-  // RD2: el Panel v2 no saluda; mientras carga, el encabezado dice «Tu panel» (el corte llega con los datos).
-  ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Tu panel' }],
+  ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Hola, Marta' }],
   ['Contratos del arrendador', () => <ContratosArrendador />, true, { texto: 'Contratos' }],
-  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Por inquilino' }],
+  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Te toca revisar' }],
+  ['Pagos que no aprobaste', () => <PagosNoAprobados />, true, { texto: 'Pagos que no aprobaste' }],
+  ['Recibo de un pago', () => <ReciboDelPago />, true, { texto: 'Recibo' }],
+  ['Ingresos', () => <Ingresos />, true, { texto: 'Lo que has recibido' }],
   ['Más del arrendador', () => <MasArrendador />, true, { texto: 'Cerrar sesión' }],
   ['Nuevo inmueble', () => <NuevoInmueble />, true, { etiqueta: 'Matrícula inmobiliaria' }],
   [

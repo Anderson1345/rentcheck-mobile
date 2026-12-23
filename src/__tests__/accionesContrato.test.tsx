@@ -193,7 +193,7 @@ describe('Estado de cuenta', () => {
     await esperar();
     return r;
   };
-  /** Toca el renglón del cuaderno cuyo nombre accesible empieza así (se abre en el sitio). */
+  /** Toca la ventana del mes cuyo nombre accesible empieza así. */
   const abrirMes = async (raiz: Awaited<ReturnType<typeof montar>>['raiz'], mes: string) => {
     const fila = raiz.root.find(
       (n) =>
@@ -205,7 +205,7 @@ describe('Estado de cuenta', () => {
     await esperar();
   };
 
-  it('el cuaderno dice cómo va (Debe 2 meses) y cada período con su estado; al abrirlo, su detalle', async () => {
+  it('dice qué meses debe y cada mes con su estado; al tocarlo, su detalle', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [
@@ -248,25 +248,33 @@ describe('Estado de cuenta', () => {
     };
     const { raiz } = await montar();
     expect(mockGet).toHaveBeenCalledWith('/contratos/c1/estado-cuenta');
-    const textos = textosDe(raiz);
-    expect(textos).toContain('Debe 2 meses');
-    for (const t of ['Pagado', 'Pago parcial', 'Vencido', 'En revisión', 'Por pagar']) {
-      expect(textos).toContain(t);
+    // Lo que falta de septiembre (abonó la mitad) más octubre completo.
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Debe septiembre y octubre', 'Son $1.500.000 en total.']),
+    );
+    for (const mes of [
+      'agosto: Pagó',
+      'septiembre: Debe',
+      'octubre: Debe',
+      'noviembre: Por revisar',
+      'diciembre: Aún no toca',
+    ]) {
+      expect(
+        raiz.root.findAll((n) => n.props.accessibilityLabel === mes).length,
+      ).toBeGreaterThan(0);
     }
-    expect(textos).toContain('Agosto de 2026');
-    expect(textos).toContain('$1.000.000');
-    // El detalle de cada mes solo se ve al abrirlo.
-    expect(textos).not.toContain('Aprobado $500.000 de $1.000.000');
-    await abrirMes(raiz, 'Septiembre de 2026');
-    expect(textosDe(raiz)).toContain('Aprobado $500.000 de $1.000.000');
-    await abrirMes(raiz, 'Octubre de 2026');
+    // El detalle de cada mes solo se ve al tocarlo.
+    expect(textosDe(raiz)).not.toContain('Ya aprobaste $500.000 de $1.000.000.');
+    await abrirMes(raiz, 'septiembre');
+    expect(textosDe(raiz)).toContain('Ya aprobaste $500.000 de $1.000.000.');
+    await abrirMes(raiz, 'octubre');
     expect(textosDe(raiz)).toContain('Fecha límite: 5 de octubre de 2026');
   });
 
   it('sin períodos: texto vacío', async () => {
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Este contrato aún no tiene períodos');
-    expect(textosDe(raiz)).toContain('Sin períodos todavía');
+    expect(textosDe(raiz)).toContain('Todavía no hay meses por pagar');
+    expect(textosDe(raiz)).toContain('Pagos del contrato');
   });
 
   it('error con Reintentar', async () => {
@@ -276,7 +284,7 @@ describe('Estado de cuenta', () => {
       'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
     );
     await pulsar(raiz, 'Reintentar');
-    expect(textosDe(raiz)).toContain('Este contrato aún no tiene períodos');
+    expect(textosDe(raiz)).toContain('Todavía no hay meses por pagar');
   });
 });
 

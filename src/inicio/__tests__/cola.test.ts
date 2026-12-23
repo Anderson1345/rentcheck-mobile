@@ -1,6 +1,6 @@
-// La cola «Por hacer» del Inicio v5: qué filas salen, en qué orden y con qué texto. Las cantidades y el
+// La cola «Hoy te toca» del Inicio: qué filas salen, en qué orden y con qué texto. Las cantidades y el
 // monto son los del Panel del servidor.
-import { panelEjemplo } from '../../pruebas/datosPanel';
+import { morosoEjemplo, panelEjemplo } from '../../pruebas/datosPanel';
 import { colaDeTareas } from '../cola';
 
 const contrato = (contrato_id: string) => ({
@@ -41,19 +41,19 @@ describe('colaDeTareas', () => {
 
   it('cada fila con su texto', () => {
     expect(colaDeTareas(COMPLETO).map((t) => [t.titulo, t.detalle, t.urgentes])).toEqual([
-      ['Revisar 2 comprobantes', null, null],
-      ['Cobrar', '3 contratos con saldo vencido · $4.923.950', null],
-      ['6 arreglos abiertos', null, '1 urgente'],
+      ['Revisar 2 pagos', null, null],
+      ['Cobrar 3 arriendos', 'Te deben $4.923.950', null],
+      ['Ver 6 arreglos', null, 'Hay 1 urgente'],
       ['1 terminación por confirmar', null, null],
-      ['1 incremento disponible', null, null],
-      ['2 contratos vencen en 30 días', null, null],
+      ['Subir 1 arriendo', 'Ya pasaron 12 meses', null],
+      ['2 contratos terminan pronto', 'En los próximos 30 días', null],
     ]);
   });
 
-  it('los destinos son los de siempre; Cobrar abre /cobrar', () => {
+  it('los destinos son los de siempre; con varios contratos atrasados, Cobrar abre Pagos', () => {
     expect(colaDeTareas(COMPLETO).map((t) => t.destino)).toEqual([
       { pathname: '/pagos-arrendador' },
-      '/cobrar',
+      { pathname: '/pagos-arrendador' },
       { pathname: '/mantenimiento' },
       { pathname: '/contrato/[id]/terminacion', params: { id: 't1' } },
       { pathname: '/contrato/[id]/incremento', params: { id: 'i9' } },
@@ -73,10 +73,20 @@ describe('colaDeTareas', () => {
       }),
     );
     expect(cola.map((t) => [t.titulo, t.detalle, t.urgentes])).toEqual([
-      ['Revisar 1 comprobante', null, null],
-      ['Cobrar', '1 contrato con saldo vencido · $1.000', null],
-      ['1 arreglo abierto', null, null],
+      ['Revisar 1 pago', null, null],
+      ['Cobrar 1 arriendo', 'Te deben $1.000', null],
+      ['Ver 1 arreglo', null, null],
     ]);
+  });
+
+  it('con un solo contrato atrasado, Cobrar abre su mensaje', () => {
+    const [cobrar] = colaDeTareas(
+      panelEjemplo({
+        mora: { contratos: 1, periodos: 1, total_centavos: 100_000 },
+        morosos: [morosoEjemplo({ contrato_id: 'c7' })],
+      }),
+    );
+    expect(cobrar.destino).toEqual({ pathname: '/cobrar', params: { contratoId: 'c7' } });
   });
 
   it('solo las cantidades mayores que 0; sin nada, lista vacía', () => {

@@ -602,7 +602,7 @@ describe('rechazo: motivos y validación (la app nunca rechaza sin motivo)', () 
       ['MONTO_NO_COINCIDE', 'El monto no coincide'],
       ['PAGO_NO_VISIBLE', 'No se ve el pago'],
       ['COMPROBANTE_ILEGIBLE', 'El comprobante no se lee'],
-      ['OTRO', 'Otro'],
+      ['OTRO', 'Otro motivo'],
     ]);
     expect(MAXIMO_MENSAJE_RECHAZO).toBe(200);
   });

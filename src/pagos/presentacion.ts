@@ -114,6 +114,65 @@ export function compararReportadoEsperado(
   };
 }
 
+export interface AvisoDeValor {
+  titulo: string;
+  texto: string;
+  /** `correcto`: medalla; `ojo`: el valor no es el que se espera o no se sabe. */
+  tipo: 'correcto' | 'ojo';
+}
+
+const MIRA_EL_BANCO = 'mira en tu banco que la plata sí llegó.';
+
+/** Lo reportado frente a lo que falta del mes, en una frase. Siempre recuerda mirar el banco. */
+export function avisoDeValor(
+  pago: Pick<PagoRespuesta, 'monto_centavos' | 'periodo_cuenta' | 'periodo'>,
+): AvisoDeValor {
+  const { tipo, diferencia } = compararReportadoEsperado(pago);
+  switch (tipo) {
+    case 'igual':
+      return { tipo: 'correcto', titulo: 'El valor es el correcto', texto: `Pero ${MIRA_EL_BANCO}` };
+    case 'falta':
+      return {
+        tipo: 'ojo',
+        titulo: `Faltan ${centavosAPesosTexto(-(diferencia ?? 0))}`,
+        texto: `Si lo apruebas, ${mesDelPeriodo(pago.periodo)} queda pagado en parte. Antes, ${MIRA_EL_BANCO}`,
+      };
+    case 'sobra':
+      return {
+        tipo: 'ojo',
+        titulo: `Son ${centavosAPesosTexto(diferencia ?? 0)} de más`,
+        texto: `Antes de aprobar, ${MIRA_EL_BANCO}`,
+      };
+    default:
+      return {
+        tipo: 'ojo',
+        titulo: 'No sabemos cuánto falta de este mes',
+        texto: `Compara el valor y ${MIRA_EL_BANCO}`,
+      };
+  }
+}
+
+/** «octubre», «octubre y noviembre», «octubre, noviembre y diciembre». */
+export function enumerar(palabras: readonly string[]): string {
+  if (palabras.length < 2) return palabras.join('');
+  return `${palabras.slice(0, -1).join(', ')} y ${palabras[palabras.length - 1]}`;
+}
+
+/** Los meses con saldo vencido (VENCIDO y PARCIAL), del más antiguo al más nuevo, y cuánto suman. */
+export function deudaDelContrato(periodos: readonly PeriodoCuenta[]): {
+  periodos: PeriodoCuenta[];
+  totalCentavos: number;
+} {
+  const deben = periodos
+    .filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL')
+    .sort((a, b) => a.periodo.localeCompare(b.periodo));
+  return { periodos: deben, totalCentavos: deben.reduce((suma, p) => suma + saldoDe(p), 0) };
+}
+
+/** Lo que falta de un mes: canon vigente menos lo aprobado. */
+export const saldoDe = (p: PeriodoCuenta) =>
+  Math.max(0, p.canonVigenteCentavos - p.montoAprobadoCentavos);
+
 /** PAGADO → sello pagado; PARCIAL → abono; cualquier otro estado, ninguno. */
 export function selloDePeriodo(estado: string | null | undefined): 'pagado' | 'abono' | null {
   if (estado === 'PAGADO') return 'pagado';
@@ -225,7 +284,7 @@ export function titularCuaderno(periodos: readonly PeriodoCuenta[]): TitularCuad
   ).length;
   if (adeudados > 0) {
     return {
-      texto: `Debe ${adeudados} ${adeudados === 1 ? 'mes' : 'meses'}`,
+      texto: textoDebe(adeudados),
       tono: 'mora',
       mesesAdeudados: adeudados,
     };
@@ -246,6 +305,29 @@ export function titularCuaderno(periodos: readonly PeriodoCuenta[]): TitularCuad
     mesesAdeudados: 0,
   };
 }
+
+export interface EstadoDePiso {
+  texto: string;
+  /** `rojo`: debe; `azul`: hay algo por revisar; null: al día o sin pagos todavía. */
+  tono: 'rojo' | 'azul' | null;
+}
+
+/** La etiqueta de una persona en «Mes a mes»: primero lo que debe, luego lo que hay por revisar. */
+export function estadoDePiso(periodos: readonly PeriodoCuenta[]): EstadoDePiso {
+  const titular = titularCuaderno(periodos);
+  if (titular.mesesAdeudados > 0) return { texto: titular.texto, tono: 'rojo' };
+  if (periodos.some((p) => p.estado === 'EN_REVISION')) return { texto: 'Por revisar', tono: 'azul' };
+  return {
+    texto: periodos.some((p) => p.estado === 'PAGADO') ? 'Al día' : 'Aún sin pagos',
+    tono: null,
+  };
+}
+
+/** Lo que debe según el Panel, cuando no se pidió su estado de cuenta: «Debe 2 meses». */
+export const textoDebe = (meses: number) => `Debe ${meses} ${meses === 1 ? 'mes' : 'meses'}`;
+
+/** "2026-12-01" → "dic". */
+export const mesCorto = (periodo: string) => mesDelPeriodo(periodo).slice(0, 3);
 
 /** Los N meses más recientes entre varios contratos ("AAAA-MM-DD", de menor a mayor): las columnas de Por inquilino. */
 export function mesesRecientes(

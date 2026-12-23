@@ -339,9 +339,8 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     for (const etiqueta of ['Inicio', 'Inmuebles', 'Pagos', 'Contratos', 'Cuenta']) {
       expect(m.textos()).toContain(etiqueta);
     }
-    // RD5-3: el Inicio v5 no trae el círculo de iniciales (el perfil está en Cuenta); aquí el Panel no
-    // alcanza a cargar y la cabecera dice «Tu panel».
-    expect(m.textos()).toContain('Tu panel');
+    // El Panel no alcanza a cargar: la cabecera saluda igual.
+    expect(m.textos()).toContain('Hola, Camila');
   });
 
   it('las pestañas navegan por el nombre de ruta que declara el layout (sin rutas huérfanas)', async () => {
@@ -368,7 +367,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
   it('pagos-arrendador: ya es la cola de validación (no "Próximamente") y la pestaña queda activa', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'pagos-arrendador']);
     expect(m.textos()).not.toContain('Próximamente (E7)');
-    expect(m.textos()).toContain('No hay comprobantes por revisar');
+    expect(m.textos()).toContain('Ya revisaste todo');
     expect(m.pestana('Pagos').props).toMatchObject({ accessibilityState: { selected: true } });
   });
 

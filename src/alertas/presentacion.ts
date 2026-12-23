@@ -1,9 +1,10 @@
 import type { TipoAlerta } from '../api/alertas';
-import type { NombreIcono } from '../componentes/iconos/Icono';
+import type { NombreDibujo } from '../componentes/v6/dibujos';
 import type { TonoEstado } from '../tema';
 
 export interface PresentacionAlerta {
-  icono: NombreIcono;
+  /** El objeto de su tema. */
+  dibujo: NombreDibujo;
   tono: TonoEstado;
   /** Título corto sobre el mensaje del servidor (máx. 32 caracteres). */
   titulo: string;
@@ -16,101 +17,29 @@ export interface PresentacionAlerta {
  * éxito lo resuelto, información lo que cambió y neutro lo que se canceló.
  */
 export const PRESENTACION_ALERTA: Record<TipoAlerta, PresentacionAlerta> = {
-  AJUSTE_IPC_PENDIENTE: {
-    icono: 'contratos',
-    tono: 'advertencia',
-    titulo: 'Incremento pendiente',
-  },
-  INQUILINO_EN_MORA: {
-    icono: 'pagos',
-    tono: 'peligro',
-    titulo: 'Pago en mora',
-  },
-  CONTRATO_PROXIMO_A_VENCER: {
-    icono: 'calendario',
-    tono: 'advertencia',
-    titulo: 'Contrato por vencer',
-  },
-  RECORDATORIO_PAGO_PROXIMO: {
-    icono: 'calendario',
-    tono: 'advertencia',
-    titulo: 'Pago por vencer',
-  },
-  SOLICITUD_MANTENIMIENTO_SIN_ATENDER: {
-    icono: 'mantenimiento',
-    tono: 'advertencia',
-    titulo: 'Solicitud sin atender',
-  },
-  TERMINACION_ANTICIPADA_SOLICITADA: {
-    icono: 'contratos',
-    tono: 'advertencia',
-    titulo: 'Terminación solicitada',
-  },
-  TERMINACION_ANTICIPADA_CANCELADA: {
-    icono: 'contratos',
-    tono: 'neutro',
-    titulo: 'Terminación cancelada',
-  },
-  TERMINACION_ANTICIPADA_CONFIRMADA: {
-    icono: 'contratos',
-    tono: 'informacion',
-    titulo: 'Terminación confirmada',
-  },
-  AVISO_NO_RENOVACION_DADO: {
-    icono: 'contratos',
-    tono: 'advertencia',
-    titulo: 'Aviso de no renovación',
-  },
-  AVISO_NO_RENOVACION_CANCELADO: {
-    icono: 'contratos',
-    tono: 'neutro',
-    titulo: 'Aviso cancelado',
-  },
-  CONTRATO_PRORROGADO_AUTOMATICAMENTE: {
-    icono: 'calendario',
-    tono: 'informacion',
-    titulo: 'Prórroga automática',
-  },
-  CONTRATO_VINCULADO_POR_INQUILINO: {
-    icono: 'contratos',
-    tono: 'exito',
-    titulo: 'Contrato vinculado',
-  },
-  PAGO_APROBADO: { icono: 'aprobar', tono: 'exito', titulo: 'Pago aprobado' },
-  PAGO_RECHAZADO: {
-    icono: 'rechazar',
-    tono: 'peligro',
-    titulo: 'Pago rechazado',
-  },
-  PAGO_ANULADO: {
-    icono: 'rechazar',
-    tono: 'advertencia',
-    titulo: 'Pago anulado',
-  },
-  SOLICITUD_MANTENIMIENTO_CREADA: {
-    icono: 'mantenimiento',
-    tono: 'informacion',
-    titulo: 'Nueva solicitud',
-  },
-  MANTENIMIENTO_CAMBIO_ESTADO: {
-    icono: 'mantenimiento',
-    tono: 'informacion',
-    titulo: 'Solicitud actualizada',
-  },
-  PRORROGA_APLICADA: {
-    icono: 'calendario',
-    tono: 'informacion',
-    titulo: 'Contrato prorrogado',
-  },
-  INCREMENTO_APLICADO: {
-    icono: 'pagos',
-    tono: 'informacion',
-    titulo: 'Incremento aplicado',
-  },
+  AJUSTE_IPC_PENDIENTE: { dibujo: 'grafica', tono: 'advertencia', titulo: 'Ya se puede subir el arriendo' },
+  INQUILINO_EN_MORA: { dibujo: 'calendario_x', tono: 'peligro', titulo: 'Arriendo atrasado' },
+  CONTRATO_PROXIMO_A_VENCER: { dibujo: 'calendario', tono: 'advertencia', titulo: 'El contrato termina pronto' },
+  RECORDATORIO_PAGO_PROXIMO: { dibujo: 'calendario', tono: 'advertencia', titulo: 'Se acerca el día de pago' },
+  SOLICITUD_MANTENIMIENTO_SIN_ATENDER: { dibujo: 'herramientas', tono: 'advertencia', titulo: 'Un arreglo espera respuesta' },
+  TERMINACION_ANTICIPADA_SOLICITADA: { dibujo: 'caja', tono: 'advertencia', titulo: 'Terminación solicitada' },
+  TERMINACION_ANTICIPADA_CANCELADA: { dibujo: 'contrato', tono: 'neutro', titulo: 'Terminación cancelada' },
+  TERMINACION_ANTICIPADA_CONFIRMADA: { dibujo: 'caja', tono: 'informacion', titulo: 'Terminación confirmada' },
+  AVISO_NO_RENOVACION_DADO: { dibujo: 'sobre', tono: 'advertencia', titulo: 'Aviso de no renovación' },
+  AVISO_NO_RENOVACION_CANCELADO: { dibujo: 'sobre', tono: 'neutro', titulo: 'Aviso cancelado' },
+  CONTRATO_PRORROGADO_AUTOMATICAMENTE: { dibujo: 'calendario_ok', tono: 'informacion', titulo: 'Prórroga automática' },
+  CONTRATO_VINCULADO_POR_INQUILINO: { dibujo: 'llave', tono: 'exito', titulo: 'Ya entró a su contrato' },
+  PAGO_APROBADO: { dibujo: 'recibo', tono: 'exito', titulo: 'Pago aprobado' },
+  PAGO_RECHAZADO: { dibujo: 'calendario_x', tono: 'peligro', titulo: 'Pago no aprobado' },
+  PAGO_ANULADO: { dibujo: 'alerta', tono: 'advertencia', titulo: 'Pago anulado' },
+  SOLICITUD_MANTENIMIENTO_CREADA: { dibujo: 'herramientas', tono: 'informacion', titulo: 'Nuevo arreglo' },
+  MANTENIMIENTO_CAMBIO_ESTADO: { dibujo: 'herramientas', tono: 'informacion', titulo: 'Novedad en un arreglo' },
+  PRORROGA_APLICADA: { dibujo: 'calendario_ok', tono: 'informacion', titulo: 'Contrato prorrogado' },
+  INCREMENTO_APLICADO: { dibujo: 'grafica', tono: 'informacion', titulo: 'Subió el arriendo' },
 };
 
 const GENERICA: PresentacionAlerta = {
-  icono: 'alerta',
+  dibujo: 'campana',
   tono: 'neutro',
   titulo: 'Aviso',
 };

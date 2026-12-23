@@ -4,9 +4,6 @@
 // continua, del más antiguo al mes en curso.
 
 import type { PanelArrendador } from '../api/panel';
-import type { BarraPeriodo } from '../componentes/v2/GraficaBarrasPeriodo';
-import { centavosAPesosTexto } from '../utilidades/dinero';
-import { nombreDelMes } from './presentacion';
 
 export const PERIODOS_INGRESOS = [3, 6, 12] as const;
 export type PeriodoIngresos = (typeof PERIODOS_INGRESOS)[number];
@@ -50,47 +47,4 @@ export function serieDeIngresos(panel: PanelArrendador): MesIngreso[] {
 /** Los últimos `n` meses de la serie (menos, si el servidor no da tantos). */
 export function ventanaDeIngresos(serie: readonly MesIngreso[], n: number): MesIngreso[] {
   return serie.slice(Math.max(0, serie.length - n));
-}
-
-/** «2026-12» → «Dic» (etiqueta de la gráfica). */
-export function etiquetaMesGrafica(mes: string): string {
-  const corto = nombreDelMes(mes).slice(0, 3);
-  return `${corto.charAt(0).toUpperCase()}${corto.slice(1)}`;
-}
-
-/**
- * Las barras de la gráfica. Aprobado es la caja real del mes. En el mes en curso, y solo ahí, el Panel
- * también entrega lo que está en revisión y lo esperado (`recaudo`), y se dibujan como el tramo rayado y
- * el contorno; en los meses cerrados no hay ese dato y no se muestra.
- */
-export function barrasDeIngresos(
-  ventana: readonly MesIngreso[],
-  recaudo: PanelArrendador['recaudo'],
-): BarraPeriodo[] {
-  return ventana.map((m) => {
-    const aprobado = centavosAPesosTexto(m.ingresosCentavos);
-    const conRecaudo = m.enCurso && recaudo.esperado_centavos > 0;
-    return {
-      clave: m.mes,
-      etiqueta: etiquetaMesGrafica(m.mes),
-      aprobadoCentavos: m.ingresosCentavos,
-      ...(conRecaudo
-        ? {
-            enRevisionCentavos: recaudo.en_revision_centavos,
-            esperadoCentavos: recaudo.esperado_centavos,
-          }
-        : {}),
-      enCurso: m.enCurso,
-      descripcion: `${nombreDelMes(m.mes)}: ${aprobado} aprobados${
-        conRecaudo
-          ? `, ${centavosAPesosTexto(recaudo.en_revision_centavos)} en revisión y ${centavosAPesosTexto(recaudo.esperado_centavos)} esperados`
-          : ''
-      }${m.enCurso ? ', mes en curso' : ''}`,
-    };
-  });
-}
-
-/** «diciembre 2026» (o «diciembre 2026 · en curso») para el título del detalle de un mes. */
-export function tituloDelMes(m: MesIngreso): string {
-  return `${nombreDelMes(m.mes)} ${m.mes.slice(0, 4)}${m.enCurso ? ' · en curso' : ''}`;
 }

@@ -3,12 +3,17 @@
 import type { EstadoPeriodoApi, PeriodoCuenta } from '../../api/contratos';
 import type { PagoRespuesta } from '../../api/pagos';
 import {
+  avisoDeValor,
   compararReportadoEsperado,
+  deudaDelContrato,
   diaMesCorto,
+  enumerar,
+  estadoDePiso,
   estadoEnTexto,
   fotoDeUnidad,
   fraseTrasRechazo,
   inicialDeMes,
+  mesCorto,
   mesDelPeriodo,
   mesesRecientes,
   primerNombre,
@@ -240,5 +245,66 @@ describe('siguienteEnCola («Comprobante N de M»)', () => {
 
   it('sin cola cargada todavía', () => {
     expect(siguienteEnCola(undefined, 'p1')).toMatchObject({ n: null, m: 0, siguiente: null });
+  });
+});
+
+describe('avisoDeValor (v6)', () => {
+  const aviso = (monto: number, aprobado = 40_000_000) =>
+    avisoDeValor({ ...cuenta(monto, aprobado), periodo: '2026-10-01T00:00:00.000Z' });
+
+  it('igual, menos y más que el saldo, y siempre recuerda mirar el banco', () => {
+    expect(aviso(60_000_000)).toMatchObject({ tipo: 'correcto', titulo: 'El valor es el correcto' });
+    expect(aviso(40_000_000)).toMatchObject({ tipo: 'ojo', titulo: 'Faltan $200.000' });
+    expect(aviso(40_000_000).texto).toContain('octubre queda pagado en parte');
+    expect(aviso(90_000_000)).toMatchObject({ tipo: 'ojo', titulo: 'Son $300.000 de más' });
+    for (const monto of [40_000_000, 60_000_000, 90_000_000])
+      expect(aviso(monto).texto).toContain('mira en tu banco');
+  });
+
+  it('sin datos del período no dice ninguna cifra', () => {
+    const sin = avisoDeValor({
+      monto_centavos: 1,
+      periodo_cuenta: null,
+      periodo: '2026-10-01T00:00:00.000Z',
+    });
+    expect(sin.tipo).toBe('ojo');
+    expect(`${sin.titulo} ${sin.texto}`).not.toContain('$');
+  });
+});
+
+describe('lo que debe un contrato (v6)', () => {
+  it('suma VENCIDO y PARCIAL descontando los abonos, del más antiguo al más nuevo', () => {
+    const deuda = deudaDelContrato([
+      periodo('11', 'VENCIDO'),
+      periodo('10', 'PARCIAL', 40_000_000),
+      periodo('09', 'PAGADO', 100_000_000),
+      periodo('12', 'PENDIENTE'),
+    ]);
+    expect(deuda.periodos.map((p) => p.periodo.slice(5, 7))).toEqual(['10', '11']);
+    expect(deuda.totalCentavos).toBe(160_000_000);
+    expect(deudaDelContrato([])).toEqual({ periodos: [], totalCentavos: 0 });
+  });
+
+  it('la etiqueta de cada persona: primero lo que debe, luego lo que hay por revisar', () => {
+    expect(estadoDePiso([periodo('10', 'VENCIDO'), periodo('11', 'EN_REVISION')])).toEqual({
+      texto: 'Debe 1 mes',
+      tono: 'rojo',
+    });
+    expect(estadoDePiso([periodo('10', 'PAGADO'), periodo('11', 'EN_REVISION')])).toEqual({
+      texto: 'Por revisar',
+      tono: 'azul',
+    });
+    expect(estadoDePiso([periodo('10', 'PAGADO'), periodo('11', 'PENDIENTE')])).toEqual({
+      texto: 'Al día',
+      tono: null,
+    });
+    expect(estadoDePiso([periodo('11', 'PENDIENTE')]).texto).toBe('Aún sin pagos');
+  });
+
+  it('enumera meses y los abrevia', () => {
+    expect(enumerar([])).toBe('');
+    expect(enumerar(['octubre'])).toBe('octubre');
+    expect(enumerar(['octubre', 'noviembre', 'diciembre'])).toBe('octubre, noviembre y diciembre');
+    expect(mesCorto('2026-12-01T00:00:00.000Z')).toBe('dic');
   });
 });

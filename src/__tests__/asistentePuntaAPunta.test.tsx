@@ -17,6 +17,7 @@ import { CLAVE_BORRADOR } from '../contratos/borrador';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
+import { TEXTO_YA_ABIERTO_HOY } from '../componentes/cobro/BotonRecordatorio';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { panelEjemplo } from '../pruebas/datosPanel';
 import { campoDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -514,9 +515,13 @@ describe('cobros preparados', () => {
     expect(enviosAlServidor()).toEqual([]);
 
     // La misma regla de una vez al día vale en Cobrar.
-    await tocar(raiz, 'Ver todos en Cobrar');
-    expect(deshabilitado(raiz, 'Escribir a Persona c1')).toBe(true);
-    expect(deshabilitado(raiz, 'Escribir a Persona c2')).toBe(false);
+    await tocar(raiz, 'Ver todos en Pagos');
+    expect(mockNav.pila.at(-1)?.pathname).toBe('/pagos-arrendador');
+    for (const [id, yaAbierto] of [['c1', true], ['c2', false]] as const) {
+      await act(async () => mockRouter.replace({ pathname: '/cobrar', params: { contratoId: id } }));
+      await esperar();
+      expect(textosDe(raiz).includes(TEXTO_YA_ABIERTO_HOY)).toBe(yaAbierto);
+    }
     // Y al volver al chat el recorrido sigue donde iba.
     await act(async () => mockRouter.back());
     await esperar();

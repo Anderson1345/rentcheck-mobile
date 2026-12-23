@@ -66,6 +66,17 @@ export function volvio(r: Recorrido): Recorrido {
   };
 }
 
+/** Con quién seguir después de este contrato: el que toca y todavía no se abre. */
+export function siguientePorCobrar(
+  r: Recorrido,
+  contratos: readonly string[],
+  actual: string,
+): string | null {
+  const corte = contratos.indexOf(actual) + 1;
+  const enOrden = [...contratos.slice(corte), ...contratos.slice(0, corte)];
+  return enOrden.find((id) => id !== actual && !r.abiertos.includes(id)) ?? null;
+}
+
 /** `sigue`: el primero sin abrir después del último (o desde arriba si no queda ninguno debajo). */
 export function marcaDeFila(
   r: Recorrido,

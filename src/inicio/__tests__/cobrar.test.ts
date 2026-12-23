@@ -5,6 +5,7 @@ import {
   marcaDeFila,
   mesesVencidos,
   RECORRIDO_INICIAL,
+  siguientePorCobrar,
   textoAtraso,
   textoContratosVencidos,
   textoTope,
@@ -81,5 +82,21 @@ describe('«Abierto en WhatsApp» y «Sigue»', () => {
     expect(marcas(r)).toEqual(['sigue', 'abierto', 'abierto']);
     r = volvio(abrioWhatsApp(r, 'a'));
     expect(marcas(r)).toEqual(['abierto', 'abierto', 'abierto']);
+  });
+});
+
+describe('siguientePorCobrar', () => {
+  const abierto = (...ids: string[]) =>
+    ids.reduce((r, id) => volvio(abrioWhatsApp(r, id)), RECORRIDO_INICIAL);
+
+  it('el de abajo; al final de la lista vuelve a empezar por arriba', () => {
+    expect(siguientePorCobrar(RECORRIDO_INICIAL, ['a', 'b', 'c'], 'a')).toBe('b');
+    expect(siguientePorCobrar(RECORRIDO_INICIAL, ['a', 'b', 'c'], 'c')).toBe('a');
+  });
+
+  it('se salta los que ya se abrieron, y sin nadie más no hay siguiente', () => {
+    expect(siguientePorCobrar(abierto('a', 'b'), ['a', 'b', 'c'], 'a')).toBe('c');
+    expect(siguientePorCobrar(abierto('a', 'b', 'c'), ['a', 'b', 'c'], 'c')).toBeNull();
+    expect(siguientePorCobrar(RECORRIDO_INICIAL, ['a'], 'a')).toBeNull();
   });
 });

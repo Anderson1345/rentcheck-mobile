@@ -1,0 +1,134 @@
+// Lo que se ve al tocar un mes en los pagos de una persona. Los recibos y los comprobantes por revisar se piden solo
+// cuando el mes elegido los necesita, ya filtrados por contrato (G-13), y aquí se busca el del mes.
+import { type Href, useRouter } from 'expo-router';
+
+import type { PeriodoCuenta } from '../../../api/contratos';
+import { usePagosDeContrato } from '../../../consultas/pagos';
+import { useRecibosDeContrato } from '../../../consultas/recibos';
+import {
+  conMayuscula,
+  mesDelPeriodo,
+  pagosPorRevisarDelPeriodo,
+  saldoDe,
+} from '../../../pagos/presentacion';
+import { diaDePeriodo } from '../../../pagos/reglas';
+import { v6 } from '../../../tema';
+import { centavosAPesosTexto } from '../../../utilidades/dinero';
+import { formatearFechaLarga } from '../../../utilidades/fechas';
+import { EsqueletoV2 } from '../../v2/EsqueletoV2';
+import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Boton } from '../Boton';
+import { Grupo } from '../Pantalla';
+import { Apoyo, Cuerpo, Monto, Seccion } from '../Textos';
+
+interface Props {
+  periodo: PeriodoCuenta;
+  contratoId: string;
+  /** Ya hay un botón principal abajo (Cobrar). */
+  conPrincipal: boolean;
+}
+
+const c = v6.colores;
+
+export function DetalleDelMes({ periodo, contratoId, conPrincipal }: Props) {
+  const mes = conMayuscula(mesDelPeriodo(periodo.periodo));
+  const limite = `Fecha límite: ${formatearFechaLarga(periodo.fechaLimite)}`;
+  switch (periodo.estado) {
+    case 'PAGADO':
+      return (
+        <Grupo testID="detalle-mes">
+          <Seccion color={c.verde}>{`${mes} está pagado`}</Seccion>
+          <Monto>{centavosAPesosTexto(periodo.montoAprobadoCentavos)}</Monto>
+          <RecibosDelMes periodo={periodo} contratoId={contratoId} />
+        </Grupo>
+      );
+    case 'PARCIAL':
+      return (
+        <Grupo testID="detalle-mes">
+          <Seccion color={c.rojo}>{`De ${mes.toLowerCase()} faltan`}</Seccion>
+          <Monto>{centavosAPesosTexto(saldoDe(periodo))}</Monto>
+          <Cuerpo>
+            {`Ya aprobaste ${centavosAPesosTexto(periodo.montoAprobadoCentavos)} de ${centavosAPesosTexto(periodo.canonVigenteCentavos)}.`}
+          </Cuerpo>
+          <Apoyo>{limite}</Apoyo>
+        </Grupo>
+      );
+    case 'EN_REVISION':
+      return (
+        <Grupo testID="detalle-mes">
+          <Seccion color={c.azul}>{`${mes} está por revisar`}</Seccion>
+          <PorRevisarDelMes periodo={periodo} contratoId={contratoId} conPrincipal={conPrincipal} />
+        </Grupo>
+      );
+    default: {
+      const debe = periodo.estado === 'VENCIDO';
+      return (
+        <Grupo testID="detalle-mes">
+          <Seccion color={debe ? c.rojo : c.tinta}>
+            {debe ? `Debe ${mes.toLowerCase()}` : `${mes} aún no se ha pagado`}
+          </Seccion>
+          <Monto>{centavosAPesosTexto(saldoDe(periodo))}</Monto>
+          <Apoyo>{limite}</Apoyo>
+        </Grupo>
+      );
+    }
+  }
+}
+
+/** El recibo del mes, o uno por cada abono si se pagó en partes. */
+function RecibosDelMes({ periodo, contratoId }: Pick<Props, 'periodo' | 'contratoId'>) {
+  const router = useRouter();
+  const aprobados = useRecibosDeContrato(contratoId);
+  if (aprobados.data === undefined) {
+    return aprobados.isPending ? (
+      <EsqueletoV2 filas={1} />
+    ) : (
+      <ErrorConReintento error={aprobados.error} onReintentar={() => void aprobados.refetch()} />
+    );
+  }
+  const dia = diaDePeriodo(periodo.periodo);
+  const pagos = aprobados.data.filter((p) => diaDePeriodo(p.periodo) === dia);
+  if (pagos.length === 0) return <Cuerpo>No encontramos el pago aprobado de este mes.</Cuerpo>;
+  return pagos.map((p) => (
+    <Boton
+      key={p.pago_id}
+      testID="ver-recibo"
+      variante="secundario"
+      titulo={
+        pagos.length === 1
+          ? 'Ver el recibo'
+          : `Ver el recibo de ${centavosAPesosTexto(p.monto_centavos)}`
+      }
+      onPress={() =>
+        router.push({
+          pathname: '/pago/[id]/recibo',
+          params: { id: p.pago_id },
+        } as unknown as Href)
+      }
+    />
+  ));
+}
+
+function PorRevisarDelMes({ periodo, contratoId, conPrincipal }: Props) {
+  const router = useRouter();
+  const pendientes = usePagosDeContrato(contratoId, 'PENDIENTE');
+  if (pendientes.data === undefined) {
+    return pendientes.isPending ? (
+      <EsqueletoV2 filas={1} />
+    ) : (
+      <ErrorConReintento error={pendientes.error} onReintentar={() => void pendientes.refetch()} />
+    );
+  }
+  const porRevisar = pagosPorRevisarDelPeriodo(pendientes.data, contratoId, periodo.periodo)[0];
+  if (!porRevisar) return <Cuerpo>No encontramos el comprobante por revisar de este mes.</Cuerpo>;
+  return (
+    <>
+      <Monto>{centavosAPesosTexto(porRevisar.monto_centavos)}</Monto>
+      <Boton
+        variante={conPrincipal ? 'secundario' : 'principal'}
+        titulo="Revisar el pago"
+        onPress={() => router.push({ pathname: '/pago/[id]', params: { id: porRevisar.id } })}
+      />
+    </>
+  );
+}

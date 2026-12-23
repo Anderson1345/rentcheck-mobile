@@ -39,5 +39,65 @@ Rama `feat/rv6-rediseno`, desde `main` = b445cec. Paquete: `..\_diseno\v6` (guí
 | `navegacionArrendador`, `panelArrendador` | Orden de las pestañas | Pagos va antes que Contratos |
 | `v5/__tests__/galeriaV5` → `v6/__tests__/galeriaV6`; `apkDemo`, `accesoRediseno` | Galería v6; se quitó la comprobación del color ámbar de «Ver mi contrato» | Galería nueva; el botón principal es de tinta |
 
+## F2 · Arrendador día a día — hecha
+Pantallas 9–11, 13–22 y 40.
+
+| Pantalla | Archivo | Qué quedó |
+|---|---|---|
+| Inicio (9, 10) | `(pestanas)/panel` | Lo recibido del mes con su barra, «Hoy te toca» (lo primero lleva el único botón principal), asistente. Sin unidades: «Tres pasos y listo» |
+| Avisos (11, 13) | `v5/alertas/PantallaAlertas` | Piezas v6, para los dos roles |
+| Pagos (14) | `(pestanas)/pagos-arrendador` | Sin pestañas internas: cuánto le deben, «Te toca revisar», «Mes a mes» y «Más» |
+| Pagos de una persona (40) | `contrato/[id]/estado-cuenta` | Edificio con una ventana por mes; tocar un mes dice cómo va |
+| Cobrar | `cobrar?contratoId=` | De a una persona, con «Seguir con…». Sin contrato lleva a Pagos |
+| Revisar (15–19) | `pago/[id]` | Comprobante, si el valor es el correcto, hoja de aprobar, respuesta con motivo y resultado |
+| No aprobados (20) | `pagos-no-aprobados` (nueva) | Antes era una pestaña de Pagos |
+| Recibo (21) | `pago/[id]/recibo` (nueva) | Papel, enviar o descargar, comprobar, copiar huella |
+| Ingresos (22) | `ingresos` | Gráfica con año anterior y promedio, arrastre, filtro por inmueble, lista |
+
+### Decisiones y diferencias con la maqueta
+- «Hola, Marta»: no se supone el género de nadie.
+- En Inicio ya no están «Tus inmuebles» (tiene su pestaña) ni el acceso a Ingresos (pasa a Pagos, «Lo que has recibido»).
+- La foto de cada fila es la del lugar, no la miniatura del comprobante.
+- Avisos: «Ayer» va dentro de «Esta semana». Se conserva el filtro Sin leer / Todos.
+- Pagos pide hasta 12 estados de cuenta; quien debe siempre se ve. Con más de 8 al día, quedan detrás de un enlace.
+- «Pagos que no aprobaste» va sin contador: contarlos obligaría a pedir la lista en cada visita a Pagos.
+- Pagos de una persona: el servidor solo da los meses hasta hoy, así que los futuros no se dibujan. Con más de 12, «Ver meses anteriores». Sin «Descargar todos los comprobantes»: no hay esa descarga por contrato.
+- El rechazo sigue en una hoja (en la maqueta es una pantalla): así no se pierde lo escrito ni la recuperación tras «sin respuesta».
+- `VisorImagen`: «Cerrar» pasa arriba en toda la app, y desde el comprobante se puede descargar.
+- Ingresos:
+  - En la comparación del año dice «a esta fecha en 2025», porque el servidor compara el mismo tramo y no el año completo.
+  - El promedio es solo de los meses cerrados (la maqueta incluye el que va en curso, que lo baja). Con menos de dos, no sale.
+  - 3 y 6 meses no se comparan: el servidor no da ese total del año anterior. Debajo de la cifra va el rango («jul – dic 2026»).
+  - Si el rango cruza de año, «Por inmueble» es del año y lo dice. Tocar un inmueble pasa a «Este año».
+  - Al tocar el mes en curso se conservan por revisar, falta y esperado (A-42).
+
+### Borrado
+`v5/inicio/`: BarraRecaudo, CabeceraInicio, FilaMesIngreso, FilaMoroso, FotoLugar, PorHacer, PorInmueble, TusInmuebles. `v5/pagos/`: ComprobanteMesa, DetallesCuaderno, HojasPago, ListasPagos, ReciboEnPapel, RevisarComprobante. En `src/panel/ingresos.ts`: `barrasDeIngresos`, `etiquetaMesGrafica`, `tituloDelMes`; en `src/inicio/ingresos.ts`: `textoComparacion`.
+
+Quedaron sin uso, para F8: `v5/MesaCaptura`; en `src/pagos/presentacion.ts` `fotoDeUnidad`, `inicialDeMes`, `ventanaDelMes`; en `src/panel/presentacion.ts` `inicialDeMes`, `escalarBarras`, `textoVariacion`; en `src/inicio/cobrar.ts` `textoContratosVencidos`. `v2/GraficaBarrasPeriodo` lo usa todavía la respuesta del asistente (F7).
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `src/__tests__/panelArrendador.test.tsx` | Saludo, píldora «Avisos», recaudo y «Hoy te toca» con los textos nuevos. Salen los bloques de la foto de cabecera, «Tus inmuebles» y el enlace «Ingresos del año». Entran los tres pasos, un solo botón principal y cobrar a uno solo | Pantallas 9 y 10. El acceso a Ingresos se prueba ahora en `pagosArrendador` |
+| `src/__tests__/pagosArrendador.test.tsx` | Sin segmentos; «Rechazados» se prueba en `/pagos-no-aprobados`; el sello pasa a ser el título del resultado; textos nuevos de botones, hojas y avisos. Se conservan PATCH único, doble toque, 409, sin respuesta, URL fresca y motivos | Pantallas 14 a 20 |
+| `src/__tests__/reciboArrendador.test.tsx` | Mismas comprobaciones, ahora sobre `/pago/[id]/recibo`; «mientras llega» y «si falla» vienen de `pagosArrendador` | El recibo tiene pantalla propia |
+| `src/__tests__/cuadernoArrendador.test.tsx` | Filas que se expanden → ventanas; el recibo se abre en su pantalla. La huella y el recibo sin emitir se prueban en `reciboArrendador` | Pantalla 40 |
+| `src/__tests__/accionesContratoRediseno.test.tsx`, `accionesContrato.test.tsx` | El bloque del estado de cuenta lee ventanas en vez de renglones, y los textos nuevos | Pantalla 40 |
+| `src/__tests__/ingresosArrendador.test.tsx`, `src/inicio/__tests__/ingresos.test.ts` | Abre en «Este año» (en enero, 6 meses); el detalle del mes pasa a la cifra grande; comparación en palabras. Entran enero, sin año anterior, filtro por inmueble y arrastre | Pantalla 22 |
+| `src/panel/__tests__/ingresos.test.ts` | Salen los casos de las tres funciones borradas | Eran de la gráfica anterior |
+| `v5/inicio/__tests__/cobrar.test.tsx` → `src/__tests__/cobrarArrendador.test.tsx` | Se muda y prueba el cobro de a una persona. Horario, una vez al día y «volver de WhatsApp» se conservan | Pantalla de cobrar |
+| `src/__tests__/alertas.test.tsx`, `src/alertas/__tests__/*` | Grupos y textos nuevos | Pantallas 11 y 13 |
+| `src/inicio/__tests__/cola.test.ts` | Textos y destinos nuevos | «Hoy te toca» |
+| `src/__tests__/asistentePuntaAPunta.test.tsx` | «Ver todos en Pagos»; «una vez al día» se comprueba persona por persona | Cobrar es de a una |
+| `src/__tests__/navegacionArrendador.test.tsx` | «Hola, Camila» y «Ya revisaste todo» | Textos nuevos |
+| `src/__tests__/pantallas.test.tsx` | Textos de carga de Inicio y Pagos; entran no aprobados, recibo e Ingresos | Textos nuevos y pantallas nuevas |
+| `src/pagos/__tests__/pagos.test.ts` | «Otro» → «Otro motivo» | Texto de la maqueta |
+
+Nuevas: `v6/pagos/__tests__/pisos.test.ts` y casos en `presentacion`, `cobrar` y `horario`.
+
+### Verificación
+`tsc` y `lint` limpios. Suite completa por mitades: 1410 de 1413 y 2026 de 2032. Los 9 fallos eran textos viejos en 4 archivos y uno destapó un error real: `/cobrar` no cambiaba de persona si cambiaba el parámetro (corregido con `key`). Los 4 archivos se corrieron de nuevo y pasan; la suite completa no se repitió. Falta verlo en un teléfono.
+
 ## Siguiente paso
-F2: pantallas 9–11, 13–22 y 40.
+**Pausa:** Jesús revisa en el teléfono. Al recibir «sigue» o correcciones, F3: pantallas 23–36 y «Sugerir precio» (LEEME §8).

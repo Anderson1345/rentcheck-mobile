@@ -1,11 +1,11 @@
-// Recibo en «Revisar comprobante» del arrendador (N1-A, rediseño v5 RD5-1): el recibo en papel solo existe
-// con el pago APROBADO y se pide al abrir («Generando recibo…»); descarga con la URL fresca, verifica y copia
-// la huella; un 409 PAGO_NO_APROBADO refresca el pago.
+// El recibo de un pago aprobado (v6, pantalla 21): vive en su propia pantalla, a la que se llega desde «Revisar el
+// pago» y desde los pagos de una persona. Solo existe con el pago APROBADO y se pide al abrir («Generando recibo…»);
+// descarga con la URL fresca, verifica y copia la huella; un 409 PAGO_NO_APROBADO refresca el pago.
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { act } from 'react-test-renderer';
 
-import DetallePago from '../../app/(arrendador)/pago/[id]';
+import ReciboDelPago from '../../app/(arrendador)/pago/[id]/recibo';
 import { ErrorApi } from '../api/cliente';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -91,13 +91,12 @@ function responder(url: string): Promise<unknown> {
   let valor: unknown;
   if (url === '/pagos/p1') valor = datos.pago;
   else if (url === '/pagos/p1/recibo') valor = datos.recibo;
-  else if (url === '/pagos?estado=PENDIENTE') valor = [];
   else valor = new Error(`Ruta inesperada: ${url}`);
   return valor instanceof Error ? Promise.reject(valor) : Promise.resolve(valor);
 }
 const llamadasA = (ruta: string) => mockGet.mock.calls.filter(([u]) => u === ruta).length;
 
-const montar = () => renderizarPantalla(<DetallePago />, sesion);
+const montar = () => renderizarPantalla(<ReciboDelPago />, sesion);
 type Raiz = Awaited<ReturnType<typeof montar>>['raiz'];
 const esperar = () =>
   act(async () => {
@@ -128,7 +127,7 @@ beforeEach(() => {
   datos.recibo = recibo('https://b.test/s/r.pdf?token=FRESCO-1');
 });
 
-describe('recibo en papel de «Revisar comprobante»', () => {
+describe('recibo en papel', () => {
   const hayPapel = (raiz: Raiz) =>
     raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'papel').length > 0;
 
@@ -137,7 +136,20 @@ describe('recibo en papel de «Revisar comprobante»', () => {
     await esperarHasta(() => todo(raiz).includes('R-000123'));
     expect(hayPapel(raiz)).toBe(true);
     expect(llamadasA('/pagos/p1/recibo')).toBe(1);
-    expect(todo(raiz)).toContain('Recibo R-000123');
+    expect(todo(raiz)).toContain('Recibo de octubre');
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['$1.000.000', 'Camilo Pardo', 'Arriendo de octubre de 2026']),
+    );
+  });
+
+  it('mientras llega dice «Generando recibo…» y todavía no ofrece enviarlo', async () => {
+    mockGet.mockImplementation((url: string) =>
+      url === '/pagos/p1/recibo' ? new Promise(() => undefined) : responder(url),
+    );
+    const { raiz } = await montar();
+    await esperarHasta(() => hayPapel(raiz));
+    expect(todo(raiz)).toContain('Generando recibo…');
+    expect(hayBoton(raiz, 'Enviar o descargar')).toBe(false);
   });
 
   it('con el pago PENDIENTE no hay recibo ni se pide', async () => {
@@ -145,8 +157,8 @@ describe('recibo en papel de «Revisar comprobante»', () => {
     const { raiz } = await montar();
     await esperar();
     expect(hayPapel(raiz)).toBe(false);
-    expect(todo(raiz)).not.toContain('Recibo de arriendo');
-    expect(hayBoton(raiz, 'Descargar PDF')).toBe(false);
+    expect(todo(raiz)).toContain('Este pago no tiene recibo');
+    expect(hayBoton(raiz, 'Enviar o descargar')).toBe(false);
     expect(llamadasA('/pagos/p1/recibo')).toBe(0);
   });
 
@@ -155,7 +167,7 @@ describe('recibo en papel de «Revisar comprobante»', () => {
     const { raiz } = await montar();
     await esperar();
     expect(hayPapel(raiz)).toBe(false);
-    expect(hayBoton(raiz, 'Descargar PDF')).toBe(false);
+    expect(hayBoton(raiz, 'Enviar o descargar')).toBe(false);
     expect(llamadasA('/pagos/p1/recibo')).toBe(0);
   });
 
@@ -165,19 +177,19 @@ describe('recibo en papel de «Revisar comprobante»', () => {
     expect(mockGet).toHaveBeenCalledWith('/pagos/p1/recibo');
     const t = todo(raiz);
     expect(t).toContain('R-000123');
-    expect(t).toContain('06/10/2026');
+    expect(t).toContain('6 de octubre de 2026');
     expect(t).toContain('0123456789ab');
     expect(t).not.toContain(HUELLA);
-    expect(hayBoton(raiz, 'Descargar PDF')).toBe(true);
-    expect(hayBoton(raiz, 'Verificar autenticidad')).toBe(true);
+    expect(hayBoton(raiz, 'Enviar o descargar')).toBe(true);
+    expect(hayBoton(raiz, 'Comprobar que es auténtico')).toBe(true);
     expect(hayBoton(raiz, 'Copiar huella')).toBe(true);
   });
 
-  it('"Descargar PDF" pide el recibo de nuevo y usa la URL fresca', async () => {
+  it('"Enviar o descargar" pide el recibo de nuevo y usa la URL fresca', async () => {
     const { raiz, cliente } = await montar();
-    await esperarHasta(() => hayBoton(raiz, 'Descargar PDF'));
+    await esperarHasta(() => hayBoton(raiz, 'Enviar o descargar'));
     datos.recibo = recibo('https://b.test/s/r.pdf?token=FRESCO-2');
-    await pulsar(raiz, 'Descargar PDF');
+    await pulsar(raiz, 'Enviar o descargar');
     expect(llamadasA('/pagos/p1/recibo')).toBe(2);
     expect(mockDescargar).toHaveBeenCalledTimes(1);
     expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/r.pdf?token=FRESCO-2');
@@ -190,19 +202,19 @@ describe('recibo en papel de «Revisar comprobante»', () => {
 
   it('url_firmada nula: "Archivo no disponible por ahora…" y no descarga', async () => {
     const { raiz } = await montar();
-    await esperarHasta(() => hayBoton(raiz, 'Descargar PDF'));
+    await esperarHasta(() => hayBoton(raiz, 'Enviar o descargar'));
     datos.recibo = recibo(null);
-    await pulsar(raiz, 'Descargar PDF');
+    await pulsar(raiz, 'Enviar o descargar');
     expect(todo(raiz)).toContain(
       'Archivo no disponible por ahora. Intenta de nuevo en unos minutos.',
     );
     expect(mockDescargar).not.toHaveBeenCalled();
   });
 
-  it('"Verificar autenticidad" abre url_verificacion; "Copiar huella" copia la huella completa', async () => {
+  it('"Comprobar que es auténtico" abre url_verificacion; "Copiar huella" copia la huella completa', async () => {
     const { raiz } = await montar();
-    await esperarHasta(() => hayBoton(raiz, 'Verificar autenticidad'));
-    await pulsar(raiz, 'Verificar autenticidad');
+    await esperarHasta(() => hayBoton(raiz, 'Comprobar que es auténtico'));
+    await pulsar(raiz, 'Comprobar que es auténtico');
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://api.test/verificar/recibo/ABCDEFGHJKLMNPQRSTUV',
     );
@@ -224,7 +236,7 @@ describe('recibo en papel de «Revisar comprobante»', () => {
     expect(llamadasA('/pagos/p1')).toBeGreaterThanOrEqual(2);
     expect(hayPapel(raiz)).toBe(false);
     expect(todo(raiz)).not.toContain('R-000123');
-    expect(hayBoton(raiz, 'Descargar PDF')).toBe(false);
+    expect(hayBoton(raiz, 'Enviar o descargar')).toBe(false);
   });
 
   it('un error de red al pedir el recibo se muestra, el recibo sale sin número y deja reintentar', async () => {
@@ -232,7 +244,7 @@ describe('recibo en papel de «Revisar comprobante»', () => {
     const { raiz } = await montar();
     await esperarHasta(() => hayBoton(raiz, 'Reintentar'));
     expect(todo(raiz)).toContain('Ocurrió un error en el servidor');
-    expect(todo(raiz)).toContain('Recibo sin número por ahora.');
+    expect(todo(raiz)).toContain('Sin número por ahora');
     datos.recibo = recibo('https://b.test/s/r.pdf?token=OK');
     await pulsar(raiz, 'Reintentar');
     expect(todo(raiz)).toContain('R-000123');

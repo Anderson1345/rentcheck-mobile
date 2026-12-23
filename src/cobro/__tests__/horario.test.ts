@@ -2,7 +2,7 @@
 // 18:59), sábados de 8:00 a. m. a 3:00 p. m. (hasta las 14:59); nunca domingos ni festivos. Hora de
 // Colombia (UTC-5, sin horario de verano). Los instantes se construyen en UTC desde la hora de Colombia
 // para que la prueba no dependa de la zona del equipo.
-import { puedeContactar, TEXTO_FUERA_DE_HORARIO } from '../horario';
+import { horaDeCierre, puedeContactar, TEXTO_FUERA_DE_HORARIO } from '../horario';
 
 /** El instante en que en Colombia son las `hora:minuto` de ese día. */
 const bogota = (anio: number, mes: number, dia: number, hora: number, minuto = 0) =>
@@ -62,4 +62,13 @@ it('el texto de la ley', () => {
   expect(TEXTO_FUERA_DE_HORARIO).toBe(
     'Fuera del horario de contacto de la Ley 2300 de 2023 (lun–vie 7 a. m.–7 p. m., sáb 8 a. m.–3 p. m., sin domingos ni festivos).',
   );
+});
+
+describe('hasta qué hora se puede escribir', () => {
+  it('entre semana hasta las 7, el sábado hasta las 3, y fuera del horario nada', () => {
+    expect(horaDeCierre(bogota(2026, 10, 7, 12))).toBe('7 p. m.');
+    expect(horaDeCierre(bogota(2026, 10, 3, 9))).toBe('3 p. m.');
+    expect(horaDeCierre(bogota(2026, 10, 7, 20))).toBeNull();
+    expect(horaDeCierre(bogota(2026, 10, 4, 12))).toBeNull();
+  });
 });

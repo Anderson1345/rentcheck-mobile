@@ -1,49 +1,40 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type Href, useRouter } from 'expo-router';
+import { useState } from 'react';
 
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import type { Inmueble } from '@/api/inmuebles';
+import { CampanaAlertas } from '@/componentes/alertas/CampanaAlertas';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { BotonTexto } from '@/componentes/v5/BotonTexto';
-import { CabeceraInicio } from '@/componentes/v5/inicio/CabeceraInicio';
-import { PorHacer } from '@/componentes/v5/inicio/PorHacer';
-import { TusInmuebles } from '@/componentes/v5/inicio/TusInmuebles';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { AccesoAsistente } from '@/componentes/v6/inicio/AccesoAsistente';
+import { HoyTeToca } from '@/componentes/v6/inicio/HoyTeToca';
+import { RecaudoDelMes } from '@/componentes/v6/inicio/RecaudoDelMes';
+import { Pasos } from '@/componentes/v6/Listas';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Seccion } from '@/componentes/v6/Textos';
 import { useIaActiva } from '@/consultas/capacidades';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
+import { primerNombre } from '@/pagos/presentacion';
+import { nombreDelMes } from '@/panel/presentacion';
 import { useSesion } from '@/sesion/SesionProvider';
-import { v5 } from '@/tema';
 
-// Inicio del arrendador v5 (RD5-3) como cola de tareas: arriba, lo aprobado del mes sobre lo esperado; luego
-// lo que hay por hacer (revisar, cobrar, arreglos, contratos) y sus inmuebles. Todo sale del servidor, sin
-// recalcular nada en la app. Se refresca al enfocar (si los datos ya están viejos) y al arrastrar; no hay
-// intervalo. La mora por contrato vive en Cobrar y el año en Ingresos.
+// Inicio del arrendador (v6, pantallas 9 y 10): lo recibido del mes y lo que toca hacer hoy, con lo primero como
+// acción principal. Sin unidades todavía, los tres pasos para empezar. Todo sale del Panel del servidor, sin
+// recalcular nada. Se refresca al enfocar (si los datos ya están viejos) y al arrastrar; no hay intervalo.
 export default function PanelArrendador() {
   const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
   const { usuario } = useSesion();
   const consulta = usePanelArrendador();
   const inmuebles = useInmuebles();
   const { data: panel } = consulta;
   const iaActiva = useIaActiva();
   const [refrescando, setRefrescando] = useState(false);
-  const [enfocada, setEnfocada] = useState(false);
-
-  // La hora y la batería en claro solo mientras esta pestaña está al frente (la cabecera es de tinta).
-  useFocusEffect(
-    useCallback(() => {
-      setEnfocada(true);
-      return () => setEnfocada(false);
-    }, []),
-  );
   useRefrescarAlEnfocar(inmuebles);
   useRefrescarAlEnfocar(consulta);
-
-  const renovarInmuebles = async () => (await inmuebles.refetch()).data;
 
   async function arrastrar() {
     setRefrescando(true);
@@ -54,76 +45,89 @@ export default function PanelArrendador() {
     }
   }
 
+  const nombre = primerNombre(usuario?.nombre ?? '');
+  const saludo = nombre ? `Hola, ${nombre}` : 'Hola';
+  const avisos = <CampanaAlertas rol="arrendador" variante="pildora" />;
+  const sinUnidades = panel !== undefined && panel.ocupacion.unidades === 0;
+  const empieza = sinUnidades && !inmuebles.isPending;
+
+  const asistente = iaActiva ? (
+    <AccesoAsistente onPress={() => router.push('/asistente-arrendador')} />
+  ) : null;
+
+  let cuerpo;
+  if (panel === undefined && !consulta.isPending) {
+    cuerpo = (
+      <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+    );
+  } else if (panel === undefined || (sinUnidades && !empieza)) {
+    cuerpo = <EsqueletoV2 filas={4} />;
+  } else {
+    cuerpo = (
+      <>
+        {empieza ? <TresPasos inmuebles={inmuebles.data ?? []} /> : <HoyTeToca panel={panel} />}
+        {asistente}
+      </>
+    );
+  }
+
   return (
-    <View style={estilos.pantalla}>
-      {enfocada ? <StatusBar style="light" /> : null}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-        contentContainerStyle={{ paddingBottom: bottom + 32 }}
-      >
-        <CabeceraInicio
-          panel={panel}
-          nombre={usuario?.nombre ?? ''}
-          inmuebles={inmuebles.data}
-          renovarInmuebles={renovarInmuebles}
-        />
-        <View style={estilos.cuerpo}>
-          <AvisoSinConexion hayDatos={panel !== undefined} />
-          {panel === undefined ? (
-            consulta.isPending ? (
-              <View>
-                <EsqueletoV2 filas={3} />
-                <EsqueletoV2 filas={1} />
-              </View>
-            ) : (
-              <ErrorConReintento
-                error={consulta.error}
-                onReintentar={() => void consulta.refetch()}
+    <Pantalla
+      enPestana
+      refrescando={refrescando}
+      onRefrescar={() => void arrastrar()}
+      cabecera={
+        empieza ? (
+          <CabeceraMomento
+            tema="ambar"
+            raiz="RentCheck"
+            derecha={avisos}
+            titulo={saludo}
+            bajada="Empecemos con tu primer inmueble"
+            dibujo="edificio"
+          />
+        ) : (
+          <CabeceraMomento tema="ambar" raiz={saludo} derecha={avisos}>
+            {panel ? (
+              <RecaudoDelMes
+                mes={nombreDelMes(panel.calculado_para.slice(0, 7))}
+                recaudo={panel.recaudo}
               />
-            )
-          ) : (
-            <>
-              <PorHacer panel={panel} />
-              {iaActiva ? (
-                <BotonTexto
-                  titulo="Preguntar al asistente"
-                  icono="flecha"
-                  iconoAlFinal
-                  onPress={() => router.push('/asistente-arrendador')}
-                />
-              ) : null}
-              <TusInmuebles
-                ocupacion={panel.ocupacion}
-                inmuebles={inmuebles.data}
-                renovarInmuebles={() => void inmuebles.refetch()}
-              />
-            </>
-          )}
-        </View>
-      </ScrollView>
-      {/* Al desplazar, la barra de estado sigue sobre tinta. */}
-      <View pointerEvents="none" style={[estilos.barraEstado, { height: top }]} />
-    </View>
+            ) : null}
+          </CabeceraMomento>
+        )
+      }
+    >
+      <AvisoSinConexion hayDatos={panel !== undefined} />
+      {cuerpo}
+    </Pantalla>
   );
 }
 
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  cuerpo: {
-    marginTop: -24,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: v5.colores.crema,
-    paddingTop: 24,
-    paddingHorizontal: 22,
-    gap: 22,
-  },
-  barraEstado: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: v5.colores.tinta,
-  },
-});
+/** Quien apenas empieza: qué hacer y en qué orden. Con un inmueble ya creado, sigue agregarle su unidad. */
+function TresPasos({ inmuebles }: { inmuebles: readonly Inmueble[] }) {
+  const router = useRouter();
+  const primero = inmuebles[0];
+  const destino: Href = !primero
+    ? '/inmueble/nuevo'
+    : inmuebles.length === 1
+      ? { pathname: '/inmueble/[id]/unidad/nueva', params: { id: primero.id } }
+      : '/inmuebles';
+  return (
+    <Grupo testID="tres-pasos">
+      <Seccion>Tres pasos y listo</Seccion>
+      <Pasos
+        pasos={[
+          { dibujo: 'casa', cuando: 'Primero', que: 'Agrega tu inmueble' },
+          { dibujo: 'contrato', cuando: 'Después', que: 'Haz el contrato' },
+          { dibujo: 'recibo', cuando: 'Cada mes', que: 'Recibe pagos y da recibos' },
+        ]}
+      />
+      <Boton
+        titulo={primero ? 'Agregar una unidad' : 'Agregar mi inmueble'}
+        icono="mas"
+        onPress={() => router.push(destino)}
+      />
+    </Grupo>
+  );
+}

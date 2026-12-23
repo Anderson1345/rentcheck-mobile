@@ -1,29 +1,34 @@
-// Cobrar (v5): los contratos con saldo vencido, con sus meses, y las acciones «Escribir», «Llamar» y «Ver
-// pagos». Las reglas de contacto (Ley 2300, un recordatorio al día) y el mensaje son los de src/cobro. El
+// Cobrarle a una persona (v6): lo que debe con sus meses, el mensaje que le llega y las acciones «Enviar por
+// WhatsApp», «Mejor llamar» y «Ver sus pagos», y seguir con la próxima. Las reglas de contacto (Ley 2300, un recordatorio al día) y el mensaje son los de src/cobro. El
 // reloj está fijo: viernes 2 de octubre de 2026, 12:00 en Bogotá (dentro de horario).
 import * as SecureStore from 'expo-secure-store';
-import { AppState, type AppStateStatus, Linking, RefreshControl, StyleSheet } from 'react-native';
+import { AppState, type AppStateStatus, Linking, RefreshControl } from 'react-native';
 import { act } from 'react-test-renderer';
 
-import Cobrar from '../../../../../app/(arrendador)/cobrar';
-import { ErrorSinConexion } from '../../../../api/cliente';
-import { MENSAJE_SIN_CONEXION } from '../../../../api/errores';
-import type { PanelArrendador } from '../../../../api/panel';
-import { TEXTO_FUERA_DE_HORARIO } from '../../../../cobro/horario';
-import { reiniciarRegistroEnMemoria } from '../../../../cobro/registro';
-import { TEXTO_NOTA_RECORDATORIO } from '../../../cobro/BotonRecordatorio';
-import { mensajeRecordatorio, urlWhatsApp } from '../../../../cobro/whatsapp';
-import { panelEjemplo } from '../../../../pruebas/datosPanel';
-import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../../../../pruebas/pantallas';
-import { fijarReloj, restaurarReloj } from '../../../../pruebas/reloj';
-import { v5 } from '../../../../tema';
+import Cobrar from '../../app/(arrendador)/cobrar';
+import { ErrorSinConexion } from '../api/cliente';
+import { MENSAJE_SIN_CONEXION } from '../api/errores';
+import type { PanelArrendador } from '../api/panel';
+import { TEXTO_FUERA_DE_HORARIO } from '../cobro/horario';
+import { reiniciarRegistroEnMemoria } from '../cobro/registro';
+import { TEXTO_NOTA_RECORDATORIO } from '../componentes/cobro/BotonRecordatorio';
+import { mensajeRecordatorio, urlWhatsApp } from '../cobro/whatsapp';
+import { panelEjemplo } from '../pruebas/datosPanel';
+import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 
 jest.setTimeout(60_000);
 
 const mockGet = jest.fn();
 const mockPush = jest.fn();
+let mockParams: { contratoId?: string } = {};
 
 jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { View } = jest.requireActual('react-native');
+    return <View testID="redireccion" accessibilityLabel={href} />;
+  },
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useFocusEffect: () => undefined,
 }));
@@ -41,8 +46,8 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
-jest.mock('../../../../api/cliente', () => ({
-  ...jest.requireActual('../../../../api/cliente'),
+jest.mock('../api/cliente', () => ({
+  ...jest.requireActual('../api/cliente'),
   api: { get: (...a: unknown[]) => mockGet(...a) },
 }));
 
@@ -95,12 +100,17 @@ async function montar(panel: PanelArrendador | Error = PANEL) {
   return montado;
 }
 
-const fila = (raiz: Raiz, id: string) =>
-  raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === `fila-cobrar-${id}`);
-const textosDeFila = (raiz: Raiz, id: string) =>
-  fila(raiz, id)
+/** Quién está en pantalla. */
+const persona = (raiz: Raiz) =>
+  raiz.root.find(
+    (n) => typeof n.type === 'string' && /^cobrar-/.test(String(n.props.testID)),
+  ).props.testID as string;
+const mensajeEnPantalla = (raiz: Raiz) =>
+  raiz.root
+    .find((n) => typeof n.type === 'string' && n.props.testID === 'mensaje-cobro')
     .findAll((h) => typeof h.type === 'string' && typeof h.props.children === 'string')
-    .map((h) => h.props.children as string);
+    .map((h) => h.props.children as string)
+    .join('');
 const accion = (raiz: Raiz, etiqueta: string) =>
   raiz.root.find(
     (n) =>
@@ -129,6 +139,7 @@ beforeEach(() => {
   jest.restoreAllMocks();
   mockGet.mockReset();
   mockPush.mockReset();
+  mockParams = { contratoId: 'm1' };
   llavero.__datos.clear();
   reiniciarRegistroEnMemoria();
   fijarReloj();
@@ -141,60 +152,70 @@ beforeEach(() => {
 });
 afterEach(restaurarReloj);
 
-describe('encabezado y filas', () => {
-  it('total y contratos del servidor, sin aviso de tope si se ven todos', async () => {
+describe('a quién se le cobra', () => {
+  it('quién, cuánto, dónde, hace cuánto y los meses que debe', async () => {
     const { raiz } = await montar();
     const t = textosDe(raiz);
     expect(t).toEqual(
-      expect.arrayContaining(['Por cobrar', '$6.000.000', '3 contratos con saldo vencido']),
-    );
-    expect(t.some((x) => x.startsWith('Se muestran'))).toBe(false);
-  });
-
-  it('muestra las 50 filas y avisa del tope si el panel indica más contratos', async () => {
-    const morosos = Array.from({ length: 50 }, (_, k) => moroso(k + 1));
-    const { raiz } = await montar(
-      { ...PANEL, morosos, mora: { contratos: 54, periodos: 100, total_centavos: 1 } },
-    );
-    expect(textosDe(raiz)).toContain('Se muestran los 50 que más deben');
-    expect(fila(raiz, 'm50')).toBeDefined();
-  });
-
-  it('cada fila: quién (o la unidad), dónde, cuánto, meses, días y las ventanas vencidas', async () => {
-    const { raiz } = await montar();
-    expect(textosDeFila(raiz, 'm1')).toEqual(
       expect.arrayContaining([
-        'Andrés Villa',
-        'Apto 101 · Los Almendros',
-        '$1.000.000',
-        '2 meses · 27 días de mora',
-        'Agosto',
-        'Septiembre',
+        'Andrés debe $1.000.000',
+        'Apto 101, Los Almendros\nLleva 27 días de atraso',
+        'agosto',
+        'septiembre',
       ]),
     );
-    expect(textosDeFila(raiz, 'm1')).not.toContain('Julio');
-    expect(textosDeFila(raiz, 'm1')).not.toContain('Octubre');
-    expect(textosDeFila(raiz, 'm3')).toEqual(
-      expect.arrayContaining(['Apto 301', '1 mes · 27 días de mora']),
+    expect(t).not.toContain('julio');
+    expect(t).not.toContain('octubre');
+    expect(
+      raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'ventana-debe'),
+    ).toHaveLength(2);
+  });
+
+  it('sin nombre guardado se dice la unidad', async () => {
+    mockParams = { contratoId: 'm3' };
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Apto 301 debe $3.000.000', 'Los Almendros\nLleva 27 días de atraso']),
     );
   });
 
-  it('en el orden del servidor, y «Ver pagos» abre el cuaderno', async () => {
+  it('sin contrato (enlaces viejos) lleva a Pagos', async () => {
+    mockParams = {};
     const { raiz } = await montar();
-    const ids = raiz.root
-      .findAll((n) => typeof n.type === 'string' && String(n.props.testID).startsWith('fila-cobrar-'))
-      .map((n) => n.props.testID);
-    expect(ids).toEqual(['fila-cobrar-m1', 'fila-cobrar-m2', 'fila-cobrar-m3']);
-    await tocar(raiz, 'Ver los pagos de Andrés Villa');
+    expect(
+      raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === 'redireccion').props
+        .accessibilityLabel,
+    ).toBe('/pagos-arrendador');
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('«Ver sus pagos» abre sus meses', async () => {
+    const { raiz } = await montar();
+    await tocar(raiz, 'Ver los pagos de Andrés');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/estado-cuenta',
       params: { id: 'm1' },
     });
   });
 
-  it('sin morosos lo dice', async () => {
+  it('si ya no debe, lo dice y ofrece su contrato', async () => {
     const { raiz } = await montar(panelEjemplo());
-    expect(textosDe(raiz)).toContain('Nadie tiene saldo vencido');
+    expect(textosDe(raiz)).toContain('No tiene saldo vencido');
+    await act(async () => botonDe(raiz, 'Ver su contrato').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contrato/[id]', params: { id: 'm1' } });
+  });
+
+  it('con más de 50 atrasados, no estar en la lista no prueba que no deba', async () => {
+    mockParams = { contratoId: 'm54' };
+    const morosos = Array.from({ length: 50 }, (_, k) => moroso(k + 1));
+    const { raiz } = await montar({
+      ...PANEL,
+      morosos,
+      mora: { contratos: 54, periodos: 100, total_centavos: 1 },
+    });
+    const t = textosDe(raiz);
+    expect(t).toContain('Aquí solo están los 50 contratos que más deben');
+    expect(t).not.toContain('No tiene saldo vencido');
   });
 
   it('error: mensaje y «Reintentar»', async () => {
@@ -204,7 +225,7 @@ describe('encabezado y filas', () => {
     programar(PANEL);
     await act(async () => botonDe(raiz, 'Reintentar').props.onPress());
     await esperar();
-    expect(textosDe(raiz)).toContain('3 contratos con saldo vencido');
+    expect(textosDe(raiz)).toContain('Andrés debe $1.000.000');
   });
 });
 
@@ -220,30 +241,37 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
 
   it('abre WhatsApp con el mensaje de src/cobro y deja registrado el día', async () => {
     const { raiz } = await montar();
-    await tocar(raiz, 'Escribir a Andrés Villa');
+    // Lo que se ve es exactamente lo que se manda.
+    expect(mensajeEnPantalla(raiz)).toBe(MENSAJE);
+    await tocar(raiz, 'Enviar por WhatsApp');
     expect(abrir).toHaveBeenCalledWith(urlWhatsApp('573001234567', MENSAJE));
     expect(llavero.__datos.get('rentcheck_recordatorio_m1')).toBe('2026-10-02');
   });
 
-  it('al volver: «Abierto en WhatsApp» en esa fila y «Sigue» resaltado en la siguiente', async () => {
+  it('al volver: «Abierto en WhatsApp» y se puede seguir con la siguiente, hasta terminar', async () => {
     const { raiz } = await montar();
-    await tocar(raiz, 'Escribir a Andrés Villa');
+    await tocar(raiz, 'Enviar por WhatsApp');
     expect(textosDe(raiz)).not.toContain('Abierto en WhatsApp');
-    expect(textosDe(raiz)).not.toContain('Sigue');
     await volverALaApp();
-    expect(textosDeFila(raiz, 'm1')).toContain('Abierto en WhatsApp');
-    expect(textosDeFila(raiz, 'm2')).toContain('Sigue');
-    expect(StyleSheet.flatten(fila(raiz, 'm2').props.style).backgroundColor).toBe(v5.colores.resaltado);
-    expect(StyleSheet.flatten(fila(raiz, 'm3').props.style).backgroundColor).not.toBe(
-      v5.colores.resaltado,
-    );
+    expect(textosDe(raiz)).toContain('Abierto en WhatsApp');
+    expect(hayBoton(raiz, 'Enviar por WhatsApp')).toBe(false);
     expect(textosDe(raiz).join(' ').toLowerCase()).not.toContain('enviad');
+    await tocar(raiz, 'Seguir con Luisa');
+    expect(persona(raiz)).toBe('cobrar-m2');
+    expect(textosDe(raiz)).not.toContain('Abierto en WhatsApp');
+    await tocar(raiz, 'Enviar por WhatsApp');
+    await volverALaApp();
+    await tocar(raiz, 'Seguir con Apto 301');
+    expect(persona(raiz)).toBe('cobrar-m3');
+    await tocar(raiz, 'Enviar por WhatsApp');
+    await volverALaApp();
+    expect(textosDe(raiz).some((t) => t.startsWith('Seguir con'))).toBe(false);
   });
 
   it('si WhatsApp no abre, lo dice y al volver no marca nada', async () => {
     abrir.mockRejectedValueOnce(new Error('no hay app'));
     const { raiz } = await montar();
-    await tocar(raiz, 'Escribir a Andrés Villa');
+    await tocar(raiz, 'Enviar por WhatsApp');
     await volverALaApp();
     expect(textosDe(raiz)).toContain('No pudimos abrir WhatsApp.');
     expect(textosDe(raiz)).not.toContain('Abierto en WhatsApp');
@@ -253,17 +281,17 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
   it('una vez al día por contrato', async () => {
     llavero.__datos.set('rentcheck_recordatorio_m1', '2026-10-02');
     const { raiz } = await montar();
-    expect(accion(raiz, 'Escribir a Andrés Villa').props.accessibilityState.disabled).toBe(true);
-    expect(textosDeFila(raiz, 'm1')).toContain('Hoy ya abriste WhatsApp para este contrato.');
-    await tocar(raiz, 'Escribir a Andrés Villa');
+    expect(accion(raiz, 'Enviar por WhatsApp').props.accessibilityState.disabled).toBe(true);
+    expect(textosDe(raiz)).toContain('Hoy ya abriste WhatsApp para este contrato.');
+    await tocar(raiz, 'Enviar por WhatsApp');
     expect(abrir).not.toHaveBeenCalled();
     // Llamar sigue disponible: el registro diario es solo del recordatorio por WhatsApp.
-    expect(accion(raiz, 'Llamar a Andrés Villa').props.accessibilityState.disabled).toBe(false);
+    expect(accion(raiz, 'Mejor llamar').props.accessibilityState.disabled).toBe(false);
   });
 
   it('«Llamar» abre el marcador con el teléfono del panel', async () => {
     const { raiz } = await montar();
-    await tocar(raiz, 'Llamar a Andrés Villa');
+    await tocar(raiz, 'Mejor llamar');
     expect(abrir).toHaveBeenCalledWith('tel:3001234567');
   });
 
@@ -271,7 +299,7 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
     restaurarReloj();
     fijarReloj('2026-10-04T17:00:00Z'); // domingo 12:00 en Bogotá
     const { raiz } = await montar();
-    for (const etiqueta of ['Escribir a Andrés Villa', 'Llamar a Andrés Villa']) {
+    for (const etiqueta of ['Enviar por WhatsApp', 'Mejor llamar']) {
       expect(accion(raiz, etiqueta).props.accessibilityState.disabled).toBe(true);
       await tocar(raiz, etiqueta);
     }
@@ -279,7 +307,7 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
     expect(textosDe(raiz).filter((t) => t === TEXTO_FUERA_DE_HORARIO)).toHaveLength(1);
   });
 
-  it('solo pide el panel al cargar y al refrescar, sin ninguna petición por fila', async () => {
+  it('solo pide el panel al cargar y al refrescar, sin ninguna petición de más', async () => {
     const { raiz } = await montar();
     expect(mockGet.mock.calls.map(([ruta]) => ruta)).toEqual(['/arrendadores/panel']);
     await act(async () => {
@@ -289,19 +317,31 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
       '/arrendadores/panel',
       '/arrendadores/panel',
     ]);
-    expect(textosDeFila(raiz, 'm1')).toContain('Agosto');
-    expect(accion(raiz, 'Escribir a Andrés Villa').props.accessibilityState.disabled).toBe(false);
+    expect(textosDe(raiz)).toContain('agosto');
+    expect(accion(raiz, 'Enviar por WhatsApp').props.accessibilityState.disabled).toBe(false);
   });
 
-  it('la nota de cortesía sale una sola vez con varios contratos', async () => {
+  it('la nota de cortesía sale una sola vez', async () => {
     const { raiz } = await montar();
     expect(textosDe(raiz).filter((t) => t === TEXTO_NOTA_RECORDATORIO)).toHaveLength(1);
   });
 
   it('sin teléfono no hay a quién escribir ni llamar', async () => {
     const { raiz } = await montar({ ...PANEL, morosos: PANEL.morosos.map((m) => ({ ...m, telefono: null })) });
-    expect(accion(raiz, 'Escribir a Andrés Villa').props.accessibilityState.disabled).toBe(true);
-    expect(accion(raiz, 'Llamar a Andrés Villa').props.accessibilityState.disabled).toBe(true);
-    expect(textosDeFila(raiz, 'm1')).toContain('Sin teléfono válido');
+    expect(accion(raiz, 'Enviar por WhatsApp').props.accessibilityState.disabled).toBe(true);
+    expect(accion(raiz, 'Mejor llamar').props.accessibilityState.disabled).toBe(true);
+    expect(textosDe(raiz)).toContain('Sin teléfono válido');
+  });
+});
+
+describe('hasta qué hora se puede escribir', () => {
+  it.each([
+    ['2026-10-02T17:00:00Z', 'Puedes escribirle hasta las 7 p. m.'], // viernes
+    ['2026-10-03T17:00:00Z', 'Puedes escribirle hasta las 3 p. m.'], // sábado
+  ])('%s: %s', async (instante, texto) => {
+    restaurarReloj();
+    fijarReloj(instante);
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toContain(texto);
   });
 });

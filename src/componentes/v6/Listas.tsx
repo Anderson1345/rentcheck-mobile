@@ -28,6 +28,8 @@ interface PropsFila {
   accessibilityLabel?: string;
   /** Debajo del texto (una barra de proporción). */
   children?: ReactNode;
+  /** Si la fila filtra lo de arriba: si es la que está puesta. */
+  elegida?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -43,6 +45,7 @@ export function Fila({
   onPress,
   accessibilityLabel,
   children,
+  elegida,
   style,
   testID,
 }: PropsFila) {
@@ -71,7 +74,9 @@ export function Fila({
         ) : null}
         {children}
       </View>
-      {onPress ? <Icono nombre="adelante" tamano={18} color={c.flecha} /> : null}
+      {onPress && elegida === undefined ? (
+        <Icono nombre="adelante" tamano={18} color={c.flecha} />
+      ) : null}
     </>
   );
   const etiqueta = accessibilityLabel ?? [titulo, valor, detalle].filter(Boolean).join(', ');
@@ -87,8 +92,14 @@ export function Fila({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
+      accessibilityState={elegida === undefined ? undefined : { selected: elegida }}
       onPress={onPress}
-      style={({ pressed }) => [estilos.fila, pressed && estilos.presionada, style]}
+      style={({ pressed }) => [
+        estilos.fila,
+        elegida && estilos.filaElegida,
+        pressed && estilos.presionada,
+        style,
+      ]}
     >
       {contenido}
     </Pressable>
@@ -297,6 +308,12 @@ const estilos = StyleSheet.create({
     gap: 16,
     minHeight: v6.medidas.fila,
     paddingVertical: 6,
+  },
+  filaElegida: {
+    marginHorizontal: -10,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    backgroundColor: c.relleno,
   },
   linea: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10 },
   tituloFila: { ...tipografiaV6.fila, flexShrink: 1, color: c.tinta },

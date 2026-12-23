@@ -187,7 +187,7 @@ export const MOTIVOS_RECHAZO: readonly { valor: MotivoRechazoPago; etiqueta: str
   { valor: 'MONTO_NO_COINCIDE', etiqueta: 'El monto no coincide' },
   { valor: 'PAGO_NO_VISIBLE', etiqueta: 'No se ve el pago' },
   { valor: 'COMPROBANTE_ILEGIBLE', etiqueta: 'El comprobante no se lee' },
-  { valor: 'OTRO', etiqueta: 'Otro' },
+  { valor: 'OTRO', etiqueta: 'Otro motivo' },
 ];
 
 /**

@@ -176,11 +176,11 @@ const enBarraFija = (raiz: Raiz, titulo: string) => {
 const porTestID = (raiz: Raiz, id: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id);
 
-/** Los renglones (meses) del cuaderno de pagos. */
-const filasDelCuaderno = (raiz: Raiz) =>
-  raiz.root.findAll(
-    (n) => typeof n.type === 'string' && String(n.props.testID ?? '').startsWith('fila-libro-'),
-  );
+/** Los meses del edificio de pagos, como los lee el lector: «septiembre: Debe». */
+const ventanasDe = (raiz: Raiz) =>
+  raiz.root
+    .findAll((n) => typeof n.type === 'string' && /^mes-\d{4}/.test(String(n.props.testID ?? '')))
+    .map((n) => n.props.accessibilityLabel as string);
 
 /** Filas del resumen de lo que va a pasar, como las lee el lector: "Etiqueta: valor". */
 const filasResumen = (raiz: Raiz) =>
@@ -231,7 +231,7 @@ beforeEach(() => {
 
 // ---------------------------------------------------------------------------------------------------
 describe('Estado de cuenta del arrendador (R4-E)', () => {
-  it('el titular sale del estado de cuenta del servidor y los períodos van en un mismo cuaderno', async () => {
+  it('lo que debe sale del estado de cuenta del servidor y hay una ventana por cada mes', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [
@@ -244,18 +244,19 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     };
     const { raiz } = await montar(<EstadoCuentaPantalla />);
 
-    // La frase cuenta los estados que dio el servidor (no se calcula ninguna mora ni ningún saldo).
-    expect(textosDe(raiz)).toContain('Debe 1 mes');
-    expect(porTestID(raiz, 'cuaderno-pagos')).toHaveLength(1);
-    expect(filasDelCuaderno(raiz)).toHaveLength(5);
-    const textos = textosDe(raiz);
-    expect(textos).toContain('Septiembre de 2026');
-    expect(textos).toContain('$1.000.000');
-    expect(textos).toContain('Vencido');
-    // La fecha límite de cada mes se ve al abrirlo.
-    await act(async () =>
-      porEtiqueta(raiz, 'Septiembre de 2026: Vencido, $1.000.000').props.onPress(),
+    // La frase cuenta los estados que dio el servidor (no se calcula ninguna mora).
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Debe septiembre', 'Son $1.000.000 en total.']),
     );
+    expect(ventanasDe(raiz)).toEqual([
+      'julio: Pagó',
+      'agosto: Pagó',
+      'septiembre: Debe',
+      'octubre: Por revisar',
+      'noviembre: Aún no toca',
+    ]);
+    // La fecha límite de cada mes se ve al tocarlo.
+    await act(async () => porEtiqueta(raiz, 'septiembre: Debe').props.onPress());
     await esperar();
     expect(textosDe(raiz)).toContain('Fecha límite: 5 de septiembre de 2026');
   });
@@ -263,11 +264,9 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
   it('sin períodos: estado vacío que explica qué verá aquí', async () => {
     const { raiz } = await montar(<EstadoCuentaPantalla />);
     const textos = textosDe(raiz);
-    expect(textos).toContain('Este contrato aún no tiene períodos');
-    expect(textos).toContain(
-      'Cuando el contrato tenga períodos de pago, verás aquí cada mes con su monto, su fecha límite y su estado.',
-    );
-    expect(filasDelCuaderno(raiz)).toHaveLength(0);
+    expect(textos).toContain('Todavía no hay meses por pagar');
+    expect(textos).toContain('Cuando empiece el contrato, verás aquí cada mes.');
+    expect(ventanasDe(raiz)).toHaveLength(0);
   });
 
   it('404: "No encontrado" y Volver', async () => {
@@ -285,7 +284,7 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     expect(hayBoton(raiz, 'Reintentar')).toBe(true);
     datos.cuenta = { estadoPago: 'al_dia', periodos: [periodo('10', 'PENDIENTE')] };
     await pulsar(raiz, 'Reintentar');
-    expect(porTestID(raiz, 'cuaderno-pagos')).toHaveLength(1);
+    expect(ventanasDe(raiz)).toHaveLength(1);
   });
 });
 

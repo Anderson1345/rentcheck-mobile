@@ -12,6 +12,7 @@ import { TextoV2 } from '../v2/TextoV2';
 
 export const TEXTO_SIN_TELEFONO = 'Sin teléfono válido';
 export const TEXTO_YA_ENVIADO = 'Hoy ya le enviaste un recordatorio a este inquilino';
+export const TEXTO_YA_ABIERTO_HOY = 'Hoy ya abriste WhatsApp para este contrato.';
 export const TEXTO_NOTA_RECORDATORIO = 'Recordatorio de cortesía; no sustituye asesoría legal.';
 
 const MINUTO_MS = 60_000;

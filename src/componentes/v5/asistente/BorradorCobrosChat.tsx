@@ -11,6 +11,7 @@ import {
   AvisoFueraDeHorario,
   NotaRecordatorio,
   TEXTO_SIN_TELEFONO,
+  TEXTO_YA_ABIERTO_HOY,
   useAhora,
 } from '@/componentes/cobro/BotonRecordatorio';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
@@ -31,7 +32,6 @@ import { BotonTexto } from '../BotonTexto';
 import { Cifra } from '../Cifra';
 import { MensajeError } from '../formulario/Controles';
 import { IconoV5 } from '../iconos/IconoV5';
-import { TEXTO_YA_ABIERTO_HOY } from '../inicio/FilaMoroso';
 import { DatoBorrador, estilosBorrador, MarcoBorrador } from './MarcoBorrador';
 
 interface Props {
@@ -142,10 +142,10 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
       {reemplazado ? null : (
         <>
           <BotonTexto
-            titulo="Ver todos en Cobrar"
+            titulo="Ver todos en Pagos"
             icono="flecha"
             iconoAlFinal
-            onPress={() => router.push('/cobrar')}
+            onPress={() => router.push('/pagos-arrendador')}
           />
           <NotaRecordatorio />
         </>
