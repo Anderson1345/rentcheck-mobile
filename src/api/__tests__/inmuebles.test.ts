@@ -4,6 +4,7 @@ import {
   crearInmuebleConFoto,
   listarInmuebles,
   obtenerInmueble,
+  quitarFotoPortada,
   subirFotoPortada,
 } from '../inmuebles';
 
@@ -11,11 +12,13 @@ const mockGet = jest.fn();
 const mockPost = jest.fn();
 const mockPatch = jest.fn();
 const mockSubir = jest.fn();
+const mockDelete = jest.fn();
 jest.mock('../cliente', () => ({
   api: {
     get: (...a: unknown[]) => mockGet(...a),
     post: (...a: unknown[]) => mockPost(...a),
     patch: (...a: unknown[]) => mockPatch(...a),
+    delete: (...a: unknown[]) => mockDelete(...a),
     subirArchivo: (...a: unknown[]) => mockSubir(...a),
   },
 }));
@@ -25,6 +28,7 @@ beforeEach(() => {
   mockPost.mockReset().mockResolvedValue({});
   mockPatch.mockReset().mockResolvedValue({});
   mockSubir.mockReset().mockResolvedValue({});
+  mockDelete.mockReset().mockResolvedValue({});
 });
 
 describe('contratos de /inmuebles (rutas reales del OpenAPI)', () => {
@@ -60,6 +64,13 @@ describe('contratos de /inmuebles (rutas reales del OpenAPI)', () => {
     const archivo = { uri: 'file:///f.jpg', name: 'portada.jpg', type: 'image/jpeg' as const };
     await subirFotoPortada('abc', archivo);
     expect(mockSubir).toHaveBeenCalledWith('/inmuebles/abc/foto-portada', 'foto', archivo);
+  });
+
+  it('quitar portada: DELETE del inmueble, con el id codificado', async () => {
+    const inmueble = { id: 'a/b', foto_portada_url: null };
+    mockDelete.mockResolvedValue(inmueble);
+    await expect(quitarFotoPortada('a/b')).resolves.toEqual(inmueble);
+    expect(mockDelete).toHaveBeenCalledWith('/inmuebles/a%2Fb/foto-portada');
   });
 
   it('el id se codifica en la ruta', async () => {

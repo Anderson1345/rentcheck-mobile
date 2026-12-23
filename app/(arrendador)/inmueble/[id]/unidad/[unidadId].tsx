@@ -16,10 +16,12 @@ import { ArreglosUnidad, ContratoEnUnidad } from '@/componentes/v5/inmuebles/Det
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmueble } from '@/consultas/inmuebles';
+import { usePanelArrendador } from '@/consultas/panel';
 import { esActivo } from '@/contratos/lectura';
 import { ETIQUETA_USO } from '@/inmuebles/etiquetas';
 import { fotoRenovada } from '@/inmuebles/fotoRenovada';
 import { v5 } from '@/tema';
+import { formatearFechaLarga } from '@/utilidades/fechas';
 
 export default function DetalleUnidad() {
   const { id, unidadId } = useLocalSearchParams<{ id: string; unidadId: string }>();
@@ -27,8 +29,13 @@ export default function DetalleUnidad() {
   const { top, bottom } = useSafeAreaInsets();
   const inmueble = useInmueble(id);
   const contratos = useContratos();
+  const panel = usePanelArrendador();
   useRefrescarAlEnfocar(inmueble);
   useRefrescarAlEnfocar(contratos);
+  useRefrescarAlEnfocar(panel);
+  const libreDesde = panel.isError ? null : panel.data?.ocupacion.unidades_detalle.find(
+    (u) => u.unidad_id === unidadId,
+  )?.libre_desde;
   const unidad = inmueble.data?.unidades.find((u) => u.id === unidadId);
   const activo = contratos.data?.find((c) => c.unidad_id === unidadId && esActivo(c));
   const volver = () => {
@@ -70,6 +77,11 @@ export default function DetalleUnidad() {
                   .join(' · ')}
               </Ceja>
               <Titular>{unidad.nombre}</Titular>
+              {libreDesde ? (
+                <TextoV2 variante="filaSubtitulo">
+                  {`Libre desde el ${formatearFechaLarga(libreDesde)}`}
+                </TextoV2>
+              ) : null}
               {activo ? (
                 <ContratoEnUnidad contrato={activo} unidadId={unidadId} />
               ) : contratos.isPending ? (

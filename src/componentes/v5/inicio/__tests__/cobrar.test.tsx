@@ -2,7 +2,7 @@
 // pagos». Las reglas de contacto (Ley 2300, un recordatorio al día) y el mensaje son los de src/cobro. El
 // reloj está fijo: viernes 2 de octubre de 2026, 12:00 en Bogotá (dentro de horario).
 import * as SecureStore from 'expo-secure-store';
-import { AppState, type AppStateStatus, Linking, StyleSheet } from 'react-native';
+import { AppState, type AppStateStatus, Linking, RefreshControl, StyleSheet } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import Cobrar from '../../../../../app/(arrendador)/cobrar';
@@ -59,8 +59,11 @@ const moroso = (n: number, extra: Partial<Moroso> = {}): Moroso => ({
   periodos: 2,
   monto_centavos: n * 100_000_000,
   dias_mora: 27,
-  telefono: null,
-  periodos_detalle: [],
+  telefono: ['300 123 4567', '3109998888', '3201112222'][n - 1] ?? null,
+  periodos_detalle: [
+    { periodo: '2026-08-01', estado: 'VENCIDO', saldo_centavos: 100 },
+    { periodo: '2026-09-01', estado: 'PARCIAL', saldo_centavos: 100 },
+  ],
   periodo_mas_antiguo: '2026-08-01',
   ...extra,
 });
@@ -71,34 +74,12 @@ const PANEL = panelEjemplo({
   morosos: [moroso(1), moroso(2), moroso(3, { inquilino: null, periodos: 1 })],
 });
 
-const TELEFONOS: Record<string, string> = { m1: '300 123 4567', m2: '3109998888', m3: '3201112222' };
-const periodo = (mes: string, estado: string) => ({
-  periodo: `${mes}-01T00:00:00.000Z`,
-  fechaLimite: `${mes}-05T00:00:00.000Z`,
-  canonVigenteCentavos: 100,
-  estado,
-  montoAprobadoCentavos: 0,
-});
-const CUENTA = {
-  estadoPago: 'EN_MORA',
-  periodos: [
-    periodo('2026-07', 'PAGADO'),
-    periodo('2026-08', 'VENCIDO'),
-    periodo('2026-09', 'PARCIAL'),
-    periodo('2026-10', 'EN_REVISION'),
-  ],
-};
-
-function programar(panel: PanelArrendador | Error = PANEL, telefonos = TELEFONOS) {
+function programar(panel: PanelArrendador | Error = PANEL) {
   mockGet.mockImplementation(async (ruta: string) => {
     if (ruta === '/arrendadores/panel') {
       if (panel instanceof Error) throw panel;
       return panel;
     }
-    const cuenta = /^\/contratos\/([^/]+)\/estado-cuenta$/.exec(ruta);
-    if (cuenta) return CUENTA;
-    const detalle = /^\/contratos\/([^/]+)$/.exec(ruta);
-    if (detalle) return { id: detalle[1], inquilino: { nombre: '', telefono: telefonos[detalle[1]] } };
     throw new Error(`ruta inesperada ${ruta}`);
   });
 }
@@ -106,8 +87,8 @@ const esperar = () =>
   act(async () => {
     await new Promise<void>((r) => setTimeout(r, 25));
   });
-async function montar(panel: PanelArrendador | Error = PANEL, telefonos = TELEFONOS) {
-  programar(panel, telefonos);
+async function montar(panel: PanelArrendador | Error = PANEL) {
+  programar(panel);
   const montado = await renderizarPantalla(<Cobrar />);
   await esperar();
   await esperar();
@@ -170,13 +151,13 @@ describe('encabezado y filas', () => {
     expect(t.some((x) => x.startsWith('Se muestran'))).toBe(false);
   });
 
-  it('avisa del tope cuando hay más de 10 contratos en mora', async () => {
-    const morosos = Array.from({ length: 10 }, (_, k) => moroso(k + 1));
+  it('muestra las 50 filas y avisa del tope si el panel indica más contratos', async () => {
+    const morosos = Array.from({ length: 50 }, (_, k) => moroso(k + 1));
     const { raiz } = await montar(
-      { ...PANEL, morosos, mora: { contratos: 14, periodos: 20, total_centavos: 1 } },
-      Object.fromEntries(morosos.map((m) => [m.contrato_id, '3001234567'])),
+      { ...PANEL, morosos, mora: { contratos: 54, periodos: 100, total_centavos: 1 } },
     );
-    expect(textosDe(raiz)).toContain('Se muestran los 10 que más deben');
+    expect(textosDe(raiz)).toContain('Se muestran los 50 que más deben');
+    expect(fila(raiz, 'm50')).toBeDefined();
   });
 
   it('cada fila: quién (o la unidad), dónde, cuánto, meses, días y las ventanas vencidas', async () => {
@@ -280,7 +261,7 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
     expect(accion(raiz, 'Llamar a Andrés Villa').props.accessibilityState.disabled).toBe(false);
   });
 
-  it('«Llamar» abre el marcador con el teléfono del contrato', async () => {
+  it('«Llamar» abre el marcador con el teléfono del panel', async () => {
     const { raiz } = await montar();
     await tocar(raiz, 'Llamar a Andrés Villa');
     expect(abrir).toHaveBeenCalledWith('tel:3001234567');
@@ -298,21 +279,18 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
     expect(textosDe(raiz).filter((t) => t === TEXTO_FUERA_DE_HORARIO)).toHaveLength(1);
   });
 
-  it('si el contrato no carga, no se ofrece escribir ni llamar ni sale la nota (no se inventa un teléfono)', async () => {
-    programar();
-    const previo = mockGet.getMockImplementation()!;
-    mockGet.mockImplementation(async (ruta: string) => {
-      if (/^\/contratos\/[^/]+$/.test(ruta)) throw new ErrorSinConexion();
-      return previo(ruta);
+  it('solo pide el panel al cargar y al refrescar, sin ninguna petición por fila', async () => {
+    const { raiz } = await montar();
+    expect(mockGet.mock.calls.map(([ruta]) => ruta)).toEqual(['/arrendadores/panel']);
+    await act(async () => {
+      await raiz.root.findByType(RefreshControl).props.onRefresh();
     });
-    const { raiz } = await renderizarPantalla(<Cobrar />);
-    await esperar();
-    await esperar();
-    expect(textosDeFila(raiz, 'm1')).toContain('Andrés Villa');
-    expect(hayBoton(raiz, 'Escribir')).toBe(false);
-    expect(hayBoton(raiz, 'Llamar')).toBe(false);
-    expect(textosDe(raiz)).not.toContain('Sin teléfono válido');
-    expect(textosDe(raiz)).not.toContain(TEXTO_NOTA_RECORDATORIO);
+    expect(mockGet.mock.calls.map(([ruta]) => ruta)).toEqual([
+      '/arrendadores/panel',
+      '/arrendadores/panel',
+    ]);
+    expect(textosDeFila(raiz, 'm1')).toContain('Agosto');
+    expect(accion(raiz, 'Escribir a Andrés Villa').props.accessibilityState.disabled).toBe(false);
   });
 
   it('la nota de cortesía sale una sola vez con varios contratos', async () => {
@@ -321,7 +299,7 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
   });
 
   it('sin teléfono no hay a quién escribir ni llamar', async () => {
-    const { raiz } = await montar(PANEL, { m1: '', m2: '', m3: '' });
+    const { raiz } = await montar({ ...PANEL, morosos: PANEL.morosos.map((m) => ({ ...m, telefono: null })) });
     expect(accion(raiz, 'Escribir a Andrés Villa').props.accessibilityState.disabled).toBe(true);
     expect(accion(raiz, 'Llamar a Andrés Villa').props.accessibilityState.disabled).toBe(true);
     expect(textosDeFila(raiz, 'm1')).toContain('Sin teléfono válido');

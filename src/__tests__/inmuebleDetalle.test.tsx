@@ -7,6 +7,7 @@ import { act } from 'react-test-renderer';
 
 import Detalle from '../../app/(arrendador)/inmueble/[id]/index';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
+import { clavesInmuebles } from '../consultas/inmuebles';
 import { borradorInicial } from '../contratos/esquemas';
 import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
@@ -26,6 +27,7 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 const mockObtener = jest.fn();
 const mockSubirFoto = jest.fn();
+const mockQuitarFoto = jest.fn();
 const mockEliminar = jest.fn();
 const mockElegir = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -79,6 +81,7 @@ jest.mock('../api/inmuebles', () => ({
   ...jest.requireActual('../api/inmuebles'),
   obtenerInmueble: (...a: unknown[]) => mockObtener(...a),
   subirFotoPortada: (...a: unknown[]) => mockSubirFoto(...a),
+  quitarFotoPortada: (...a: unknown[]) => mockQuitarFoto(...a),
   eliminarInmueble: (...a: unknown[]) => mockEliminar(...a),
 }));
 // RD3-1: y la lista de contratos (quién ocupa cada unidad). Por defecto, sin contratos.
@@ -134,6 +137,7 @@ beforeEach(() => {
     mockReplace,
     mockObtener,
     mockSubirFoto,
+    mockQuitarFoto,
     mockElegir,
     mockEliminar,
   ]) {
@@ -346,7 +350,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
         ...panelEjemplo().ocupacion,
         unidades_detalle: [
           unidadOcupacion('u1', 'i1', 'EN_MORA'),
-          unidadOcupacion('u2', 'i1', 'LIBRE'),
+          { ...unidadOcupacion('u2', 'i1', 'LIBRE'), libre_desde: '2027-03-01' },
           unidadOcupacion('u3', 'i1', 'AL_DIA'),
         ],
       },
@@ -411,6 +415,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     const t = textosSeleccion(raiz);
     expect(t).toContain('Apto 102');
     expect(t).toContain('Libre');
+    expect(t).toContain('Libre desde el 1 de marzo de 2027');
     expect(t).toContain('Apartamento · Residencial · canon base $ 1.450.000');
 
     await pulsar(raiz, 'Crear contrato');
@@ -737,6 +742,72 @@ describe('Detalle: cambiar la foto de portada', () => {
 
     expect(mockSubirFoto).not.toHaveBeenCalled();
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'alert')).toHaveLength(0);
+  });
+});
+
+describe('Detalle: quitar la foto de portada', () => {
+  const conFoto = inmuebleEjemplo({ foto_portada_url: 'https://firmada/portada.jpg' });
+  const sinFoto = inmuebleEjemplo();
+
+  it('sin portada no ofrece quitarla', async () => {
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    expect(hayBoton(raiz, 'Quitar foto')).toBe(false);
+    expect(hayBoton(raiz, 'Cambiar foto')).toBe(true);
+  });
+
+  it('pide confirmación y cancelar conserva la foto sin enviar DELETE', async () => {
+    mockObtener.mockResolvedValue(conFoto);
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await pulsar(raiz, 'Quitar foto');
+    expect(textosDe(raiz)).toContain('¿Quitar la foto de portada?');
+    expect(mockQuitarFoto).not.toHaveBeenCalled();
+    await pulsar(raiz, 'Cancelar');
+    expect(mockQuitarFoto).not.toHaveBeenCalled();
+    expect(imagenes(raiz).some((i) => i.props.source?.uri === conFoto.foto_portada_url)).toBe(true);
+  });
+
+  it('confirma una sola vez, refresca detalle, lista y panel, y muestra el respaldo', async () => {
+    mockObtener.mockResolvedValue(conFoto);
+    let terminar!: (inmueble: typeof sinFoto) => void;
+    mockQuitarFoto.mockReturnValue(new Promise((r) => { terminar = r; }));
+    const { raiz, cliente } = await renderizarPantalla(<Detalle />);
+    cliente.setQueryData(clavesInmuebles.lista, [conFoto]);
+    await pulsar(raiz, 'Quitar foto');
+    const confirmar = botonDe(raiz, 'Sí, quitar foto').props.onPress;
+    await act(async () => {
+      confirmar();
+      confirmar();
+    });
+    await esperar();
+    expect(mockQuitarFoto).toHaveBeenCalledTimes(1);
+    expect(mockQuitarFoto).toHaveBeenCalledWith('i1');
+    expect(textosDe(raiz)).toContain('Quitando foto…');
+    expect(imagenes(raiz).some((i) => i.props.source?.uri === conFoto.foto_portada_url)).toBe(true);
+
+    mockObtener.mockResolvedValue(sinFoto);
+    await act(async () => terminar(sinFoto));
+    await esperar();
+    expect(mockObtener).toHaveBeenCalledTimes(2);
+    expect(mockPanel).toHaveBeenCalledTimes(2);
+    expect(cliente.getQueryData(clavesInmuebles.lista)).toEqual([sinFoto]);
+    expect(cliente.getQueryState(clavesInmuebles.lista)?.isInvalidated).toBe(true);
+    expect(hayBoton(raiz, 'Quitar foto')).toBe(false);
+    expect(imagenes(raiz).some((i) => i.props.source?.uri === conFoto.foto_portada_url)).toBe(false);
+    expect(raiz.root.findAll((n) => n.props.testID === 'portada-inmueble-respaldo').length).toBeGreaterThan(0);
+  });
+
+  it('si falla conserva la portada y muestra el mensaje por código', async () => {
+    mockObtener.mockResolvedValue(conFoto);
+    mockQuitarFoto.mockRejectedValue(new ErrorApi({
+      status: 403, codigo: 'PROHIBIDO', mensaje: 'forbidden',
+    }));
+    const { raiz } = await renderizarPantalla(<Detalle />);
+    await pulsar(raiz, 'Quitar foto');
+    await pulsar(raiz, 'Sí, quitar foto');
+    await esperar();
+    expect(textosDe(raiz)).toContain('No tienes permiso para hacer esto.');
+    expect(imagenes(raiz).some((i) => i.props.source?.uri === conFoto.foto_portada_url)).toBe(true);
+    expect(hayBoton(raiz, 'Quitar foto')).toBe(true);
   });
 });
 

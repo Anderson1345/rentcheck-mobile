@@ -71,6 +71,7 @@ const PANEL = {
 };
 const DETALLE = {
   contratoId: 'c1',
+  unidad: { id: 'u1', foto_principal_url: null },
   estado: 'ACTIVO',
   datos_recaudo: 'Bancolombia ahorros 123-456',
   arrendador: { nombre: 'Marta Ríos', telefono: '3001112233', llave_breb: '@marta.rios' },
@@ -334,7 +335,41 @@ describe('Inicio del inquilino: la llave (regla 11), la foto y el cuaderno', () 
     sinLlave(raiz);
   });
 
-  it('la franja usa la foto de la unidad que llega con los pagos; sin ella, el respaldo', async () => {
+  it('da prioridad a la foto del contrato y la renueva una sola vez desde su detalle', async () => {
+    const detalleConFoto = (uri: string) => ({
+      ...DETALLE,
+      unidad: { id: 'u1', foto_principal_url: uri },
+    });
+    const ruta = '/inquilino/contratos/c1';
+    const pagosRuta = '/pagos/mios?contratoId=c1';
+    programar(
+      [periodo('2026-10', 'PENDIENTE')],
+      [pago('p1', '2026-09', 'APROBADO', {
+        contrato: { unidad: { foto_principal_url: 'https://b.test/pagos.jpg' } },
+      })],
+      { [ruta]: detalleConFoto('https://b.test/contrato.jpg?token=A') },
+    );
+    const raiz = await montar();
+    const imagen = () => raiz.root.findAll(
+      (n) => n.props.accessibilityLabel === 'Foto de tu vivienda' && n.props.source && n.props.onError,
+    )[0];
+    expect(imagen().props.source.uri).toBe('https://b.test/contrato.jpg?token=A');
+    expect(imagen().props.cachePolicy).toBe('memory');
+
+    rutas[ruta] = detalleConFoto('https://b.test/contrato.jpg?token=B');
+    await act(async () => imagen().props.onError());
+    await esperar();
+    expect(imagen().props.source.uri).toBe('https://b.test/contrato.jpg?token=B');
+    expect(mockGet.mock.calls.filter(([url]) => url === ruta)).toHaveLength(2);
+    expect(mockGet.mock.calls.filter(([url]) => url === pagosRuta)).toHaveLength(1);
+
+    await act(async () => imagen().props.onError());
+    await esperar();
+    expect(hay(raiz, 'franja-foto-respaldo')).toBe(true);
+    expect(mockGet.mock.calls.filter(([url]) => url === ruta)).toHaveLength(2);
+  });
+
+  it('si el contrato no trae foto, la franja usa la de los pagos; sin ella, el respaldo', async () => {
     programar(
       [periodo('2026-10', 'PENDIENTE')],
       [

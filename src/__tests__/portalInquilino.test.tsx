@@ -144,7 +144,7 @@ const DOC: DocumentoContrato = {
 
 const DETALLE: ContratoInquilinoDetalle = {
   contratoId: 'c1',
-  unidad: { id: 'u-c1' },
+  unidad: { id: 'u-c1', foto_principal_url: null },
   estado: 'ACTIVO',
   programado: false,
   canon_centavos: 150_000_000,

@@ -5,6 +5,7 @@ import {
   actualizarInmueble,
   actualizarUnidad,
   type ArchivoFoto,
+  type Inmueble,
   crearUnidad,
   crearInmuebleConFoto,
   type DatosActualizarInmueble,
@@ -15,9 +16,11 @@ import {
   eliminarUnidad,
   listarInmuebles,
   obtenerInmueble,
+  quitarFotoPortada,
   subirFotoPortada,
   subirFotoUnidad,
 } from '../api/inmuebles';
+import { clavesPanel } from './panel';
 
 /**
  * Las URLs firmadas de las portadas expiran en 1 hora: los datos se consideran viejos a los 2
@@ -88,6 +91,25 @@ export function useSubirPortada(id: string) {
       marcarPortadaCambiada(id);
       if (inmueble?.id) cliente.setQueryData(clavesInmuebles.detalle(id), inmueble);
       return invalidar();
+    },
+  });
+}
+
+export function useQuitarPortada(id: string) {
+  const cliente = useQueryClient();
+  const invalidar = useInvalidarInmuebles();
+  return useMutation({
+    mutationFn: () => quitarFotoPortada(id),
+    onSuccess: async (inmueble) => {
+      marcarPortadaCambiada(id);
+      cliente.setQueryData(clavesInmuebles.detalle(id), inmueble);
+      cliente.setQueryData<Inmueble[]>(clavesInmuebles.lista, (lista) =>
+        lista?.map((i) => i.id === id ? inmueble : i),
+      );
+      await Promise.all([
+        invalidar(),
+        cliente.invalidateQueries({ queryKey: clavesPanel.todos }, { cancelRefetch: false }),
+      ]);
     },
   });
 }

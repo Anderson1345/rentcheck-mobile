@@ -70,6 +70,10 @@ export const actualizarInmueble = (id: string, cambios: DatosActualizarInmueble)
 export const subirFotoPortada = (id: string, foto: ArchivoFoto) =>
   api.subirArchivo<Inmueble>(`/inmuebles/${encodeURIComponent(id)}/foto-portada`, 'foto', foto);
 
+/** Responde el inmueble con foto_portada_url en null. */
+export const quitarFotoPortada = (id: string) =>
+  api.delete<Inmueble>(`/inmuebles/${encodeURIComponent(id)}/foto-portada`);
+
 export interface ResultadoCrearConFoto {
   inmueble: Inmueble;
   /** false si el inmueble se creó pero la foto no se pudo subir. */

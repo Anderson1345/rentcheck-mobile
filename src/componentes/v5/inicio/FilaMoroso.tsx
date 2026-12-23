@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import type { ContratoDetalle } from '../../../api/contratos';
 import type { PanelArrendador } from '../../../api/panel';
 import { puedeContactar } from '../../../cobro/horario';
 import { fechaLimiteDeMora, motivoBloqueo } from '../../../cobro/recordatorio';
@@ -21,9 +20,7 @@ export const TEXTO_YA_ABIERTO_HOY = 'Hoy ya abriste WhatsApp para este contrato.
 
 interface Props {
   moroso: PanelArrendador['morosos'][number];
-  /** El detalle del contrato (de ahí sale el teléfono); sin él no se ofrece escribir ni llamar. */
-  detalle: ContratoDetalle | undefined;
-  /** Meses en mora del estado de cuenta; vacío mientras carga o si falla (no se inventan). */
+  /** Meses en mora del panel. */
   meses: readonly MesVencido[];
   ahora: Date;
   /** Marca local al volver de WhatsApp. */
@@ -36,7 +33,6 @@ interface Props {
 /** Un contrato con saldo vencido: quién, dónde, cuánto, qué meses y qué hacer. */
 export function FilaMoroso({
   moroso: m,
-  detalle,
   meses,
   ahora,
   marca,
@@ -61,7 +57,7 @@ export function FilaMoroso({
   }, [contratoId]);
 
   const nombre = m.inquilino?.nombre || m.unidad.nombre;
-  const telefono = detalle?.inquilino.telefono;
+  const telefono = m.telefono;
   const numero = numeroWhatsApp(telefono);
   const marcable = (telefono ?? '').replace(/[^\d+]/g, '');
   const conTelefono = marcable.length >= 7;
@@ -69,13 +65,13 @@ export function FilaMoroso({
   const enHorario = puedeContactar(ahora);
 
   async function escribir() {
-    if (enCurso.current || ultimo === undefined || numero === null || !detalle) return;
+    if (enCurso.current || ultimo === undefined || numero === null) return;
     const instante = new Date();
     const hoy = hoyBogota(instante);
     // Se revisa otra vez al tocar: el horario o el día pudieron cambiar desde el último pintado.
     if (motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoy, ahora: instante }) !== null) return;
     const mensaje = mensajeRecordatorio({
-      nombreInquilino: detalle.inquilino.nombre || m.inquilino?.nombre,
+      nombreInquilino: m.inquilino?.nombre,
       lugar: `${m.unidad.nombre}, ${m.inmueble.direccion}`,
       cantidad: m.periodos,
       totalPendienteCentavos: m.monto_centavos,
@@ -145,30 +141,28 @@ export function FilaMoroso({
             <IconoV5 nombre="aprobar" tamano={16} color={v5.colores.texto} />
             <Text style={estilos.textoAbierto}>Abierto en WhatsApp</Text>
           </View>
-        ) : detalle ? (
+        ) : (
           <BotonTexto
             titulo="Escribir"
             accessibilityLabel={`Escribir a ${nombre}`}
             deshabilitado={motivo !== null || ultimo === undefined}
             onPress={() => void escribir()}
           />
-        ) : null}
-        {detalle ? (
-          <BotonTexto
-            titulo="Llamar"
-            accessibilityLabel={`Llamar a ${nombre}`}
-            deshabilitado={!conTelefono || !enHorario}
-            onPress={() => void llamar()}
-          />
-        ) : null}
+        )}
+        <BotonTexto
+          titulo="Llamar"
+          accessibilityLabel={`Llamar a ${nombre}`}
+          deshabilitado={!conTelefono || !enHorario}
+          onPress={() => void llamar()}
+        />
         <BotonTexto
           titulo="Ver pagos"
           accessibilityLabel={`Ver los pagos de ${nombre}`}
           onPress={onVerPagos}
         />
       </View>
-      {detalle && !conTelefono ? <Text style={estilos.nota}>{TEXTO_SIN_TELEFONO}</Text> : null}
-      {detalle && conTelefono && numero === null ? (
+      {!conTelefono ? <Text style={estilos.nota}>{TEXTO_SIN_TELEFONO}</Text> : null}
+      {conTelefono && numero === null ? (
         <Text style={estilos.nota}>Ese número no sirve para WhatsApp.</Text>
       ) : null}
       {motivo === 'ya_enviado' && marca !== 'abierto' ? (

@@ -50,7 +50,7 @@ const SIGUE: Partial<Record<PeriodoCuenta['estado'], string>> = {
   PARCIAL: 'pagado en parte',
 };
 
-/** La foto de la unidad solo llega con los pagos (G-2). */
+/** Foto de la unidad en los pagos, como respaldo del detalle del contrato. */
 const fotoDe = (pagos: readonly PagoRespuesta[] | undefined) =>
   pagos?.find((p) => p.contrato?.unidad?.foto_principal_url)?.contrato.unidad.foto_principal_url ??
   null;
@@ -115,12 +115,19 @@ export function InicioContrato({ contrato }: { contrato: ContratoInquilinoResume
     );
   }
 
+  const fotoContrato = detalle.data?.unidad?.foto_principal_url ?? null;
   const franja = (
     <FranjaFoto
-      uri={fotoDe(pagos.data)}
+      uri={fotoContrato ?? fotoDe(pagos.data)}
       alto={150}
       descripcion="Foto de tu vivienda"
-      renovarUri={async () => fotoDe((await pagos.refetch()).data)}
+      renovarUri={async () => {
+        if (fotoContrato) {
+          const nueva = (await detalle.refetch()).data?.unidad?.foto_principal_url;
+          if (nueva) return nueva;
+        }
+        return conPagos ? fotoDe((await pagos.refetch()).data) : null;
+      }}
       style={estilos.franja}
     />
   );

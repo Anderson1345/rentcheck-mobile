@@ -1,10 +1,8 @@
-import { useQueries } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { obtenerContrato, obtenerEstadoCuenta } from '@/api/contratos';
 import { puedeContactar } from '@/cobro/horario';
 import {
   AvisoFueraDeHorario,
@@ -18,7 +16,6 @@ import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
 import { BotonAtras } from '@/componentes/v5/inicio/BotonAtras';
 import { FilaMoroso } from '@/componentes/v5/inicio/FilaMoroso';
 import { Titular } from '@/componentes/v5/Titular';
-import { clavesContratos, STALE_TIME_CONTRATOS_MS } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
@@ -34,13 +31,9 @@ import {
 import { fuentes, v5 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 
-/** El Panel entrega como máximo 10 morosos (G-9). */
-const MAXIMO = 10;
-
-// Cobrar (rediseño v5, RD5-3): los contratos con saldo vencido, en el orden del servidor (más deuda
-// primero). El total y los conteos son del Panel; los meses salen del estado de cuenta y el teléfono del
-// detalle de cada contrato. Escribir y llamar siguen las reglas de src/cobro. La app no sabe si el mensaje
-// salió: al volver solo marca que abrió WhatsApp y señala la fila que sigue, sin guardar nada.
+// Cobrar: los contratos con saldo vencido, en el orden del servidor (más deuda primero).
+// El total, los conteos, los meses y el teléfono salen del Panel. Escribir y llamar siguen las reglas
+// de src/cobro. Al volver solo se marca que abrió WhatsApp y se señala la fila que sigue.
 export default function Cobrar() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -48,21 +41,7 @@ export default function Cobrar() {
   const { data: panel } = consulta;
   useRefrescarAlEnfocar(consulta);
   const ahora = useAhora();
-  const morosos = panel?.morosos.slice(0, MAXIMO) ?? [];
-  const contratos = useQueries({
-    queries: morosos.map((m) => ({
-      queryKey: clavesContratos.detalle(m.contrato_id),
-      queryFn: () => obtenerContrato(m.contrato_id),
-      staleTime: STALE_TIME_CONTRATOS_MS,
-    })),
-  });
-  const cuentas = useQueries({
-    queries: morosos.map((m) => ({
-      queryKey: clavesContratos.estadoCuenta(m.contrato_id),
-      queryFn: () => obtenerEstadoCuenta(m.contrato_id),
-      staleTime: STALE_TIME_CONTRATOS_MS,
-    })),
-  });
+  const morosos = panel?.morosos ?? [];
   const [recorrido, setRecorrido] = useState(RECORRIDO_INICIAL);
   const [refrescando, setRefrescando] = useState(false);
 
@@ -81,7 +60,7 @@ export default function Cobrar() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([consulta, ...contratos, ...cuentas].map((c) => c.refetch()));
+      await consulta.refetch();
     } finally {
       setRefrescando(false);
     }
@@ -89,7 +68,6 @@ export default function Cobrar() {
 
   const ids = morosos.map((m) => m.contrato_id);
   const tope = panel ? textoTope(panel.mora.contratos, morosos.length) : null;
-  const hayContactos = contratos.some((c) => c.data !== undefined);
   const anioActual = Number(panel?.calculado_para.slice(0, 4));
 
   return (
@@ -129,12 +107,11 @@ export default function Cobrar() {
         <EstadoVacio titulo="Nadie tiene saldo vencido" style={estilos.relleno} />
       ) : (
         <>
-          {morosos.map((m, i) => (
+          {morosos.map((m) => (
             <FilaMoroso
               key={m.contrato_id}
               moroso={m}
-              detalle={contratos[i]?.data}
-              meses={mesesVencidos(cuentas[i]?.data?.periodos ?? [], anioActual)}
+              meses={mesesVencidos(m.periodos_detalle, anioActual)}
               ahora={ahora}
               marca={marcaDeFila(recorrido, ids, m.contrato_id)}
               onAbriendo={() => setRecorrido((r) => abrioWhatsApp(r, m.contrato_id))}
@@ -147,11 +124,9 @@ export default function Cobrar() {
               }
             />
           ))}
-          {hayContactos ? (
-            <View style={estilos.relleno}>
-              <NotaRecordatorio />
-            </View>
-          ) : null}
+          <View style={estilos.relleno}>
+            <NotaRecordatorio />
+          </View>
         </>
       )}
     </ScrollView>
