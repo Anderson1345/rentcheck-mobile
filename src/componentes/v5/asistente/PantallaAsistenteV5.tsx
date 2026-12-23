@@ -18,6 +18,7 @@ import {
 import type { AccionPreparada } from '@/asistente/acciones';
 import { LARGO_MAXIMO_MENSAJE, type MensajeChat } from '@/asistente/conversacion';
 import { SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
+import { textoConsultado } from '@/asistente/textos';
 import { useConversacion } from '@/asistente/useConversacion';
 import type { RolSesion } from '@/sesion/tipos';
 import { fuentes, v5 } from '@/tema';
@@ -41,17 +42,6 @@ const NOTAS = {
   inquilino: ['Saldo de tu arriendo', 'Fecha límite del próximo pago', 'Recibo de tu último pago aprobado'],
 };
 
-const HORA_BOGOTA = new Intl.DateTimeFormat('es-CO', {
-  timeZone: 'America/Bogota',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
-
-function horaConsulta(instante: number) {
-  return HORA_BOGOTA.format(instante).replace(/[\u00a0\u202f]/g, ' ');
-}
-
 export const LARGO_MAXIMO_CAMPO = LARGO_MAXIMO_MENSAJE;
 /** Una línea del compositor, en px (tamaño de letra 16 con interlineado 22). */
 export const LINEA_COMPOSITOR = 22;
@@ -71,19 +61,27 @@ interface Props {
 
 export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
   const router = useRouter();
-  const { mensajes, enviando, error, reintento, textoFallido, enviar, reintentar, nuevaConversacion } =
-    useConversacion({ rol, rolesDeLaSesion });
-  const [texto, setTexto] = useState('');
+  const {
+    mensajes,
+    enviando,
+    error,
+    reintento,
+    campo: texto,
+    escribir,
+    enviar,
+    reintentar,
+    nuevaConversacion,
+  } = useConversacion({ rol, rolesDeLaSesion });
   const { top, bottom } = useSafeAreaInsets();
   const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [avisoAccion, setAvisoAccion] = useState<string | null>(null);
   const desplazamiento = useRef<ScrollViewInstance>(null);
   const inicioUltimoTurno = useRef(0);
+  const ultimoDesplazado = useRef<string | null>(null);
   const documentoEnCurso = useRef(false);
 
   const reducirMovimiento = useReducirMovimiento();
-  const generacion = useRef(0);
   const sugerencias = SUGERENCIAS_ASISTENTE[rol];
   const usadas = new Set(
     mensajes.filter((mensaje) => mensaje.autor === 'USUARIO').map((mensaje) => mensaje.texto),
@@ -92,31 +90,15 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
 
   const vacio = texto.trim() === '';
 
-  /** Envía lo escrito (o una sugerencia). Si falla, lo escrito vuelve al campo para no perderlo. */
-  async function mandar(textoAEnviar: string) {
-    const limpio = textoAEnviar.trim();
-    if (limpio === '' || enviando) return;
-    setTexto('');
+  /** Envía lo escrito (o una sugerencia). Si falla, el texto vuelve al campo (useConversacion). */
+  function mandar(textoAEnviar: string) {
     setAvisoAccion(null);
-    const actual = generacion.current;
-    const respondio = await enviar(limpio);
-    if (!respondio && actual === generacion.current) {
-      setTexto((borrador) => (borrador === '' ? limpio : borrador));
-    }
+    void enviar(textoAEnviar);
   }
 
-  /** "Reintentar": reenvía el último mensaje fallido sin que la persona lo reescriba. */
-  async function reintentarUltimo() {
-    const texto = textoFallido;
-    if (texto === null || enviando) return;
+  function reintentarUltimo() {
     setAvisoAccion(null);
-    // El campo tenía el texto devuelto por el fallo: se vacía para que no quede repetido.
-    setTexto((actual) => (actual === texto ? '' : actual));
-    const actual = generacion.current;
-    const respondio = await reintentar();
-    if (!respondio && actual === generacion.current) {
-      setTexto((borrador) => (borrador === '' ? texto : borrador));
-    }
+    void reintentar();
   }
 
   async function ejecutar(accion: AccionPreparada) {
@@ -142,11 +124,25 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
   }
 
   function reiniciar() {
-    generacion.current += 1;
     inicioUltimoTurno.current = 0;
     nuevaConversacion();
-    setTexto('');
     setAvisoAccion(null);
+  }
+
+  /**
+   * La página nueva empieza en su pregunta (no al final): la respuesta se lee desde arriba. Al volver a la
+   * pantalla abre igual, sin animación. Solo se mueve si hay un turno nuevo: abrir un detalle o elegir una
+   * opción también cambia el alto y no debe quitarle a la persona lo que está leyendo.
+   */
+  function irAlUltimoTurno() {
+    const turno = `${mensajes.length}|${enviando}|${error ?? ''}`;
+    if (turno === ultimoDesplazado.current) return;
+    const abriendoPantalla = ultimoDesplazado.current === null;
+    ultimoDesplazado.current = turno;
+    desplazamiento.current?.scrollTo({
+      y: inicioUltimoTurno.current,
+      animated: !abriendoPantalla && !reducirMovimiento,
+    });
   }
 
   const sinMensajes = mensajes.length === 0 && !enviando;
@@ -178,10 +174,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
         style={estilos.lista}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        // La página nueva empieza en su pregunta (no al final): la respuesta se lee desde arriba.
-        onContentSizeChange={() =>
-          desplazamiento.current?.scrollTo({ y: inicioUltimoTurno.current, animated: !reducirMovimiento })
-        }
+        onContentSizeChange={irAlUltimoTurno}
         contentContainerStyle={estilos.contenido}
         testID="conversacion"
       >
@@ -197,7 +190,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
                 titulo={pregunta}
                 subtitulo={NOTAS[rol][indice]}
                 accessibilityLabel={pregunta}
-                onPress={() => void mandar(pregunta)}
+                onPress={() => mandar(pregunta)}
               />
             ))}
             <TextoV2 variante="filaSubtitulo" style={estilos.orientacion} testID="texto-fijo-asistente">
@@ -239,7 +232,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
             key={reintento.fallo}
             segundos={reintento.segundos}
             ocupado={enviando}
-            onReintentar={() => void reintentarUltimo()}
+            onReintentar={reintentarUltimo}
           />
         ) : null}
         {avisoAccion ? <Aviso mensaje={avisoAccion} /> : null}
@@ -248,7 +241,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
             <Ceja>También puedes preguntar</Ceja>
             {restantes.map((pregunta) => (
               <BotonTexto key={pregunta} titulo={pregunta} icono="flecha" iconoAlFinal
-                onPress={() => void mandar(pregunta)} />
+                onPress={() => mandar(pregunta)} />
             ))}
           </View>
         ) : null}
@@ -268,7 +261,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
             placeholder={mensajes.length > 0 ? 'Escribe otra pregunta…' : 'Escribe tu pregunta…'}
             placeholderTextColor={v5.colores.texto}
             value={texto}
-            onChangeText={setTexto}
+            onChangeText={escribir}
             maxLength={LARGO_MAXIMO_CAMPO}
             multiline
             autoCapitalize="sentences"
@@ -284,7 +277,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
             cargando={enviando}
             deshabilitado={vacio}
             variante={rol === 'inquilino' ? 'ambar' : 'tinta'}
-            onPress={() => void mandar(texto)}
+            onPress={() => mandar(texto)}
           />
         </View>
       </View>
@@ -319,14 +312,14 @@ function FichaRespuesta({ mensaje, abriendo, onEjecutar }: {
   abriendo: string | null;
   onEjecutar: (accion: AccionPreparada) => void;
 }) {
-  // La ficha se monta cuando useConversacion incorpora la respuesta al hilo.
-  const [hora] = useState(() => horaConsulta(Date.now()));
+  // Al pintarse la ficha (y otra vez al volver a la pantalla): decide si «a las…» necesita la fecha.
+  const [ahora] = useState(() => new Date(Date.now()));
   return (
     <Papel style={estilos.ficha} estiloContenido={estilos.respuesta}>
       <View testID="burbuja-asistente" accessible accessibilityLabel={`Asistente: ${mensaje.texto}`}>
         <TextoV2 variante="cuerpo">{mensaje.texto}</TextoV2>
       </View>
-      <Ceja>{'Consultado a las ' + hora}</Ceja>
+      {mensaje.calculadoEn ? <Ceja>{textoConsultado(mensaje.calculadoEn, ahora)}</Ceja> : null}
       {mensaje.acciones.length > 0 ? (
         <View testID="acciones-asistente">
           {mensaje.acciones.map((accion) => (

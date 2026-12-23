@@ -118,7 +118,8 @@ export function destinoDeAccion(accion: AccionAsistente, rol: RolSesion): Destin
   }
 }
 
-function claveDe(destino: DestinoEjecutable): string {
+/** Identifica un destino: dos caminos a la misma pantalla tienen la misma clave. */
+export function claveDe(destino: DestinoEjecutable): string {
   return destino.tipo === 'documento'
     ? `documento|${destino.contratoId}|${destino.documentoId}`
     : `ruta|${JSON.stringify(destino.href)}`;
@@ -127,13 +128,15 @@ function claveDe(destino: DestinoEjecutable): string {
 /**
  * Los botones que se pintan: en el orden del servidor, sin los que no se pueden abrir en este rol, sin
  * duplicados (el mismo destino cuenta una vez, aunque cambie la etiqueta o el objeto) y como máximo 5.
+ * `yaVisibles`: claves de destinos que ya abre una fila de una tarjeta; no se repiten como botón.
  */
 export function prepararAcciones(
   acciones: readonly AccionAsistente[] | undefined,
   rol: RolSesion,
+  yaVisibles: Iterable<string> = [],
 ): AccionPreparada[] {
   if (!Array.isArray(acciones)) return [];
-  const vistas = new Set<string>();
+  const vistas = new Set<string>(yaVisibles);
   const salida: AccionPreparada[] = [];
 
   for (const accion of acciones) {

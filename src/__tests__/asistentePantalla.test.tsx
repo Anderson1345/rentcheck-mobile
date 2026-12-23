@@ -336,7 +336,7 @@ describe('Asistente: historial y nueva conversación', () => {
     expect(campoTexto(raiz).props.value).toBe('');
   });
 
-  it('la conversación solo vive en memoria: al desmontar la pantalla (cerrar sesión) se pierde', async () => {
+  it('la conversación solo vive en memoria: al abrir la app de nuevo se pierde', async () => {
     const primera = await montarArrendador();
     await enviar(primera.raiz, 'uno');
     await act(async () => primera.raiz.unmount());

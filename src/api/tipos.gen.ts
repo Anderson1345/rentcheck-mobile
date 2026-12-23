@@ -1849,7 +1849,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar un mensaje al asistente
-         * @description El asistente consulta las herramientas de SOLO LECTURA de tu rol (el rol y tus ids salen del token) y redacta una respuesta breve. Las cifras de dinero las calcula el servidor; el modelo solo las copia. Devuelve además botones (acciones) que la persona ejecuta en la app con los endpoints de siempre: el asistente nunca aprueba pagos ni cambia nada. Cada paso gasta cuota de IA (hasta 4 llamadas por mensaje). No guarda la conversación: la app reenvía el historial (hasta 10 turnos).
+         * @description El asistente consulta las herramientas de SOLO LECTURA de tu rol (el rol y tus ids salen del token) y redacta una respuesta breve. Las cifras de dinero las calcula el servidor; el modelo solo las copia. Devuelve además botones (acciones) que la persona ejecuta en la app con los endpoints de siempre: el asistente nunca aprueba pagos ni cambia nada. Puede traer un `borrador` (contrato, cobros o arreglo): una propuesta sin guardar que la persona revisa y confirma en la app con esos mismos endpoints; lo que falta viene en null o en `faltantes`. Cada paso gasta cuota de IA (hasta 4 llamadas por mensaje). No guarda la conversación: la app reenvía el historial (hasta 10 turnos).
          */
         post: operations["AsistenteController_mensaje"];
         delete?: never;
@@ -3365,6 +3365,127 @@ export interface components {
              */
             rol?: "ARRENDADOR" | "INQUILINO";
         };
+        DatosBorradorContratoDto: {
+            /** Format: uuid */
+            inmueble_id: string | null;
+            /** Format: uuid */
+            unidad_id: string | null;
+            unidad: string | null;
+            direccion: string | null;
+            /** @enum {string|null} */
+            plantilla: "VIVIENDA_URBANA_LEY_820" | "LOCAL_COMERCIAL" | "PARQUEADERO" | null;
+            inquilino_nombre: string | null;
+            /** @description Solo si la persona lo escribió con ese valor. */
+            canon_centavos: number | null;
+            dia_pago: number | null;
+            forma_pago: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD
+             */
+            fecha_inicio: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD
+             */
+            fecha_fin: string | null;
+            /** @description null si el plazo no es de meses completos. */
+            duracion_meses: number | null;
+        };
+        PrimerCobroBorradorDto: {
+            /** Format: date */
+            periodo: string;
+            /** Format: date */
+            fecha_limite: string;
+            monto_centavos: number;
+        };
+        OpcionUnidadDto: {
+            /** Format: uuid */
+            inmueble_id: string;
+            /** Format: uuid */
+            unidad_id: string;
+            unidad: string;
+            direccion: string;
+            /** @description Sin contrato activo ni programado. */
+            libre: boolean;
+        };
+        AvisoContratoDto: {
+            /** @enum {string} */
+            codigo: "SUPERA_TOPE" | "SIN_AVALUO" | "UNIDAD_OCUPADA" | "FECHAS_CHOCAN" | "FECHA_FIN_PASADA" | "FECHAS_CONTRADICTORIAS";
+            mensaje: string;
+            /** @description Solo en SUPERA_TOPE. */
+            tope_centavos?: number;
+            /**
+             * Format: date
+             * @description Solo en UNIDAD_OCUPADA y FECHAS_CHOCAN: primer día en que queda libre.
+             */
+            desde?: string;
+        };
+        BorradorContratoDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tipo: "CONTRATO";
+            datos: components["schemas"]["DatosBorradorContratoDto"];
+            primer_cobro: components["schemas"]["PrimerCobroBorradorDto"] | null;
+            /** @description Lo que la app debe pedir. INQUILINO_CEDULA, INQUILINO_TELEFONO y DATOS_RECAUDO vienen siempre. */
+            faltantes: ("UNIDAD" | "INQUILINO_NOMBRE" | "CANON" | "DIA_PAGO" | "FORMA_PAGO" | "FECHA_INICIO" | "FECHA_FIN" | "INQUILINO_CEDULA" | "INQUILINO_TELEFONO" | "DATOS_RECAUDO")[];
+            /** @description Solo si no se supo cuál unidad es: primero las libres. */
+            opciones_unidad: components["schemas"]["OpcionUnidadDto"][];
+            avisos: components["schemas"]["AvisoContratoDto"][];
+        };
+        CobroPropuestoDto: {
+            /** Format: uuid */
+            contrato_id: string;
+            inquilino: string | null;
+            unidad: string;
+            saldo_centavos: number;
+            periodos: number;
+            dias_mora: number;
+            /** Format: date */
+            periodo_mas_antiguo: string;
+        };
+        BorradorCobrosDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tipo: "COBROS";
+            /** @description De mayor a menor saldo. Sin teléfono ni mensaje: los pone la app con sus reglas de horario y frecuencia. */
+            contratos: components["schemas"]["CobroPropuestoDto"][];
+            /** @description De todos los que deben, también los omitidos. */
+            total_centavos: number;
+            /** @description Cuántos no cupieron en `contratos`. */
+            omitidos: number;
+        };
+        OpcionContratoDto: {
+            /** Format: uuid */
+            contrato_id: string;
+            /** Format: uuid */
+            unidad_id: string;
+            unidad: string;
+            direccion: string;
+        };
+        BorradorArregloDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            tipo: "ARREGLO";
+            /** Format: uuid */
+            contrato_id: string | null;
+            /** Format: uuid */
+            unidad_id: string | null;
+            unidad: string | null;
+            descripcion: string;
+            /** @enum {string} */
+            urgencia: "BAJO" | "MEDIO" | "ALTO";
+            /** @description Solo si tiene varios contratos activos y no se supo cuál es. */
+            opciones_contrato: components["schemas"]["OpcionContratoDto"][];
+            /** @description La decide el servidor por palabras clave (gas, fuego, inundación, chispas): muestra primero las líneas 123 y 164. */
+            emergencia: boolean;
+        };
         DestinoAccionDto: {
             /** @enum {string} */
             objeto: "CONTRATO" | "PAGO" | "ESTADO_CUENTA" | "RECIBO" | "PAZ_Y_SALVO" | "DOCUMENTO_CONTRATO";
@@ -3378,12 +3499,55 @@ export interface components {
             etiqueta: string;
             destino: components["schemas"]["DestinoAccionDto"];
         };
+        FilaTarjetaDto: {
+            etiqueta: string;
+            detalle?: string;
+            valor_centavos?: number;
+            /** @description Solo en BARRAS: el mismo mes del año anterior. */
+            valor_anterior_centavos?: number;
+            /** @description Un valor que no es dinero. */
+            valor_texto?: string;
+            /** @enum {string} */
+            tono: "NEUTRO" | "BIEN" | "ATENCION" | "VENCIDO";
+            /** @description A dónde lleva la fila al tocarla. */
+            destino?: components["schemas"]["DestinoAccionDto"];
+        };
+        TarjetaAsistenteDto: {
+            /** @enum {string} */
+            tipo: "CIFRAS" | "BARRAS" | "LISTA";
+            titulo: string;
+            subtitulo?: string;
+            /** @description Cuántas filas hay en total; solo viene si se recortaron. */
+            total?: number;
+            filas: components["schemas"]["FilaTarjetaDto"][];
+        };
+        FuenteLegalDto: {
+            /** @example Ley 820 de 2003 */
+            norma: string;
+            articulo: string;
+            titulo: string;
+            /** @description Fuente oficial. */
+            url: string;
+            /** @description AAAA-MM-DD en que se verificó. */
+            fecha_verificacion: string;
+        };
         RespuestaAsistenteDto: {
             /** @description Texto para la persona (sin enlaces). */
             respuesta: string;
             /** @description Botones que la persona puede tocar en la app (máximo 5, sin duplicados). Los arma el servidor. */
             acciones: components["schemas"]["AccionAsistenteDto"][];
             herramientas_usadas: string[];
+            /**
+             * Format: date-time
+             * @description Instante en que se leyeron los datos de la respuesta.
+             */
+            calculado_en: string;
+            /** @description Los datos de la respuesta, armados por el servidor. */
+            tarjetas: components["schemas"]["TarjetaAsistenteDto"][];
+            /** @description Normas verificadas que se consultaron para este mensaje. */
+            fuentes_legales: components["schemas"]["FuenteLegalDto"][];
+            /** @description Una propuesta para que la persona la revise y la confirme en la app. El servidor no guardó, creó ni envió nada. */
+            borrador: (components["schemas"]["BorradorContratoDto"] | components["schemas"]["BorradorCobrosDto"] | components["schemas"]["BorradorArregloDto"]) | null;
         };
     };
     responses: never;
