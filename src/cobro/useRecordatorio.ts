@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react';
+import { Linking } from 'react-native';
+
+import type { PanelArrendador } from '../api/panel';
+import { hoyBogota } from '../utilidades/fechas';
+import { fechaLimiteDeMora, motivoBloqueo } from './recordatorio';
+import { guardarRecordatorio, leerRecordatorio, suscribirRecordatorios } from './registro';
+import { type DatosRecordatorio, mensajeRecordatorio, numeroWhatsApp, urlWhatsApp } from './whatsapp';
+
+export type Moroso = PanelArrendador['morosos'][number];
+
+interface Opciones {
+  contratoId: string;
+  /** Teléfono del inquilino, tal como está guardado. */
+  telefono: string | null | undefined;
+  /** Lo que va en el mensaje; se arma al tocar, con el día de ese momento. */
+  datos: (hoy: string) => DatosRecordatorio;
+  ahora: Date;
+  onAbriendo?: () => void;
+  onNoAbrio?: () => void;
+}
+
+/**
+ * Las reglas de «escribir a quien debe», en un solo sitio para Cobrar, el contrato y el asistente: número
+ * válido, horario de la Ley 2300, una vez al día por contrato (registro de cortesía en este teléfono) y sin
+ * doble toque. Solo abre WhatsApp con el mensaje escrito: la persona termina el envío allá.
+ */
+export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo, onNoAbrio }: Opciones) {
+  // undefined: todavía leyendo el registro del día; null: nunca.
+  const [ultimo, setUltimo] = useState<string | null | undefined>(undefined);
+  const [fallo, setFallo] = useState(false);
+  const enCurso = useRef(false);
+
+  useEffect(() => {
+    let vigente = true;
+    const leer = () =>
+      void leerRecordatorio(contratoId).then((dia) => {
+        if (vigente) setUltimo(dia);
+      });
+    leer();
+    // Se pudo escribir desde otra pantalla que sigue abierta debajo (el chat y Cobrar).
+    const baja = suscribirRecordatorios(leer);
+    return () => {
+      vigente = false;
+      baja();
+    };
+  }, [contratoId]);
+
+  const numero = numeroWhatsApp(telefono);
+  const motivo = motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoyBogota(ahora), ahora });
+
+  async function escribir() {
+    if (enCurso.current || ultimo === undefined || numero === null) return;
+    const instante = new Date();
+    const hoy = hoyBogota(instante);
+    // Se revisa otra vez al tocar: el horario o el día pudieron cambiar desde el último pintado.
+    if (motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoy, ahora: instante }) !== null) return;
+    const mensaje = mensajeRecordatorio(datos(hoy));
+    enCurso.current = true;
+    setFallo(false);
+    onAbriendo?.();
+    try {
+      await Linking.openURL(urlWhatsApp(numero, mensaje));
+      await guardarRecordatorio(contratoId, hoy);
+      setUltimo(hoy);
+    } catch {
+      onNoAbrio?.();
+      setFallo(true);
+    } finally {
+      enCurso.current = false;
+    }
+  }
+
+  return {
+    escribir,
+    /** Por qué no se puede ahora; null si se puede. */
+    motivo,
+    /** El teléfono no sirve para WhatsApp. */
+    sinNumero: numero === null,
+    bloqueado: motivo !== null || ultimo === undefined,
+    /** No se pudo abrir WhatsApp. */
+    fallo,
+    olvidarFallo: () => setFallo(false),
+  };
+}
+
+/** El mismo hook con los datos de una fila del Panel. */
+export function useRecordatorioMoroso(m: Moroso, resto: Pick<Opciones, 'ahora' | 'onAbriendo' | 'onNoAbrio'>) {
+  return useRecordatorio({
+    ...resto,
+    contratoId: m.contrato_id,
+    telefono: m.telefono,
+    datos: (hoy) => ({
+      nombreInquilino: m.inquilino?.nombre,
+      lugar: `${m.unidad.nombre}, ${m.inmueble.direccion}`,
+      cantidad: m.periodos,
+      totalPendienteCentavos: m.monto_centavos,
+      periodoMasAntiguo: m.periodo_mas_antiguo,
+      fechaLimiteMasAntiguo: fechaLimiteDeMora(hoy, m.dias_mora),
+    }),
+  });
+}

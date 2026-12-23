@@ -1,17 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TEXTO_FUERA_DE_HORARIO } from '../../cobro/horario';
-import { motivoBloqueo } from '../../cobro/recordatorio';
-import { guardarRecordatorio, leerRecordatorio } from '../../cobro/registro';
-import {
-  type DatosRecordatorio,
-  mensajeRecordatorio,
-  numeroWhatsApp,
-  urlWhatsApp,
-} from '../../cobro/whatsapp';
+import { useRecordatorio } from '../../cobro/useRecordatorio';
+import type { DatosRecordatorio } from '../../cobro/whatsapp';
 import { colores, espaciado, v2 } from '../../tema';
-import { hoyBogota } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
 import { Boton } from '../Boton';
 import { Texto } from '../Texto';
@@ -80,57 +73,23 @@ export function BotonRecordatorio({
   variante = 'boton',
 }: Props) {
   const ahora = useAhora();
-  // undefined: todavía leyendo el registro; null: nunca se ha enviado.
-  const [ultimo, setUltimo] = useState<string | null | undefined>(undefined);
-  const [fallo, setFallo] = useState(false);
-  const enCurso = useRef(false);
-  const numero = numeroWhatsApp(telefono);
-
-  useEffect(() => {
-    let vigente = true;
-    void leerRecordatorio(contratoId).then((dia) => {
-      if (vigente) setUltimo(dia);
-    });
-    return () => {
-      vigente = false;
-    };
-  }, [contratoId]);
-
-  const motivo = motivoBloqueo({
-    numero,
-    yaEnviadoHoy: ultimo === hoyBogota(ahora),
+  const { escribir, motivo, bloqueado, fallo } = useRecordatorio({
+    contratoId,
+    telefono,
+    datos: () => datos,
     ahora,
   });
-
-  async function recordar() {
-    if (enCurso.current || ultimo === undefined || numero === null) return;
-    const instante = new Date();
-    const hoy = hoyBogota(instante);
-    // Se vuelve a revisar al tocar: el horario o el día pudieron cambiar desde el último pintado.
-    if (motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoy, ahora: instante }) !== null) return;
-    enCurso.current = true;
-    setFallo(false);
-    try {
-      await Linking.openURL(urlWhatsApp(numero, mensajeRecordatorio(datos)));
-      await guardarRecordatorio(contratoId, hoy);
-      setUltimo(hoy);
-    } catch {
-      setFallo(true);
-    } finally {
-      enCurso.current = false;
-    }
-  }
 
   return (
     <View testID="recordatorio-whatsapp" style={estilos.contenedor}>
       {variante === 'v2' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: motivo !== null || ultimo === undefined }}
-          disabled={motivo !== null || ultimo === undefined}
-          onPress={() => void recordar()}
+          accessibilityState={{ disabled: bloqueado }}
+          disabled={bloqueado}
+          onPress={() => void escribir()}
           hitSlop={6}
-          style={[estilos.accionV2, (motivo !== null || ultimo === undefined) && estilos.apagada]}
+          style={[estilos.accionV2, bloqueado && estilos.apagada]}
         >
           <TextoV2 variante="accionFila">Recordar por WhatsApp</TextoV2>
           <TextoV2 variante="accionFila">→</TextoV2>
@@ -139,8 +98,8 @@ export function BotonRecordatorio({
         <Boton
           titulo="Recordar por WhatsApp"
           variante="secundario"
-          deshabilitado={motivo !== null || ultimo === undefined}
-          onPress={() => void recordar()}
+          deshabilitado={bloqueado}
+          onPress={() => void escribir()}
         />
       )}
       {motivo === 'sin_telefono' ? (

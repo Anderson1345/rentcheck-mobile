@@ -1,15 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import type { PanelArrendador } from '../../../api/panel';
 import { puedeContactar } from '../../../cobro/horario';
-import { fechaLimiteDeMora, motivoBloqueo } from '../../../cobro/recordatorio';
-import { guardarRecordatorio, leerRecordatorio } from '../../../cobro/registro';
-import { mensajeRecordatorio, numeroWhatsApp, urlWhatsApp } from '../../../cobro/whatsapp';
+import { type Moroso, useRecordatorioMoroso } from '../../../cobro/useRecordatorio';
 import { type MesVencido, textoAtraso } from '../../../inicio/cobrar';
 import { fuentes, v2, v5 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { hoyBogota } from '../../../utilidades/fechas';
 import { TEXTO_SIN_TELEFONO } from '../../cobro/BotonRecordatorio';
 import { Ventana } from '../../v2/Ventana';
 import { BotonTexto } from '../BotonTexto';
@@ -19,7 +15,7 @@ import { IconoV5 } from '../iconos/IconoV5';
 export const TEXTO_YA_ABIERTO_HOY = 'Hoy ya abriste WhatsApp para este contrato.';
 
 interface Props {
-  moroso: PanelArrendador['morosos'][number];
+  moroso: Moroso;
   /** Meses en mora del panel. */
   meses: readonly MesVencido[];
   ahora: Date;
@@ -40,68 +36,38 @@ export function FilaMoroso({
   onNoAbrio,
   onVerPagos,
 }: Props) {
-  // undefined: todavía leyendo el registro del día; null: nunca.
-  const [ultimo, setUltimo] = useState<string | null | undefined>(undefined);
-  const [fallo, setFallo] = useState<string | null>(null);
-  const enCurso = useRef(false);
+  const recordatorio = useRecordatorioMoroso(m, { ahora, onAbriendo, onNoAbrio });
+  const { motivo, sinNumero } = recordatorio;
+  const [falloLlamar, setFalloLlamar] = useState(false);
   const contratoId = m.contrato_id;
-
-  useEffect(() => {
-    let vigente = true;
-    void leerRecordatorio(contratoId).then((dia) => {
-      if (vigente) setUltimo(dia);
-    });
-    return () => {
-      vigente = false;
-    };
-  }, [contratoId]);
 
   const nombre = m.inquilino?.nombre || m.unidad.nombre;
   const telefono = m.telefono;
-  const numero = numeroWhatsApp(telefono);
   const marcable = (telefono ?? '').replace(/[^\d+]/g, '');
   const conTelefono = marcable.length >= 7;
-  const motivo = motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoyBogota(ahora), ahora });
   const enHorario = puedeContactar(ahora);
 
-  async function escribir() {
-    if (enCurso.current || ultimo === undefined || numero === null) return;
-    const instante = new Date();
-    const hoy = hoyBogota(instante);
-    // Se revisa otra vez al tocar: el horario o el día pudieron cambiar desde el último pintado.
-    if (motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoy, ahora: instante }) !== null) return;
-    const mensaje = mensajeRecordatorio({
-      nombreInquilino: m.inquilino?.nombre,
-      lugar: `${m.unidad.nombre}, ${m.inmueble.direccion}`,
-      cantidad: m.periodos,
-      totalPendienteCentavos: m.monto_centavos,
-      periodoMasAntiguo: m.periodo_mas_antiguo,
-      fechaLimiteMasAntiguo: fechaLimiteDeMora(hoy, m.dias_mora),
-    });
-    enCurso.current = true;
-    setFallo(null);
-    onAbriendo();
-    try {
-      await Linking.openURL(urlWhatsApp(numero, mensaje));
-      await guardarRecordatorio(contratoId, hoy);
-      setUltimo(hoy);
-    } catch {
-      onNoAbrio();
-      setFallo('No pudimos abrir WhatsApp.');
-    } finally {
-      enCurso.current = false;
-    }
+  function escribir() {
+    setFalloLlamar(false);
+    void recordatorio.escribir();
   }
 
   async function llamar() {
     if (!conTelefono || !puedeContactar(new Date())) return;
-    setFallo(null);
+    recordatorio.olvidarFallo();
+    setFalloLlamar(false);
     try {
       await Linking.openURL(`tel:${marcable}`);
     } catch {
-      setFallo('No pudimos abrir el teléfono.');
+      setFalloLlamar(true);
     }
   }
+
+  const fallo = recordatorio.fallo
+    ? 'No pudimos abrir WhatsApp.'
+    : falloLlamar
+      ? 'No pudimos abrir el teléfono.'
+      : null;
 
   return (
     <View
@@ -145,8 +111,8 @@ export function FilaMoroso({
           <BotonTexto
             titulo="Escribir"
             accessibilityLabel={`Escribir a ${nombre}`}
-            deshabilitado={motivo !== null || ultimo === undefined}
-            onPress={() => void escribir()}
+            deshabilitado={recordatorio.bloqueado}
+            onPress={escribir}
           />
         )}
         <BotonTexto
@@ -162,7 +128,7 @@ export function FilaMoroso({
         />
       </View>
       {!conTelefono ? <Text style={estilos.nota}>{TEXTO_SIN_TELEFONO}</Text> : null}
-      {conTelefono && numero === null ? (
+      {conTelefono && sinNumero ? (
         <Text style={estilos.nota}>Ese número no sirve para WhatsApp.</Text>
       ) : null}
       {motivo === 'ya_enviado' && marca !== 'abierto' ? (

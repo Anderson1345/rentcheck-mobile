@@ -22,7 +22,7 @@ import {
   type MensajeChat,
 } from '@/asistente/conversacion';
 import { SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
-import { resumenDeTexto, textoConsultado } from '@/asistente/textos';
+import { mencionaEmergencia, resumenDeTexto, textoConsultado } from '@/asistente/textos';
 import { useConversacion } from '@/asistente/useConversacion';
 import type { RolSesion } from '@/sesion/tipos';
 import { fuentes, v5 } from '@/tema';
@@ -33,6 +33,7 @@ import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useReducirMovimiento } from '@/componentes/v2/useReducirMovimiento';
 import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
 
+import { AvisoEmergencia } from '../AvisoEmergencia';
 import { Boton } from '../Boton';
 import { BotonTexto } from '../BotonTexto';
 import { Ceja } from '../Ceja';
@@ -40,6 +41,8 @@ import { CabeceraPantalla } from '../PantallaV5';
 import { FilaCola } from '../FilaCola';
 import { Papel } from '../Papel';
 import { Titular } from '../Titular';
+import { BorradorArregloChat } from './BorradorArregloChat';
+import { BorradorCobrosChat } from './BorradorCobrosChat';
 import { BorradorContratoChat } from './BorradorContratoChat';
 import { FuentesLegales } from './FuentesLegales';
 import { TarjetaRespuesta } from './TarjetaRespuesta';
@@ -331,13 +334,22 @@ function FichaRespuesta({ mensaje, reemplazado, abriendo, onEjecutar }: PropsTur
     ? resumenDeTexto(mensaje.texto, borrador)
     : { resumen: mensaje.texto, hayMas: false };
   const texto = verTodo ? mensaje.texto : resumen;
+  const emergencia =
+    (borrador?.tipo === 'ARREGLO' && borrador.emergencia) || mencionaEmergencia(mensaje.texto);
   return (
     <Papel style={estilos.ficha} estiloContenido={estilos.respuesta}>
+      {emergencia ? <AvisoEmergencia conLlamadas /> : null}
       <View testID="burbuja-asistente" accessible accessibilityLabel={`Asistente: ${texto}`}>
         <TextoV2 variante="cuerpo">{texto}</TextoV2>
       </View>
       {borrador?.tipo === 'CONTRATO' ? (
         <BorradorContratoChat mensaje={mensaje} borrador={borrador} reemplazado={reemplazado} />
+      ) : null}
+      {borrador?.tipo === 'COBROS' ? (
+        <BorradorCobrosChat mensaje={mensaje} borrador={borrador} reemplazado={reemplazado} />
+      ) : null}
+      {borrador?.tipo === 'ARREGLO' ? (
+        <BorradorArregloChat mensaje={mensaje} borrador={borrador} reemplazado={reemplazado} />
       ) : null}
       {hayMas ? (
         <BotonTexto

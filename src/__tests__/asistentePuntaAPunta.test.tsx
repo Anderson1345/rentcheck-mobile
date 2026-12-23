@@ -1,16 +1,24 @@
 // De la frase a la pantalla donde la persona confirma, con la API simulada y una navegación mínima: solo se
 // monta la pantalla de arriba, así que todo lo que sobrevive entre pantallas viene de la memoria (IA2-A).
 import { Fragment, useSyncExternalStore } from 'react';
-import { Text } from 'react-native';
+import { AppState, type AppStateStatus, Linking, Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import AsistenteArrendador from '../../app/(arrendador)/asistente-arrendador';
+import Cobrar from '../../app/(arrendador)/cobrar';
 import Nuevo from '../../app/(arrendador)/contrato/nuevo';
+import AsistenteInquilino from '../../app/(inquilino)/asistente';
+import NuevaSolicitud from '../../app/(inquilino)/nueva-solicitud';
+import type { PanelArrendador } from '../api/panel';
 import { duenoDe, leerAsistente, leerEntrega } from '../asistente/memoria';
+import { reiniciarRegistroEnMemoria } from '../cobro/registro';
+import { TEXTO_EMERGENCIA } from '../componentes/v5/AvisoEmergencia';
 import { CLAVE_BORRADOR } from '../contratos/borrador';
+import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
+import { panelEjemplo } from '../pruebas/datosPanel';
 import { campoDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import type { DatosSesion } from '../sesion/tipos';
@@ -39,6 +47,7 @@ const mockRouter = {
 };
 const mockGet = jest.fn();
 const mockPost = jest.fn();
+const mockSubir = jest.fn();
 const mockLlavero = new Map<string, string>();
 let mockGuardarFalla = false;
 
@@ -70,12 +79,20 @@ jest.mock('../api/cliente', () => ({
   api: {
     get: (...a: unknown[]) => mockGet(...a),
     post: (...a: unknown[]) => mockPost(...a),
+    subirArchivo: (...a: unknown[]) => mockSubir(...a),
   },
 }));
 
 const PANTALLAS: Record<string, () => React.ReactNode> = {
   '/asistente-arrendador': () => <AsistenteArrendador />,
   '/contrato/nuevo': () => <Nuevo />,
+  '/cobrar': () => <Cobrar />,
+  '/asistente': () => <AsistenteInquilino />,
+  '/nueva-solicitud': () => (
+    <ContratoSeleccionadoProvider>
+      <NuevaSolicitud />
+    </ContratoSeleccionadoProvider>
+  ),
 };
 
 function Navegacion() {
@@ -95,6 +112,11 @@ const ARRENDADOR: DatosSesion = {
   token: crearToken({ id: 'a1', exp: 4_102_444_800 }),
   rol: 'arrendador',
   usuario: { id: 'a1', nombre: 'Marta Ríos', correo: 'marta@ejemplo.com' },
+};
+const INQUILINO: DatosSesion = {
+  token: crearToken({ inquilinoId: 'q1', exp: 4_102_444_800 }),
+  rol: 'inquilino',
+  usuario: { id: 'q1', nombre: 'Camilo Pardo', correo: 'camilo@ejemplo.com' },
 };
 const UNIDADES = [
   unidadEjemplo({ id: 'u1', nombre: 'Apto 101', canon_base_centavos: 180_000_000 }),
@@ -124,6 +146,8 @@ const SIN_UNIDAD = contrato(
 
 let borradorDelServidor: unknown;
 let contratos: unknown[];
+let panel: PanelArrendador;
+let textoDelServidor: string;
 
 type Montada = Awaited<ReturnType<typeof renderizarPantalla>>;
 type Raiz = Montada['raiz'];
@@ -158,19 +182,33 @@ beforeEach(() => {
   mockLlavero.clear();
   mockGuardarFalla = false;
   contratos = [];
+  textoDelServidor = 'Preparé el borrador.\nArriendo de Apto 101.';
+  panel = panelCon(moroso('c1', '3001234567'), moroso('c2', '3109998888'), moroso('c3', null));
+  reiniciarRegistroEnMemoria();
+  mockSubir.mockReset().mockResolvedValue({ id: 's1' });
+  jest.restoreAllMocks();
+  abrirUrl = jest.spyOn(Linking, 'openURL');
+  abrirUrl.mockReset().mockResolvedValue(true);
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_evento, oyente) => {
+    const alCambiar = oyente as (e: AppStateStatus) => void;
+    alVolver.add(alCambiar);
+    return { remove: () => void alVolver.delete(alCambiar) };
+  });
   borradorDelServidor = contrato();
   mockGet.mockReset().mockImplementation(async (ruta: string) => {
     if (ruta === '/arrendadores/perfil') return PERFIL;
     if (ruta === '/inmuebles') return [inmuebleEjemplo({ id: 'i1', direccion: 'Calle 1', unidades: UNIDADES })];
     if (ruta === '/contratos') return contratos;
     if (ruta === '/inquilinos') return [];
+    if (ruta === '/arrendadores/panel') return panel;
+    if (ruta === '/inquilino/contratos') return CONTRATOS_INQUILINO;
     if (ruta === '/auth/capacidades') return { ia: { activa: true } };
     throw new Error(`GET ${ruta}`);
   });
   mockPost.mockReset().mockImplementation(async (ruta: string) => {
     if (ruta === '/asistente/mensaje') {
       return {
-        respuesta: 'Preparé el borrador.\nArriendo de Apto 101.',
+        respuesta: textoDelServidor,
         acciones: [], herramientas_usadas: [], tarjetas: [], fuentes_legales: [],
         calculado_en: '2026-10-02T17:00:00Z', borrador: borradorDelServidor,
       };
@@ -185,6 +223,54 @@ const PERFIL = {
   id: 'a1', nombre: 'Marta', correo: 'm@x.co', telefono: '3', cedula: '1020304050', foto_cedula_nit_url: null,
   creado_en: 'x', llave_breb: '3105550101',
 };
+
+let abrirUrl: jest.SpyInstance;
+const alVolver = new Set<(e: AppStateStatus) => void>();
+const volverALaApp = async () => {
+  await act(async () => {
+    alVolver.forEach((o) => o('active'));
+  });
+  await esperar();
+};
+
+type Moroso = PanelArrendador['morosos'][number];
+function moroso(id: string, telefono: string | null, extra: Partial<Moroso> = {}): Moroso {
+  return {
+    contrato_id: id, telefono, unidad: { id: `u-${id}`, nombre: `Unidad ${id}` },
+    inmueble: { id: 'i1', direccion: 'Calle 1' }, inquilino: { nombre: `Persona ${id}` }, periodos: 1,
+    monto_centavos: 100_000_000, dias_mora: 27, periodos_detalle: [], periodo_mas_antiguo: '2026-09-01', ...extra,
+  };
+}
+function panelCon(...morosos: Moroso[]): PanelArrendador {
+  return panelEjemplo({
+    mes: '2026-10', calculado_para: '2026-10-02', morosos,
+    mora: { contratos: morosos.length, periodos: morosos.length, total_centavos: 300_000_000 },
+  });
+}
+const cobros = (...ids: string[]) => ({
+  tipo: 'COBROS',
+  contratos: ids.map((id) => ({
+    contrato_id: id, inquilino: `Persona ${id}`, unidad: `Unidad ${id}`, saldo_centavos: 100_000_000, periodos: 1,
+    dias_mora: 27, periodo_mas_antiguo: '2026-09-01',
+  })),
+  total_centavos: 300_000_000,
+  omitidos: 2,
+});
+const deshabilitado = (raiz: Raiz, nombre: string) =>
+  raiz.root.find(
+    (n) => n.props.accessibilityLabel === nombre && typeof n.props.onPress === 'function' && !!n.props.accessibilityState,
+  ).props.accessibilityState.disabled;
+
+const contratoInquilino = (id: string, unidad: string) => ({
+  id, estado: 'ACTIVO', fecha_inicio: '2026-01-01T00:00:00Z', fecha_fin: '2026-12-31T00:00:00Z',
+  canon_centavos: 100_000_000, dia_pago: 5, unidad: { id: `u-${id}`, nombre: unidad, tipo: 'APARTAMENTO' },
+  inmueble: { id: 'i1', direccion: 'Calle 1', ciudad: 'Bogotá' }, arrendador: { nombre: 'Marta' },
+});
+const CONTRATOS_INQUILINO = [contratoInquilino('c1', 'Apto 101'), contratoInquilino('c2', 'Apto 102')];
+const arreglo = (extra: object = {}) => ({
+  tipo: 'ARREGLO', contrato_id: 'c2', unidad_id: 'u-c2', unidad: 'Apto 102', descripcion: 'Gotea la llave',
+  urgencia: 'ALTO', opciones_contrato: [], emergencia: false, ...extra,
+});
 
 describe('contrato en una frase', () => {
   it('frase → borrador → formulario → crear, y el chat lo marca como creado', async () => {
@@ -401,4 +487,168 @@ it('cerrar sesión con un borrador pendiente no deja nada en memoria', async () 
   await act(async () => controlador.cerrarSesion());
   expect(leerAsistente(duenoDe('arrendador', 'a1')).mensajes).toEqual([]);
   expect(leerEntrega('CONTRATO')).toBeNull();
+});
+
+describe('cobros preparados', () => {
+  it('«Escribir» abre WhatsApp con el mensaje de Cobrar, uno a la vez, y al volver señala el que sigue', async () => {
+    borradorDelServidor = cobros('c1', 'c2', 'c3');
+    const { raiz } = await abrir('/asistente-arrendador');
+    await preguntar(raiz);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining([
+        'Cobros listos para enviar', 'Aún no se ha enviado', '$ 3.000.000', '1 mes · 27 días de mora',
+        'Sin teléfono válido', 'Quedan 2 contratos por fuera de esta lista.',
+      ]),
+    );
+    // Preparar no abre nada.
+    expect(abrirUrl).not.toHaveBeenCalled();
+    await tocar(raiz, 'Escribir a Persona c1');
+    expect(abrirUrl).toHaveBeenCalledTimes(1);
+    const url = decodeURIComponent(abrirUrl.mock.calls[0][0]);
+    expect(url).toContain('https://wa.me/573001234567?text=Hola Persona, te escribo por el arriendo de Unidad c1, Calle 1.');
+    // Todavía no ha vuelto: no se da por abierto.
+    expect(textosDe(raiz)).toContain('Aún no se ha enviado');
+    await volverALaApp();
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Abierto', 'Sigue', 'Abierto en WhatsApp: 1 de 3']));
+    expect(abrirUrl).toHaveBeenCalledTimes(1);
+    expect(enviosAlServidor()).toEqual([]);
+
+    // La misma regla de una vez al día vale en Cobrar.
+    await tocar(raiz, 'Ver todos en Cobrar');
+    expect(deshabilitado(raiz, 'Escribir a Persona c1')).toBe(true);
+    expect(deshabilitado(raiz, 'Escribir a Persona c2')).toBe(false);
+    // Y al volver al chat el recorrido sigue donde iba.
+    await act(async () => mockRouter.back());
+    await esperar();
+    expect(textosDe(raiz)).toContain('Abierto en WhatsApp: 1 de 3');
+  });
+
+  it('si solo había uno, al volver queda «Abierto en WhatsApp»', async () => {
+    borradorDelServidor = cobros('c1');
+    const { raiz } = await abrir('/asistente-arrendador');
+    await preguntar(raiz);
+    await tocar(raiz, 'Escribir a Persona c1');
+    await volverALaApp();
+    expect(textosDe(raiz)).toContain('Abierto en WhatsApp');
+    expect(textosDe(raiz)).not.toContain('Cobros listos para enviar');
+  });
+
+  it('el que ya no debe no se puede escribir, y manda el saldo de ahora', async () => {
+    panel = panelCon(moroso('c2', '3109998888', { monto_centavos: 40_000_000 }));
+    borradorDelServidor = cobros('c1', 'c2');
+    const { raiz } = await abrir('/asistente-arrendador');
+    await preguntar(raiz);
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Ya no debe: no hace falta escribirle.', '$ 400.000']));
+    expect(raiz.root.findAllByProps({ accessibilityLabel: 'Escribir a Persona c1' })).toHaveLength(0);
+    await tocar(raiz, 'Escribir a Persona c2');
+    expect(decodeURIComponent(abrirUrl.mock.calls[0][0])).toContain('$ 400.000');
+  });
+
+  it('con la lista del Panel recortada no afirma que ya pagó', async () => {
+    panel = { ...panelCon(moroso('c2', '3109998888')), mora: { contratos: 60, periodos: 60, total_centavos: 1 } };
+    borradorDelServidor = cobros('c1');
+    const { raiz } = await abrir('/asistente-arrendador');
+    await preguntar(raiz);
+    expect(textosDe(raiz)).toContain('No pudimos confirmar si aún debe. Míralo en Pagos.');
+  });
+
+  it('fuera de horario no deja escribir', async () => {
+    fijarReloj('2026-10-04T17:00:00Z'); // domingo
+    borradorDelServidor = cobros('c1');
+    const { raiz } = await abrir('/asistente-arrendador');
+    await preguntar(raiz);
+    expect(deshabilitado(raiz, 'Escribir a Persona c1')).toBe(true);
+    expect(textosDe(raiz).join(' ')).toContain('Ley 2300');
+  });
+
+  it('si WhatsApp no abre, lo dice y no lo marca', async () => {
+    abrirUrl.mockRejectedValue(new Error('x'));
+    borradorDelServidor = cobros('c1');
+    const { raiz } = await abrir('/asistente-arrendador');
+    await preguntar(raiz);
+    await tocar(raiz, 'Escribir a Persona c1');
+    await volverALaApp();
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['No pudimos abrir WhatsApp.', 'Aún no se ha enviado']));
+  });
+});
+
+describe('arreglo preparado', () => {
+  it('se elige la unidad en el chat, se revisa y se envía a ese contrato', async () => {
+    borradorDelServidor = arreglo({
+      contrato_id: null, unidad_id: null, unidad: null,
+      opciones_contrato: CONTRATOS_INQUILINO.map((c) => ({
+        contrato_id: c.id, unidad_id: c.unidad.id, unidad: c.unidad.nombre, direccion: 'Calle 1',
+      })),
+    });
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Solicitud por revisar', 'Aún no se ha enviado', 'Urgente']));
+    expect(deshabilitado(raiz, 'Revisar solicitud')).toBe(true);
+    await tocar(raiz, 'Apto 102, Calle 1');
+    await tocar(raiz, 'Revisar solicitud');
+    expect(mockNav.pila[1]).toEqual({ pathname: '/nueva-solicitud', params: { desde: 'asistente' } });
+    expect(leerEntrega('ARREGLO')).toBeNull();
+    expect(campoDe(raiz, 'Descripción')?.props.value).toBe('Gotea la llave');
+    expect(mockSubir).not.toHaveBeenCalled();
+    await tocar(raiz, 'Enviar solicitud');
+    expect(mockSubir).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(mockSubir.mock.calls[0])).toContain('u-c2');
+    await tocar(raiz, 'Volver al asistente');
+    expect(textosDe(raiz)).toContain('Solicitud enviada');
+    expect(hayBoton(raiz, 'Revisar solicitud')).toBe(false);
+  });
+
+  it('salir sin enviar no lo marca como enviado', async () => {
+    borradorDelServidor = arreglo();
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    await tocar(raiz, 'Revisar solicitud');
+    await act(async () => mockRouter.back());
+    await esperar();
+    expect(textosDe(raiz)).toContain('Aún no se ha enviado');
+  });
+
+  it('una emergencia va antes del texto y las llamadas abren el teléfono sin marcar', async () => {
+    textoDelServidor = 'Si hay peligro, llama primero al 123, o al 164 si es gas.\nPreparé la solicitud.\nHuele a gas.';
+    borradorDelServidor = arreglo({ emergencia: true });
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    const orden = raiz.root
+      .findAll((n) => typeof n.type === 'string' && typeof n.props.accessibilityLabel === 'string')
+      .map((n) => n.props.accessibilityLabel as string);
+    const aviso = orden.indexOf(TEXTO_EMERGENCIA);
+    expect(aviso).toBeGreaterThan(-1);
+    expect(aviso).toBeLessThan(orden.findIndex((e) => e.startsWith('Asistente: ')));
+    expect(orden.indexOf('Llamar al 164')).toBeLessThan(orden.findIndex((e) => e.startsWith('Asistente: ')));
+    await tocar(raiz, 'Llamar al 123');
+    await tocar(raiz, 'Llamar al 164');
+    expect(abrirUrl.mock.calls).toEqual([['tel:123'], ['tel:164']]);
+  });
+
+  it('el aviso sale también si el servidor no preparó una solicitud', async () => {
+    textoDelServidor = 'Si hay peligro, llama primero al 123, o al 164 si es gas.\nNo tienes un contrato activo.';
+    borradorDelServidor = null;
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    expect(hayBoton(raiz, 'Llamar al 123')).toBe(true);
+  });
+});
+
+describe('compatibilidad', () => {
+  it('un servidor anterior, sin los campos nuevos, funciona como antes', async () => {
+    const { raiz } = await abrir('/asistente-arrendador');
+    mockPost.mockResolvedValue({ respuesta: 'Hola.', acciones: [], herramientas_usadas: [] });
+    await preguntar(raiz);
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Hola.', 'Consultado a las 12:00 p. m.']));
+  });
+
+  it('un tipo de borrador o de tarjeta desconocido se ignora y el texto sale completo', async () => {
+    const { raiz } = await abrir('/asistente-arrendador');
+    mockPost.mockResolvedValue({
+      respuesta: 'Uno.\nDos.', acciones: [], herramientas_usadas: [], borrador: { tipo: 'OTRO' }, tarjetas: [{ tipo: 'MAPA' }],
+    });
+    await preguntar(raiz);
+    expect(textosDe(raiz)).toContain('Uno.\nDos.');
+    expect(raiz.root.findAllByProps({ testID: 'borrador-asistente' })).toHaveLength(0);
+  });
 });

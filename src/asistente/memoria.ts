@@ -3,6 +3,7 @@
 // otro dueño se lee vacía. La borran «Nueva consulta» y la sesión (al arrancar la app, al entrar y al cerrar, a
 // mano o por 401: ver sesion/controlador). Sin React y sin API: aquí solo está el estado.
 import type { RolSesion } from '../sesion/tipos';
+import type { UrgenciaSolicitud } from '../api/mantenimiento';
 import type { BorradorGuardado } from '../contratos/borrador';
 import { claveDeMensaje, type MensajeChat, type UsoBorrador } from './conversacion';
 
@@ -22,7 +23,16 @@ export interface EstadoAsistente {
  * Un borrador que va del chat a la pantalla donde se revisa. Viaja por aquí y no por la URL; la pantalla lo
  * suelta apenas lo recibe.
  */
-export type Entrega = { tipo: 'CONTRATO'; borrador: BorradorGuardado };
+export type Entrega =
+  | { tipo: 'CONTRATO'; borrador: BorradorGuardado }
+  | {
+      tipo: 'ARREGLO';
+      /** El mensaje del chat del que salió (para marcarlo como enviado). */
+      clave: string;
+      contratoId: string;
+      descripcion: string;
+      urgencia: UrgenciaSolicitud;
+    };
 
 const VACIO: EstadoAsistente = {
   mensajes: [],

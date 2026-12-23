@@ -114,6 +114,9 @@ export function textoDeFaltantes({ faltantes }: BorradorDeContrato, unidadElegid
   return `Falta: ${lista}. Lo completas en el formulario.`;
 }
 
+/** ¿El servidor pide llamar primero a emergencias, aunque no haya preparado una solicitud? */
+export const mencionaEmergencia = (texto: string) => /llama primero al 123/i.test(texto);
+
 /** El servidor pide llamar primero a emergencias: esa línea nunca se oculta. */
 const EMERGENCIA = /llama primero al 123|peligro/i;
 const IMPORTANTE = /^no (pude|encontré|sé)|coinciden/i;

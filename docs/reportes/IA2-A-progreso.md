@@ -21,3 +21,9 @@ Rama `feat/ia2-a-asistente` (carril A, dueño de compartidos).
 - Texto del servidor: primera línea, preguntas, lo que no se pudo y avisos que la ficha no muestra; lo demás en «Ver todo».
 - «Escribirlo en una frase» en el primer paso de Nuevo contrato.
 - `src/__tests__/asistentePuntaAPunta.test.tsx` recorre las pantallas reales con la API simulada.
+
+## Fase 4 · Cobros y arreglos — hecha
+- `src/cobro/useRecordatorio.ts`: todas las reglas de «escribir a quien debe» en un hook. Lo usan Cobrar (`FilaMoroso`), el contrato (`BotonRecordatorio`) y el chat. Las pruebas de Cobrar y del recordatorio no cambiaron.
+- COBROS: teléfono, saldo y mensaje salen del Panel de ahora. Quien ya no debe no se puede escribir. Al volver de WhatsApp, «Abierto» y «Sigue».
+- ARREGLO: se elige la unidad en el chat si hay varias; «Revisar solicitud» abre Nueva solicitud con los datos puestos y al enviar se marca «Solicitud enviada».
+- Emergencia: `AvisoEmergencia` con «Llamar al 123» y «Llamar al 164», antes del texto.
