@@ -219,7 +219,9 @@ describe('CampoTexto', () => {
   it('el código de seis dígitos hereda la estructura (etiqueta fuera) y solo admite números', () => {
     const cambios: string[] = [];
     const raiz = renderizar(<CampoCodigoSeisDigitos valor="" onCambio={(d) => cambios.push(d)} />);
-    expect(textos(caja(raiz))).not.toContain('Código de verificación');
+    const suCaja = raiz.root.findByProps({ testID: 'campo-acceso-v5' });
+    expect(textos(suCaja)).not.toContain('Código de verificación');
+    expect(textos(raiz.root)).toContain('Código de verificación');
     act(() => entrada(raiz).props.onChangeText('12a34b56789'));
     expect(cambios).toEqual(['123456']);
   });

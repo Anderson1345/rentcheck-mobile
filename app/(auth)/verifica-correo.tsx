@@ -2,18 +2,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { reenviarVerificacion, verificarCorreo } from '@/api/auth';
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { Boton } from '@/componentes/Boton';
 import { CampoCodigoSeisDigitos } from '@/componentes/CampoCodigoSeisDigitos';
-import { PantallaFormulario } from '@/componentes/PantallaFormulario';
-import { Superficie } from '@/componentes/Superficie';
-import { Texto } from '@/componentes/Texto';
+import { AvisoIngreso } from '@/componentes/v5/acceso/AvisoIngreso';
+import { PantallaAccesoV5 } from '@/componentes/v5/acceso/PantallaAccesoV5';
+import { Boton } from '@/componentes/v5/Boton';
 import { type DatosVerificacion, esquemaVerificacion } from '@/sesion/esquemas';
-import { colores, espaciado } from '@/tema';
+import { fuentes, v5 } from '@/tema';
 import { useCuentaRegresiva } from '@/utilidades/cuentaRegresiva';
 
 const SEGUNDOS_ENTRE_ENVIOS = 60;
@@ -91,66 +90,65 @@ export default function VerificaCorreo() {
 
   if (verificado) {
     return (
-      <PantallaFormulario titulo="Correo verificado" subtitulo="Todo listo">
-        <Superficie style={estilos.tarjeta}>
-          <Texto variante="tituloSeccion" accessibilityRole="header">
-            Correo verificado
-          </Texto>
-          <Texto variante="cuerpo" color={colores.textoSecundario}>
-            Ya puedes iniciar sesión con tu correo y tu contraseña.
-          </Texto>
-        </Superficie>
-        <Boton titulo="Ir a iniciar sesión" ancho="completo" onPress={irAlLogin} />
-      </PantallaFormulario>
+      <PantallaAccesoV5
+        etiqueta="RentCheck"
+        titulo="Correo verificado"
+        pie={<Boton titulo="Ir a iniciar sesión" onPress={irAlLogin} />}
+      >
+        <Text style={estilos.texto}>Ya puedes iniciar sesión con tu correo y tu contraseña.</Text>
+      </PantallaAccesoV5>
     );
   }
 
   return (
-    <PantallaFormulario titulo="Revisa tu correo" subtitulo="Falta un paso">
-      <Superficie style={estilos.tarjeta}>
-        <Texto variante="tituloSeccion">Escribe el código que te enviamos</Texto>
-        <Texto variante="cuerpo" color={colores.textoSecundario}>
+    <PantallaAccesoV5
+      etiqueta={esInquilino ? 'Inquilino' : 'Arrendador'}
+      titulo="Revisa tu correo"
+      pie={
+        <>
+          <Boton
+            titulo="Verificar"
+            tituloCargando="Verificando…"
+            cargando={isSubmitting}
+            onPress={() => void alVerificar()}
+          />
+          <Boton
+            titulo={restantes > 0 ? `Reenviar código (${restantes} s)` : 'Reenviar código'}
+            variante="linea"
+            deshabilitado={restantes > 0 || reenviando}
+            onPress={() => void alReenviar()}
+          />
+        </>
+      }
+    >
+      <View style={estilos.campos}>
+        <Text style={estilos.texto}>
           {correo
             ? `Te enviamos un código de 6 dígitos a ${correo}. Vale 10 minutos.`
             : 'Te enviamos un código de 6 dígitos. Vale 10 minutos.'}
-        </Texto>
-      </Superficie>
-
-      {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
-      {avisoReenvio ? <Aviso tono="exito" mensaje={avisoReenvio} /> : null}
-
-      <Controller
-        control={control}
-        name="codigo"
-        render={({ field }) => (
-          <CampoCodigoSeisDigitos
-            valor={field.value}
-            onCambio={field.onChange}
-            onBlur={field.onBlur}
-            error={errors.codigo?.message}
-            returnKeyType="go"
-            onSubmitEditing={() => void alVerificar()}
-          />
-        )}
-      />
-      <Boton
-        titulo="Verificar"
-        tituloCargando="Verificando…"
-        cargando={isSubmitting}
-        ancho="completo"
-        onPress={() => void alVerificar()}
-      />
-      <Boton
-        titulo={restantes > 0 ? `Reenviar código (${restantes} s)` : 'Reenviar código'}
-        variante="secundario"
-        ancho="completo"
-        deshabilitado={restantes > 0 || reenviando}
-        onPress={() => void alReenviar()}
-      />
-    </PantallaFormulario>
+        </Text>
+        {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
+        {avisoReenvio ? <Aviso tono="exito" mensaje={avisoReenvio} /> : null}
+        <Controller
+          control={control}
+          name="codigo"
+          render={({ field }) => (
+            <CampoCodigoSeisDigitos
+              valor={field.value}
+              onCambio={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.codigo?.message}
+              returnKeyType="go"
+              onSubmitEditing={() => void alVerificar()}
+            />
+          )}
+        />
+      </View>
+    </PantallaAccesoV5>
   );
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { gap: espaciado.xs },
+  campos: { gap: 14 },
+  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
 });

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
 import { conAlfa, v5 } from '@/tema';
 import { Ceja } from '../Ceja';
 import { IconoV5 } from '../iconos/IconoV5';
@@ -31,12 +32,19 @@ const ALTO_FRANJA = 150;
 export function PantallaAccesoV5({ etiqueta, titulo, onVolver, pie, children, testID }: Props) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  // En Android la ventana va borde a borde y no se encoge: se mide cuánto tapa el teclado.
+  const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   return (
-    <View testID={testID} style={estilos.pantalla}>
+    <View
+      ref={ref}
+      collapsable={false}
+      onLayout={alMedir}
+      testID={testID}
+      style={[estilos.pantalla, { paddingBottom: solapamiento }]}
+    >
       <StatusBar style="light" />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
         contentContainerStyle={estilos.contenido}
       >
@@ -52,7 +60,11 @@ export function PantallaAccesoV5({ etiqueta, titulo, onVolver, pie, children, te
             accessibilityRole="button"
             accessibilityLabel="Atrás"
             onPress={onVolver ?? (() => router.back())}
-            style={({ pressed }) => [estilos.atras, { top: top + 14 }, pressed && estilos.presionado]}
+            style={({ pressed }) => [
+              estilos.atras,
+              { top: top + 14 },
+              pressed && estilos.presionado,
+            ]}
           >
             <IconoV5 nombre="atras" tamano={22} color={v5.colores.crema} grosor={2.2} />
           </Pressable>

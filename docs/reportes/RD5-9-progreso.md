@@ -7,11 +7,11 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 | 1 · Limpieza | hecha |
 | 2 · Arreglos y piezas | hecha |
 | 3 · Arrendador (11 pantallas) | hecha |
-| 4 · Acceso (3 pantallas) | pendiente |
+| 4 · Acceso (3 pantallas) | hecha |
 | 5 · Inquilino (10 pantallas) | pendiente |
 | 6 · Barrido y cierre | pendiente |
 
-**Siguiente paso:** fase 4, recuperar, restablecer y verificar correo.
+**Siguiente paso:** fase 5, pantallas del inquilino.
 
 ## Fase 1
 - 47 archivos sin uso (6.970 líneas), la misma cuenta del chat guía. Otros 6 (986 líneas) solo los usaba la galería vieja: `AnilloRecaudo`, `GraficaAreaIngresos`, `MiniPlanoOcupacion`, `geometria`, `NavInferior` y `v2/acceso/PantallaAcceso` (esta la usaba `rol.tsx`).
@@ -41,3 +41,8 @@ Rama `feat/rd5-9-cierre-v5`, desde `main` d6fb85f. Suite base: 175 suites y 3.17
 - Pruebas ajustadas: `Boton`, `CampoFormulario` y `PortadaInmueble` (aspecto v5); `contratosLectura` y `terminacionCorreccion` («Compartir código» es «Enviar por WhatsApp»); `inmuebleCrear` (5 campos, por el avalúo); `pazYSalvoArrendador` (el contrato simulado trae unidad e inquilino); `esquemas` (avalúo vacío en los datos).
 - Pruebas nuevas: tope legal al corregir, avalúo, cambio de momento del inventario, tarjeta de la llave en el perfil.
 - Suite completa: 171 suites y 3.378 pruebas en verde.
+
+## Fase 4
+- Recuperar, restablecer y verificar correo usan el marco de «Entrar» (`PantallaAccesoV5` y `CampoAcceso`), con el código grande. Mensajes, espera de 60 s, autollenado del código y paso del rol sin cambios.
+- `PantallaAccesoV5` mide el teclado con `useSolapamientoTeclado`, como el resto de la v5: en Android la ventana no se encoge y tapaba lo de abajo.
+- Prueba ajustada: `CampoFormulario` (la caja del código de seis dígitos es la de acceso).

@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import type { TextInputInstance } from 'react-native';
 
-import { CampoTexto } from './CampoTexto';
+import { CampoAcceso } from './v5/acceso/CampoAcceso';
 
 interface Props {
   valor: string;
@@ -17,8 +17,9 @@ interface Props {
 /** Código de 6 dígitos (verificación o restablecimiento): teclado numérico y autofill del SMS/correo. */
 export function CampoCodigoSeisDigitos({ valor, onCambio, ...resto }: Props) {
   return (
-    <CampoTexto
+    <CampoAcceso
       {...resto}
+      variante="codigo"
       etiqueta="Código de verificación"
       valor={valor}
       onCambio={(texto) => onCambio(texto.replace(/\D/g, '').slice(0, 6))}
