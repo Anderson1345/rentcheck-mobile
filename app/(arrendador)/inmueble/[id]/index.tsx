@@ -263,6 +263,11 @@ export default function DetalleInmueble() {
             />
             <UnidadElegida
               valor={actual}
+              libreDesde={
+                panel.isError ? null : panel.data?.ocupacion.unidades_detalle.find(
+                  (u) => u.unidad_id === actual.unidad.id,
+                )?.libre_desde
+              }
               contrato={activo}
               moroso={moroso}
               sinActivoConfirmado={

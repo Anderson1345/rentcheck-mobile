@@ -346,7 +346,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
         ...panelEjemplo().ocupacion,
         unidades_detalle: [
           unidadOcupacion('u1', 'i1', 'EN_MORA'),
-          unidadOcupacion('u2', 'i1', 'LIBRE'),
+          { ...unidadOcupacion('u2', 'i1', 'LIBRE'), libre_desde: '2027-03-01' },
           unidadOcupacion('u3', 'i1', 'AL_DIA'),
         ],
       },
@@ -411,6 +411,7 @@ describe('Detalle: fachada tocable y detalle por unidad (RD3-1)', () => {
     const t = textosSeleccion(raiz);
     expect(t).toContain('Apto 102');
     expect(t).toContain('Libre');
+    expect(t).toContain('Libre desde el 1 de marzo de 2027');
     expect(t).toContain('Apartamento · Residencial · canon base $ 1.450.000');
 
     await pulsar(raiz, 'Crear contrato');

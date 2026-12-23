@@ -9,6 +9,7 @@ import DetalleUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId
 import EditarUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar';
 import NuevaUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/nueva';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
+import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import {
   botonDe,
@@ -140,9 +141,28 @@ afterEach(() => {
 });
 
 describe('Detalle de la unidad v5', () => {
+  it.each(['2027-03-01', null])('fecha libre_desde del panel: %s', async (libre_desde) => {
+    const base = panelEjemplo();
+    const panel = {
+      ...base,
+      ocupacion: {
+        ...base.ocupacion,
+        unidades_detalle: [{ ...unidadOcupacion('u1', 'i1', 'LIBRE'), libre_desde }],
+      },
+    };
+    mockGet.mockImplementation(async (ruta: string) => {
+      if (ruta === '/inmuebles/i1') return inmuebleEjemplo();
+      if (ruta === '/arrendadores/panel') return panel;
+      return [];
+    });
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    const textos = textosDe(raiz);
+    expect(textos.includes('Libre desde el 1 de marzo de 2027')).toBe(libre_desde !== null);
+  });
+
   it('ofrece crear el contrato de la unidad libre y abrir su editor', async () => {
     mockGet.mockImplementation((ruta: string) =>
-      Promise.resolve(ruta === '/inmuebles/i1' ? inmuebleEjemplo() : []),
+      Promise.resolve(ruta === '/inmuebles/i1' ? inmuebleEjemplo() : ruta === '/arrendadores/panel' ? panelEjemplo() : []),
     );
     const { raiz } = await renderizarPantalla(<DetalleUnidad />);
     expect(textosDe(raiz)).toContain('Sin inquilino');

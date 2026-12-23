@@ -19,6 +19,7 @@ import {
 import { TEXTO_ESTADO, type UnidadConEstado, ventanaOcupacionV5 } from '@/inmuebles/presentacion';
 import { v5 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
+import { formatearFechaLarga } from '@/utilidades/fechas';
 
 const etiqueta = (estado: UnidadConEstado['estado']) =>
   estado === 'EN_MORA' ? 'Vencido' : estado ? TEXTO_ESTADO[estado] : 'Sin estado';
@@ -66,6 +67,7 @@ export function RejillaUnidades({
 
 export function UnidadElegida({
   valor: { unidad, estado },
+  libreDesde,
   contrato,
   moroso,
   sinActivoConfirmado,
@@ -77,6 +79,7 @@ export function UnidadElegida({
   alFallarFoto,
 }: {
   valor: UnidadConEstado;
+  libreDesde?: string | null;
   contrato?: ContratoResumen;
   moroso?: PanelArrendador['morosos'][number];
   sinActivoConfirmado: boolean;
@@ -121,6 +124,11 @@ export function UnidadElegida({
           color={estado === 'EN_MORA' ? v5.colores.ladrilloTexto : v5.colores.texto}
         >
           {etiqueta(estado)}
+        </TextoV2>
+      ) : null}
+      {libreDesde ? (
+        <TextoV2 variante="filaSubtitulo">
+          {`Libre desde el ${formatearFechaLarga(libreDesde)}`}
         </TextoV2>
       ) : null}
       {moroso ? (
