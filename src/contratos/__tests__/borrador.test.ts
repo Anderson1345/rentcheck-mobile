@@ -49,7 +49,7 @@ describe('borrador del contrato', () => {
     expect(await guardarBorrador('a1', BORRADOR)).toBe('GUARDADO');
     expect(CLAVE_BORRADOR).toBe('borrador_contrato_v1');
     const crudo = JSON.parse(llavero.get(CLAVE_BORRADOR) as string);
-    expect(crudo).toMatchObject({ version: 1, arrendadorId: 'a1', paso: 2 });
+    expect(crudo).toMatchObject({ version: 2, arrendadorId: 'a1', paso: 2 });
     expect(await leerBorrador('a1')).toEqual(BORRADOR);
   });
 
@@ -74,14 +74,40 @@ describe('borrador del contrato', () => {
   });
 
   it.each([
-    ['de otra versión', JSON.stringify({ version: 2, arrendadorId: 'a1', paso: 1, datos: DATOS })],
+    ['de otra versión', JSON.stringify({ version: 3, arrendadorId: 'a1', paso: 1, datos: DATOS, canonEditado: false, inicioManual: false })],
     ['ilegible', '{no es json'],
     ['con un paso imposible', JSON.stringify({ version: 1, arrendadorId: 'a1', paso: 9, datos: DATOS, canonEditado: false, inicioManual: false })],
+    ['de seis pasos con un paso que no existía', JSON.stringify({ version: 1, arrendadorId: 'a1', paso: 6, datos: DATOS, canonEditado: false, inicioManual: false })],
     ['sin datos', JSON.stringify({ version: 1, arrendadorId: 'a1', paso: 1 })],
   ])('uno %s se ignora y se borra', async (_nombre, texto) => {
     llavero.set(CLAVE_BORRADOR, texto);
     expect(await leerBorrador('a1')).toBeNull();
     expect(llavero.has(CLAVE_BORRADOR)).toBe(false);
+  });
+
+  it.each([
+    [0, 0],
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [4, 4],
+    // «Revisar» era el sexto; ahora es el octavo.
+    [5, 7],
+  ])('uno guardado con seis pasos en el paso %i abre en el %i, con todos sus datos', async (paso, destino) => {
+    const datos = {
+      ...DATOS,
+      depositoCentavos: 90_000_000,
+      datosFiador: 'Pedro Ruiz, C.C. 10.202, firma como codeudor solidario',
+      condiciones: 'Se aceptan mascotas pequeñas.\nNo se fuma adentro.',
+    };
+    llavero.set(
+      CLAVE_BORRADOR,
+      JSON.stringify({ version: 1, arrendadorId: 'a1', paso, datos, canonEditado: true, inicioManual: true, delAsistente: 'k' }),
+    );
+    expect(await leerBorrador('a1')).toEqual({
+      paso: destino, datos, canonEditado: true, inicioManual: true, delAsistente: 'k',
+    });
+    expect(llavero.has(CLAVE_BORRADOR)).toBe(true);
   });
 
   it('borrar lo quita y avisa a quien esté mirando; guardar también', async () => {

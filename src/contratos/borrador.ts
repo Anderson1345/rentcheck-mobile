@@ -4,11 +4,12 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 
-import { type BorradorContrato, TOTAL_PASOS } from './esquemas';
+import type { BorradorContrato } from './esquemas';
 
 export const CLAVE_BORRADOR = 'borrador_contrato_v1';
 export const MAX_BYTES_BORRADOR = 2048;
-const VERSION_BORRADOR = 1;
+/** 2: el paso va de 0 a 7. En la 1 iba de 0 a 5; los datos son los mismos. */
+const VERSION_BORRADOR = 2;
 
 export interface BorradorGuardado {
   /** Índice del paso en que se dejó (0 = Unidad). */
@@ -29,13 +30,9 @@ const textoONulo = z.string().nullable();
 const enteroONulo = z.number().int().nullable();
 
 const esquema = z.object({
-  version: z.literal(VERSION_BORRADOR),
+  version: z.union([z.literal(1), z.literal(VERSION_BORRADOR)]),
   arrendadorId: texto.min(1),
-  paso: z
-    .number()
-    .int()
-    .min(0)
-    .max(TOTAL_PASOS - 1),
+  paso: z.number().int().min(0).max(7),
   canonEditado: z.boolean(),
   inicioManual: z.boolean(),
   delAsistente: texto.optional(),
@@ -60,6 +57,12 @@ const esquema = z.object({
     condiciones: texto,
   }),
 });
+
+/**
+ * El paso de un borrador de seis pasos en los ocho de ahora: los cinco primeros son los mismos y «Revisar» es el
+ * último. Garantías y condiciones, que estaban en Revisar, siguen en los datos y se leen en Respaldo y Reglas.
+ */
+const pasoAlDia = (version: number, paso: number) => (version === 1 && paso === 5 ? 7 : paso);
 
 const oyentes = new Set<() => void>();
 
@@ -124,10 +127,12 @@ export async function leerBorrador(arrendadorId: string): Promise<BorradorGuarda
     valor = null;
   }
   const leido = esquema.safeParse(valor);
-  if (!leido.success || leido.data.arrendadorId !== arrendadorId) {
+  const imposible = leido.success && leido.data.version === 1 && leido.data.paso > 5;
+  if (!leido.success || imposible || leido.data.arrendadorId !== arrendadorId) {
     await borrarBorrador();
     return null;
   }
-  const { paso, datos, canonEditado, inicioManual, delAsistente } = leido.data;
+  const { version, datos, canonEditado, inicioManual, delAsistente } = leido.data;
+  const paso = pasoAlDia(version, leido.data.paso);
   return { paso, datos, canonEditado, inicioManual, ...(delAsistente ? { delAsistente } : {}) };
 }

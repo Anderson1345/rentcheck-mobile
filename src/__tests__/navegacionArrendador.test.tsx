@@ -559,7 +559,7 @@ describe('asistente de contrato con los layouts reales', () => {
     await asistente.rt.act(async () => {
       await new Promise<void>((r) => setTimeout(r, 20));
     });
-    expect(asistente.textos()).toContain('Paso 1 de 6 · Unidad');
+    expect(asistente.textos()).toContain('Paso 1 de 8');
     expect(asistente.etiquetasTabs()).toEqual([]);
 
     const creado = await montar(ARRENDADOR(), ['(arrendador)', 'contrato', '[id]', 'creado']);
@@ -573,7 +573,7 @@ describe('asistente de contrato con los layouts reales', () => {
 
   it('un inquilino NO accede al asistente ni a "Contrato creado"', async () => {
     const a = await montar(INQUILINO(), ['(arrendador)', 'contrato', 'nuevo']);
-    expect(a.textos().join('|')).not.toContain('Paso 1 de 6');
+    expect(a.textos().join('|')).not.toContain('Paso 1 de 8');
     const b = await montar(INQUILINO(), ['(arrendador)', 'contrato', '[id]', 'creado']);
     expect(b.textos()).not.toContain('Contrato creado');
     expect(mockPerfil).not.toHaveBeenCalled();

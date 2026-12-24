@@ -2,13 +2,22 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Clausula } from '../../../contratos/presentacion';
 import { tipografiaV6, v6 } from '../../../tema';
+import { Enlace } from '../Acciones';
 import { Apoyo } from '../Textos';
 
 const c = v6.colores;
 
+/** En el contrato que se está armando, cada cláusula se puede cambiar. */
+export interface ClausulaEditable extends Clausula {
+  testID?: string;
+  onCambiar?: () => void;
+  /** La que se acaba de cambiar. */
+  resaltada?: boolean;
+}
+
 interface Props {
   titulo: string;
-  clausulas: readonly Clausula[];
+  clausulas: readonly ClausulaEditable[];
   /** Quiénes lo firman: nombre y en qué calidad. */
   partes: readonly { nombre: string; calidad: string }[];
 }
@@ -21,8 +30,22 @@ export function HojaContrato({ titulo, clausulas, partes }: Props) {
         {titulo}
       </Text>
       {clausulas.map((x) => (
-        <View key={x.nombre} testID="clausula" style={estilos.clausula}>
-          <Text style={estilos.nombre}>{x.nombre}</Text>
+        <View
+          key={x.nombre}
+          testID={x.testID ?? 'clausula'}
+          style={[estilos.clausula, x.resaltada && estilos.resaltada]}
+        >
+          <View style={estilos.cabeza}>
+            <Text style={estilos.nombre}>{x.nombre}</Text>
+            {x.onCambiar ? (
+              <Enlace
+                titulo="Cambiar"
+                accessibilityLabel={`Cambiar ${x.nombre.toLowerCase()}`}
+                onPress={x.onCambiar}
+                style={estilos.cambiar}
+              />
+            ) : null}
+          </View>
           <Text selectable style={estilos.texto}>
             {x.texto}
           </Text>
@@ -56,6 +79,10 @@ const estilos = StyleSheet.create({
     color: c.tinta,
   },
   clausula: { paddingVertical: 12, gap: 4, borderBottomWidth: 1, borderBottomColor: c.gris },
+  resaltada: { marginHorizontal: -8, paddingHorizontal: 8, backgroundColor: c.ambarSuave },
+  cabeza: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  // El renglón no crece, pero se toca en 48.
+  cambiar: { minHeight: 48, marginVertical: -12 },
   nombre: { ...tipografiaV6.etiqueta, fontSize: 16, color: c.tinta },
   texto: { ...tipografiaV6.bajada, color: c.tinta },
   partes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 44 },

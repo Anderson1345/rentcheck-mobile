@@ -12,7 +12,7 @@ import {
   CargaContrato,
   MensajeAccion,
 } from '@/componentes/contratos/AccionesContrato';
-import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
+import { HojaTope } from '@/componentes/v6/nuevo-contrato/Hojas';
 import { useVolver } from '@/componentes/v5/PantallaV5';
 import { CabeceraCifra } from '@/componentes/v6/Cabeceras';
 import { PieDecision } from '@/componentes/v6/contratos/PieDecision';

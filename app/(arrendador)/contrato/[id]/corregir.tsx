@@ -13,7 +13,7 @@ import {
 } from '@/componentes/contratos/AccionesContrato';
 import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
-import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
+import { HojaTope } from '@/componentes/v6/nuevo-contrato/Hojas';
 import { ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { AvisoV6 } from '@/componentes/v6/Listas';

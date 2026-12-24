@@ -292,9 +292,10 @@ describe('contrato en una frase', () => {
 
     expect(paso(raiz)).toContain('Paso 2');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Nombre Apellido');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
-    for (let i = 0; i < 4; i += 1) await tocar(raiz, 'Siguiente');
+    for (let i = 0; i < 5; i += 1) await tocar(raiz, 'Siguiente');
+    await tocar(raiz, 'Ver el contrato completo');
     await tocar(raiz, 'Crear contrato');
 
     expect(enviosAlServidor()).toHaveLength(1);
@@ -322,7 +323,7 @@ describe('contrato en una frase', () => {
     expect(textosDe(raiz).join(' ')).not.toContain('la unidad,');
     await tocar(raiz, 'Revisar contrato');
     expect(paso(raiz)).toContain('Paso 2');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
     await tocar(raiz, 'Siguiente');
     await tocar(raiz, 'Siguiente');
@@ -338,8 +339,7 @@ describe('contrato en una frase', () => {
     await tocar(raiz, 'Revisar contrato');
     expect(paso(raiz)).toContain('Paso 1');
     await tocar(raiz, 'Apto 102');
-    await tocar(raiz, 'Siguiente');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
     await tocar(raiz, 'Siguiente');
     await tocar(raiz, 'Siguiente');
@@ -372,7 +372,6 @@ describe('guardar el borrador', () => {
     await esperar();
     expect(paso(raiz)).toContain('Paso 1');
     await tocar(raiz, 'Apto 101');
-    await tocar(raiz, 'Siguiente');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Nombre Apellido');
   });
 
@@ -413,9 +412,10 @@ describe('guardar el borrador', () => {
     expect(mockNav.pila).toHaveLength(1);
     await tocar(raiz, 'Usar el nuevo');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Otra Persona');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
-    for (let i = 0; i < 4; i += 1) await tocar(raiz, 'Siguiente');
+    for (let i = 0; i < 5; i += 1) await tocar(raiz, 'Siguiente');
+    await tocar(raiz, 'Ver el contrato completo');
     await tocar(raiz, 'Crear contrato');
     expect(enviosAlServidor()).toHaveLength(1);
     expect(mockLlavero.get(CLAVE_BORRADOR)).toBe(antes);
@@ -429,8 +429,8 @@ describe('guardar el borrador', () => {
     await preguntar(raiz, 'otra');
     await tocar(raiz, 'Revisar contrato');
     await tocar(raiz, 'Usar el nuevo');
-    await tocar(raiz, 'Salir del contrato');
-    expect(textosDe(raiz).join(' ')).toContain('Ya tienes otro borrador guardado');
+    await tocar(raiz, 'Guardar y seguir después');
+    expect(textosDe(raiz).join(' ')).toContain('Ya tienes otro guardado');
     await tocar(raiz, 'Salir sin guardar');
     expect(mockNav.pila).toHaveLength(1);
     expect(mockLlavero.get(CLAVE_BORRADOR)).toBe(antes);
@@ -445,9 +445,10 @@ describe('guardar el borrador', () => {
     await tocar(raiz, 'Revisar contrato');
     await tocar(raiz, 'Continuar el guardado');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Nombre Apellido');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
-    for (let i = 0; i < 4; i += 1) await tocar(raiz, 'Siguiente');
+    for (let i = 0; i < 5; i += 1) await tocar(raiz, 'Siguiente');
+    await tocar(raiz, 'Ver el contrato completo');
     await tocar(raiz, 'Crear contrato');
     expect(guardado()).toBeNull();
     await act(async () => mockRouter.back());
@@ -468,7 +469,6 @@ describe('«Escribirlo en una frase»', () => {
   it('no aparece si la IA está apagada, si ya avanzó o si el contrato viene del chat', async () => {
     const { raiz } = await abrir('/contrato/nuevo');
     await tocar(raiz, 'Apto 101');
-    await tocar(raiz, 'Siguiente');
     await tocar(raiz, 'Atrás');
     expect(paso(raiz)).toContain('Paso 1');
     expect(hayBoton(raiz, 'Escribirlo en una frase')).toBe(false);

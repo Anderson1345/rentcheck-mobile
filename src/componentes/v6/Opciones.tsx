@@ -90,21 +90,33 @@ export function BarraOpciones<C extends string>({
   );
 }
 
+/** Con los 8 de separación, lo que ocupa cada una para que quepan justas en la fila. */
+const BASE_COLUMNA = { 2: '45%', 3: '30%', 4: '21%' } as const;
+
 interface PropsOpciones<C extends string> {
-  opciones: readonly { clave: C; etiqueta: string; detalle?: string }[];
+  opciones: readonly {
+    clave: C;
+    etiqueta: string;
+    detalle?: string;
+    /** Lo que se lee en voz alta cuando la etiqueta sola no alcanza («Día 5»). */
+    etiquetaAccesible?: string;
+  }[];
   elegida: C | null;
   onElegir: (clave: C) => void;
   /** Qué se está eligiendo («¿Cuánto tiempo más?»). */
   accessibilityLabel: string;
+  /** Cuántas por fila: dos si llevan explicación, tres o cuatro si son cortas. */
+  columnas?: 2 | 3 | 4;
   testID?: string;
 }
 
-/** Pocas opciones, de a dos por fila; cada una puede explicarse en una segunda línea. */
+/** Pocas opciones, de a dos por fila si no se dice otra cosa; cada una puede explicarse en una segunda línea. */
 export function Opciones<C extends string>({
   opciones,
   elegida,
   onElegir,
   accessibilityLabel,
+  columnas = 2,
   testID = 'opciones',
 }: PropsOpciones<C>) {
   return (
@@ -121,11 +133,16 @@ export function Opciones<C extends string>({
             key={o.clave}
             testID={`${testID}-${o.clave}`}
             accessibilityRole="radio"
-            accessibilityLabel={o.etiqueta}
+            accessibilityLabel={o.etiquetaAccesible ?? o.etiqueta}
             accessibilityHint={o.detalle}
             accessibilityState={{ checked: activa }}
             onPress={() => onElegir(o.clave)}
-            style={[estilos.suelta, estilos.dePares, activa && estilos.sueltaElegida]}
+            style={[
+              estilos.suelta,
+              { flexBasis: BASE_COLUMNA[columnas] },
+              columnas > 2 && estilos.angosta,
+              activa && estilos.sueltaElegida,
+            ]}
           >
             <Text style={[estilos.textoParte, activa && { color: c.sobreTinta }]}>{o.etiqueta}</Text>
             {o.detalle ? (
@@ -186,6 +203,8 @@ export function OpcionConCirculo({
 }
 
 interface PropsSiNo {
+  /** Un objeto a la izquierda (solo el interruptor). */
+  imagen?: ReactNode;
   titulo: string;
   detalle?: string;
   valor: boolean;
@@ -197,6 +216,7 @@ interface PropsSiNo {
 
 /** Encender o apagar algo que rige desde ya. */
 export function Interruptor({
+  imagen,
   titulo,
   detalle,
   valor,
@@ -216,6 +236,7 @@ export function Interruptor({
       onPress={() => onCambiar(!valor)}
       style={[estilos.interruptor, deshabilitado && estilos.apagada]}
     >
+      {imagen}
       <View style={estilos.textos}>
         <Text style={estilos.tituloRadio}>{titulo}</Text>
         {detalle ? <Text style={estilos.detalle}>{detalle}</Text> : null}
@@ -281,7 +302,7 @@ const estilos = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: c.relleno,
   },
-  dePares: { flexBasis: '45%' },
+  angosta: { paddingHorizontal: 6 },
   detalleOpcion: { ...tipografiaV6.chica, textAlign: 'center', color: c.apoyo },
   sueltaElegida: { backgroundColor: c.tinta },
   textoParte: { ...tipografiaV6.etiqueta, textAlign: 'center', color: '#3C4743' },

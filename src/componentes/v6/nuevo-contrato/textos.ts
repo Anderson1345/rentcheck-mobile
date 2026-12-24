@@ -1,4 +1,4 @@
-// Textos del contrato nuevo v5 (RD5-5). Puros: se prueban sin montar nada.
+// Textos del contrato nuevo. Puros: se prueban sin montar nada.
 
 import type { VistaPreviaPrimerCobro } from '../../../api/contratos';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';

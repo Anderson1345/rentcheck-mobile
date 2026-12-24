@@ -1,8 +1,9 @@
-// Helpers puros del contrato nuevo v5 (RD5-5): preguntas, validación repartida en los seis pasos nuevos
+// Helpers puros del contrato nuevo (RV6): preguntas, validación repartida en los ocho pasos
 // (con las mismas reglas de siempre), opciones de inicio y textos.
 import { borradorInicial } from '../../../../contratos/esquemas';
 import {
   erroresDePasoNuevo,
+  NOMBRES_PASO,
   opcionesInicio,
   PASO_NUEVO,
   preguntaDePaso,
@@ -27,24 +28,26 @@ const completo = {
 
 describe('pregunta según el tipo de unidad', () => {
   it('vivienda: quién va a vivir; local y parqueadero: a quién le arriendas', () => {
-    expect(preguntaDePaso(PASO_NUEVO.INQUILINO, 'Apto 302', 'VIVIENDA_URBANA_LEY_820')).toBe(
-      '¿Quién va a vivir en el Apto 302?',
+    expect(preguntaDePaso(PASO_NUEVO.INQUILINO, 'VIVIENDA_URBANA_LEY_820')).toBe(
+      '¿Quién va a vivir ahí?',
     );
-    expect(preguntaDePaso(PASO_NUEVO.INQUILINO, 'Local 1', 'LOCAL_COMERCIAL')).toBe(
-      '¿A quién le arriendas el Local 1?',
-    );
-    expect(preguntaDePaso(PASO_NUEVO.INQUILINO, 'P-07', 'PARQUEADERO')).toBe(
-      '¿A quién le arriendas el P-07?',
-    );
-    expect(preguntaDePaso(PASO_NUEVO.INQUILINO, undefined, null)).toBe('¿Quién va a arrendar?');
+    for (const plantilla of ['LOCAL_COMERCIAL', 'PARQUEADERO', null] as const) {
+      expect(preguntaDePaso(PASO_NUEVO.INQUILINO, plantilla)).toBe('¿A quién le arriendas?');
+    }
   });
 
   it('las demás preguntas', () => {
-    expect(preguntaDePaso(PASO_NUEVO.UNIDAD, undefined, null)).toBe('¿Qué vas a arrendar?');
-    expect(preguntaDePaso(PASO_NUEVO.ARRIENDO, 'A', null)).toBe('¿Cuánto paga al mes?');
-    expect(preguntaDePaso(PASO_NUEVO.FECHAS, 'A', null)).toBe('¿Desde cuándo y qué día paga?');
-    expect(preguntaDePaso(PASO_NUEVO.PAGA, 'A', null)).toBe('¿Cómo te paga?');
-    expect(preguntaDePaso(PASO_NUEVO.REVISAR, 'A', null)).toBe('Revisa antes de crear');
+    expect(Object.values(PASO_NUEVO).map((paso) => preguntaDePaso(paso, null))).toEqual([
+      '¿Qué vas a arrendar?',
+      '¿A quién le arriendas?',
+      '¿Cuánto paga al mes?',
+      '¿Desde cuándo y qué día paga?',
+      '¿Cómo te va a pagar?',
+      '¿Alguien responde si no paga?',
+      '¿Qué más acuerdan?',
+      'Así queda el contrato',
+    ]);
+    expect(NOMBRES_PASO).toHaveLength(8);
   });
 });
 
@@ -63,7 +66,30 @@ describe('validación repartida (las reglas de siempre)', () => {
       'datosRecaudo',
       'formaPago',
     ]);
+    expect(erroresDePasoNuevo(PASO_NUEVO.RESPALDO, vacio, HOY)).toEqual({});
+    expect(erroresDePasoNuevo(PASO_NUEVO.REGLAS, vacio, HOY)).toEqual({});
     expect(erroresDePasoNuevo(PASO_NUEVO.REVISAR, vacio, HOY)).toEqual({});
+  });
+
+  it('el depósito se revisa con el arriendo; en vivienda se ignora', () => {
+    const local = { ...completo, plantilla: 'LOCAL_COMERCIAL' as const, depositoCentavos: -5 };
+    expect(Object.keys(erroresDePasoNuevo(PASO_NUEVO.ARRIENDO, local, HOY))).toEqual([
+      'depositoCentavos',
+    ]);
+    expect(erroresDePasoNuevo(PASO_NUEVO.ARRIENDO, { ...completo, depositoCentavos: -5 }, HOY)).toEqual(
+      {},
+    );
+  });
+
+  it('codeudor escogido sin decir quién: no deja seguir ni crear; sin respaldo o escrito a mano, sí', () => {
+    const con = (datosFiador: string) => ({ ...completo, datosFiador });
+    expect(erroresDePasoNuevo(PASO_NUEVO.RESPALDO, con('codeudor'), HOY).datosFiador).toBe(
+      'Escribe el nombre del codeudor, o elige «Nadie».',
+    );
+    expect(primerPasoConErrores(con('póliza de arrendamiento'), HOY)).toBe(PASO_NUEVO.RESPALDO);
+    for (const texto of ['', 'codeudor Pedro Ruiz', 'Mi hermana responde']) {
+      expect(primerPasoConErrores(con(texto), HOY)).toBeNull();
+    }
   });
 
   it('el primer paso con errores (null si todo está bien)', () => {

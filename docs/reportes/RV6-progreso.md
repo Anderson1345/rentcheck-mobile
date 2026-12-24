@@ -226,5 +226,70 @@ Nuevas: `contratos/presentacion`, `v6/contratos/piezasContrato`.
 ### Verificación
 `tsc` y `lint` limpios. En verde, por archivos: las pruebas de `src/contratos`, `src/inquilino`, `src/asistente` y `src/componentes/v6`, y las de pantallas de contratos, paz y salvo, fotos, portal, asistente y navegación. La suite completa toca al cerrar F5. No se ha visto en un teléfono.
 
+## F5 · Nuevo contrato — hecha
+Pantallas 54–67. De seis pasos a ocho: Qué, Quién, Cuánto, Fechas, Cómo paga, Respaldo, Reglas y Leer y crear.
+
+| Pantalla | Archivo | Qué quedó |
+|---|---|---|
+| Los ocho pasos (54–61) | `contrato/nuevo`, `v6/nuevo-contrato/Paso*`, `Folio` | Arriba, el contrato en papel que se escribe con cada respuesta; abajo, una pregunta por pantalla |
+| Leer y crear (61) | `HojaContrato`, `clausulas`, `AlCrearlo` | El contrato entero, con «Cambiar» en cada cláusula y lo que pasa al crearlo |
+| Hojas (62–64, 66, 67) | `Hojas`, `PasoQuien`, `PasoPaga` | Salir, tope legal, seguir uno a medias, escoger a alguien conocido y otra cuenta |
+| Listo (65) | `contrato/[id]/creado` | Enviar el código primero; después, las fotos de entrega |
+
+El cuerpo de `POST /contratos` no cambia. Respaldo y Reglas se escriben en los dos textos de siempre (`contratos/acuerdos`): `datos_fiador_o_poliza` y `condicionesParticularesTexto`. Un texto propio o del asistente que no se pueda repartir en campos sale completo y no se le cambia ni una letra.
+
+### Borradores
+Se guardan con versión 2 y la misma clave. Los de seis pasos se abren sin perder datos: del 1 al 5 en el mismo paso y «Revisar» en el octavo. Lo cubren `contratos/borrador`, `contratoOchoPasos` y, con los del chat, `asistentePuntaAPunta`.
+
+### Decisiones y diferencias con la maqueta
+- Los servicios en vivienda se ofrecen al revés, «Tú pagas los servicios»: la plantilla ya dice que los paga quien arrienda.
+- Subarrendar no es un interruptor sino un aviso: las tres plantillas ya lo prohíben sin permiso escrito.
+- El depósito va en Cuánto y no en Cómo paga, junto a la otra cifra.
+- En un local, Reglas pide a qué se dedica: la plantilla remite la actividad a ese texto.
+- Se conservan 36 meses, «Otra fecha» para el fin y cualquier día de pago con «Otro».
+- Respaldo tiene «Escribirlo con mis palabras», para lo que no cabe en los campos.
+- «Guardar y seguir después» está del paso 2 al 8. «Salir» solo está en el primero; en los demás va «Atrás».
+- Seguir un borrador es una pantalla y no una hoja: todavía no hay nada detrás.
+- El tope legal del paso 3 sale de `GET /unidades/{id}/tope-canon`. Si el servidor no lo sabe o falla, no se muestra.
+- En el papel el dibujo desaparece desde que hay una cifra.
+
+### Borrado
+`v5/nuevo-contrato/` (se mudó a `v6/nuevo-contrato/`; `PasoRevisarV5` lo reemplazan `HojaContrato` y `AlCrearlo`). En `contratos/esquemas`: `TOTAL_PASOS`.
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `src/__tests__/asistenteContrato` | Ocho pasos; tocar la unidad ya sigue; «Atrás» arriba; textos nuevos; el resumen se lee en cláusulas; el depósito se prueba en el paso 3. Se conservan cuerpos enviados, tope con confirmación, primer cobro, doble toque, 409, sin respuesta y salida protegida | Pantallas 54–67 |
+| `src/__tests__/asistentePuntaAPunta` | «Cédula», dos pasos más, y salir con «Guardar y seguir después» | Lo mismo |
+| `src/__tests__/navegacionArrendador` | «Paso 1 de 8» | Lo mismo |
+| `v6/nuevo-contrato/__tests__/pasos` (antes en `v5`) | Preguntas nuevas y ocho pasos; entran respaldo y depósito | Lo mismo |
+| `src/contratos/__tests__/borrador` | Se guarda con versión 2; entran los de seis pasos | Borradores |
+| `src/contratos/__tests__/borradorAsistente` | Una ruta de importación | Se mudó la carpeta |
+| `src/__tests__/asistenteEntrada` | La entrada del arrendador se prueba en Inicio y no en Cuenta. Los casos «no aparece» comprueban además que la pantalla cargó | F3 quitó la fila «Asistente» de Cuenta (pantalla 35) y la prueba no se había mudado: fallaba desde entonces |
+
+Nuevas: `contratoOchoPasos`, `contratos/acuerdos`.
+
+### Verificación
+`tsc` y `lint` limpios.
+Suite completa, una mitad después de la otra. La primera pasada dio 1 fallo en la mitad 1 (`asistenteEntrada`, abajo) y la mitad 2 en verde. Se corrigió y se repitieron las dos:
+
+```
+> npx jest --maxWorkers=2 --shard=1/2
+Test Suites: 91 passed, 91 total
+Tests:       1679 passed, 1679 total
+Snapshots:   0 total
+Time:        75.493 s, estimated 83 s
+Ran all test suites.
+
+> npx jest --maxWorkers=2 --shard=2/2
+Test Suites: 91 passed, 91 total
+Tests:       1926 passed, 1926 total
+Snapshots:   0 total
+Time:        169.773 s
+Ran all test suites.
+```
+
+No se ha visto en un teléfono.
+
 ## Siguiente paso
-F5: nuevo contrato, pantallas 54–67 (LEEME §6). El cuerpo de `POST /contratos` no cambia.
+F6: inquilino, pantallas 68–86 y 88–92 (LEEME §5, «Inquilino»). También toca aquí la versión de solo lectura de `mi-contrato/[id]/{aviso,terminacion}`.

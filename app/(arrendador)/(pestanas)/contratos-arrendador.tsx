@@ -7,7 +7,7 @@ import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
+import { useBorradorContrato } from '@/componentes/v6/nuevo-contrato/useBorradorContrato';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';

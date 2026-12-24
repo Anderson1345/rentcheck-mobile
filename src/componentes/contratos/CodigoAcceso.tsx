@@ -6,7 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { codigoExpirado } from '../../contratos/lectura';
 import { fuentes, v6 } from '../../tema';
 import { formatearFechaLarga } from '../../utilidades/fechas';
-import { mensajeDeCodigo, primerNombre } from '../v5/nuevo-contrato/textos';
+import { mensajeDeCodigo, primerNombre } from '../v6/nuevo-contrato/textos';
 import { BotonDoble } from '../v6/Acciones';
 import { Boton } from '../v6/Boton';
 import { AvisoV6 } from '../v6/Listas';

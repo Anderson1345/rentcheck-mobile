@@ -1,14 +1,14 @@
-// Los seis pasos v5 (RD5-5). Las reglas de validación son las de siempre (contratos/esquemas): aquí solo se
+// Los ocho pasos (RV6, LEEME §6). Las reglas de validación son las de siempre (contratos/esquemas): aquí solo se
 // reparten por el paso donde ahora está cada campo.
 
 import type { InquilinoFicha } from '../../../api/contratos';
 import type { Inmueble } from '../../../api/inmuebles';
+import { errorDeRespaldo } from '../../../contratos/acuerdos';
 import {
   type BorradorContrato,
   type ErroresPaso,
   erroresDePaso,
   PASO,
-  TOTAL_PASOS,
 } from '../../../contratos/esquemas';
 import { sumarDias } from '../../../contratos/fechasContrato';
 import {
@@ -24,39 +24,43 @@ export const PASO_NUEVO = {
   ARRIENDO: 2,
   FECHAS: 3,
   PAGA: 4,
-  REVISAR: 5,
+  RESPALDO: 5,
+  REGLAS: 6,
+  REVISAR: 7,
 } as const;
 
+/** Qué se responde en cada paso (LEEME v6 §6). */
 export const NOMBRES_PASO = [
-  'Unidad',
-  'Inquilino',
-  'Arriendo',
+  'Qué',
+  'Quién',
+  'Cuánto',
   'Fechas',
-  'Cómo te paga',
-  'Revisar',
+  'Cómo paga',
+  'Respaldo',
+  'Reglas',
+  'Leer y crear',
 ];
 
-export function preguntaDePaso(
-  paso: number,
-  unidad: string | undefined,
-  plantilla: TipoPlantilla | null,
-): string {
+export function preguntaDePaso(paso: number, plantilla: TipoPlantilla | null): string {
   switch (paso) {
     case PASO_NUEVO.UNIDAD:
       return '¿Qué vas a arrendar?';
     case PASO_NUEVO.INQUILINO:
-      if (!unidad || !plantilla) return '¿Quién va a arrendar?';
-      return esPlantillaVivienda(plantilla)
-        ? `¿Quién va a vivir en el ${unidad}?`
-        : `¿A quién le arriendas el ${unidad}?`;
+      return plantilla && esPlantillaVivienda(plantilla)
+        ? '¿Quién va a vivir ahí?'
+        : '¿A quién le arriendas?';
     case PASO_NUEVO.ARRIENDO:
       return '¿Cuánto paga al mes?';
     case PASO_NUEVO.FECHAS:
       return '¿Desde cuándo y qué día paga?';
     case PASO_NUEVO.PAGA:
-      return '¿Cómo te paga?';
+      return '¿Cómo te va a pagar?';
+    case PASO_NUEVO.RESPALDO:
+      return '¿Alguien responde si no paga?';
+    case PASO_NUEVO.REGLAS:
+      return '¿Qué más acuerdan?';
     default:
-      return 'Revisa antes de crear';
+      return 'Así queda el contrato';
   }
 }
 
@@ -74,19 +78,23 @@ export function erroresDePasoNuevo(paso: number, b: BorradorContrato, hoy: strin
     case PASO_NUEVO.INQUILINO:
       return erroresDePaso(PASO.INQUILINO, b, hoy);
     case PASO_NUEVO.ARRIENDO:
-      return soloCampos(pago(), ['canonCentavos']);
+      return soloCampos(pago(), ['canonCentavos', 'depositoCentavos']);
     case PASO_NUEVO.FECHAS:
       return { ...erroresDePaso(PASO.FECHAS, b, hoy), ...soloCampos(pago(), ['diaPago']) };
     case PASO_NUEVO.PAGA:
       return soloCampos(pago(), ['formaPago', 'datosRecaudo']);
+    case PASO_NUEVO.RESPALDO: {
+      const datosFiador = errorDeRespaldo(b.datosFiador);
+      return datosFiador ? { datosFiador } : {};
+    }
     default:
-      return soloCampos(pago(), ['depositoCentavos']);
+      return {};
   }
 }
 
 /** El primer paso que no pasa la validación (para un borrador viejo, por ejemplo); null si todo pasa. */
 export function primerPasoConErrores(b: BorradorContrato, hoy: string): number | null {
-  for (let paso = 0; paso < TOTAL_PASOS; paso += 1) {
+  for (let paso = 0; paso < NOMBRES_PASO.length; paso += 1) {
     if (Object.keys(erroresDePasoNuevo(paso, b, hoy)).length > 0) return paso;
   }
   return null;

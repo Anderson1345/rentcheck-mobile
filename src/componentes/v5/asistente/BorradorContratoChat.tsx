@@ -17,7 +17,7 @@ import { hoyBogota } from '@/utilidades/fechas';
 import { Boton } from '../Boton';
 import { BotonTexto } from '../BotonTexto';
 import { estilosPaso, FilaEleccion, MensajeError } from '../formulario/Controles';
-import { useBorradorContrato } from '../nuevo-contrato/useBorradorContrato';
+import { useBorradorContrato } from '../../v6/nuevo-contrato/useBorradorContrato';
 import { Titular } from '../Titular';
 import { DatoBorrador, estilosBorrador, MarcoBorrador } from './MarcoBorrador';
 

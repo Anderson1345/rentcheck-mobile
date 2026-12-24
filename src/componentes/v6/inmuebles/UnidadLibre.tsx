@@ -8,7 +8,7 @@ import { unidadPorCompletar } from '../../../inmuebles/etiquetas';
 import { tipografiaV6, v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import { useBorradorContrato } from '../../v5/nuevo-contrato/useBorradorContrato';
+import { useBorradorContrato } from '../../v6/nuevo-contrato/useBorradorContrato';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { Dibujo } from '../Dibujo';
