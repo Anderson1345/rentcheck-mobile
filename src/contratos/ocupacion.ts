@@ -3,7 +3,7 @@
 // el servidor valida el traslape.
 
 import type { ContratoResumen } from '../api/contratos';
-import { compararFechas, formatearFechaCorta } from '../utilidades/fechas';
+import { compararFechas } from '../utilidades/fechas';
 import { sumarDias } from './fechasContrato';
 
 export interface OcupacionUnidad {
@@ -31,17 +31,4 @@ export function ocupacionPorUnidad(contratos: ContratoResumen[]): Record<string,
     entrada.fechaInicioSugerida = sumarDias(ultimoFin, 1);
   }
   return resultado;
-}
-
-/** "Arrendada hasta 30/09/2027" (hay uno activo) o "Programada desde 01/11/2026". */
-export function textoOcupacion(ocupacion: OcupacionUnidad): string {
-  const activos = ocupacion.contratos.filter((c) => c.estado === 'ACTIVO');
-  if (activos.length > 0) {
-    const fin = activos.map((c) => c.fin).reduce((a, b) => (compararFechas(a, b) >= 0 ? a : b));
-    return `Arrendada hasta ${formatearFechaCorta(fin)}`;
-  }
-  const inicio = ocupacion.contratos
-    .map((c) => c.inicio)
-    .reduce((a, b) => (compararFechas(a, b) <= 0 ? a : b));
-  return `Programada desde ${formatearFechaCorta(inicio)}`;
 }

@@ -25,6 +25,8 @@ export interface MensajeChat {
   tarjetas?: TarjetaPreparada[];
   fuentes?: FuentePreparada[];
   borrador?: BorradorAsistente | null;
+  /** Lo dice el servidor: hay un peligro (gas, fuego, inundación, chispas). */
+  emergencia?: boolean;
   /** Instante ISO en que el servidor leyó los datos (o en que llegó la respuesta, si no lo dice). */
   calculadoEn?: string;
   uso?: UsoBorrador;

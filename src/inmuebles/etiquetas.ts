@@ -1,5 +1,4 @@
-import { centavosAPesosTexto } from '../utilidades/dinero';
-import type { TipoUnidad, UnidadInmueble, UsoPermitido } from '../api/inmuebles';
+import type { TipoUnidad, UnidadInmueble } from '../api/inmuebles';
 
 export const ETIQUETA_TIPO_UNIDAD: Record<TipoUnidad, string> = {
   APARTAMENTO: 'Apartamento',
@@ -7,11 +6,6 @@ export const ETIQUETA_TIPO_UNIDAD: Record<TipoUnidad, string> = {
   LOCAL: 'Local',
   PARQUEADERO: 'Parqueadero',
   HABITACION: 'Habitación',
-};
-
-export const ETIQUETA_USO: Record<UsoPermitido, string> = {
-  RESIDENCIAL: 'Residencial',
-  COMERCIAL: 'Comercial',
 };
 
 /** "1 unidad" / "3 unidades". */
@@ -31,9 +25,4 @@ export function unidadPorCompletar(unidad: UnidadInmueble): boolean {
     unidad.numero_banos,
     unidad.ocupantes_maximos,
   ].some((dato) => dato === null || dato === undefined);
-}
-
-/** Canon base en pesos; 0 (el de la unidad principal automática) es "Sin definir". */
-export function textoCanon(centavos: number): string {
-  return centavos === 0 ? 'Sin definir' : centavosAPesosTexto(centavos);
 }

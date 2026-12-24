@@ -12,7 +12,7 @@ import type { DatosSesion } from '../sesion/tipos';
 import type { ContratoDetalle, ContratoResumen } from '../api/contratos';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { fechaFinPorMeses } from '../contratos/fechasContrato';
-import { v5 } from '../tema';
+import { v6 } from '../tema';
 import { formatearFechaLarga } from '../utilidades/fechas';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
@@ -64,10 +64,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('@react-native-community/datetimepicker', () => {
   const { View } = jest.requireActual('react-native');
   return {
@@ -193,7 +189,14 @@ const pulsar = async (raiz: Raiz, nombre: string) => {
   });
   await esperar();
 };
-const titulo = (raiz: Raiz) => textosDe(raiz).find((t) => t.startsWith('Paso '));
+/** El paso, como lo anuncia el encabezado: «Paso 3 de 8, Cuánto». */
+const titulo = (raiz: Raiz): string | undefined =>
+  raiz.root.findAll(
+    (n) =>
+      typeof n.type === 'string' &&
+      n.props.accessibilityRole === 'header' &&
+      String(n.props.accessibilityLabel).startsWith('Paso '),
+  )[0]?.props.accessibilityLabel;
 /** El botón vive en la barra fija, no en el contenido que se desplaza (R4-D). */
 const enBarraFija = (raiz: Raiz, nombre: string) => {
   const barras = raiz.root.findAll((n) => n.props.testID === 'accion-fija');
@@ -271,15 +274,23 @@ async function montar(extra: Record<string, string> = {}, sesion: DatosSesion | 
 
 async function llenarInquilinoNuevo(raiz: Raiz) {
   await escribirEn(raiz, 'Nombre completo', ' Camilo Pardo ');
-  await escribirEn(raiz, 'Número de cédula', '1.020-304 050');
+  await escribirEn(raiz, 'Cédula', '1.020-304 050');
   await escribirEn(raiz, 'Celular', '3001234567');
 }
 const llenarArriendo = (raiz: Raiz, canon = '2500000') =>
   escribirEn(raiz, 'Arriendo mensual en pesos', canon);
-const llenarDia = (raiz: Raiz) => escribirEn(raiz, 'Día de pago (1 a 31)', '5');
+const llenarDia = (raiz: Raiz) => act(async () => porEtiqueta(raiz, 'Día 5').props.onPress());
+/** «Otro» abre el campo para escribir cualquier día. */
+const escribirDia = async (raiz: Raiz, dia: string) => {
+  if (!campoDe(raiz, 'Día de pago (1 a 31)')) {
+    await act(async () => porEtiqueta(raiz, 'Otro día').props.onPress());
+  }
+  await escribirEn(raiz, 'Día de pago (1 a 31)', dia);
+};
+const CUENTA = 'Banco, tipo y número, o llave';
 async function llenarPago(raiz: Raiz) {
   await pulsar(raiz, 'Transferencia');
-  await escribirEn(raiz, 'Datos de recaudo', 'Bancolombia ahorros 123');
+  await escribirEn(raiz, CUENTA, 'Bancolombia ahorros 123');
 }
 /** Desde el paso 2: inquilino y arriendo, hasta quedar en Fechas. */
 async function hastaFechas(raiz: Raiz, canon?: string) {
@@ -288,17 +299,24 @@ async function hastaFechas(raiz: Raiz, canon?: string) {
   await llenarArriendo(raiz, canon);
   await pulsar(raiz, 'Siguiente');
 }
-/** Desde Fechas hasta Revisar. */
+/** Respaldo y Reglas se pueden dejar como están. */
+async function saltarOpcionales(raiz: Raiz) {
+  expect(titulo(raiz)).toBe('Paso 6 de 8, Respaldo');
+  await pulsar(raiz, 'Siguiente');
+  expect(titulo(raiz)).toBe('Paso 7 de 8, Reglas');
+  await pulsar(raiz, 'Ver el contrato completo');
+}
+/** Desde Fechas hasta el contrato completo. */
 async function deFechasARevisar(raiz: Raiz) {
   await llenarDia(raiz);
   await pulsar(raiz, 'Siguiente');
   await llenarPago(raiz);
   await pulsar(raiz, 'Siguiente');
+  await saltarOpcionales(raiz);
 }
 /** Recorre los pasos hasta Revisar (unidad ya elegida por quien llama o por el parámetro). */
 async function llegarAlResumen(raiz: Raiz, unidad = 'Apto 302') {
   await pulsar(raiz, unidad);
-  await pulsar(raiz, 'Siguiente');
   await hastaFechas(raiz);
   await deFechasARevisar(raiz);
 }
@@ -359,40 +377,44 @@ describe('Asistente: cédula del arrendador (B-16)', () => {
       await cliente.invalidateQueries({ queryKey: ['perfil'] });
     });
     await esperar();
-    expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
+    expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
   });
 });
 
 describe('Asistente (R4-D): progreso y barra fija', () => {
-  it('el progreso se anuncia ("Paso 1 de 6, Unidad") como encabezado', async () => {
+  it('el progreso se anuncia ("Paso 1 de 8, Qué") como encabezado', async () => {
     const { raiz } = await montar();
     const progreso = raiz.root.find(
-      (n) => typeof n.type === 'string' && n.props.accessibilityLabel === 'Paso 1 de 6, Unidad',
+      (n) => typeof n.type === 'string' && n.props.accessibilityLabel === 'Paso 1 de 8, Qué',
     );
     expect(progreso.props.accessibilityRole).toBe('header');
+    expect(textosDe(raiz)).toContain('Paso 1 de 8');
+    const barra = raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === 'progreso');
+    expect(barra.props.accessibilityValue).toEqual({ min: 1, max: 8, now: 1 });
   });
 
-  it('"Siguiente" y "Atrás" en la barra fija; en el último paso, "Crear contrato"', async () => {
+  it('un solo botón principal en la barra fija y «Atrás» arriba; en el último paso, "Crear contrato"', async () => {
     const { raiz } = await montar();
-    expect(enBarraFija(raiz, 'Siguiente')).toBe(true);
+    // Se sigue tocando la unidad: mientras no haya ninguna escogida no hay botón.
+    expect(hayBoton(raiz, 'Siguiente')).toBe(false);
     expect(hayBoton(raiz, 'Atrás')).toBe(false);
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
-    expect(enBarraFija(raiz, 'Atrás')).toBe(true);
+    expect(enBarraFija(raiz, 'Siguiente')).toBe(true);
+    expect(hayBoton(raiz, 'Atrás')).toBe(true);
     await pulsar(raiz, 'Atrás');
+    expect(enBarraFija(raiz, 'Siguiente')).toBe(true);
     await llegarAlResumen(raiz);
     expect(enBarraFija(raiz, 'Crear contrato')).toBe(true);
-    expect(enBarraFija(raiz, 'Atrás')).toBe(true);
+    expect(hayBoton(raiz, 'Atrás')).toBe(true);
   });
 
   it('atrás y adelante conservan lo escrito', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
     await llenarInquilinoNuevo(raiz);
     await pulsar(raiz, 'Siguiente');
     await pulsar(raiz, 'Siguiente');
-    await escribirEn(raiz, 'Día de pago (1 a 31)', '7');
+    await escribirDia(raiz, '7');
     await pulsar(raiz, 'Atrás');
     expect(campoDe(raiz, 'Arriendo mensual en pesos')?.props.value).toBe('1.800.000');
     await pulsar(raiz, 'Atrás');
@@ -416,13 +438,13 @@ describe('Asistente: paso 1 Unidad', () => {
     expect(textosDe(otro.raiz)).toContain('Aún no tienes unidades para arrendar');
   });
 
-  it('v5: las unidades como opciones con foto, nombre y «dirección · tipo»', async () => {
+  it('las unidades en filas con foto o dibujo, nombre, dirección y tipo', async () => {
     const { raiz } = await montar();
-    expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
+    expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
     const textos = textosDe(raiz);
-    expect(textos).toContain('Libres hoy');
-    expect(textos).toContain('Calle 45 # 12-30 · apartamento');
-    expect(textos).toContain('Calle 45 # 12-30 · local');
+    expect(textos).toContain('Está libre');
+    expect(textos).toContain('Calle 45 # 12-30, apartamento');
+    expect(textos).toContain('Calle 45 # 12-30, local');
     // Cada unidad con su miniatura (la foto si la tiene, o el icono).
     expect(
       raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'unidad-asistente'),
@@ -432,22 +454,24 @@ describe('Asistente: paso 1 Unidad', () => {
     expect(textos.join('|')).not.toContain('libre desde');
   });
 
-  it('exige elegir una unidad para seguir', async () => {
+  it('sin elegir una unidad no hay cómo seguir; al tocarla se escoge y sigue', async () => {
     const { raiz } = await montar();
-    await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
-    expect(textosDe(raiz)).toContain('Elige la unidad que vas a arrendar.');
+    expect(hayBoton(raiz, 'Siguiente')).toBe(false);
+    await pulsar(raiz, 'Apto 302');
+    expect(titulo(raiz)).toBe('Paso 2 de 8, Quién');
+    await pulsar(raiz, 'Atrás');
+    expect(tocable(raiz, 'Apto 302').props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('con inmuebleId arranca en las unidades de ese inmueble; con unidadId, ya elegida', async () => {
     const a = await montar({ inmuebleId: 'i1' });
     expect(textosDe(a.raiz)).toContain('¿Qué vas a arrendar?');
     const b = await montar({ unidadId: 'u2' });
-    expect(tocable(b.raiz, 'Local 1').props.accessibilityState).toMatchObject({ checked: true });
-    expect(tocable(b.raiz, 'Apto 302').props.accessibilityState).toMatchObject({ checked: false });
+    expect(tocable(b.raiz, 'Local 1').props.accessibilityState).toMatchObject({ selected: true });
+    expect(tocable(b.raiz, 'Apto 302').props.accessibilityState?.selected).not.toBe(true);
   });
 
-  it('una unidad con contrato muestra "Arrendada hasta…" y sugiere la fecha de inicio', async () => {
+  it('una unidad con contrato dice hasta cuándo y sugiere la fecha de inicio', async () => {
     datos.contratos = [
       {
         ...resumenDesdeCuerpo({
@@ -460,19 +484,20 @@ describe('Asistente: paso 1 Unidad', () => {
       },
     ];
     const { raiz } = await montar({ inmuebleId: 'i1' });
-    expect(textosDe(raiz)).toContain('Arrendada hasta 30/09/2027');
-    await pulsar(raiz, 'Local 1');
-    expect(textosDe(raiz).join('|')).toContain('La fecha de inicio sugerida es el 01/10/2027');
-    // Las que ya tienen contrato van aparte: el nuevo queda programado.
-    expect(textosDe(raiz)).toContain('Con contrato · el nuevo queda programado');
+    expect(textosDe(raiz)).toContain('Calle 45 # 12-30, local. Hasta septiembre de 2027');
+    // Las que ya tienen contrato van aparte.
+    expect(textosDe(raiz)).toContain('Ya tienen contrato, el nuevo empieza después');
     // Se puede seguir y el inicio ya viene en la fecha sugerida.
-    await pulsar(raiz, 'Siguiente');
+    await pulsar(raiz, 'Local 1');
     await hastaFechas(raiz);
+    expect(textosDe(raiz).join('|')).toContain(
+      'La fecha de inicio sugerida es el 1 de octubre de 2027',
+    );
     expect(textosDe(raiz)).toContain('1 de octubre de 2027');
   });
 });
 
-describe('Asistente: pasos 2 a 6', () => {
+describe('Asistente: pasos 2 a 8', () => {
   it('inquilino nuevo: documento normalizado en el cuerpo y SOLO inquilino_nuevo', async () => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
@@ -489,21 +514,24 @@ describe('Asistente: pasos 2 a 6', () => {
   it('el segundo modo solo aparece si ya hay inquilinos; elegir uno envía SOLO inquilino_id', async () => {
     const sin = await montar();
     await pulsar(sin.raiz, 'Apto 302');
-    await pulsar(sin.raiz, 'Siguiente');
     expect(
-      sin.raiz.root.findAll((n) => n.props.accessibilityLabel === 'Ya lo conoces'),
+      sin.raiz.root.findAll((n) => n.props.accessibilityLabel === 'Ya lo conozco'),
     ).toHaveLength(0);
 
     datos.inquilinos = [INQUILINO_EXISTENTE];
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
-    await act(async () => porEtiqueta(raiz, 'Ya lo conoces').props.onPress());
-    expect(textosDe(raiz)).toContain('Vinculado');
+    // Abrir la lista no cambia nada: sin escoger a nadie, sigue pidiendo a alguien nuevo.
+    await act(async () => porEtiqueta(raiz, 'Ya lo conozco').props.onPress());
+    expect(textosDe(raiz)).toContain('¿A quién le arriendas?');
+    expect(textosDe(raiz)).toContain('Cédula 52111222. Ya usa RentCheck');
     expect(textosDe(raiz).join('|')).toContain('Se usarán los datos de tu último contrato');
-    await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 2 de 6 · Inquilino');
+    expect(titulo(raiz)).toBe('Paso 2 de 8, Quién');
     await pulsar(raiz, 'Laura Mejía');
+    expect(titulo(raiz)).toBe('Paso 3 de 8, Cuánto');
+    await pulsar(raiz, 'Atrás');
+    expect(textosDe(raiz)).toContain('Laura Mejía');
+    expect(campoDe(raiz, 'Nombre completo')).toBeUndefined();
     await pulsar(raiz, 'Siguiente');
     await llenarArriendo(raiz);
     await pulsar(raiz, 'Siguiente');
@@ -518,27 +546,24 @@ describe('Asistente: pasos 2 a 6', () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
     await pulsar(raiz, 'Siguiente');
-    await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 2 de 6 · Inquilino');
+    expect(titulo(raiz)).toBe('Paso 2 de 8, Quién');
     expect(textosDe(raiz)).toContain('Escribe el nombre del inquilino.');
   });
 
   it('vivienda: sin campo de depósito, con la nota de la Ley 820 y el cuerpo sin deposito_centavos', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
     await llenarInquilinoNuevo(raiz);
     await pulsar(raiz, 'Siguiente');
     // El canon de la unidad viene precargado.
     expect(campoDe(raiz, 'Arriendo mensual en pesos')?.props.value).toBe('1.800.000');
     expect(campoDe(raiz, 'Depósito (opcional)')).toBeUndefined();
-    await pulsar(raiz, 'Siguiente');
-    await deFechasARevisar(raiz);
-    await pulsar(raiz, 'Garantías y condiciones');
-    expect(campoDe(raiz, 'Depósito (opcional)')).toBeUndefined();
     expect(textosDe(raiz)).toContain(
       'En vivienda no se puede pedir depósito en dinero (Ley 820, art. 16).',
     );
+    await pulsar(raiz, 'Siguiente');
+    await deFechasARevisar(raiz);
+    expect(filaRevisar(raiz, 'arriendo')).toContain('$1.800.000 cada mes. Sin depósito.');
     await pulsar(raiz, 'Crear contrato');
     const cuerpo = mockPost.mock.calls[0][1];
     expect('deposito_centavos' in cuerpo).toBe(false);
@@ -552,11 +577,15 @@ describe('Asistente: pasos 2 a 6', () => {
   ])('%s: el depósito aparece, es opcional y se envía si se escribe', async (unidad, plantilla) => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz, unidad);
-    // Opcional y plegado: se llegó a Revisar sin escribirlo.
-    expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
-    expect(campoDe(raiz, 'Depósito (opcional)')).toBeUndefined();
-    await pulsar(raiz, 'Garantías y condiciones');
+    // Opcional: se llegó al final sin escribirlo.
+    expect(titulo(raiz)).toBe('Paso 8 de 8, Leer y crear');
+    expect(filaRevisar(raiz, 'arriendo')).toContain('$2.500.000 cada mes. Sin depósito.');
+    await act(async () => porEtiqueta(raiz, 'Cambiar arriendo').props.onPress());
     await escribirEn(raiz, 'Depósito (opcional)', '5000000');
+    await pulsar(raiz, 'Guardar');
+    expect(filaRevisar(raiz, 'arriendo')).toContain(
+      '$2.500.000 cada mes. Depósito de $5.000.000.',
+    );
     await pulsar(raiz, 'Crear contrato');
     const cuerpo = mockPost.mock.calls[0][1];
     expect(cuerpo.tipo_plantilla).toBe(plantilla);
@@ -566,23 +595,22 @@ describe('Asistente: pasos 2 a 6', () => {
   it('valida día de pago, canon y forma en sus pasos; elegir «Consignación» marca la forma', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Local 1');
-    await pulsar(raiz, 'Siguiente');
     await llenarInquilinoNuevo(raiz);
     await pulsar(raiz, 'Siguiente');
     await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 3 de 6 · Arriendo');
+    expect(titulo(raiz)).toBe('Paso 3 de 8, Cuánto');
     expect(textosDe(raiz).join('|')).toContain('Escribe el canon mensual');
     await llenarArriendo(raiz);
     await pulsar(raiz, 'Siguiente');
-    await escribirEn(raiz, 'Día de pago (1 a 31)', '40');
+    await escribirDia(raiz, '40');
     await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 4 de 6 · Fechas');
+    expect(titulo(raiz)).toBe('Paso 4 de 8, Fechas');
     expect(textosDe(raiz)).toContain('El día de pago es un número del 1 al 31.');
     expect(campoDe(raiz, 'Día de pago (1 a 31)')?.props.keyboardType).toBe('number-pad');
     await llenarDia(raiz);
     await pulsar(raiz, 'Siguiente');
     await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 5 de 6 · Cómo te paga');
+    expect(titulo(raiz)).toBe('Paso 5 de 8, Cómo paga');
     const todo = textosDe(raiz).join('|');
     expect(todo).toContain('Elige la forma de pago.');
     expect(todo).toContain('Escribe los datos de recaudo.');
@@ -600,19 +628,18 @@ describe('Asistente: pasos 2 a 6', () => {
     expect(cuerpo.fecha_fin).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it('inicio futuro: aviso de Programado y el fin se calcula desde ese inicio', async () => {
+  it('inicio futuro: avisa que queda por empezar y el fin se calcula desde ese inicio', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
     await hastaFechas(raiz, '1800000');
 
     await elegirInicio(raiz, new Date(2030, 2, 15, 9, 30));
     expect(textosDe(raiz)).toContain(
-      'El contrato quedará Programado: empieza el 15 de marzo de 2030',
+      'El contrato quedará por empezar hasta el 15 de marzo de 2030.',
     );
     await pulsar(raiz, '24 meses');
     await deFechasARevisar(raiz);
-    expect(textosDe(raiz).join('|')).toContain('queda programado');
+    expect(textosDe(raiz).join('|')).toContain('Hasta ese día queda por empezar');
     await pulsar(raiz, 'Crear contrato');
     const cuerpo = mockPost.mock.calls[0][1];
     expect(cuerpo.fecha_inicio).toBe('2030-03-15');
@@ -622,13 +649,12 @@ describe('Asistente: pasos 2 a 6', () => {
   it('"Otra fecha": un fin que ya pasó no deja avanzar', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
     await hastaFechas(raiz, '1800000');
     await llenarDia(raiz);
     await elegirInicio(raiz, new Date(2020, 0, 1, 12));
     await elegirFin(raiz, new Date(2020, 11, 31, 12));
     await pulsar(raiz, 'Siguiente');
-    expect(titulo(raiz)).toBe('Paso 4 de 6 · Fechas');
+    expect(titulo(raiz)).toBe('Paso 4 de 8, Fechas');
     expect(textosDe(raiz)).toContain('La fecha de fin debe ser posterior a hoy.');
   });
 
@@ -636,44 +662,48 @@ describe('Asistente: pasos 2 a 6', () => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
     const textos = textosDe(raiz);
-    expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
+    expect(titulo(raiz)).toBe('Paso 8 de 8, Leer y crear');
     expect(textos).toContain(
       'Las plantillas de RentCheck son modelos. Verifica que el contrato se ajuste a tu caso antes de firmarlo.',
     );
-    expect(filaRevisar(raiz, 'unidad')).toEqual(
-      expect.arrayContaining(['Unidad', 'Apto 302', 'Calle 45 # 12-30, Bogotá · apartamento']),
-    );
-    expect(filaRevisar(raiz, 'inquilino')).toEqual(
-      expect.arrayContaining(['Inquilino', 'Camilo Pardo', 'CC 1020304050 · 3001234567']),
-    );
-    expect(filaRevisar(raiz, 'arriendo')).toEqual(
-      expect.arrayContaining(['Arriendo', '$ 2.500.000 al mes']),
-    );
-    expect(filaRevisar(raiz, 'fechas').join('|')).toContain('paga el 5 de cada mes');
-    expect(filaRevisar(raiz, 'pago')).toEqual(
-      expect.arrayContaining(['Cómo te paga', 'Transferencia', 'Bancolombia ahorros 123']),
-    );
-    expect(textos).toContain('Al tocar «Crear contrato» pasa esto');
+    expect(textos).toContain('Contrato de arrendamiento de vivienda urbana');
+    expect(filaRevisar(raiz, 'unidad')).toEqual(['Inmueble', 'Apto 302, Calle 45 # 12-30, Bogotá.']);
+    expect(filaRevisar(raiz, 'inquilino')).toEqual([
+      'Arrendatario',
+      'Camilo Pardo, con cédula 1020304050 y celular 3001234567.',
+    ]);
+    expect(filaRevisar(raiz, 'arriendo')).toEqual([
+      'Arriendo',
+      '$2.500.000 cada mes. Sin depósito.',
+    ]);
+    expect(filaRevisar(raiz, 'fechas').join('|')).toContain('Paga el día 5 de cada mes.');
+    expect(filaRevisar(raiz, 'pago')).toEqual([
+      'Cómo paga',
+      'Transferencia. Bancolombia ahorros 123.',
+    ]);
+    expect(filaRevisar(raiz, 'respaldo')).toEqual(['Respaldo', 'Sin codeudor, fiador ni póliza.']);
+    expect(filaRevisar(raiz, 'reglas')).toEqual(['Reglas', 'Las normales de la plantilla.']);
+    expect(textos).toContain('Al crearlo');
     expect(textos.join('|')).toContain('Vivienda urbana (Ley 820 de 2003)');
-    expect(textos).toContain('Se genera el código para Camilo Pardo, válido por 7 días.');
+    expect(textos).toContain('El código para que entre Camilo Pardo. Sirve 7 días');
     expect(textos.join('|')).not.toMatch(/se crean los cobros/i);
 
     const cambiar = botonesCambiar(raiz);
-    expect(cambiar).toHaveLength(5);
+    expect(cambiar).toHaveLength(7);
     await act(async () => cambiar[2].props.onPress());
-    expect(titulo(raiz)).toBe('Paso 3 de 6 · Arriendo');
+    expect(titulo(raiz)).toBe('Paso 3 de 8, Cuánto');
     await llenarArriendo(raiz, '2600000');
     await pulsar(raiz, 'Guardar');
-    expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
-    expect(filaRevisar(raiz, 'arriendo')).toContain('$ 2.600.000 al mes');
+    expect(titulo(raiz)).toBe('Paso 8 de 8, Leer y crear');
+    expect(filaRevisar(raiz, 'arriendo')).toContain('$2.600.000 cada mes. Sin depósito.');
     const fila = raiz.root.find(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-arriendo',
     );
-    expect(StyleSheet.flatten(fila.props.style).backgroundColor).toBe(v5.colores.resaltado);
+    expect(StyleSheet.flatten(fila.props.style).backgroundColor).toBe(v6.colores.ambarSuave);
   });
 });
 
-describe('Asistente v5 (RD5-5)', () => {
+describe('Asistente de contrato (RD5-5)', () => {
   it('el cuerpo de POST /contratos es exactamente el de siempre', async () => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
@@ -694,22 +724,22 @@ describe('Asistente v5 (RD5-5)', () => {
   it('la pregunta del inquilino depende del tipo de unidad', async () => {
     const a = await montar({ unidadId: 'u1' });
     await pulsar(a.raiz, 'Siguiente');
-    expect(textosDe(a.raiz)).toContain('¿Quién va a vivir en el Apto 302?');
+    expect(textosDe(a.raiz)).toContain('¿Quién va a vivir ahí?');
     const b = await montar({ unidadId: 'u2' });
     await pulsar(b.raiz, 'Siguiente');
-    expect(textosDe(b.raiz)).toContain('¿A quién le arriendas el Local 1?');
+    expect(textosDe(b.raiz)).toContain('¿A quién le arriendas?');
   });
 
-  it('«Usar el canon base» aparece solo si la persona cambió el monto', async () => {
+  it('«Usar» el valor de la unidad aparece solo si la persona cambió el monto', async () => {
     const { raiz } = await montar({ unidadId: 'u1' });
     await pulsar(raiz, 'Siguiente');
     await llenarInquilinoNuevo(raiz);
     await pulsar(raiz, 'Siguiente');
-    const usar = () => textosDe(raiz).filter((t) => t.startsWith('Usar el canon base'));
+    const usar = () => textosDe(raiz).filter((t) => t.startsWith('Usar $'));
     expect(usar()).toEqual([]);
     await llenarArriendo(raiz, '2000000');
-    expect(usar()).toEqual(['Usar el canon base · $ 1.800.000']);
-    await pulsar(raiz, 'Usar el canon base · $ 1.800.000');
+    expect(usar()).toEqual(['Usar $1.800.000']);
+    await pulsar(raiz, 'Usar $1.800.000');
     expect(campoDe(raiz, 'Arriendo mensual en pesos')?.props.value).toBe('1.800.000');
     expect(usar()).toEqual([]);
     expect(textosDe(raiz).join('|')).toContain('no puede pasar del IPC del año anterior');
@@ -727,6 +757,7 @@ describe('Asistente v5 (RD5-5)', () => {
     await pulsar(raiz, 'Siguiente');
     await llenarPago(raiz);
     await pulsar(raiz, 'Siguiente');
+    await saltarOpcionales(raiz);
     for (const texto of textosDe(raiz).filter((t) => /primer cobro/i.test(t))) {
       expect(texto).not.toMatch(/\d/);
     }
@@ -754,13 +785,14 @@ describe('Asistente v5 (RD5-5)', () => {
     });
     await esperar(); // la petición sale al vencer el retraso; aquí se pinta la respuesta
     const cobro =
-      'Primer cobro: 5 de mayo de 2031 · $ 1.800.000. Se cobra completo, sin dividir por días.';
+      'Primer cobro: 5 de mayo de 2031 · $1.800.000. Se cobra completo, sin dividir por días.';
     expect(textosDe(raiz)).toContain(cobro);
     expect(pedidas).toHaveLength(1);
     expect(pedidas[0]).toMatch(/dia_pago=5&canon_centavos=\d+$/);
     await pulsar(raiz, 'Siguiente');
     await llenarPago(raiz);
     await pulsar(raiz, 'Siguiente');
+    await saltarOpcionales(raiz);
     expect(textosDe(raiz)).toContain(cobro);
   });
 
@@ -772,13 +804,21 @@ describe('Asistente v5 (RD5-5)', () => {
     await llenarDia(raiz);
     await pulsar(raiz, 'Siguiente');
     expect(textosDe(raiz)).toContain('3105550101');
-    expect(textosDe(raiz)).toContain('Marta · la de tu perfil');
-    expect(campoDe(raiz, 'Datos de recaudo')).toBeUndefined();
-    await pulsar(raiz, 'Usar otra cuenta o llave');
-    expect(campoDe(raiz, 'Datos de recaudo')?.props.value).toBe('');
-    await pulsar(raiz, '3105550101');
+    expect(textosDe(raiz)).toContain('Marta, la de tu perfil');
+    expect(campoDe(raiz, CUENTA)).toBeUndefined();
+    await pulsar(raiz, 'Usar otra cuenta');
+    expect(campoDe(raiz, CUENTA)?.props.value).toBe('');
+    await escribirEn(raiz, CUENTA, 'Bancolombia ahorros 123');
+    await pulsar(raiz, 'Usar esta cuenta');
+    expect(textosDe(raiz)).toContain('Bancolombia ahorros 123');
+    expect(textosDe(raiz)).not.toContain('Marta, la de tu perfil');
+    // Y se puede volver a la llave.
+    await pulsar(raiz, 'Cambiar la cuenta');
+    expect(campoDe(raiz, CUENTA)?.props.value).toBe('Bancolombia ahorros 123');
+    await pulsar(raiz, 'Dejar mi llave Bre-B');
     await pulsar(raiz, 'Transferencia');
     await pulsar(raiz, 'Siguiente');
+    await saltarOpcionales(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(mockPost.mock.calls[0][1].datos_recaudo).toBe('Llave Bre-B: 3105550101');
   });
@@ -791,7 +831,7 @@ describe('Asistente v5 (RD5-5)', () => {
     await llenarDia(raiz);
     await pulsar(raiz, 'Siguiente');
     await pulsar(raiz, 'Efectivo');
-    expect(campoDe(raiz, 'Datos de recaudo')?.props.value).toBe('');
+    expect(campoDe(raiz, 'Dónde o a quién le entrega la plata')?.props.value).toBe('');
     expect(textosDe(raiz)).toContain(
       'Cuando te pague, Camilo sube el comprobante en RentCheck y tú lo apruebas.',
     );
@@ -803,7 +843,7 @@ describe('Asistente v5 (RD5-5)', () => {
   });
 });
 
-describe('Asistente v5: tope legal del canon (D-23)', () => {
+describe('Asistente de contrato: tope legal del canon (D-23)', () => {
   const conTope = () =>
     mockPost.mockRejectedValueOnce(
       new ErrorApi({
@@ -820,10 +860,10 @@ describe('Asistente v5: tope legal del canon (D-23)', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz).join('|')).toContain('supera el tope legal');
-    expect(textosDe(raiz).join('|')).toContain('$ 2.000.000');
+    expect(textosDe(raiz).join('|')).toContain('$2.000.000');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect('confirmar_supera_tope' in mockPost.mock.calls[0][1]).toBe(false);
-    await pulsar(raiz, 'Crear con este canon');
+    await pulsar(raiz, 'Crear así, bajo mi responsabilidad');
     expect(mockPost).toHaveBeenCalledTimes(2);
     expect(mockPost.mock.calls[1][1]).toEqual({
       ...mockPost.mock.calls[0][1],
@@ -838,7 +878,7 @@ describe('Asistente v5: tope legal del canon (D-23)', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     await pulsar(raiz, 'Cambiar el arriendo');
-    expect(titulo(raiz)).toBe('Paso 3 de 6 · Arriendo');
+    expect(titulo(raiz)).toBe('Paso 3 de 8, Cuánto');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 });
@@ -857,14 +897,13 @@ async function atras(accion: unknown = { type: 'GO_BACK' }): Promise<boolean> {
 }
 
 describe('Asistente: salir (RD5-5)', () => {
-  it('el gesto Atrás abre «¿Salir del contrato?» y «Seguir editando» no cambia nada', async () => {
+  it('el gesto Atrás abre «¿Salir del contrato?» y «Seguir escribiendo» no cambia nada', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
     expect(await atras()).toBe(true);
     expect(textosDe(raiz)).toContain('¿Salir del contrato?');
-    expect(titulo(raiz)).toBe('Paso 2 de 6 · Inquilino');
-    await pulsar(raiz, 'Seguir editando');
+    expect(titulo(raiz)).toBe('Paso 2 de 8, Quién');
+    await pulsar(raiz, 'Seguir escribiendo');
     expect(textosDe(raiz)).not.toContain('¿Salir del contrato?');
     expect(mockDispatch).not.toHaveBeenCalled();
   });
@@ -872,6 +911,8 @@ describe('Asistente: salir (RD5-5)', () => {
   it('en el primer paso, con datos escritos, pregunta; «Salir sin guardar» deja salir', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
+    await pulsar(raiz, 'Atrás');
+    expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
     expect(await atras()).toBe(true);
     expect(textosDe(raiz)).toContain('¿Salir del contrato?');
     await pulsar(raiz, 'Salir sin guardar');
@@ -889,6 +930,7 @@ describe('Asistente: salir (RD5-5)', () => {
   it('la X abre la misma hoja', async () => {
     const { raiz } = await montar();
     await pulsar(raiz, 'Apto 302');
+    await pulsar(raiz, 'Atrás');
     await act(async () => porEtiqueta(raiz, 'Salir del contrato').props.onPress());
     expect(textosDe(raiz)).toContain('¿Salir del contrato?');
     expect(mockBack).not.toHaveBeenCalled();
@@ -903,19 +945,18 @@ describe('Asistente: borrador (RD5-5)', () => {
   async function dejarBorradorEnPaso3() {
     const { raiz } = await montar({}, SESION);
     await pulsar(raiz, 'Apto 302');
-    await pulsar(raiz, 'Siguiente');
     await llenarInquilinoNuevo(raiz);
     await pulsar(raiz, 'Siguiente');
     await llenarArriendo(raiz, '2000000');
     await atras();
-    await pulsar(raiz, 'Guardar borrador y salir');
+    await pulsar(raiz, 'Guardar y salir');
     await cerrarPantallas();
   }
 
-  it('«Guardar borrador y salir» lo deja cifrado, del usuario de la sesión y de menos de 2 KB', async () => {
+  it('«Guardar y salir» lo deja cifrado, del usuario de la sesión y de menos de 2 KB', async () => {
     await dejarBorradorEnPaso3();
     expect(guardado()).toMatchObject({
-      version: 1,
+      version: 2,
       arrendadorId: 'a1',
       paso: 2,
       datos: { unidadId: 'u1', canonCentavos: 200_000_000, telefono: '3001234567' },
@@ -933,12 +974,14 @@ describe('Asistente: borrador (RD5-5)', () => {
     expect(guardado()).toBeNull();
   });
 
-  it('al abrir ofrece «Continuar borrador · paso 3 de 6» y retoma lo escrito', async () => {
+  it('al abrir ofrece seguir donde iba, dice cuál es, y retoma lo escrito', async () => {
     await dejarBorradorEnPaso3();
     const { raiz } = await montar({}, SESION);
     expect(titulo(raiz)).toBeUndefined();
-    await pulsar(raiz, 'Continuar borrador · paso 3 de 6');
-    expect(titulo(raiz)).toBe('Paso 3 de 6 · Arriendo');
+    expect(textosDe(raiz)).toContain('Tienes un contrato a medias');
+    expect(textosDe(raiz)).toContain('Es el de Camilo, para Apto 302. Ibas en el paso 3 de 8.');
+    await pulsar(raiz, 'Seguir donde iba');
+    expect(titulo(raiz)).toBe('Paso 3 de 8, Cuánto');
     expect(campoDe(raiz, 'Arriendo mensual en pesos')?.props.value).toBe('2.000.000');
     await pulsar(raiz, 'Atrás');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe(' Camilo Pardo ');
@@ -948,14 +991,14 @@ describe('Asistente: borrador (RD5-5)', () => {
     await dejarBorradorEnPaso3();
     const { raiz } = await montar({}, SESION);
     await pulsar(raiz, 'Empezar de cero');
-    expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
+    expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
     expect(guardado()).toBeNull();
   });
 
   it('desde «Continuar» (parámetro) entra directo al paso guardado', async () => {
     await dejarBorradorEnPaso3();
     const { raiz } = await montar({ continuar: '1' }, SESION);
-    expect(titulo(raiz)).toBe('Paso 3 de 6 · Arriendo');
+    expect(titulo(raiz)).toBe('Paso 3 de 8, Cuánto');
   });
 
   it('se borra al crear el contrato', async () => {
@@ -973,13 +1016,13 @@ describe('Asistente: borrador (RD5-5)', () => {
     await dejarBorradorEnPaso3();
     datos.inmuebles = [{ ...INMUEBLE, unidades: INMUEBLE.unidades.slice(1) }];
     const { raiz } = await montar({ continuar: '1' }, SESION);
-    expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
+    expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
   });
 
   it('el borrador de otro usuario no se ofrece y se borra', async () => {
     await dejarBorradorEnPaso3();
     const { raiz } = await montar({}, { ...SESION, usuario: { ...SESION.usuario, id: 'a2' } });
-    expect(titulo(raiz)).toBe('Paso 1 de 6 · Unidad');
+    expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
     expect(guardado()).toBeNull();
   });
 });
@@ -996,15 +1039,13 @@ describe('Asistente: correcciones de E4-A', () => {
       id: 'viejo',
     },
   ];
-  const irAFechas = async (raiz: Raiz) => {
-    await pulsar(raiz, 'Siguiente');
-    await hastaFechas(raiz);
-  };
+  const irAFechas = (raiz: Raiz) => hastaFechas(raiz);
 
   it('1. elegir una unidad libre después de una ocupada devuelve el inicio a hoy', async () => {
     datos.contratos = contratoEnLocal();
     const { raiz } = await montar({ inmuebleId: 'i1' });
     await pulsar(raiz, 'Local 1');
+    await pulsar(raiz, 'Atrás');
     await pulsar(raiz, 'Apto 302');
     await irAFechas(raiz);
     // Solo la fecha de inicio: la fecha de fin por defecto (hoy + 12 meses) puede coincidir con el
@@ -1047,6 +1088,7 @@ describe('Asistente: correcciones de E4-A', () => {
       fijarReloj(instante);
       const { raiz } = await montar({ inmuebleId: 'i1' });
       await pulsar(raiz, 'Local 1');
+      await pulsar(raiz, 'Atrás');
       await pulsar(raiz, 'Apto 302');
       await irAFechas(raiz);
       expect(fechaMostrada(raiz, 'fecha-inicio')).toBe(inicio);
@@ -1074,7 +1116,7 @@ describe('Asistente: correcciones de E4-A', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(await atras()).toBe(true);
-    expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
+    expect(titulo(raiz)).toBe('Paso 8 de 8, Leer y crear');
     expect(textosDe(raiz)).not.toContain('¿Salir del contrato?');
   });
 
@@ -1087,7 +1129,7 @@ describe('Asistente: correcciones de E4-A', () => {
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz)).toContain('Revisa los datos: alguno no es válido.');
     await pulsar(raiz, 'Atrás');
-    expect(titulo(raiz)).toBe('Paso 5 de 6 · Cómo te paga');
+    expect(titulo(raiz)).toBe('Paso 7 de 8, Reglas');
     expect(textosDe(raiz).join('|')).not.toContain('Revisa los datos');
   });
 
@@ -1100,7 +1142,7 @@ describe('Asistente: correcciones de E4-A', () => {
     await pulsar(raiz, 'Crear contrato');
     await atras();
     expect(textosDe(raiz)).toContain('¿Salir del contrato?');
-    expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
+    expect(titulo(raiz)).toBe('Paso 8 de 8, Leer y crear');
   });
 });
 
@@ -1180,9 +1222,11 @@ describe('Asistente: envío', () => {
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
+    // Solo falla la lista: lo demás (el primer cobro puede llegar tarde) responde como siempre.
+    const base = mockGet.getMockImplementation()!;
     mockGet.mockImplementation(async (ruta: string) => {
       if (ruta === '/contratos') throw new ErrorSinConexion();
-      return [];
+      return base(ruta);
     });
     await pulsar(raiz, 'Crear contrato');
     await esperar();
@@ -1229,7 +1273,7 @@ describe('Asistente: envío', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz)).toContain('Esta unidad ya tiene un contrato activo');
-    expect(titulo(raiz)).toBe('Paso 4 de 6 · Fechas');
+    expect(titulo(raiz)).toBe('Paso 4 de 8, Fechas');
   });
 
   it.each([
@@ -1238,7 +1282,7 @@ describe('Asistente: envío', () => {
       'DEPOSITO_NO_PERMITIDO_VIVIENDA',
       400,
       'En vivienda urbana no se puede exigir depósito (Ley 820 de 2003).',
-      6,
+      3,
     ],
     ['INQUILINO_AMBIGUO', 400, 'Indica un inquilino existente o uno nuevo, no los dos.', 2],
     ['INQUILINO_DATOS_INVALIDOS', 400, 'Los datos del inquilino no son válidos.', 2],
@@ -1255,7 +1299,7 @@ describe('Asistente: envío', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz)).toContain(mensaje);
-    expect(titulo(raiz)?.startsWith(`Paso ${paso} de 6`)).toBe(true);
+    expect(titulo(raiz)?.startsWith(`Paso ${paso} de 8`)).toBe(true);
   });
 
   it('TRASLAPE_DE_CONTRATOS: dice con qué contrato choca y lleva a Fechas', async () => {
@@ -1274,7 +1318,7 @@ describe('Asistente: envío', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz)).toContain('Choca con el contrato del 01/10/2026 al 30/09/2027.');
-    expect(titulo(raiz)).toBe('Paso 4 de 6 · Fechas');
+    expect(titulo(raiz)).toBe('Paso 4 de 8, Fechas');
   });
 
   it('SOLICITUD_INVALIDA (cédula fuera de rango): el texto del servidor y paso Inquilino', async () => {
@@ -1286,7 +1330,7 @@ describe('Asistente: envío', () => {
     await llegarAlResumen(raiz);
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz)).toContain(texto);
-    expect(titulo(raiz)).toBe('Paso 2 de 6 · Inquilino');
+    expect(titulo(raiz)).toBe('Paso 2 de 8, Quién');
   });
 
   it('VALIDACION: mensaje y la lista de detalles, sin salir del resumen', async () => {
@@ -1303,7 +1347,7 @@ describe('Asistente: envío', () => {
     await pulsar(raiz, 'Crear contrato');
     expect(textosDe(raiz)).toContain('Revisa los datos: alguno no es válido.');
     expect(textosDe(raiz)).toContain('• dia_pago must not be greater than 31');
-    expect(titulo(raiz)).toBe('Paso 6 de 6 · Revisar');
+    expect(titulo(raiz)).toBe('Paso 8 de 8, Leer y crear');
   });
 
   it('CEDULA_ARRENDADOR_REQUERIDA: pantalla de cédula con acceso a Mi perfil', async () => {
@@ -1354,7 +1398,7 @@ const periodo = (mes: string) => ({
   montoAprobadoCentavos: 0,
 });
 
-describe('Contrato creado (v5)', () => {
+describe('Contrato creado (v6)', () => {
   let periodos: unknown[] = [];
   const montarCreado = async (detalle: ContratoDetalle = DETALLE) => {
     mockParams = { id: 'c1' };
@@ -1375,13 +1419,12 @@ describe('Contrato creado (v5)', () => {
   it('pone el código como protagonista, con la unidad, el inquilino y su vigencia', async () => {
     const { raiz } = await montarCreado();
     const textos = textosDe(raiz);
-    expect(textos).toContain('Contrato creado · Apto 302');
-    expect(textos).toContain('Ahora mándale su código a Camilo');
+    expect(textos).toContain('El contrato está listo');
+    expect(textos).toContain('Mándale el código a Camilo para que entre a verlo.');
+    expect(textos).toContain('Camilo Pardo, Apto 302');
     expect(textos).toContain('RC-AB3D-9KPX');
-    expect(textos).toContain(
-      'Sirve hasta el 31 de octubre de 2026 (7 días). Con él, Camilo Pardo ve su contrato y reporta pagos.',
-    );
-    expect(textos.join('|')).not.toContain('programado');
+    expect(textos.join('|')).toContain('Sirve hasta el 31 de octubre de 2026 (7 días)');
+    expect(textos.join('|')).not.toContain('Empieza el');
   });
 
   it('PROGRAMADO: dice desde cuándo queda programado', async () => {
@@ -1390,13 +1433,13 @@ describe('Contrato creado (v5)', () => {
       estado: 'PROGRAMADO',
       fecha_inicio: '2030-03-15T00:00:00.000Z',
     });
-    expect(textosDe(raiz)).toContain('Queda programado desde el 15 de marzo de 2030.');
+    expect(textosDe(raiz)).toContain('Empieza el 15 de marzo de 2030.');
   });
 
   it('con períodos en el estado de cuenta muestra el primer cobro que manda el servidor', async () => {
     periodos = [periodo('2026-11'), periodo('2026-10')];
     const { raiz } = await montarCreado();
-    expect(textosDe(raiz)).toContain('Primer cobro: 5 de octubre de 2026 · $ 2.500.000');
+    expect(textosDe(raiz)).toContain('Primer cobro: $2.500.000, hasta el 5 de octubre de 2026.');
     expect(textosDe(raiz).join('|')).not.toContain('sin dividir por días');
   });
 
@@ -1431,16 +1474,16 @@ describe('Contrato creado (v5)', () => {
     expect(hayBoton(raiz, 'Copiar código')).toBe(false);
   });
 
-  it('"Ir a contratos", "Ver contrato" y "Hacer inventario" llevan a donde dicen', async () => {
+  it('"Ir a Contratos", "Ver el contrato" y "Tomar las fotos de entrega" llevan a donde dicen', async () => {
     const { raiz } = await montarCreado();
-    await pulsar(raiz, 'Ir a contratos');
+    await pulsar(raiz, 'Ir a Contratos');
     expect(mockReplace).toHaveBeenLastCalledWith('/contratos-arrendador');
-    await pulsar(raiz, 'Ver contrato');
+    await pulsar(raiz, 'Ver el contrato');
     expect(mockReplace).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Hacer inventario');
+    await pulsar(raiz, 'Tomar las fotos de entrega');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/[id]/inventario',
       params: { id: 'c1' },

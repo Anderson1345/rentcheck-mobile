@@ -3,10 +3,10 @@
 import { StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
-import { fuentes, v5 } from '../../tema';
-import { CampoCodigoSeisDigitos } from '../CampoCodigoSeisDigitos';
+import { fuentes, v6 } from '../../tema';
 import { CampoDinero } from '../CampoDinero';
 import { CampoTexto } from '../CampoTexto';
+import { CampoSeisDigitos, CasillasCodigo } from '../v6/acceso/CampoSeisDigitos';
 
 function renderizar(elemento: React.ReactElement): ReactTestRenderer {
   let raiz!: ReactTestRenderer;
@@ -56,13 +56,13 @@ describe.each([
     expect(textos(raiz.root)).toContain('Correo');
   });
 
-  it('la etiqueta es de 14 sp en negrita, en tinta, y no es flotante (sin posición absoluta)', () => {
+  it('la etiqueta es de 17 sp en negrita, en tinta, y no es flotante (sin posición absoluta)', () => {
     const raiz = renderizar(campo());
     const etiqueta = raiz.root.findAllByType(Text).find((t) => t.props.children === 'Correo');
     const e = estilo(etiqueta as ReactTestInstance);
-    expect(e.fontSize).toBe(14);
+    expect(e.fontSize).toBe(17);
     expect(e.fontFamily).toBe(fuentes.negrita);
-    expect(e.color).toBe(v5.colores.tinta);
+    expect(e.color).toBe(v6.colores.tinta);
     expect(e.position).toBeUndefined();
   });
 
@@ -74,25 +74,25 @@ describe.each([
     expect(textos(hijos[2])).toEqual(['Ayuda del campo']);
   });
 
-  it('el error va DEBAJO de la caja, en ladrillo y anunciado, y reemplaza a la ayuda', () => {
+  it('el error va DEBAJO de la caja, en rojo y anunciado, y reemplaza a la ayuda', () => {
     const raiz = renderizar(campo({ ayuda: 'Ayuda', error: 'Escribe un correo válido' }));
     const hijos = hijosDelCampo(raiz);
     expect(hijos).toHaveLength(3);
     expect(hijos[1].props.testID).toBe('campo-caja');
     const error = hijos[2].findByType(Text);
     expect(error.props.children).toBe('Escribe un correo válido');
-    expect(estilo(error).color).toBe(v5.colores.ladrilloTexto);
+    expect(estilo(error).color).toBe(v6.colores.rojo);
     expect(error.props.accessibilityLiveRegion).toBe('polite');
     expect(textos(raiz.root)).not.toContain('Ayuda');
   });
 
-  it('la caja mide 56 y tiene fondo claro, borde y esquinas redondeadas', () => {
+  it('la caja mide 58 y tiene fondo claro, borde y esquinas redondeadas', () => {
     const raiz = renderizar(campo());
     const c = estilo(caja(raiz));
-    expect(c.minHeight).toBe(56);
-    expect(c.backgroundColor).toBe(v5.colores.campoFondo);
-    expect(c.borderColor).toBe(v5.colores.campoBorde);
-    expect(c.borderRadius).toBe(14);
+    expect(c.minHeight).toBe(58);
+    expect(c.backgroundColor).toBe(v6.colores.fondo);
+    expect(c.borderColor).toBe(v6.colores.bordeCampo);
+    expect(c.borderRadius).toBe(v6.medidas.radioCampo);
   });
 
   it('al enfocar solo cambia el borde, a tinta, sin mover el texto; al salir vuelve', () => {
@@ -104,10 +104,10 @@ describe.each([
     };
     const antes = sangria();
     act(() => entrada(raiz).props.onFocus());
-    expect(estilo(caja(raiz)).borderColor).toBe(v5.colores.tinta);
+    expect(estilo(caja(raiz)).borderColor).toBe(v6.colores.tinta);
     expect(sangria()).toBe(antes);
     act(() => entrada(raiz).props.onBlur());
-    expect(estilo(caja(raiz)).borderColor).toBe(v5.colores.campoBorde);
+    expect(estilo(caja(raiz)).borderColor).toBe(v6.colores.bordeCampo);
   });
 
   it('el TextInput tiene la etiqueta como accessibilityLabel y no cambia de sitio al enfocar', () => {
@@ -118,10 +118,10 @@ describe.each([
     expect(JSON.stringify(estilo(entrada(raiz)))).toBe(antes);
   });
 
-  it('texto de 17 sp (20 en dinero)', () => {
+  it('texto de 19 sp (20 en dinero)', () => {
     const raiz = renderizar(campo());
     const e = estilo(entrada(raiz));
-    expect([17, 20]).toContain(e.fontSize);
+    expect([19, 20]).toContain(e.fontSize);
   });
 });
 
@@ -218,12 +218,36 @@ describe('CampoTexto', () => {
 
   it('el código de seis dígitos hereda la estructura (etiqueta fuera) y solo admite números', () => {
     const cambios: string[] = [];
-    const raiz = renderizar(<CampoCodigoSeisDigitos valor="" onCambio={(d) => cambios.push(d)} />);
-    const suCaja = raiz.root.findByProps({ testID: 'campo-acceso-v5' });
-    expect(textos(suCaja)).not.toContain('Código de verificación');
-    expect(textos(raiz.root)).toContain('Código de verificación');
+    const raiz = renderizar(<CampoSeisDigitos valor="" onCambio={(d) => cambios.push(d)} />);
+    expect(textos(caja(raiz))).not.toContain('Código');
+    expect(textos(raiz.root)).toContain('Código');
+    expect(entrada(raiz).props.accessibilityLabel).toBe('Código de verificación');
     act(() => entrada(raiz).props.onChangeText('12a34b56789'));
     expect(cambios).toEqual(['123456']);
+  });
+
+  it('en casillas: un solo campo, un dígito por casilla y el borde en la que sigue', () => {
+    const cambios: string[] = [];
+    const raiz = renderizar(<CasillasCodigo valor="481" onCambio={(d) => cambios.push(d)} />);
+    expect(raiz.root.findAllByType(TextInput)).toHaveLength(1);
+    const fila = raiz.root.findByProps({ testID: 'casillas-codigo' });
+    expect(textos(fila)).toEqual(['4', '8', '1', '', '', '']);
+    // Los dígitos los lee el campo; las casillas se saltan.
+    expect(fila.props.importantForAccessibility).toBe('no-hide-descendants');
+    act(() => entrada(raiz).props.onFocus());
+    const nativa = raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === 'casillas-codigo');
+    const casillas = nativa.children as ReactTestInstance[];
+    expect(casillas.map((c) => estilo(c).borderColor === v6.colores.tinta)).toEqual([
+      false, false, false, true, false, false,
+    ]);
+    act(() => entrada(raiz).props.onChangeText('48 19-26 7'));
+    expect(cambios).toEqual(['481926']);
+  });
+
+  it('grande (códigos): 27 sp, centrado y en una caja de 72', () => {
+    const raiz = renderizar(<CampoTexto etiqueta="Código" valor="" onCambio={() => undefined} grande />);
+    expect(estilo(caja(raiz)).minHeight).toBe(72);
+    expect(estilo(entrada(raiz))).toMatchObject({ fontSize: 27, textAlign: 'center' });
   });
 });
 
@@ -255,12 +279,12 @@ describe('CampoDinero', () => {
     expect(cambios).toEqual([125_000_000, null]);
   });
 
-  it('el valor va en 20 sp, extranegrita, con cifras de ancho fijo', () => {
+  it('el valor va en 19 sp, seminegrita o más, con cifras de ancho fijo', () => {
     const raiz = renderizar(
       <CampoDinero etiqueta="Monto" valorCentavos={100} onCambio={() => undefined} />,
     );
     const e = estilo(entrada(raiz));
-    expect(e.fontSize).toBe(20);
+    expect(e.fontSize).toBe(19);
     expect(JSON.stringify(e.fontVariant)).toContain('tabular-nums');
   });
 });

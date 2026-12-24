@@ -1,0 +1,96 @@
+import * as Clipboard from 'expo-clipboard';
+import { useState } from 'react';
+import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+
+import { tipografiaV6, v6 } from '../../tema';
+import { Icono } from './Icono';
+import { vibrarSeleccion } from './vibrar';
+
+interface Props {
+  /** La llave tal como la entrega el servidor. Aquí no se guarda ni se registra. */
+  llave: string;
+  /** A nombre de quién está (o la línea que la acompaña). */
+  titular: string;
+  /** Qué es lo que se copia, sobre la llave. */
+  ceja?: string;
+  /** false: solo se muestra (la tarjeta de Cuenta). */
+  conCopiar?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+/** La llave Bre-B como una tarjeta para copiar. */
+export function TarjetaLlave({
+  llave,
+  titular,
+  ceja = 'Llave Bre-B',
+  conCopiar = true,
+  style,
+  testID = 'tarjeta-llave',
+}: Props) {
+  // Se anota cuál llave se copió: si cambia, vuelve a ofrecer «Copiar».
+  const [copia, setCopia] = useState<{ llave: string; bien: boolean } | null>(null);
+  const resultado = copia?.llave === llave ? copia : null;
+  const copiada = resultado?.bien === true;
+
+  async function copiar() {
+    try {
+      await Clipboard.setStringAsync(llave);
+      setCopia({ llave, bien: true });
+      vibrarSeleccion();
+    } catch {
+      setCopia({ llave, bien: false });
+    }
+  }
+
+  return (
+    <View testID={testID} style={[estilos.tarjeta, style]}>
+      <Text style={estilos.titular}>{ceja}</Text>
+      <Text selectable maxFontSizeMultiplier={1.15} style={estilos.llave}>
+        {llave}
+      </Text>
+      <Text style={estilos.titular}>{titular}</Text>
+      {conCopiar ? (
+        <Pressable
+          testID={`${testID}-copiar`}
+          accessibilityRole="button"
+          accessibilityLabel={copiada ? 'Llave Bre-B copiada' : 'Copiar llave Bre-B'}
+          accessibilityLiveRegion="polite"
+          onPress={() => void copiar()}
+          style={[estilos.copiar, copiada && estilos.copiada]}
+        >
+          <Icono nombre={copiada ? 'visto' : 'copiar'} tamano={24} color={v6.colores.tinta} />
+          <Text style={estilos.textoCopiar}>{copiada ? 'Llave copiada' : 'Copiar la llave'}</Text>
+        </Pressable>
+      ) : null}
+      {resultado && !resultado.bien ? (
+        <Text accessibilityRole="alert" style={estilos.titular}>
+          No pudimos copiar la llave.
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tarjeta: { backgroundColor: v6.colores.tinta, borderRadius: 28, padding: 20, gap: 4 },
+  llave: {
+    ...tipografiaV6.titulo,
+    fontVariant: ['tabular-nums'],
+    color: v6.colores.sobreTinta,
+  },
+  titular: { ...tipografiaV6.bajada, color: v6.colores.sobreTinta },
+  copiar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 56,
+    marginTop: 12,
+    paddingHorizontal: 18,
+    borderRadius: 28,
+    backgroundColor: v6.colores.ambar,
+  },
+  copiada: { backgroundColor: v6.colores.fondo },
+  textoCopiar: { ...tipografiaV6.boton, color: v6.colores.tinta },
+});

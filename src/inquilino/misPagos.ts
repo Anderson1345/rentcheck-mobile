@@ -1,11 +1,11 @@
-// «Mis pagos» del inquilino (v5, RD5-8d): la frase de resumen y las cifras. Puro. Los estados de período y
-// los montos salen del estado de cuenta; aquí solo se cuentan, se suman los aprobados y se escriben.
+// «Mis pagos» del inquilino (v6, pantalla 74): el titular y la frase de resumen. Puro. Los estados de período y
+// los montos salen del estado de cuenta; aquí solo se cuentan, se suman y se escriben.
 
 import type { EstadoContratoApi, PeriodoCuenta } from '../api/contratos';
 import type { PuntualidadPanel } from '../api/inquilino';
-import { mesDelPeriodo } from '../pagos/presentacion';
+import { deudaDelContrato, mesDelPeriodo } from '../pagos/presentacion';
+import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaLarga } from '../utilidades/fechas';
-import { textoPuntualidad } from './miPanel';
 
 interface DatosFrase {
   estadoContrato: EstadoContratoApi;
@@ -42,7 +42,7 @@ export function fraseDeMisPagos({ estadoContrato, fechaInicio, periodos, hoy }: 
   const enRevision =
     revision.length === 0
       ? null
-      : `${mayuscula(enLista(revision.map(nombre)))} ${revision.length === 1 ? 'está' : 'están'} en revisión.`;
+      : `${mayuscula(enLista(revision.map(nombre)))} ${revision.length === 1 ? 'está' : 'están'} por revisar.`;
 
   let primera: string | null = null;
   if (deuda.length === 1 && deuda[0].estado === 'PARCIAL') {
@@ -61,30 +61,36 @@ export function fraseDeMisPagos({ estadoContrato, fechaInicio, periodos, hoy }: 
   return [primera, enRevision].filter(Boolean).join(' ') || 'No debes ningún mes.';
 }
 
-/** Lo aprobado de los meses del año en curso; null si el contrato no tiene ninguno. */
-export function aprobadoDelAnio(
-  periodos: readonly PeriodoCuenta[],
-  hoy: string,
-): { anio: string; centavos: number } | null {
-  const anio = hoy.slice(0, 4);
-  const delAnio = periodos.filter((p) => p.periodo.slice(0, 4) === anio);
-  if (delAnio.length === 0) return null;
-  return { anio, centavos: delAnio.reduce((suma, p) => suma + p.montoAprobadoCentavos, 0) };
-}
-
-/** La fecha límite del próximo período PENDIENTE. */
-export function proximaFechaLimite(periodos: readonly PeriodoCuenta[]): string | null {
-  const pendientes = periodos
-    .filter((p) => p.estado === 'PENDIENTE')
-    .sort((a, b) => a.periodo.localeCompare(b.periodo));
-  return pendientes[0]?.fechaLimite ?? null;
-}
-
-/** «8 de 9», con la puntualidad del servidor y las mismas reglas que tenía el Inicio. */
-export function puntualidadEnCifra(
-  puntualidad: PuntualidadPanel | undefined | null,
-): string | null {
-  return puntualidad && textoPuntualidad(puntualidad) !== null
-    ? `${puntualidad.a_tiempo} de ${puntualidad.total}`
-    : null;
+/** El titular de «Mis pagos» y lo que va debajo. La puntualidad es la que calcula el servidor. */
+export function titularDeMisPagos({
+  puntualidad,
+  ...datos
+}: DatosFrase & { puntualidad?: PuntualidadPanel | null }): { titulo: string; bajada?: string } {
+  const { periodos, hoy } = datos;
+  const deuda = deudaDelContrato(periodos);
+  const n = deuda.periodos.length;
+  if (n > 0) {
+    const primero = deuda.periodos[0];
+    const anio = primero.periodo.slice(0, 4);
+    const mes = `${mesDelPeriodo(primero.periodo)}${anio === hoy.slice(0, 4) ? '' : ` de ${anio}`}`;
+    const titulo =
+      n > 1
+        ? `Debes ${n} meses`
+        : primero.estado === 'PARCIAL'
+          ? `Te falta una parte de ${mes}`
+          : `Debes ${mes}`;
+    return {
+      titulo,
+      bajada: `Son ${centavosAPesosTexto(deuda.totalCentavos)}${n > 1 ? ' en total' : ''}`,
+    };
+  }
+  const pagado = periodos.reduce((suma, p) => suma + p.montoAprobadoCentavos, 0);
+  const bajada =
+    pagado > 0 ? `Van ${centavosAPesosTexto(pagado)} en este contrato` : undefined;
+  if (puntualidad && puntualidad.total > 0 && puntualidad.a_tiempo > 0) {
+    const { a_tiempo, total } = puntualidad;
+    const cuantos = a_tiempo === total ? String(total) : `${a_tiempo} de ${total}`;
+    return { titulo: `Has pagado ${cuantos} ${total === 1 ? 'mes' : 'meses'} a tiempo`, bajada };
+  }
+  return { titulo: fraseDeMisPagos(datos).replace(/\.$/, ''), bajada };
 }

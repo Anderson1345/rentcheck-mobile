@@ -1,6 +1,6 @@
 // Alertas de ambos roles (E9-A, rediseño R3-B): lista (carga, vacíos, error con reintento, "Cargar
 // más"), filtro Sin leer / Todas, grupos por día de Bogotá, tocar una alerta (marca leída sin bloquear
-// y navega al destino; una informativa solo se marca), "Marcar todas" en el encabezado, la nota de
+// y navega al destino; una informativa solo se marca), "Marcar leídos" en el encabezado, la nota de
 // retención y la campana con punto. La API y el router son dobles; el reloj está fijo (2 de octubre de
 // 2026, 12:00 en Bogotá) y la hora de cada fila sale de instantes fijos.
 import { View } from 'react-native';
@@ -14,8 +14,7 @@ import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado'
 import { ErrorSinConexion } from '../api/cliente';
 import { MENSAJE_SIN_CONEXION } from '../api/errores';
 import type { Alerta, FeedAlertas } from '../api/alertas';
-import { BotonIcono } from '../componentes/BotonIcono';
-import { CampanaAlertas } from '../componentes/alertas/CampanaAlertas';
+import { CampanaAlertas } from '../componentes/v6/alertas/CampanaAlertas';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { panelEjemplo } from '../pruebas/datosPanel';
@@ -45,10 +44,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View: Vista } = jest.requireActual('react-native');
-  return { Indicador: () => <Vista accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: {
@@ -168,11 +163,11 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     ).toBeGreaterThan(0);
   });
 
-  it('lista vacía: "No tienes alertas" y nada que marcar', async () => {
+  it('lista vacía: "No tienes avisos" y nada que marcar', async () => {
     programar({ feeds: [feed([])] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(textosDe(raiz)).toContain('No tienes alertas');
-    expect(botonDe(raiz, 'Marcar todas').props.accessibilityState.disabled).toBe(true);
+    expect(textosDe(raiz)).toContain('No tienes avisos');
+    expect(botonDe(raiz, 'Marcar leídos').props.accessibilityState.disabled).toBe(true);
     expect(hayBoton(raiz, 'Cargar más')).toBe(false);
   });
 
@@ -203,16 +198,16 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
       ],
     });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    // La leída se ve en "Todas" (con una sin leer, la pantalla abre en "Sin leer").
-    await elegir(raiz, 'Todas');
+    // La leída se ve en "Todos" (con una sin leer, la pantalla abre en "Sin leer").
+    await elegir(raiz, 'Todos');
     const textos = textosDe(raiz);
-    expect(textos).toContain('Pago rechazado');
+    expect(textos).toContain('Pago no aprobado');
     expect(textos).toContain('Tu pago fue rechazado.');
     expect(textos).toContain('10:04');
     expect(textos).toContain('Otra ya leída.');
     // El instante de la madrugada del 2 (UTC) es todavía el 1 en Bogotá: "Ayer", 22:30.
-    expect(textos).toContain('22:30');
-    expect(grupos(raiz)).toEqual(['Hoy: 1 alerta, 1 sin leer', 'Ayer: 1 alerta']);
+    expect(textos).toContain('Ayer, 22:30');
+    expect(grupos(raiz)).toEqual(['Hoy: 1 aviso, 1 sin leer', 'Esta semana: 1 aviso']);
     expect(sinLeer(raiz)).toBe(1);
   });
 
@@ -230,8 +225,8 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     await pulsar(raiz, 'Cargar más');
     await esperar();
     expect(llamadasFeed()[1]).toBe(`${rol.feedUrl}&cursor=CURSOR_2`);
-    // a3 ya está leída: se ve en "Todas".
-    await elegir(raiz, 'Todas');
+    // a3 ya está leída: se ve en "Todos".
+    await elegir(raiz, 'Todos');
     const textos = textosDe(raiz);
     expect(textos).toEqual(
       expect.arrayContaining(['Mensaje de a1', 'Mensaje de a2', 'Mensaje de a3']),
@@ -266,7 +261,7 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
     await act(async () => {
-      botonDe(raiz, 'Contrato por vencer').props.onPress();
+      botonDe(raiz, 'El contrato termina pronto').props.onPress();
     });
     expect(mockPatch).toHaveBeenCalledWith(rol.marcarUna('a1'));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -295,7 +290,7 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
     await act(async () => {
-      botonDe(raiz, 'Nueva solicitud').props.onPress();
+      botonDe(raiz, 'Nuevo arreglo').props.onPress();
     });
     await esperar();
     expect(mockPush).toHaveBeenCalledWith(
@@ -344,7 +339,7 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
     await act(async () => {
-      botonDe(raiz, 'Pago en mora').props.onPress();
+      botonDe(raiz, 'Arriendo atrasado').props.onPress();
     });
     expect(mockPatch).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith(
@@ -354,7 +349,7 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     );
   });
 
-  it('"Marcar todas" (encabezado) llama a la API de su rol y vuelve a pedir el feed', async () => {
+  it('"Marcar leídos" (encabezado) llama a la API de su rol y vuelve a pedir el feed', async () => {
     programar({
       feeds: [
         feed([alerta('a1'), alerta('a2')], null, 2),
@@ -362,26 +357,26 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
       ],
     });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(botonDe(raiz, 'Marcar todas').props.accessibilityState.disabled).toBe(false);
-    await pulsar(raiz, 'Marcar todas');
+    expect(botonDe(raiz, 'Marcar leídos').props.accessibilityState.disabled).toBe(false);
+    await pulsar(raiz, 'Marcar leídos');
     await esperar();
     expect(mockPatch).toHaveBeenCalledWith(rol.marcarTodas);
     expect(llamadasFeed()).toHaveLength(2);
     expect(sinLeer(raiz)).toBe(0);
-    expect(botonDe(raiz, 'Marcar todas').props.accessibilityState.disabled).toBe(true);
+    expect(botonDe(raiz, 'Marcar leídos').props.accessibilityState.disabled).toBe(true);
   });
 
-  it('"Marcar todas" está deshabilitado si no hay alertas sin leer', async () => {
+  it('"Marcar leídos" está deshabilitado si no hay alertas sin leer', async () => {
     programar({ feeds: [feed([alerta('a1', { leida: true })], null, 0)] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(botonDe(raiz, 'Marcar todas').props.accessibilityState.disabled).toBe(true);
+    expect(botonDe(raiz, 'Marcar leídos').props.accessibilityState.disabled).toBe(true);
   });
 
-  it('si "Marcar todas" falla, avisa y conserva la lista', async () => {
+  it('si "Marcar leídos" falla, avisa y conserva la lista', async () => {
     mockPatch.mockRejectedValue(new ErrorSinConexion());
     programar({ feeds: [feed([alerta('a1')])] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    await pulsar(raiz, 'Marcar todas');
+    await pulsar(raiz, 'Marcar leídos');
     await esperar();
     expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
     expect(textosDe(raiz)).toContain('Mensaje de a1');
@@ -405,7 +400,7 @@ describe.each(ROLES)('Alertas del $nombre: filtro, grupos por día y nota (R3-B)
     programar({ feeds: [feed(DEL_DIA, null, 1)] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
     expect(seleccionada(raiz, 'Sin leer · 1')).toBe(true);
-    expect(seleccionada(raiz, 'Todas')).toBe(false);
+    expect(seleccionada(raiz, 'Todos')).toBe(false);
     const textos = textosDe(raiz);
     expect(textos).toContain('De hoy.');
     expect(textos).not.toContain('De ayer.');
@@ -419,29 +414,28 @@ describe.each(ROLES)('Alertas del $nombre: filtro, grupos por día y nota (R3-B)
     expect(hayBoton(raiz, 'Cargar más')).toBe(true);
   });
 
-  it('"Todas" las agrupa por día: Hoy, Ayer, Esta semana y Antes, con su hora o fecha', async () => {
+  it('"Todos" las agrupa por día: Hoy, Esta semana y Antes, con su día y hora o su fecha', async () => {
     programar({ feeds: [feed(DEL_DIA, null, 1)] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    await elegir(raiz, 'Todas');
-    expect(seleccionada(raiz, 'Todas')).toBe(true);
+    await elegir(raiz, 'Todos');
+    expect(seleccionada(raiz, 'Todos')).toBe(true);
     expect(grupos(raiz)).toEqual([
-      'Hoy: 1 alerta, 1 sin leer',
-      'Ayer: 1 alerta',
-      'Esta semana: 1 alerta',
-      'Antes: 1 alerta',
+      'Hoy: 1 aviso, 1 sin leer',
+      'Esta semana: 2 avisos',
+      'Antes: 1 aviso',
     ]);
     const textos = textosDe(raiz);
-    expect(textos).toEqual(expect.arrayContaining(['Hoy', 'Ayer', 'Esta semana', 'Antes']));
-    expect(textos).toEqual(expect.arrayContaining(['10:04', '18:40', 'lun.', '20/09/2026']));
+    expect(textos).toEqual(expect.arrayContaining(['Hoy', 'Esta semana', 'Antes']));
+    expect(textos).toEqual(expect.arrayContaining(['10:04', 'Ayer, 18:40', 'Lunes, 10:00', '20/09/2026']));
     expect(textos).toEqual(
       expect.arrayContaining(['De hoy.', 'De ayer.', 'Del lunes.', 'De antes.']),
     );
   });
 
-  it('sin alertas sin leer abre en "Todas"', async () => {
+  it('sin alertas sin leer abre en "Todos"', async () => {
     programar({ feeds: [feed(DEL_DIA.slice(1), null, 0)] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(seleccionada(raiz, 'Todas')).toBe(true);
+    expect(seleccionada(raiz, 'Todos')).toBe(true);
     expect(pestana(raiz, 'Sin leer · 0')).toBeDefined();
     expect(textosDe(raiz)).toContain('De ayer.');
   });
@@ -452,17 +446,17 @@ describe.each(ROLES)('Alertas del $nombre: filtro, grupos por día y nota (R3-B)
     await elegir(raiz, 'Sin leer · 0');
     const textos = textosDe(raiz);
     expect(textos).toContain('Estás al día');
-    expect(textos).not.toContain('No tienes alertas');
+    expect(textos).not.toContain('No tienes avisos');
     expect(textos).not.toContain('De ayer.');
   });
 
   it('con alertas, la nota de retención al final; sin alertas no hay nota', async () => {
     programar({ feeds: [feed(DEL_DIA, null, 1)] });
     const con = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(textosDe(con.raiz)).toContain('Las alertas leídas se ocultan a los 7 días.');
+    expect(textosDe(con.raiz)).toContain('Los avisos leídos se ocultan a los 7 días.');
     programar({ feeds: [feed([])] });
     const sin = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(textosDe(sin.raiz)).not.toContain('Las alertas leídas se ocultan a los 7 días.');
+    expect(textosDe(sin.raiz)).not.toContain('Los avisos leídos se ocultan a los 7 días.');
   });
 
   it('tocar una no leída marca sin esperar la respuesta: navega mientras la marca sigue en curso', async () => {
@@ -480,7 +474,7 @@ describe.each(ROLES)('Alertas del $nombre: filtro, grupos por día y nota (R3-B)
     });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
     await act(async () => {
-      botonDe(raiz, 'Contrato por vencer').props.onPress();
+      botonDe(raiz, 'El contrato termina pronto').props.onPress();
     });
     expect(mockPatch).toHaveBeenCalledWith(rol.marcarUna('a1'));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -514,8 +508,9 @@ describe('PAGO del inquilino sin contrato_id', () => {
 });
 
 describe('CampanaAlertas', () => {
-  const campana = (raiz: ReactTestRenderer) => raiz.root.findByType(BotonIcono);
-  const punto = (raiz: ReactTestRenderer) => campana(raiz).props.conPunto;
+  const campana = (raiz: ReactTestRenderer) => botonDe(raiz, 'Avisos');
+  const punto = (raiz: ReactTestRenderer) =>
+    raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'punto-avisos').length > 0;
 
   it.each([
     ['arrendador', sesionArrendador, '/alertas/conteo', '/alertas-arrendador'],
@@ -527,7 +522,7 @@ describe('CampanaAlertas', () => {
       const { raiz } = await renderizarPantalla(<CampanaAlertas rol={rol} />, sesion);
       expect(mockGet).toHaveBeenCalledWith(rutaConteo);
       expect(punto(raiz)).toBe(true);
-      expect(campana(raiz).props.etiqueta).toBe('Alertas, hay sin leer');
+      expect(campana(raiz).props.accessibilityLabel).toBe('Avisos, hay sin leer');
       await act(async () => {
         campana(raiz).props.onPress();
       });
@@ -542,7 +537,7 @@ describe('CampanaAlertas', () => {
       sesionArrendador,
     );
     expect(punto(raiz)).toBe(false);
-    expect(campana(raiz).props.etiqueta).toBe('Alertas');
+    expect(campana(raiz).props.accessibilityLabel).toBe('Avisos');
   });
 
   it('mientras carga o si el conteo falla no hay punto (y tampoco error)', async () => {
@@ -566,10 +561,9 @@ describe('la campana está en la cabecera de cada rol', () => {
     });
     const { raiz } = await renderizarPantalla(<PanelArrendador />, sesionArrendador);
     expect(mockGet).toHaveBeenCalledWith('/alertas/conteo');
-    // RD5-3: la cabecera del Inicio v5 es de tinta y vuelve a llevar la campana (con punto si hay sin leer).
-    const campana = raiz.root.findByType(BotonIcono);
-    expect(campana.props.etiqueta).toBe('Alertas, hay sin leer');
-    expect(campana.props.conPunto).toBe(true);
+    // v6: la campana es la píldora «Avisos», con un punto y la palabra para el lector de pantalla.
+    expect(botonDe(raiz, 'Avisos').props.accessibilityLabel).toBe('Avisos, hay sin leer');
+    expect(raiz.root.findAll((n) => n.props.testID === 'punto-avisos').length).toBeGreaterThan(0);
   });
 
   it('Mi panel del inquilino: campana con el punto del conteo de alertas del inquilino', async () => {
@@ -585,8 +579,7 @@ describe('la campana está en la cabecera de cada rol', () => {
       sesionInquilino,
     );
     await esperar();
-    const campana = raiz.root.findByType(BotonIcono);
-    expect(campana.props.icono).toBe('alerta');
-    expect(campana.props.conPunto).toBe(true);
+    expect(botonDe(raiz, 'Avisos').props.accessibilityLabel).toBe('Avisos, hay sin leer');
+    expect(raiz.root.findAll((n) => n.props.testID === 'punto-avisos').length).toBeGreaterThan(0);
   });
 });

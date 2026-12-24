@@ -1,7 +1,7 @@
 // Dinero: siempre entero en centavos. Se formatea a mano (sin Intl) para que el
 // resultado sea idéntico en Hermes/Android, iOS y las pruebas.
 
-/** 125000000 → "$ 1.250.000". Los centavos solo se muestran si no son múltiplo de 100: "$ 1.250.000,50". */
+/** 125000000 → "$1.250.000". Los centavos solo se muestran si no son múltiplo de 100: "$1.250.000,50". */
 export function centavosAPesosTexto(centavos: number): string {
   if (!Number.isSafeInteger(centavos)) {
     throw new RangeError('El dinero debe ser un entero de centavos.');
@@ -12,7 +12,7 @@ export function centavosAPesosTexto(centavos: number): string {
 
   const pesosConPuntos = String(pesos).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const fraccion = resto === 0 ? '' : `,${String(resto).padStart(2, '0')}`;
-  return `${centavos < 0 ? '-' : ''}$ ${pesosConPuntos}${fraccion}`;
+  return `${centavos < 0 ? '-' : ''}$${pesosConPuntos}${fraccion}`;
 }
 
 const SOLO_DIGITOS = /^\d+$/;

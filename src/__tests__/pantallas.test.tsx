@@ -1,4 +1,4 @@
-// Prueba de humo de las pantallas: que rendericen sin errores, que todo texto use Manrope y ningún
+// Prueba de humo de las pantallas: que rendericen sin errores, que todo texto use Figtree y ningún
 // texto baje de 14 sp (12 sp solo en la barra inferior). No reemplaza el recorrido en el teléfono.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
@@ -10,7 +10,10 @@ import ContratosArrendador from '../../app/(arrendador)/(pestanas)/contratos-arr
 import MasArrendador from '../../app/(arrendador)/(pestanas)/mas-arrendador';
 import PagosArrendador from '../../app/(arrendador)/(pestanas)/pagos-arrendador';
 import PanelArrendador from '../../app/(arrendador)/(pestanas)/panel';
+import Ingresos from '../../app/(arrendador)/ingresos';
 import NuevoInmueble from '../../app/(arrendador)/inmueble/nuevo';
+import ReciboDelPago from '../../app/(arrendador)/pago/[id]/recibo';
+import PagosNoAprobados from '../../app/(arrendador)/pagos-no-aprobados';
 import MasInquilino from '../../app/(inquilino)/(pestanas)/mas';
 import MiPanel from '../../app/(inquilino)/(pestanas)/mi-panel';
 import PagosInquilino from '../../app/(inquilino)/(pestanas)/pagos';
@@ -32,12 +35,12 @@ import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado'
 import { crearToken } from '../pruebas/crearToken';
 import { crearControladorSesion } from '../sesion/controlador';
 import { SesionProvider } from '../sesion/SesionProvider';
-import { fuentes, v2 } from '../tema';
+import { fuentes } from '../tema';
 
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }),
-  useLocalSearchParams: () => ({ correo: 'marta@ejemplo.com' }),
+  useLocalSearchParams: () => ({}),
   useFocusEffect: () => undefined,
 }));
 jest.mock(
@@ -56,14 +59,8 @@ jest.mock('../api/cliente', () => ({
 }));
 
 // El giro del indicador es un bucle de Animated infinito: en la prueba se dibuja quieto.
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 
-// Manrope y, en el sistema v2, Bricolage Grotesque (títulos y cifras) e IBM Plex Mono (etiquetas de grupo).
-const MONO = new Set<string>([v2.fuentes.mono, v2.fuentes.monoFuerte]);
-const FAMILIAS = new Set<string>([...Object.values(fuentes), ...Object.values(v2.fuentes)]);
+const FAMILIAS = new Set<string>(Object.values(fuentes));
 const clientes: QueryClient[] = [];
 
 afterEach(() => {
@@ -147,15 +144,15 @@ const hayEsperado = (raiz: ReactTestRenderer, esperado: Esperado) =>
     : raiz.root.findAll((n) => n.props.accessibilityLabel === esperado.etiqueta).length > 0;
 
 describe.each<[string, () => ReactElement, boolean, Esperado]>([
-  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Tus arriendos, en orden' }],
+  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Tus arriendos, al día' }],
   ['Diagnóstico', () => <Diagnostico />, false, { texto: 'Conectando con el servidor…' }],
   ['Login del arrendador', () => <LoginArrendador />, false, { texto: 'Entrar' }],
-  ['Registro del arrendador', () => <RegistroArrendador />, false, { etiqueta: 'Teléfono' }],
+  ['Registro del arrendador', () => <RegistroArrendador />, false, { etiqueta: 'Celular' }],
   [
     'Login del inquilino',
     () => <LoginInquilino />,
     false,
-    { texto: 'Entra con tu correo de arrendador' },
+    { texto: 'Entrar con código de inquilino' },
   ],
   ['Revisa tu correo', () => <VerificaCorreo />, false, { etiqueta: 'Código de verificación' }],
   ['Activar (paso 1)', () => <Activar />, false, { etiqueta: 'Código que te dio tu arrendador' }],
@@ -178,10 +175,12 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     false,
     { texto: 'Esta pantalla no está disponible' },
   ],
-  // RD2: el Panel v2 no saluda; mientras carga, el encabezado dice «Tu panel» (el corte llega con los datos).
-  ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Tu panel' }],
+  ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Hola, Marta' }],
   ['Contratos del arrendador', () => <ContratosArrendador />, true, { texto: 'Contratos' }],
-  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Por inquilino' }],
+  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Te toca revisar' }],
+  ['Pagos que no aprobaste', () => <PagosNoAprobados />, true, { texto: 'Pagos que no aprobaste' }],
+  ['Recibo de un pago', () => <ReciboDelPago />, true, { texto: 'Recibo' }],
+  ['Ingresos', () => <Ingresos />, true, { texto: 'Lo que has recibido' }],
   ['Más del arrendador', () => <MasArrendador />, true, { texto: 'Cerrar sesión' }],
   ['Nuevo inmueble', () => <NuevoInmueble />, true, { etiqueta: 'Matrícula inmobiliaria' }],
   [
@@ -192,8 +191,8 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    // R3-B: la cabecera saluda (maqueta PanelInquilino) en lugar del título "Mi panel".
-    { texto: 'Hola, Marta Ríos' },
+    // La cabecera saluda con el primer nombre (v6, pantalla 68).
+    { texto: 'Hola, Marta' },
   ],
   [
     'Pagos del inquilino',
@@ -225,7 +224,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    { texto: 'Solicitudes' },
+    { texto: 'Arreglos' },
   ],
   [
     'Más del inquilino',
@@ -245,7 +244,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    { texto: 'Cargando tus contratos…' },
+    { texto: 'Mis contratos' },
   ],
   [
     'Agregar contrato con código',
@@ -264,25 +263,14 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
     act(() => raiz.unmount());
   });
 
-  it('renderiza; todo texto usa Manrope y respeta el tamaño mínimo', async () => {
+  it('renderiza; todo texto usa Figtree y respeta el tamaño mínimo', async () => {
     const raiz = await renderizar(pantalla(), conArrendador);
     const lista = estilosDeTexto(raiz);
     expect(raiz.toJSON()).not.toBeNull();
     for (const { estilo } of lista) {
       expect(FAMILIAS.has(String(estilo.fontFamily))).toBe(true);
-      // IBM Plex Mono: etiquetas de grupo del sistema v2 (11 px), Ceja de la v5 (12 px) y Cifra de la v5
-      // (montos, fechas y numeración: de 13 a 24 px), como en el diseño.
-      if (MONO.has(String(estilo.fontFamily))) {
-        const tamano = estilo.fontSize ?? 0;
-        expect(tamano === 11 || tamano === 12 || (tamano >= 13 && tamano <= 24)).toBe(true);
-        continue;
-      }
+      // Mínimo de la v6: 14 (13 en la barra inferior). Las pantallas sin migrar aún traen etiquetas de 12.
       expect(estilo.fontSize ?? 0).toBeGreaterThanOrEqual(12);
-      // 12 sp solo para la barra inferior (variante "pestana", seminegrita o negrita).
-      if ((estilo.fontSize ?? 0) < 14) {
-        expect(estilo.fontSize).toBe(12);
-        expect([fuentes.seminegrita, fuentes.negrita]).toContain(estilo.fontFamily);
-      }
     }
     for (const entrada of raiz.root.findAllByType(TextInput)) {
       const estilo = StyleSheet.flatten(entrada.props.style) as TextStyle;

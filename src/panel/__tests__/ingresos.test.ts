@@ -2,10 +2,7 @@
 import type { PanelArrendador } from '../../api/panel';
 import { panelEjemplo } from '../../pruebas/datosPanel';
 import {
-  barrasDeIngresos,
-  etiquetaMesGrafica,
   serieDeIngresos,
-  tituloDelMes,
   ventanaDeIngresos,
 } from '../ingresos';
 
@@ -110,50 +107,5 @@ describe('ventanaDeIngresos', () => {
     expect(ventanaDeIngresos(serie, 6)).toHaveLength(6);
     expect(ventanaDeIngresos(serie, 12)).toHaveLength(10);
     expect(ventanaDeIngresos([], 3)).toEqual([]);
-  });
-});
-
-describe('barrasDeIngresos', () => {
-  const p = panel();
-  const ventana = ventanaDeIngresos(serieDeIngresos(p), 3);
-  const barras = barrasDeIngresos(ventana, p.recaudo);
-
-  it('lo aprobado es la caja real de cada mes', () => {
-    expect(barras.map((b) => b.aprobadoCentavos)).toEqual([18 * M, 19 * M, 13 * M]);
-    expect(barras.map((b) => b.clave)).toEqual(['2026-08', '2026-09', '2026-10']);
-    expect(barras.map((b) => b.etiqueta)).toEqual(['Ago', 'Sep', 'Oct']);
-  });
-
-  it('en revisión y esperado solo en el mes en curso (el único con ese dato del servidor)', () => {
-    expect(barras[0].enRevisionCentavos).toBeUndefined();
-    expect(barras[0].esperadoCentavos).toBeUndefined();
-    expect(barras[2]).toMatchObject({
-      enCurso: true,
-      enRevisionCentavos: 4 * M,
-      esperadoCentavos: 20 * M,
-    });
-  });
-
-  it('con recaudo esperado en cero no hay tramos ni contorno', () => {
-    const sin = barrasDeIngresos(ventana, { ...p.recaudo, esperado_centavos: 0 });
-    expect(sin[2].esperadoCentavos).toBeUndefined();
-    expect(sin[2].enRevisionCentavos).toBeUndefined();
-  });
-
-  it('la descripción accesible dice el mes, lo aprobado y si está en curso', () => {
-    expect(barras[0].descripcion).toBe('agosto: $ 18.000.000 aprobados');
-    expect(barras[2].descripcion).toBe(
-      'octubre: $ 13.000.000 aprobados, $ 4.000.000 en revisión y $ 20.000.000 esperados, mes en curso',
-    );
-  });
-});
-
-describe('etiquetas', () => {
-  it('«2026-12» → «Dic» y el título del detalle', () => {
-    expect(etiquetaMesGrafica('2026-12')).toBe('Dic');
-    expect(etiquetaMesGrafica('2026-03')).toBe('Mar');
-    const [mes] = ventanaDeIngresos(serieDeIngresos(panel()), 1);
-    expect(tituloDelMes(mes)).toBe('octubre 2026 · en curso');
-    expect(tituloDelMes({ ...mes, enCurso: false })).toBe('octubre 2026');
   });
 });

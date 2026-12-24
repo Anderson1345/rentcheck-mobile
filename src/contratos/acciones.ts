@@ -32,11 +32,6 @@ export function textoConfirmarTerminacion(fechaEfectiva: string | null | undefin
   return `Esta acción es irreversible: si la fecha efectiva es hoy, el contrato termina de inmediato; si es futura, sigue activo hasta esa fecha.${fechaEfectiva ? ` Fecha efectiva: ${formatearFechaLarga(fechaEfectiva)}.` : ''}`;
 }
 
-/** Resumen que se muestra antes de enviar la solicitud de terminación. */
-export function textoResumenSolicitud(fechaEfectiva: string, motivo: string): string {
-  return `Fecha efectiva: ${formatearFechaLarga(fechaEfectiva)}. Motivo: ${motivo}. La otra parte debe confirmarla.`;
-}
-
 export type AccionContrato =
   | 'incremento'
   | 'prorroga'

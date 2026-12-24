@@ -1,4 +1,4 @@
-// Validación por paso del asistente de nuevo contrato. Solo ayuda al usuario: el servidor manda.
+// Validación por grupos de campos del contrato nuevo (los reparte por paso componentes/v6/nuevo-contrato/pasos). Solo ayuda al usuario: el servidor manda.
 // Dinero en centavos enteros; fechas como "AAAA-MM-DD".
 
 import { z } from 'zod';
@@ -14,7 +14,6 @@ export const PASO = {
   GARANTIAS: 4,
   RESUMEN: 5,
 } as const;
-export const TOTAL_PASOS = 6;
 
 export interface BorradorContrato {
   inmuebleId: string | null;

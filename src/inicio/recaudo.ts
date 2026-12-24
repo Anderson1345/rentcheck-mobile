@@ -1,4 +1,4 @@
-// La barra del recaudo del Inicio v5: tres tramos que reparten exactamente lo esperado. Las cifras que se
+// La barra del recaudo del Inicio: tres tramos que reparten exactamente lo esperado. Las cifras que se
 // leen son siempre las del servidor; esto solo decide cuánto ancho ocupa cada tramo.
 import type { RecaudoPanel } from '../api/panel';
 

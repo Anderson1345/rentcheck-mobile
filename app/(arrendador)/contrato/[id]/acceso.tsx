@@ -6,33 +6,33 @@ import type { ContratoDetalle } from '@/api/contratos';
 import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
-import { CodigoAcceso } from '@/componentes/contratos/CodigoAcceso';
-import { Boton } from '@/componentes/v5/Boton';
-import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { CodigoAcceso, EnviarCodigo } from '@/componentes/contratos/CodigoAcceso';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo } from '@/componentes/v6/Textos';
 import { useRegenerarCodigo } from '@/consultas/contratos';
 import { codigoExpirado } from '@/contratos/lectura';
+import { primerNombre } from '@/pagos/presentacion';
 
-const TITULO = 'Código de acceso';
-
-/**
- * Código de acceso del contrato (v5): el código es el protagonista, con su vigencia, enviar, copiar y QR.
- * Con el contrato vinculado no hay código (solo la explicación). Regenerarlo pide confirmación: el
- * anterior deja de servir.
- */
+// El código con que entra el inquilino (v6, pantalla 43): grande, para copiarlo, escanearlo o enviarlo. Si ya entró
+// no hay código, solo la explicación. Crear uno nuevo pide confirmación: el anterior deja de servir.
 export default function AccesoContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <CargaContrato id={id} titulo={TITULO}>
+    <CargaContrato id={id} titulo="Código para entrar">
       {(contrato) => <Acceso contrato={contrato} />}
     </CargaContrato>
   );
 }
 
 function Acceso({ contrato: c }: { contrato: ContratoDetalle }) {
+  const volver = useVolver('/contratos-arrendador');
   const regenerar = useRegenerarCodigo(c.id);
   const [error, setError] = useState<string | null>(null);
   const enCurso = useRef(false);
+  const nombre = primerNombre(c.inquilino.nombre);
   const acceso = c.vinculado ? null : c.codigo_acceso;
   const expirado = acceso ? codigoExpirado(acceso.expira_en) : false;
 
@@ -49,42 +49,52 @@ function Acceso({ contrato: c }: { contrato: ContratoDetalle }) {
     }
   }
 
-  const pedirRegenerar = () =>
-    Alert.alert('Regenerar código', 'El código anterior dejará de servir.', [
+  const pedirNuevo = () =>
+    Alert.alert('Crear un código nuevo', 'El código anterior dejará de servir.', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Regenerar', style: 'destructive', onPress: () => void confirmarRegenerar() },
+      { text: 'Crear', style: 'destructive', onPress: () => void confirmarRegenerar() },
     ]);
 
   return (
-    <PantallaV5
-      ceja={c.unidad.nombre}
-      titulo={
-        acceso && !expirado ? `Mándale su código a ${primerNombre(c.inquilino.nombre)}` : TITULO
+    <Pantalla
+      cabecera={
+        <CabeceraMomento
+          tema="menta"
+          titulo={c.vinculado ? `${nombre} ya entró` : `El código de ${nombre}`}
+          bajada={c.vinculado ? 'Con su código, ya ve su contrato' : 'Con él entra a ver su contrato'}
+          dibujo="llave"
+          onVolver={volver}
+        />
       }
-      respaldo="/contratos-arrendador"
+      pie={
+        !acceso ? undefined : expirado ? (
+          <Boton
+            titulo="Crear un código nuevo"
+            tituloCargando="Creando…"
+            icono="mas"
+            cargando={regenerar.isPending}
+            onPress={pedirNuevo}
+          />
+        ) : (
+          <EnviarCodigo acceso={acceso} nombreInquilino={c.inquilino.nombre} />
+        )
+      }
     >
       {acceso ? (
-        <>
-          <CodigoAcceso acceso={acceso} nombreInquilino={c.inquilino.nombre} />
-          {error ? <Aviso mensaje={error} /> : null}
-          <Boton
-            titulo="Regenerar código"
-            tituloCargando="Regenerando…"
-            cargando={regenerar.isPending}
-            variante={expirado ? 'tinta' : 'linea'}
-            onPress={pedirRegenerar}
-          />
-        </>
-      ) : (
-        <Aviso
-          tono="informacion"
-          mensaje={
-            c.vinculado
-              ? 'El inquilino ya vinculó este contrato.'
-              : 'Este contrato no tiene código de acceso.'
-          }
+        <CodigoAcceso
+          acceso={acceso}
+          nombreInquilino={c.inquilino.nombre}
+          onNuevo={pedirNuevo}
+          creando={regenerar.isPending}
         />
+      ) : (
+        <Cuerpo>
+          {c.vinculado
+            ? 'No necesita otro código: el contrato ya está en su celular.'
+            : 'Este contrato no tiene código de acceso.'}
+        </Cuerpo>
       )}
-    </PantallaV5>
+      {error ? <Aviso mensaje={error} /> : null}
+    </Pantalla>
   );
 }

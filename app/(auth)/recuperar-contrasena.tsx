@@ -2,16 +2,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
 
 import { recuperarContrasena } from '@/api/auth';
 import { mensajeDeError } from '@/api/errores';
-import { AvisoIngreso } from '@/componentes/v5/acceso/AvisoIngreso';
-import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
-import { PantallaAccesoV5 } from '@/componentes/v5/acceso/PantallaAccesoV5';
-import { Boton } from '@/componentes/v5/Boton';
+import { CampoTexto } from '@/componentes/CampoTexto';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { Formulario } from '@/componentes/v6/Formulario';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo } from '@/componentes/v6/Textos';
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosRecuperar, esquemaRecuperar } from '@/sesion/esquemas';
-import { fuentes, v5 } from '@/tema';
 
 // Siempre el mismo mensaje, exista o no el correo: el servidor tampoco lo revela.
 const MENSAJE_ENVIADO = 'Si el correo tiene cuenta, te enviamos un código.';
@@ -19,7 +21,8 @@ const MENSAJE_ENVIADO = 'Si el correo tiene cuenta, te enviamos un código.';
 // Las rutas existen aunque el enlace de los logins esté oculto (recuperación apagada en el servidor).
 export default function RecuperarContrasena() {
   const router = useRouter();
-  const { rol, correo: correoParam } = useLocalSearchParams<{ rol?: string; correo?: string }>();
+  const { rol } = useLocalSearchParams<{ rol?: string }>();
+  const [correoInicial] = useState(tomarCorreoEnCurso);
   const rolEfectivo = rol === 'inquilino' ? 'inquilino' : 'arrendador';
   const [correoEnviado, setCorreoEnviado] = useState<string | null>(null);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
@@ -31,7 +34,7 @@ export default function RecuperarContrasena() {
     formState: { errors, isSubmitting },
   } = useForm<DatosRecuperar>({
     resolver: zodResolver(esquemaRecuperar),
-    defaultValues: { correo: typeof correoParam === 'string' ? correoParam : '' },
+    defaultValues: { correo: correoInicial },
   });
 
   const alEnviar = handleSubmit(async ({ correo }) => {
@@ -45,76 +48,67 @@ export default function RecuperarContrasena() {
   });
 
   function irARestablecer(correo: string) {
-    router.push({
-      pathname: '/restablecer-contrasena',
-      params: correo ? { correo, rol: rolEfectivo } : { rol: rolEfectivo },
-    });
+    guardarCorreoEnCurso(correo);
+    router.push({ pathname: '/restablecer-contrasena', params: { rol: rolEfectivo } });
   }
 
   if (correoEnviado) {
     return (
-      <PantallaAccesoV5
-        etiqueta="RentCheck"
-        titulo="Revisa tu correo"
+      <Pantalla
+        cabecera={
+          <CabeceraMomento
+            tema="cielo"
+            titulo="Revisa tu correo"
+            bajada={correoEnviado}
+            dibujo="sobre"
+            onVolver={() => setCorreoEnviado(null)}
+          />
+        }
         pie={<Boton titulo="Ya tengo el código" onPress={() => irARestablecer(correoEnviado)} />}
       >
-        <Text accessibilityLiveRegion="polite" style={estilos.texto}>
-          {MENSAJE_ENVIADO}
-        </Text>
-      </PantallaAccesoV5>
+        <Cuerpo accessibilityLiveRegion="polite">{MENSAJE_ENVIADO}</Cuerpo>
+      </Pantalla>
     );
   }
 
   return (
-    <PantallaAccesoV5
-      etiqueta="RentCheck"
-      titulo="Recupera tu contraseña"
-      pie={
-        <>
-          <Boton
-            titulo="Enviar código"
-            tituloCargando="Enviando…"
-            cargando={isSubmitting}
-            onPress={() => void alEnviar()}
-          />
-          <Boton
-            titulo="Ya tengo un código"
-            variante="linea"
-            onPress={() => irARestablecer(getValues('correo').trim().toLowerCase())}
-          />
-        </>
-      }
+    <Formulario
+      titulo="¿Olvidaste tu contraseña?"
+      bajada="Te enviamos un código para poner una nueva"
+      respaldo="/"
+      accion={{
+        titulo: 'Enviar código',
+        tituloCargando: 'Enviando…',
+        icono: 'sigue',
+        onPress: () => void alEnviar(),
+      }}
+      enviando={isSubmitting}
+      error={errorServidor}
     >
-      <View style={estilos.campos}>
-        <Text style={estilos.texto}>
-          Escribe el correo de tu cuenta y te enviamos un código para poner una contraseña nueva.
-        </Text>
-        {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
-        <Controller
-          control={control}
-          name="correo"
-          render={({ field }) => (
-            <CampoAcceso
-              etiqueta="Correo"
-              valor={field.value}
-              onCambio={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.correo?.message}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              textContentType="emailAddress"
-              returnKeyType="go"
-              onSubmitEditing={() => void alEnviar()}
-            />
-          )}
-        />
-      </View>
-    </PantallaAccesoV5>
+      <Controller
+        control={control}
+        name="correo"
+        render={({ field }) => (
+          <CampoTexto
+            etiqueta="Correo de tu cuenta"
+            placeholder="nombre@correo.com"
+            valor={field.value}
+            onCambio={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.correo?.message}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="go"
+            onSubmitEditing={() => void alEnviar()}
+          />
+        )}
+      />
+      <Enlace
+        titulo="Ya tengo un código"
+        onPress={() => irARestablecer(getValues('correo').trim().toLowerCase())}
+      />
+    </Formulario>
   );
 }
-
-const estilos = StyleSheet.create({
-  campos: { gap: 14 },
-  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
-});

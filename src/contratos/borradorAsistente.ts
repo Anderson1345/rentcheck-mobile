@@ -3,7 +3,7 @@
 // (plantilla, canon base e inicio sugerido por la unidad). La cédula y el teléfono nunca vienen del chat.
 import type { Inmueble, UnidadInmueble } from '../api/inmuebles';
 import type { BorradorDeContrato, OpcionUnidad } from '../asistente/respuesta';
-import { PASO_NUEVO, primerPasoConErrores } from '../componentes/v5/nuevo-contrato/pasos';
+import { PASO_NUEVO, primerPasoConErrores } from '../componentes/v6/nuevo-contrato/pasos';
 import type { BorradorGuardado } from './borrador';
 import { type BorradorContrato, borradorInicial } from './esquemas';
 import { fechaFinPorMeses } from './fechasContrato';

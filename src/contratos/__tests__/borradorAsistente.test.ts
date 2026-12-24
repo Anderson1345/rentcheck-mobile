@@ -1,5 +1,5 @@
 import type { BorradorDeContrato, OpcionUnidad } from '../../asistente/respuesta';
-import { PASO_NUEVO } from '../../componentes/v5/nuevo-contrato/pasos';
+import { PASO_NUEVO } from '../../componentes/v6/nuevo-contrato/pasos';
 import { inmuebleEjemplo, unidadEjemplo } from '../../pruebas/datosInmuebles';
 import { borradorDesdeAsistente, completarDelAsistente, formaDePago } from '../borradorAsistente';
 

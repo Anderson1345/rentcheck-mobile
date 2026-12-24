@@ -1,4 +1,4 @@
-// A1 (APK de demostración): fuera de desarrollo, Diagnóstico y Galería v5 no se pueden abrir (ni por enlace
+// A1 (APK de demostración): fuera de desarrollo, Diagnóstico y Galería v6 no se pueden abrir (ni por enlace
 // ni escribiendo la ruta o el esquema rentcheck://, que llevan a la misma ruta); "Más" muestra la versión
 // de la app en los dos roles; y la configuración de EAS lleva la URL pública del backend.
 import type { ReactElement } from 'react';
@@ -6,7 +6,7 @@ import { act } from 'react-test-renderer';
 
 import Bienvenida from '../../app/(auth)/index';
 import Diagnostico from '../../app/(auth)/diagnostico';
-import Galeria from '../../app/(auth)/galeria-v5';
+import Galeria from '../../app/(auth)/galeria-v6';
 import MasArrendador from '../../app/(arrendador)/(pestanas)/mas-arrendador';
 import MasInquilino from '../../app/(inquilino)/(pestanas)/mas';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
@@ -43,10 +43,6 @@ jest.mock('../api/auth', () => ({
   ...jest.requireActual('../api/auth'),
   obtenerCapacidades: async () => ({ verificacion_correo: false, recuperacion_contrasena: false }),
 }));
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 
 type Raiz = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
 
@@ -69,7 +65,7 @@ afterEach(() => {
   entorno.__DEV__ = DEV_ORIGINAL;
 });
 
-describe('Diagnóstico y Galería v5 fuera de desarrollo (A1)', () => {
+describe('Diagnóstico y Galería v6 fuera de desarrollo (A1)', () => {
   describe('build que no es de desarrollo (__DEV__ = false)', () => {
     beforeEach(() => {
       entorno.__DEV__ = false;
@@ -78,9 +74,9 @@ describe('Diagnóstico y Galería v5 fuera de desarrollo (A1)', () => {
     it('la bienvenida no muestra los enlaces', async () => {
       const raiz = await montar(<Bienvenida />);
       const textos = textosDe(raiz);
-      expect(textos).toContain('Tus arriendos, en orden');
+      expect(textos).toContain('Tus arriendos, al día');
       expect(textos).not.toContain('Diagnóstico');
-      expect(textos).not.toContain('Galería v5');
+      expect(textos).not.toContain('Galería v6');
     });
 
     it('la ruta /diagnostico (o rentcheck://diagnostico) lleva a la entrada y no consulta el servidor', async () => {
@@ -90,10 +86,10 @@ describe('Diagnóstico y Galería v5 fuera de desarrollo (A1)', () => {
       expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('la ruta /galeria-v5 (o rentcheck://galeria-v5) lleva a la entrada', async () => {
+    it('la ruta /galeria-v6 (o rentcheck://galeria-v6) lleva a la entrada', async () => {
       const raiz = await montar(<Galeria />);
       expect(redireccionDe(raiz)).toEqual(['/']);
-      expect(textosDe(raiz)).not.toContain('Fila de cuaderno');
+      expect(textosDe(raiz)).not.toContain('Sin datos y cargando');
     });
   });
 
@@ -108,10 +104,10 @@ describe('Diagnóstico y Galería v5 fuera de desarrollo (A1)', () => {
       expect(textosDe(raiz)).toContain('Conectando con el servidor…');
     });
 
-    it('Galería v5 abre', async () => {
+    it('Galería v6 abre', async () => {
       const raiz = await montar(<Galeria />);
       expect(redireccionDe(raiz)).toEqual([]);
-      expect(textosDe(raiz)).toContain('Fila de cuaderno');
+      expect(textosDe(raiz)).toContain('Sin datos y cargando');
     });
   });
 });

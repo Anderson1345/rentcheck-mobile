@@ -12,11 +12,12 @@ import NuevaSolicitud from '../../app/(inquilino)/nueva-solicitud';
 import type { PanelArrendador } from '../api/panel';
 import { duenoDe, leerAsistente, leerEntrega } from '../asistente/memoria';
 import { reiniciarRegistroEnMemoria } from '../cobro/registro';
-import { TEXTO_EMERGENCIA } from '../componentes/v5/AvisoEmergencia';
+import { TEXTO_EMERGENCIA } from '../componentes/v6/AvisoEmergencia';
 import { CLAVE_BORRADOR } from '../contratos/borrador';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
+import { TEXTO_YA_ABIERTO_HOY } from '../componentes/v6/Recordatorio';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { panelEjemplo } from '../pruebas/datosPanel';
 import { campoDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -148,6 +149,8 @@ let borradorDelServidor: unknown;
 let contratos: unknown[];
 let panel: PanelArrendador;
 let textoDelServidor: string;
+/** undefined: un servidor que todavía no manda el campo. */
+let emergenciaDelServidor: boolean | undefined;
 
 type Montada = Awaited<ReturnType<typeof renderizarPantalla>>;
 type Raiz = Montada['raiz'];
@@ -182,6 +185,7 @@ beforeEach(() => {
   mockLlavero.clear();
   mockGuardarFalla = false;
   contratos = [];
+  emergenciaDelServidor = undefined;
   textoDelServidor = 'Preparé el borrador.\nArriendo de Apto 101.';
   panel = panelCon(moroso('c1', '3001234567'), moroso('c2', '3109998888'), moroso('c3', null));
   reiniciarRegistroEnMemoria();
@@ -211,6 +215,7 @@ beforeEach(() => {
         respuesta: textoDelServidor,
         acciones: [], herramientas_usadas: [], tarjetas: [], fuentes_legales: [],
         calculado_en: '2026-10-02T17:00:00Z', borrador: borradorDelServidor,
+        ...(emergenciaDelServidor === undefined ? {} : { emergencia: emergenciaDelServidor }),
       };
     }
     if (ruta === '/contratos') return { id: 'nuevo1' };
@@ -278,7 +283,7 @@ describe('contrato en una frase', () => {
     await preguntar(raiz);
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
-        'Contrato por revisar', 'Aún no se ha creado', 'Apto 101', 'Nombre Apellido', '$ 1.200.000 al mes',
+        'Contrato por revisar', 'Aún no se ha creado', 'Apto 101', 'Nombre Apellido', '$1.200.000 al mes',
         '1 de noviembre de 2026 a 31 de octubre de 2027', 'El 5 de cada mes', 'Hasta el 5 de noviembre de 2026',
         'Falta: la cédula del inquilino y el teléfono del inquilino. Lo completas en el formulario.',
       ]),
@@ -291,9 +296,10 @@ describe('contrato en una frase', () => {
 
     expect(paso(raiz)).toContain('Paso 2');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Nombre Apellido');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
-    for (let i = 0; i < 4; i += 1) await tocar(raiz, 'Siguiente');
+    for (let i = 0; i < 5; i += 1) await tocar(raiz, 'Siguiente');
+    await tocar(raiz, 'Ver el contrato completo');
     await tocar(raiz, 'Crear contrato');
 
     expect(enviosAlServidor()).toHaveLength(1);
@@ -314,14 +320,14 @@ describe('contrato en una frase', () => {
     contratos = [contratoListaEjemplo({ id: 'c9', estado: 'ACTIVO', fecha_inicio: '2026-01-01T00:00:00Z', fecha_fin: '2027-02-28T00:00:00Z', unidad: { id: 'u2', nombre: 'Apto 102', tipo: 'APARTAMENTO' } })];
     const { raiz } = await abrir('/asistente-arrendador');
     await preguntar(raiz);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Elige la unidad', 'Ya tiene contrato']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Elige la unidad', expect.stringContaining('Ya tiene contrato')]));
     await tocar(raiz, 'Apto 102, Calle 1, Ya tiene contrato');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Unidad elegida');
     expect(textosDe(raiz).join(' ')).not.toContain('la unidad,');
     await tocar(raiz, 'Revisar contrato');
     expect(paso(raiz)).toContain('Paso 2');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
     await tocar(raiz, 'Siguiente');
     await tocar(raiz, 'Siguiente');
@@ -337,8 +343,7 @@ describe('contrato en una frase', () => {
     await tocar(raiz, 'Revisar contrato');
     expect(paso(raiz)).toContain('Paso 1');
     await tocar(raiz, 'Apto 102');
-    await tocar(raiz, 'Siguiente');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
     await tocar(raiz, 'Siguiente');
     await tocar(raiz, 'Siguiente');
@@ -371,7 +376,6 @@ describe('guardar el borrador', () => {
     await esperar();
     expect(paso(raiz)).toContain('Paso 1');
     await tocar(raiz, 'Apto 101');
-    await tocar(raiz, 'Siguiente');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Nombre Apellido');
   });
 
@@ -412,9 +416,10 @@ describe('guardar el borrador', () => {
     expect(mockNav.pila).toHaveLength(1);
     await tocar(raiz, 'Usar el nuevo');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Otra Persona');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
-    for (let i = 0; i < 4; i += 1) await tocar(raiz, 'Siguiente');
+    for (let i = 0; i < 5; i += 1) await tocar(raiz, 'Siguiente');
+    await tocar(raiz, 'Ver el contrato completo');
     await tocar(raiz, 'Crear contrato');
     expect(enviosAlServidor()).toHaveLength(1);
     expect(mockLlavero.get(CLAVE_BORRADOR)).toBe(antes);
@@ -428,8 +433,8 @@ describe('guardar el borrador', () => {
     await preguntar(raiz, 'otra');
     await tocar(raiz, 'Revisar contrato');
     await tocar(raiz, 'Usar el nuevo');
-    await tocar(raiz, 'Salir del contrato');
-    expect(textosDe(raiz).join(' ')).toContain('Ya tienes otro borrador guardado');
+    await tocar(raiz, 'Guardar y seguir después');
+    expect(textosDe(raiz).join(' ')).toContain('Ya tienes otro guardado');
     await tocar(raiz, 'Salir sin guardar');
     expect(mockNav.pila).toHaveLength(1);
     expect(mockLlavero.get(CLAVE_BORRADOR)).toBe(antes);
@@ -444,9 +449,10 @@ describe('guardar el borrador', () => {
     await tocar(raiz, 'Revisar contrato');
     await tocar(raiz, 'Continuar el guardado');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Nombre Apellido');
-    await escribirEn(raiz, 'Número de cédula', '1020304050');
+    await escribirEn(raiz, 'Cédula', '1020304050');
     await escribirEn(raiz, 'Celular', '3001234567');
-    for (let i = 0; i < 4; i += 1) await tocar(raiz, 'Siguiente');
+    for (let i = 0; i < 5; i += 1) await tocar(raiz, 'Siguiente');
+    await tocar(raiz, 'Ver el contrato completo');
     await tocar(raiz, 'Crear contrato');
     expect(guardado()).toBeNull();
     await act(async () => mockRouter.back());
@@ -467,7 +473,6 @@ describe('«Escribirlo en una frase»', () => {
   it('no aparece si la IA está apagada, si ya avanzó o si el contrato viene del chat', async () => {
     const { raiz } = await abrir('/contrato/nuevo');
     await tocar(raiz, 'Apto 101');
-    await tocar(raiz, 'Siguiente');
     await tocar(raiz, 'Atrás');
     expect(paso(raiz)).toContain('Paso 1');
     expect(hayBoton(raiz, 'Escribirlo en una frase')).toBe(false);
@@ -496,7 +501,7 @@ describe('cobros preparados', () => {
     await preguntar(raiz);
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
-        'Cobros listos para enviar', 'Aún no se ha enviado', '$ 3.000.000', '1 mes · 27 días de mora',
+        'Cobros listos para enviar', 'Aún no se ha enviado', '$3.000.000', '1 mes · 27 días de mora',
         'Sin teléfono válido', 'Quedan 2 contratos por fuera de esta lista.',
       ]),
     );
@@ -514,9 +519,13 @@ describe('cobros preparados', () => {
     expect(enviosAlServidor()).toEqual([]);
 
     // La misma regla de una vez al día vale en Cobrar.
-    await tocar(raiz, 'Ver todos en Cobrar');
-    expect(deshabilitado(raiz, 'Escribir a Persona c1')).toBe(true);
-    expect(deshabilitado(raiz, 'Escribir a Persona c2')).toBe(false);
+    await tocar(raiz, 'Ver todos en Pagos');
+    expect(mockNav.pila.at(-1)?.pathname).toBe('/pagos-arrendador');
+    for (const [id, yaAbierto] of [['c1', true], ['c2', false]] as const) {
+      await act(async () => mockRouter.replace({ pathname: '/cobrar', params: { contratoId: id } }));
+      await esperar();
+      expect(textosDe(raiz).includes(TEXTO_YA_ABIERTO_HOY)).toBe(yaAbierto);
+    }
     // Y al volver al chat el recorrido sigue donde iba.
     await act(async () => mockRouter.back());
     await esperar();
@@ -538,10 +547,10 @@ describe('cobros preparados', () => {
     borradorDelServidor = cobros('c1', 'c2');
     const { raiz } = await abrir('/asistente-arrendador');
     await preguntar(raiz);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Ya no debe: no hace falta escribirle.', '$ 400.000']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Ya no debe: no hace falta escribirle.', '$400.000']));
     expect(raiz.root.findAllByProps({ accessibilityLabel: 'Escribir a Persona c1' })).toHaveLength(0);
     await tocar(raiz, 'Escribir a Persona c2');
-    expect(decodeURIComponent(abrirUrl.mock.calls[0][0])).toContain('$ 400.000');
+    expect(decodeURIComponent(abrirUrl.mock.calls[0][0])).toContain('$400.000');
   });
 
   it('con la lista del Panel recortada no afirma que ya pagó', async () => {
@@ -588,9 +597,9 @@ describe('arreglo preparado', () => {
     await tocar(raiz, 'Revisar solicitud');
     expect(mockNav.pila[1]).toEqual({ pathname: '/nueva-solicitud', params: { desde: 'asistente' } });
     expect(leerEntrega('ARREGLO')).toBeNull();
-    expect(campoDe(raiz, 'Descripción')?.props.value).toBe('Gotea la llave');
+    expect(campoDe(raiz, 'Cuéntale a tu arrendador')?.props.value).toBe('Gotea la llave');
     expect(mockSubir).not.toHaveBeenCalled();
-    await tocar(raiz, 'Enviar solicitud');
+    await tocar(raiz, 'Enviar');
     expect(mockSubir).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(mockSubir.mock.calls[0])).toContain('u-c2');
     await tocar(raiz, 'Volver al asistente');
@@ -614,8 +623,9 @@ describe('arreglo preparado', () => {
     const { raiz } = await abrir('/asistente', INQUILINO);
     await preguntar(raiz);
     const orden = raiz.root
-      .findAll((n) => typeof n.type === 'string' && typeof n.props.accessibilityLabel === 'string')
-      .map((n) => n.props.accessibilityLabel as string);
+      .findAll((n) => typeof n.type === 'string')
+      .map((n) => n.props.accessibilityLabel ?? n.props.children)
+      .filter((x): x is string => typeof x === 'string');
     const aviso = orden.indexOf(TEXTO_EMERGENCIA);
     expect(aviso).toBeGreaterThan(-1);
     expect(aviso).toBeLessThan(orden.findIndex((e) => e.startsWith('Asistente: ')));
@@ -631,6 +641,25 @@ describe('arreglo preparado', () => {
     const { raiz } = await abrir('/asistente', INQUILINO);
     await preguntar(raiz);
     expect(hayBoton(raiz, 'Llamar al 123')).toBe(true);
+  });
+
+  it('el campo del servidor manda: con true sale aunque no haya solicitud ni la frase', async () => {
+    textoDelServidor = 'Sal del apartamento y no prendas luces.';
+    borradorDelServidor = null;
+    emergenciaDelServidor = true;
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    expect(hayBoton(raiz, 'Llamar al 123')).toBe(true);
+    expect(hayBoton(raiz, 'Llamar al 164')).toBe(true);
+  });
+
+  it('y con false no sale, aunque la respuesta nombre el 123', async () => {
+    textoDelServidor = 'Si algún día hay peligro, llama primero al 123.';
+    borradorDelServidor = null;
+    emergenciaDelServidor = false;
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    expect(hayBoton(raiz, 'Llamar al 123')).toBe(false);
   });
 });
 

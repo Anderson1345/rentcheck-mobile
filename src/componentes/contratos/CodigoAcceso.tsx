@@ -4,27 +4,65 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { codigoExpirado } from '../../contratos/lectura';
-import { fuentes, v5 } from '../../tema';
+import { fuentes, v6 } from '../../tema';
 import { formatearFechaLarga } from '../../utilidades/fechas';
-import { Boton } from '../v5/Boton';
-import { TarjetaCodigo } from '../v5/nuevo-contrato/TarjetaCodigo';
-import { mensajeDeCodigo } from '../v5/nuevo-contrato/textos';
+import { mensajeDeCodigo, primerNombre } from '../v6/nuevo-contrato/textos';
+import { BotonDoble } from '../v6/Acciones';
+import { Boton } from '../v6/Boton';
+import { AvisoV6 } from '../v6/Listas';
+import { Grupo } from '../v6/Pantalla';
+import { Apoyo, Cuerpo, Seccion } from '../v6/Textos';
+
+interface Acceso {
+  codigo: string;
+  expira_en: string;
+}
+
+/** «Enviar por WhatsApp»: el menú de compartir del sistema, con el mensaje y el código. */
+export function EnviarCodigo({
+  acceso,
+  nombreInquilino,
+}: {
+  acceso: Acceso;
+  nombreInquilino: string;
+}) {
+  return (
+    <Boton
+      titulo="Enviar por WhatsApp"
+      icono="compartir"
+      onPress={() =>
+        void Share.share({
+          message: mensajeDeCodigo(nombreInquilino, acceso.codigo, acceso.expira_en),
+        })
+      }
+    />
+  );
+}
 
 interface Props {
-  acceso: { codigo: string; expira_en: string };
+  acceso: Acceso;
   nombreInquilino: string;
   /** El QR para escanearlo en persona (la pantalla de contrato recién creado no lo lleva). */
   conQr?: boolean;
   /** Junto a la fecha: cuánto dura un código recién creado («7 días»). */
   duracion?: string;
+  /** Crear otro: el anterior deja de servir. Va al lado de «Copiar». */
+  onNuevo?: () => void;
+  creando?: boolean;
 }
 
 /**
- * Código de acceso del inquilino, protagonista de la pantalla: la tarjeta, su vigencia, «Enviar por
- * WhatsApp» (el menú de compartir del sistema), «Copiar código» y el QR (solo el texto RC-XXXX-XXXX, sin
- * enlace). El código no va a logs ni a mensajes de error. Si expiró, lo dice y no ofrece compartirlo.
+ * El código con que entra el inquilino: grande, hasta cuándo sirve, copiar y el QR (solo el texto RC-XXXX-XXXX,
+ * sin enlace). El código no va a logs ni a mensajes de error. Si expiró, lo dice y no ofrece compartirlo.
  */
-export function CodigoAcceso({ acceso, nombreInquilino, conQr = true, duracion }: Props) {
+export function CodigoAcceso({
+  acceso,
+  nombreInquilino,
+  conQr = true,
+  duracion,
+  onNuevo,
+  creando = false,
+}: Props) {
   const [copia, setCopia] = useState<'copiado' | 'error' | null>(null);
   const vence = formatearFechaLarga(acceso.expira_en);
 
@@ -40,65 +78,96 @@ export function CodigoAcceso({ acceso, nombreInquilino, conQr = true, duracion }
 
   if (codigoExpirado(acceso.expira_en)) {
     return (
-      <View style={estilos.grupo}>
-        <Text style={estilos.error}>Este código expiró.</Text>
-        <Text style={estilos.texto}>{`Venció el ${vence}`}</Text>
-      </View>
+      <Grupo>
+        <Seccion color={v6.colores.rojo}>Este código expiró.</Seccion>
+        <Cuerpo>{`Venció el ${vence}`}</Cuerpo>
+      </Grupo>
     );
   }
 
+  const copiarYa = {
+    titulo: 'Copiar',
+    icono: 'copiar',
+    accessibilityLabel: 'Copiar código',
+    onPress: () => void copiar(),
+  } as const;
   return (
-    <View style={estilos.grupo}>
-      <TarjetaCodigo codigo={acceso.codigo} />
-      <Text style={estilos.texto}>
-        {`Sirve hasta el ${vence}${duracion ? ` (${duracion})` : ''}. Con él, ${nombreInquilino} ve su contrato y reporta pagos.`}
-      </Text>
-      <Boton
-        titulo="Enviar por WhatsApp"
-        icono="compartir"
-        onPress={() =>
-          void Share.share({
-            message: mensajeDeCodigo(nombreInquilino, acceso.codigo, acceso.expira_en),
-          })
-        }
-      />
-      <Boton titulo="Copiar código" icono="copiar" variante="linea" onPress={() => void copiar()} />
-      {copia ? (
+    <Grupo>
+      <View testID="tarjeta-codigo" style={estilos.tarjeta}>
         <Text
+          selectable
+          adjustsFontSizeToFit
+          numberOfLines={1}
+          minimumFontScale={0.6}
+          style={estilos.codigo}
+        >
+          {acceso.codigo}
+        </Text>
+        {conQr ? (
+          <>
+            <View accessible accessibilityLabel="Código QR del código de acceso" style={estilos.qr}>
+              <QRCode value={acceso.codigo} size={132} />
+            </View>
+            <Apoyo color={v6.colores.tinta} style={estilos.centrado}>
+              Si están juntos, puede escanearlo.
+            </Apoyo>
+          </>
+        ) : null}
+      </View>
+      <AvisoV6
+        dibujo="reloj"
+        titulo={`Sirve hasta el ${vence}${duracion ? ` (${duracion})` : ''}`}
+        texto={`Es personal: compártelo solo con ${primerNombre(nombreInquilino)}.`}
+      />
+      {onNuevo ? (
+        <BotonDoble
+          mitades={[
+            copiarYa,
+            {
+              titulo: creando ? 'Creando…' : 'Nuevo',
+              icono: 'mas',
+              accessibilityLabel: 'Crear un código nuevo',
+              deshabilitado: creando,
+              onPress: onNuevo,
+            },
+          ]}
+        />
+      ) : (
+        <Boton
+          variante="secundario"
+          titulo="Copiar código"
+          icono="copiar"
+          onPress={copiarYa.onPress}
+        />
+      )}
+      {copia ? (
+        <Cuerpo
           accessibilityLiveRegion="polite"
-          style={copia === 'error' ? estilos.error : estilos.destacado}
+          color={copia === 'error' ? v6.colores.rojo : v6.colores.tinta}
         >
           {copia === 'copiado' ? 'Copiado' : 'No pudimos copiar el código.'}
-        </Text>
+        </Cuerpo>
       ) : null}
-      {conQr ? (
-        <View style={estilos.escanear}>
-          <View accessible accessibilityLabel="Código QR del código de acceso" style={estilos.qr}>
-            <QRCode value={acceso.codigo} size={112} />
-          </View>
-          <Text style={[estilos.texto, estilos.notaQr]}>
-            Si están juntos, puede escanearlo desde su celular.
-          </Text>
-        </View>
-      ) : null}
-    </View>
+    </Grupo>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: 14 },
-  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
-  destacado: { fontFamily: fuentes.extranegrita, fontSize: 15, color: v5.colores.tinta },
-  error: { fontFamily: fuentes.negrita, fontSize: 15, color: v5.colores.ladrilloTexto },
-  escanear: {
-    flexDirection: 'row',
+  tarjeta: {
     alignItems: 'center',
-    gap: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: v5.colores.divisor,
+    gap: 14,
+    padding: 20,
+    borderRadius: 22,
+    backgroundColor: v6.colores.relleno,
+  },
+  codigo: {
+    fontFamily: fuentes.extranegrita,
+    fontSize: 36,
+    lineHeight: 44,
+    letterSpacing: 1,
+    color: v6.colores.tinta,
   },
   // El QR necesita su margen claro para que la cámara lo lea.
-  qr: { padding: 10, borderRadius: 12, backgroundColor: v5.colores.papel },
-  notaQr: { flex: 1 },
+  qr: { padding: 14, borderRadius: 14, backgroundColor: v6.colores.fondo },
+  centrado: { textAlign: 'center' },
 });

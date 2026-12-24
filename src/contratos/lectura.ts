@@ -3,24 +3,12 @@
 
 import type {
   ContratoResumen,
-  EstadoPagoContratoApi,
   TipoDocumentoContrato,
 } from '../api/contratos';
-import { ESTADOS_CONTRATO } from '../componentes/estados';
-import type { TonoEstado } from '../tema';
 
+/** Los grupos con los que puede llegar un enlace a la lista (`?filtro=`). */
 export type FiltroContratos =
   'ACTIVOS' | 'EN_MORA' | 'SIN_VINCULAR' | 'PROGRAMADOS' | 'FINALIZADOS';
-
-// Grupos de la lista (RD3-2): activos, sin vincular, programados y finalizados. «En mora» llega desde el
-// Panel («Ver cartera») y solo se muestra como pestaña cuando hay contratos en mora.
-export const FILTROS: readonly { valor: FiltroContratos; etiqueta: string }[] = [
-  { valor: 'ACTIVOS', etiqueta: 'Activos' },
-  { valor: 'EN_MORA', etiqueta: 'En mora' },
-  { valor: 'SIN_VINCULAR', etiqueta: 'Sin vincular' },
-  { valor: 'PROGRAMADOS', etiqueta: 'Programados' },
-  { valor: 'FINALIZADOS', etiqueta: 'Finalizados' },
-];
 
 type EstadoLista = ContratoResumen['estado'];
 
@@ -51,23 +39,6 @@ export function filtrarContratos(
   }
 }
 
-/** Cuántos contratos hay en cada filtro (de la misma lista; no se recalcula ningún estado). */
-export function conteosFiltros(contratos: ContratoResumen[]): Record<FiltroContratos, number> {
-  return {
-    ACTIVOS: filtrarContratos(contratos, 'ACTIVOS').length,
-    EN_MORA: filtrarContratos(contratos, 'EN_MORA').length,
-    SIN_VINCULAR: filtrarContratos(contratos, 'SIN_VINCULAR').length,
-    PROGRAMADOS: filtrarContratos(contratos, 'PROGRAMADOS').length,
-    FINALIZADOS: filtrarContratos(contratos, 'FINALIZADOS').length,
-  };
-}
-
-/** El grupo con el que se abre la lista: «Activos» o, si no hay, el primero que tenga contratos. */
-export function filtroInicial(conteos: Record<FiltroContratos, number>): FiltroContratos {
-  const orden: FiltroContratos[] = ['ACTIVOS', 'SIN_VINCULAR', 'PROGRAMADOS', 'FINALIZADOS'];
-  return orden.find((f) => conteos[f] > 0) ?? 'ACTIVOS';
-}
-
 /** Minúsculas y sin tildes, con los espacios colapsados: "José  Peña" → "jose pena". */
 function normalizar(texto: string): string {
   return texto
@@ -88,18 +59,6 @@ export function buscarContratos(contratos: ContratoResumen[], texto: string): Co
       normalizar(c.inquilino.nombre).includes(buscado),
   );
 }
-
-export interface EstadoFila {
-  texto: string;
-  tono: TonoEstado;
-}
-
-/** Texto y tono de cada estado de pago guardado: el Record obliga a cubrir todos los valores del enum. */
-export const ESTADO_PAGO_FILA: Record<EstadoPagoContratoApi, EstadoFila> = {
-  AL_DIA: { texto: 'Al día', tono: 'exito' },
-  EN_MORA: { texto: 'En mora', tono: 'peligro' },
-  PENDIENTE: { texto: 'Pendiente', tono: 'advertencia' },
-};
 
 export const ETIQUETA_DOCUMENTO: Record<TipoDocumentoContrato, string> = {
   CONTRATO_ORIGINAL: 'Contrato original',
@@ -141,31 +100,4 @@ export function avanceContrato(
     fraccion: transcurridos / total,
     diasRestantes: Math.max(0, numeroDeDia(fin) - numeroDeDia(hoy)),
   };
-}
-
-export const textoDiasRestantes = (dias: number) =>
-  dias === 1 ? '1 día restante' : `${dias} días restantes`;
-
-/**
- * Chip de la cabecera: el estado del contrato y, si está activo (o si debe aunque esté cerrado), su estado
- * de pago guardado: "Activo · Al día", "Finalizado · En mora", "Programado".
- */
-export function textoChipContrato(
-  estado: keyof typeof ESTADOS_CONTRATO,
-  estadoPago: EstadoPagoContratoApi | undefined,
-): string {
-  const base = ESTADOS_CONTRATO[estado].etiqueta;
-  if (!estadoPago || estado === 'PROGRAMADO') return base;
-  if (estado === 'ACTIVO' || estadoPago === 'EN_MORA') {
-    return `${base} · ${ESTADO_PAGO_FILA[estadoPago].texto}`;
-  }
-  return base;
-}
-
-/** Hasta `maximo` períodos sin pagar, en el orden en que los da el servidor (del más antiguo). */
-export function proximosPagos<T extends { estado: string }>(
-  periodos: readonly T[],
-  maximo = 3,
-): T[] {
-  return periodos.filter((p) => p.estado !== 'PAGADO').slice(0, maximo);
 }

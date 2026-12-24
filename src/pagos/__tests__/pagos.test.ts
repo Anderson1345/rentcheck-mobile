@@ -257,14 +257,14 @@ describe('monto: sugerido y avisos (el servidor no los valida)', () => {
   it('menor al canon: aviso de pago parcial', () => {
     expect(avisoDeMonto(100_000_000, OCT)).toBe('parcial');
     expect(AVISO_PARCIAL).toBe(
-      'Este monto es menor al canon: el período quedará como pago parcial al aprobarse.',
+      'Es menos de lo que toca. Cuando lo aprueben, el mes quedará pagado en parte.',
     );
   });
 
   it('mayor al canon: aviso de que no cubre otros meses', () => {
     expect(avisoDeMonto(200_000_000, OCT)).toBe('mayor');
     expect(AVISO_MAYOR).toBe(
-      'Un monto mayor no cubre otros meses; cada período se reporta por separado.',
+      'Lo que sobra no paga otros meses: cada mes se envía aparte.',
     );
   });
 
@@ -602,7 +602,7 @@ describe('rechazo: motivos y validación (la app nunca rechaza sin motivo)', () 
       ['MONTO_NO_COINCIDE', 'El monto no coincide'],
       ['PAGO_NO_VISIBLE', 'No se ve el pago'],
       ['COMPROBANTE_ILEGIBLE', 'El comprobante no se lee'],
-      ['OTRO', 'Otro'],
+      ['OTRO', 'Otro motivo'],
     ]);
     expect(MAXIMO_MENSAJE_RECHAZO).toBe(200);
   });

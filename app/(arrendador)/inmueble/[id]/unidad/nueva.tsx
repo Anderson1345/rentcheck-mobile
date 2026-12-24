@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Aviso } from '@/componentes/Aviso';
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { FormularioUnidad } from '@/componentes/inmuebles/FormularioUnidad';
-import { Ayuda } from '@/componentes/v5/formulario/Controles';
+import { AvisoV6 } from '@/componentes/v6/Listas';
+import { Apoyo } from '@/componentes/v6/Textos';
 import { useCrearUnidad } from '@/consultas/inmuebles';
 import { valoresDeUnidad } from '@/unidades/esquemas';
 
@@ -19,7 +19,7 @@ export default function NuevaUnidad() {
   const crear = useCrearUnidad(id);
 
   return (
-    <ConInmueble id={id} titulo="Nueva unidad">
+    <ConInmueble id={id} titulo="Agrega una unidad">
       {(inmueble) => {
         const origen =
           typeof desde === 'string' ? inmueble.unidades.find((u) => u.id === desde) : undefined;
@@ -33,18 +33,20 @@ export default function NuevaUnidad() {
             encabezado={
               <>
                 {duplicando && origen ? (
-                  <Aviso
-                    tono="informacion"
-                    mensaje={`Duplicando «${origen.nombre}». Revisa los datos y escribe el nombre de la nueva unidad.`}
+                  <AvisoV6
+                    dibujo="llave"
+                    titulo={`Es una copia de ${origen.nombre}`}
+                    texto="Revisa los datos y escribe el nombre de la nueva unidad."
                   />
                 ) : null}
                 {duplicando && !origen ? (
-                  <Aviso
-                    tono="advertencia"
-                    mensaje="No encontramos la unidad para duplicar. Completa los datos de la nueva unidad."
+                  <AvisoV6
+                    dibujo="llave"
+                    titulo="No encontramos la unidad para copiar"
+                    texto="Completa los datos de la nueva unidad."
                   />
                 ) : null}
-                <Ayuda>Podrás agregar la foto después de crearla.</Ayuda>
+                <Apoyo>Después de guardarla puedes ponerle foto.</Apoyo>
               </>
             }
             onEditarInmueble={() =>

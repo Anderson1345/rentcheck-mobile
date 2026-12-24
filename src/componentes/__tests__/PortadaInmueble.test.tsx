@@ -3,10 +3,13 @@ import { StyleSheet } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { marcarPortadaCambiada } from '../../inmuebles/claveImagen';
-import { colores, v5 } from '../../tema';
+import { v6 } from '../../tema';
 import { PortadaInmueble } from '../inmuebles/PortadaInmueble';
+import { fondoDeDibujo } from '../v6/lugares';
 
-const imagenes = (raiz: ReactTestRenderer) => raiz.root.findAllByType(Image);
+/** Solo las fotos con URL: el dibujo del marcador también es una imagen, pero del paquete. */
+const imagenes = (raiz: ReactTestRenderer) =>
+  raiz.root.findAllByType(Image).filter((i) => 'uri' in Object(i.props.source));
 const marcador = (raiz: ReactTestRenderer) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'portada-marcador');
 
@@ -26,7 +29,7 @@ describe('PortadaInmueble', () => {
     expect(marcador(raiz)).toHaveLength(0);
   });
 
-  it('sin URL: marcador con el motivo de curvas y ninguna imagen', async () => {
+  it('sin URL: marcador con su dibujo y ninguna imagen', async () => {
     const raiz = await montar(<PortadaInmueble url={null} variante="miniatura" />);
     expect(imagenes(raiz)).toHaveLength(0);
     expect(marcador(raiz)).toHaveLength(1);
@@ -128,10 +131,10 @@ describe('PortadaInmueble: caché estable y sin parpadeo oscuro', () => {
       <PortadaInmueble url={firmada('A')} inmuebleId="i1" variante="miniatura" />,
     );
     const contenedor = raiz.root.findAll((n) => typeof n.type === 'string')[0];
-    expect(StyleSheet.flatten(contenedor.props.style).backgroundColor).not.toBe(colores.tinta);
+    expect(StyleSheet.flatten(contenedor.props.style).backgroundColor).not.toBe(v6.colores.tinta);
 
     const sinFoto = await montar(<PortadaInmueble url={null} variante="miniatura" />);
     const marco = sinFoto.root.findAll((n) => typeof n.type === 'string')[0];
-    expect(StyleSheet.flatten(marco.props.style).backgroundColor).toBe(v5.colores.segmentoFondo);
+    expect(StyleSheet.flatten(marco.props.style).backgroundColor).toBe(fondoDeDibujo('camara'));
   });
 });

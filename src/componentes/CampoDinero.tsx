@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { cifras, v2, v5 } from '../tema';
+import { cifras, fuentes, v6 } from '../tema';
 import { centavosAPesosTexto, pesosTextoACentavos } from '../utilidades/dinero';
 import { estilosCampo, EtiquetaCampo, PieCampo } from './CampoTexto';
 
@@ -18,11 +18,11 @@ interface Props {
 /** Centavos → texto del campo sin el "$" ("1.850.000"). */
 function aTextoCampo(centavos: number | null): string {
   if (centavos === null) return '';
-  return centavosAPesosTexto(centavos).replace(/^\$ /, '');
+  return centavosAPesosTexto(centavos).replace(/^\$/, '');
 }
 
 /**
- * Campo de dinero: la caja de CampoTexto con «$» delante y la cifra en mono. Solo admite pesos enteros; el
+ * Campo de dinero: la caja de CampoTexto con «$» delante y cifras del mismo ancho. Solo admite pesos enteros; el
  * texto se convierte a centavos con utilidades/dinero.ts.
  */
 export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }: Props) {
@@ -60,8 +60,8 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
           keyboardType="number-pad"
           inputMode="numeric"
           accessibilityLabel={etiqueta}
-          cursorColor={v5.colores.tinta}
-          selectionColor={v5.colores.ambar}
+          cursorColor={v6.colores.tinta}
+          selectionColor={v6.colores.ambar}
           style={[estilos.entrada, cifras]}
         />
       </View>
@@ -71,7 +71,7 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
 }
 
 const estilos = StyleSheet.create({
-  prefijo: { fontFamily: v2.fuentes.monoFuerte, fontSize: 20, color: v5.colores.texto },
+  prefijo: { fontFamily: fuentes.negrita, fontSize: 19, color: v6.colores.apoyo },
   entrada: {
     flexGrow: 1,
     flexShrink: 1,
@@ -79,8 +79,8 @@ const estilos = StyleSheet.create({
     padding: 0,
     margin: 0,
     minHeight: 52,
-    fontFamily: v2.fuentes.monoFuerte,
-    fontSize: 20,
-    color: v5.colores.tinta,
+    fontFamily: fuentes.seminegrita,
+    fontSize: 19,
+    color: v6.colores.tinta,
   },
 });

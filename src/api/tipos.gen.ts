@@ -1858,6 +1858,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/unidades/{id}/precio-sugerido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Precio sugerido del arriendo de una unidad (solo arrendador)
+         * @description Calcula un canon mensual y un rango con reglas fijas del servidor; no guarda ni cambia nada, y no es un avalúo. Compara con los contratos del arrendador en unidades del mismo tipo, uso y ciudad (activos, o terminados hace 12 meses o menos; uno por unidad) y con los comparables que vengan en la petición. Los contratos propios entran con su canon vigente, sin proyectarlo con IPC. Si la unidad está ocupada, su propio contrato no cuenta. Sin comparables responde 200 con `confianza: SIN_DATOS`, sin cifra: solo el tope legal, si aplica, y qué falta. Ni el sugerido ni el rango superan el tope legal. La IA solo lee `descripcion` para sacar características, nunca propone precios; si no está disponible, el cálculo se hace igual con `ia.usada: false`.
+         */
+        post: operations["PrecioSugeridoController_sugerir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3051,14 +3071,30 @@ export interface components {
             url_verificacion: string;
         };
         ReciboEnListaDto: {
-            /** @example 123 */
+            /**
+             * @description Número consecutivo del recibo dentro de la serie del arrendador.
+             * @example 123
+             */
             numero: number;
-            /** @example R-000123 */
+            /**
+             * @description Etiqueta visible del recibo.
+             * @example R-000123
+             */
             etiqueta: string;
             /** Format: date-time */
             emitido_en: string;
-            /** @description URL firmada y temporal del PDF; null si el archivo no está disponible. */
+            /** @description URL firmada y temporal del PDF. Es null si el archivo no está disponible; nunca se guarda: se vuelve a pedir. */
             url_firmada: string | null;
+            /**
+             * @description SHA-256 del PDF emitido, en hexadecimal.
+             * @example e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+             */
+            hash_sha256: string;
+            /**
+             * @description Enlace público (el del código QR) que dice si el recibo es auténtico.
+             * @example https://rentcheck-backend-9zb6.onrender.com/verificar/recibo/ABCDEFGHJKLMNPQRSTUV
+             */
+            url_verificacion: string;
         };
         PagoConReciboDto: {
             pago_id: string;
@@ -3226,6 +3262,9 @@ export interface components {
         };
         UnidadDeContratoDto: {
             id: string;
+            /** @example Apto 402 */
+            nombre: string;
+            tipo: components["schemas"]["TipoUnidad"];
             /** @description URL firmada y temporal de la foto; null si la unidad no tiene o el archivo no está disponible. */
             foto_principal_url: string | null;
         };
@@ -3313,7 +3352,7 @@ export interface components {
         };
         ContratoInquilinoRespuestaDto: {
             contratoId: string;
-            /** @description El id de la unidad (para crear solicitudes de mantenimiento) y su foto. */
+            /** @description El id de la unidad (para crear solicitudes de mantenimiento), su nombre, su tipo y su foto. */
             unidad: components["schemas"]["UnidadDeContratoDto"];
             estado: components["schemas"]["EstadoContrato"];
             programado: boolean;
@@ -3548,6 +3587,114 @@ export interface components {
             fuentes_legales: components["schemas"]["FuenteLegalDto"][];
             /** @description Una propuesta para que la persona la revise y la confirme en la app. El servidor no guardó, creó ni envió nada. */
             borrador: (components["schemas"]["BorradorContratoDto"] | components["schemas"]["BorradorCobrosDto"] | components["schemas"]["BorradorArregloDto"]) | null;
+            /** @description True si el mensaje actual del INQUILINO describe un peligro (gas, fuego, inundación, chispas): `respuesta` empieza con el aviso de llamar al 123 o al 164, traiga o no `borrador`. Siempre false para el ARRENDADOR. */
+            emergencia: boolean;
+        };
+        ComparableDeclaradoDto: {
+            /**
+             * @description Canon mensual en centavos.
+             * @example 150000000
+             */
+            canon_centavos: number;
+            /**
+             * @description Área en m² (mayor que 0).
+             * @example 52.5
+             */
+            area_m2?: number;
+        };
+        SolicitarPrecioSugeridoDto: {
+            /**
+             * @description Cómo es la unidad, en palabras de la persona (se recortan los espacios). La IA solo saca características; nunca un precio.
+             * @example Remodelado, piso 5 sin ascensor, parqueadero cubierto.
+             */
+            descripcion?: string;
+            /** @description Arriendos parecidos que la persona conoce. Siempre cuentan como DECLARADO. */
+            comparables?: components["schemas"]["ComparableDeclaradoDto"][];
+        };
+        RangoSugeridoDto: {
+            /** @example 152000000 */
+            minimo_centavos: number;
+            /** @example 178000000 */
+            maximo_centavos: number;
+        };
+        AnclaDto: {
+            /** @enum {string} */
+            origen: "PROPIO" | "DECLARADO";
+            /**
+             * @description Cuántos comparables de ese origen se usaron.
+             * @example 2
+             */
+            cantidad: number;
+            /**
+             * @description Peso del origen en la cuenta (de 0 a 1).
+             * @example 0.5
+             */
+            peso: number;
+        };
+        AjusteDto: {
+            /** @enum {string} */
+            caracteristica: "PARQUEADERO_DESCUBIERTO" | "PARQUEADERO_CUBIERTO" | "AMOBLADO_PARCIAL" | "AMOBLADO_COMPLETO" | "REMODELADO" | "A_REMODELAR" | "PISO_ALTO_SIN_ASCENSOR" | "TRANSPORTE_CERCANO" | "ZONAS_COMUNES";
+            /**
+             * @description Porcentaje; negativo si baja.
+             * @example 5
+             */
+            porcentaje: number;
+        };
+        /** @enum {string} */
+        AdvertenciaEstimacion: "ES_ESTIMACION_NO_AVALUO" | "COMPARABLES_DECLARADOS" | "INCLUYE_ADMINISTRACION" | "INCLUYE_SERVICIOS" | "AJUSTADO_AL_TOPE_LEGAL";
+        CaracteristicasDto: {
+            /** @enum {string} */
+            parqueadero: "NINGUNO" | "DESCUBIERTO" | "CUBIERTO" | "NO_DICE";
+            /** @enum {string} */
+            amoblado: "NO" | "PARCIAL" | "SI" | "NO_DICE";
+            /** @enum {string} */
+            estado: "A_REMODELAR" | "NORMAL" | "REMODELADO" | "NO_DICE";
+            /** @enum {string} */
+            ascensor: "SI" | "NO" | "NO_DICE";
+            piso: number | null;
+            zonas_comunes: ("VIGILANCIA" | "GIMNASIO" | "PISCINA" | "SALON" | "PARQUE")[];
+            /** @enum {string} */
+            transporte_cercano: "SI" | "NO" | "NO_DICE";
+            /** @enum {string} */
+            incluye_administracion: "SI" | "NO" | "NO_DICE";
+            /** @enum {string} */
+            incluye_servicios: "SI" | "NO" | "NO_DICE";
+            /** @description Frases de la descripción que no se pudieron interpretar. */
+            no_entendido: string[];
+        };
+        UsoDeIaDto: {
+            /** @description True si la IA leyó la descripción. False si no hacía falta, está apagada, falló o no hay cupo: el cálculo se hace igual, sin ajustes por características. */
+            usada: boolean;
+        };
+        BaseEstimacionDto: {
+            /** @description Área de la unidad en m²; null si no está guardada. */
+            area_m2: number | null;
+            /** @description Otras unidades del arrendador que sirvieron de referencia (y la consultada, si está desocupada). */
+            comparables_propios: number;
+            /** @description Los que vinieron en la petición. */
+            comparables_declarados: number;
+        };
+        PrecioSugeridoRespuestaDto: {
+            /** @example 2026.12-1 */
+            version_reglas: string;
+            /** @description Null si no hay comparables o si el tope legal es 0. Nunca supera el tope legal. */
+            rango: components["schemas"]["RangoSugeridoDto"] | null;
+            /**
+             * @description Canon mensual sugerido, en centavos. Null si no hay comparables o si el tope legal es 0. Nunca supera el tope legal.
+             * @example 165000000
+             */
+            sugerido_centavos: number | null;
+            tope_legal: components["schemas"]["TopeCanonUnidadDto"];
+            /** @enum {string} */
+            confianza: "ALTA" | "MEDIA" | "BAJA" | "SIN_DATOS";
+            anclas: components["schemas"]["AnclaDto"][];
+            ajustes: components["schemas"]["AjusteDto"][];
+            advertencias: components["schemas"]["AdvertenciaEstimacion"][];
+            /** @description De dónde sale la cifra, o qué falta para tenerla. La escribe el servidor, no la IA. */
+            explicacion: string;
+            caracteristicas: components["schemas"]["CaracteristicasDto"];
+            ia: components["schemas"]["UsoDeIaDto"];
+            base: components["schemas"]["BaseEstimacionDto"];
         };
     };
     responses: never;
@@ -6686,7 +6833,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Detalle del contrato con sus documentos, `arrendador` y `unidad: { id }` (el id de la unidad, para crear solicitudes de mantenimiento). */
+            /** @description Detalle del contrato con sus documentos, `arrendador` y `unidad: { id, nombre, tipo, foto_principal_url }` (el id sirve para crear solicitudes de mantenimiento). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7348,6 +7495,59 @@ export interface operations {
             };
             /** @description IA_NO_DISPONIBLE: la IA está apagada (IA_PROVEEDOR sin definir) o el proveedor falló. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrecioSugeridoController_sugerir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SolicitarPrecioSugeridoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecioSugeridoRespuestaDto"];
+                };
+            };
+            /** @description VALIDACION (datos inválidos o campos de más) o COMPARABLES_FUERA_DE_RANGO (los valores y áreas no dan un canon calculable). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falta el token, está vencido o no es de un arrendador. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La unidad no existe o no es de este arrendador. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Más de 20 por minuto. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

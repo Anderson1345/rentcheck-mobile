@@ -1,48 +1,50 @@
-import { type Href, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type ComponentProps, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { PanelArrendador } from '@/api/panel';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { GraficaBarrasPeriodo } from '@/componentes/v2/GraficaBarrasPeriodo';
-import { Ceja } from '@/componentes/v5/Ceja';
-import { Cifra } from '@/componentes/v5/Cifra';
-import { BotonAtras } from '@/componentes/v5/inicio/BotonAtras';
-import { CabeceraMeses, FilaMesIngreso } from '@/componentes/v5/inicio/FilaMesIngreso';
-import { PorInmueble } from '@/componentes/v5/inicio/PorInmueble';
-import { Segmento } from '@/componentes/v5/Segmento';
-import { Titular } from '@/componentes/v5/Titular';
+import type { InmueblePanel, PanelArrendador } from '@/api/panel';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { GraficaMeses } from '@/componentes/v6/ingresos/GraficaMeses';
+import { ListaMeses } from '@/componentes/v6/ingresos/ListaMeses';
+import { PorInmueble } from '@/componentes/v6/ingresos/PorInmueble';
+import { Dato } from '@/componentes/v6/Listas';
+import { BarraOpciones } from '@/componentes/v6/Opciones';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Apoyo } from '@/componentes/v6/Textos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
+  type Comparacion,
+  comparacionDelAnio,
+  comparacionDelMes,
+  delAnioDelPanel,
+  ingresosPorInmueble,
+  mesesDeInmueble,
   mesesDelRango,
+  rangoInicial,
   type RangoIngresos,
-  textoComparacion,
+  sinAnteriorVacio,
   tituloDelRango,
 } from '@/inicio/ingresos';
-import { barrasDeIngresos, type MesIngreso, tituloDelMes } from '@/panel/ingresos';
-import { nombreDelMes } from '@/panel/presentacion';
-import { fuentes, v5 } from '@/tema';
+import type { MesIngreso } from '@/panel/ingresos';
+import { mesYAnio, nombreDelMes } from '@/panel/presentacion';
+import { tipografiaV6, v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaAbreviada } from '@/utilidades/fechas';
 
-type Vista = 'grafico' | 'lista';
-
-// Ingresos (rediseño v5, RD5-3 y RD5-6): el total del año frente al mismo tramo del año anterior, los últimos
-// 3 o 6 meses (la tendencia, que puede cruzar de año) o el año en curso como gráfico o como lista, y el rango
-// por inmueble. Todo sale del Panel que ya entrega el servidor (misma consulta y misma caché que el Inicio).
+// Ingresos (v6, pantalla 22). Todo sale del Panel que ya entrega el servidor (misma consulta y misma caché que el
+// Inicio): el año con el mismo mes del anterior y cada inmueble por mes, y los últimos 6 meses solo con totales. Lo
+// que el servidor no da no se dibuja ni se compara.
 export default function Ingresos() {
-  const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
+  const volver = useVolver('/pagos-arrendador');
   const consulta = usePanelArrendador();
   const inmuebles = useInmuebles();
   const { data: panel } = consulta;
-  const [periodo, setPeriodo] = useState<RangoIngresos>(6);
-  const [vista, setVista] = useState<Vista>('grafico');
-  const [elegido, setElegido] = useState<string | null>(null);
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(inmuebles);
   useRefrescarAlEnfocar(consulta);
@@ -56,238 +58,250 @@ export default function Ingresos() {
     }
   }
 
-  function volver() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/panel' as Href);
+  const marco = { refrescando, onRefrescar: () => void arrastrar() };
+  if (panel === undefined) {
+    return (
+      <Pantalla
+        {...marco}
+        cabecera={<CabeceraTitulo titulo="Lo que has recibido" onVolver={volver} />}
+      >
+        {consulta.isPending ? (
+          <Esqueleto filas={4} />
+        ) : (
+          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        )}
+      </Pantalla>
+    );
   }
-
-  const meses = panel ? mesesDelRango(panel, periodo) : [];
-  // Las dos columnas («este año / el anterior») solo tienen sentido si todo el rango es del año del Panel.
-  const unSoloAnio = meses.every((m) => m.mes.startsWith(`${panel?.anio.anio}-`));
-
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      style={estilos.pantalla}
-      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={[
-        estilos.contenido,
-        { paddingTop: top + 8, paddingBottom: bottom + 32 },
-      ]}
-    >
-      <BotonAtras onPress={volver} />
-      {panel === undefined ? (
-        <View style={estilos.cargando}>
-          {consulta.isPending ? (
-            <EsqueletoV2 filas={4} />
-          ) : (
-            <ErrorConReintento
-              error={consulta.error}
-              onReintentar={() => void consulta.refetch()}
-            />
-          )}
-        </View>
-      ) : (
-        <>
-          <Ceja style={estilos.ceja}>{`Ingresos de ${panel.anio.anio}`}</Ceja>
-          <Titular tamano={40}>{centavosAPesosTexto(panel.anio.total_actual_centavos)}</Titular>
-          <Text style={estilos.texto}>{textoComparacion(panel.anio)}</Text>
-          <Text style={estilos.aclaracion}>
-            Son pagos aprobados, según la fecha en que el inquilino dice haber pagado.
-          </Text>
-
-          <View style={estilos.controles}>
-            <Segmento
-              testID="rango"
-              rol="radio"
-              accessibilityLabel="Período"
-              style={estilos.rango}
-              opciones={[
-                { clave: '3', etiqueta: '3 meses' },
-                { clave: '6', etiqueta: '6 meses' },
-                { clave: 'anio', etiqueta: `Año ${panel.anio.anio}` },
-              ]}
-              activa={String(periodo)}
-              onCambiar={(clave) => {
-                setPeriodo(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6));
-                setElegido(null);
-              }}
-            />
-            <Segmento<Vista>
-              testID="vista"
-              rol="radio"
-              accessibilityLabel="Ver como"
-              style={estilos.vista}
-              opciones={[
-                { clave: 'grafico', etiqueta: 'Gráfico' },
-                { clave: 'lista', etiqueta: 'Lista' },
-              ]}
-              activa={vista}
-              onCambiar={setVista}
-            />
-          </View>
-
-          {meses.length === 0 ? (
-            <Text style={[estilos.texto, estilos.tituloRango]}>
-              Aún no hay ingresos para mostrar.
-            </Text>
-          ) : (
-            <>
-              <Titular nivel="seccion" tamano={20} style={estilos.tituloRango}>
-                {tituloDelRango(meses)}
-              </Titular>
-              {vista === 'grafico' ? (
-                <Grafico panel={panel} meses={meses} elegido={elegido} onElegir={setElegido} />
-              ) : (
-                <View testID="ingresos-lista">
-                  {unSoloAnio ? <CabeceraMeses anio={panel.anio.anio} /> : null}
-                  {[...meses]
-                    .reverse()
-                    .map((m) =>
-                      unSoloAnio ? (
-                        <FilaMesIngreso key={m.mes} mes={m} />
-                      ) : (
-                        <FilaConAnio key={m.mes} mes={m} />
-                      ),
-                    )}
-                </View>
-              )}
-            </>
-          )}
-
-          <PorInmueble
-            anio={panel.anio.anio}
-            meses={meses}
-            porInmueble={panel.por_inmueble}
-            inmuebles={inmuebles.data}
-            renovarInmuebles={() => void inmuebles.refetch()}
-          />
-        </>
-      )}
-    </ScrollView>
+    <ConPanel
+      panel={panel}
+      volver={volver}
+      marco={marco}
+      inmuebles={inmuebles.data}
+      renovar={async () => (await inmuebles.refetch()).data}
+    />
   );
 }
 
-/** La gráfica del rango y el detalle del mes que se toca (por defecto, el último). */
-function Grafico({
+function ConPanel({
   panel,
-  meses,
-  elegido,
-  onElegir,
+  volver,
+  marco,
+  inmuebles,
+  renovar,
 }: {
   panel: PanelArrendador;
-  meses: MesIngreso[];
-  elegido: string | null;
-  onElegir: (clave: string) => void;
+  volver: () => void;
+  marco: { refrescando: boolean; onRefrescar: () => void };
+  inmuebles: ComponentProps<typeof PorInmueble>['inmuebles'];
+  renovar: ComponentProps<typeof PorInmueble>['renovar'];
 }) {
-  const { recaudo } = panel;
-  const mes = meses.find((m) => m.mes === elegido) ?? meses[meses.length - 1];
-  const conRecaudo = mes.enCurso && recaudo.esperado_centavos > 0;
-  const nombre = nombreDelMes(mes.mes);
-  return (
-    <View testID="ingresos-mes">
-      <GraficaBarrasPeriodo
-        barras={barrasDeIngresos(meses, recaudo)}
-        seleccionada={mes.mes}
-        onSeleccionar={onElegir}
-        notaDerecha={`Corte ${formatearFechaAbreviada(panel.calculado_para)}`}
-      />
-      <View testID="detalle-mes" style={estilos.detalle}>
-        <Ceja>{tituloDelMes(mes)}</Ceja>
-        <Text style={estilos.texto}>
-          <Cifra tamano={22} fuerte>
-            {centavosAPesosTexto(mes.ingresosCentavos)}
-          </Cifra>
-          {' aprobados.'}
-        </Text>
-        {conRecaudo ? (
-          <>
-            <Linea etiqueta="En revisión" centavos={recaudo.en_revision_centavos} />
-            <Linea etiqueta="Sin reportar" centavos={recaudo.sin_reportar_centavos} />
-            <Linea etiqueta="Esperado del mes" centavos={recaudo.esperado_centavos} />
-          </>
-        ) : null}
-        {mes.anteriorCentavos !== null ? (
-          <Linea
-            etiqueta={`${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} de ${Number(mes.mes.slice(0, 4)) - 1}`}
-            centavos={mes.anteriorCentavos}
-          />
-        ) : null}
-      </View>
-    </View>
-  );
-}
+  const [rangoElegido, setRango] = useState<RangoIngresos | null>(null);
+  const [mesElegido, setMes] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<string | null>(null);
+  const [lista, setLista] = useState(false);
 
-/** Un mes de un rango que cruza de año: el año va en el nombre y no en la cabecera de columnas. */
-function FilaConAnio({ mes }: { mes: MesIngreso }) {
-  const nombre = nombreDelMes(mes.mes);
-  const anio = Number(mes.mes.slice(0, 4));
-  const titulo = `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} de ${anio}`;
-  const actual = centavosAPesosTexto(mes.ingresosCentavos);
-  const anterior =
-    mes.anteriorCentavos === null
-      ? null
-      : `${centavosAPesosTexto(mes.anteriorCentavos)} en ${anio - 1}`;
+  const rango = rangoElegido ?? rangoInicial(panel);
+  const totales = sinAnteriorVacio(panel, mesesDelRango(panel, rango));
+  const conDesglose = delAnioDelPanel(panel, totales);
+  const inmueble = conDesglose
+    ? (panel.por_inmueble.find((x) => x.inmueble_id === filtro) ?? null)
+    : null;
+  const meses = inmueble ? mesesDeInmueble(totales, inmueble) : totales;
+  const mes = meses.find((m) => m.mes === mesElegido) ?? null;
+
+  function cambiarRango(siguiente: RangoIngresos) {
+    setRango(siguiente);
+    setMes(null);
+    // Si el rango nuevo cruza de año no hay desglose: el filtro no se puede sostener.
+    if (!delAnioDelPanel(panel, mesesDelRango(panel, siguiente))) setFiltro(null);
+  }
+
+  function filtrar(id: string | null) {
+    setFiltro(id);
+    // Con meses del año pasado lo de cada inmueble es el total del año: para verlo hay que pasar al año.
+    if (id !== null && !conDesglose) {
+      setRango('anio');
+      setMes(null);
+    }
+  }
+
+  // De un mes del año pasado no hay desglose por inmueble: esa parte se oculta.
+  const reparto =
+    mes === null
+      ? ingresosPorInmueble(panel.anio.anio, totales, panel.por_inmueble)
+      : delAnioDelPanel(panel, [mes])
+        ? ingresosPorInmueble(panel.anio.anio, [mes], panel.por_inmueble)
+        : null;
+
   return (
-    <View
-      testID="fila-mes"
-      accessible
-      accessibilityLabel={`${titulo}${mes.enCurso ? ', en curso' : ''}: ${actual}${anterior ? `; ${anterior}` : ''}`}
-      style={estilos.linea}
+    <Pantalla
+      {...marco}
+      cabecera={
+        <Cifra
+          panel={panel}
+          volver={volver}
+          rango={rango}
+          meses={meses}
+          mes={mes}
+          inmueble={inmueble}
+          onVerTodo={() => {
+            setMes(null);
+            setFiltro(null);
+          }}
+        />
+      }
     >
-      <View>
-        <Text style={estilos.texto}>{titulo}</Text>
-        {anterior ? <Text style={estilos.aclaracion}>{anterior}</Text> : null}
-      </View>
-      <Cifra tamano={15} fuerte>
-        {actual}
-      </Cifra>
-    </View>
+      <Grupo>
+        <BarraOpciones
+          testID="rango"
+          rol="radio"
+          accessibilityLabel="Período"
+          opciones={[
+            { clave: '3', etiqueta: '3 meses' },
+            { clave: '6', etiqueta: '6 meses' },
+            { clave: 'anio', etiqueta: 'Este año' },
+          ]}
+          activa={String(rango)}
+          onCambiar={(clave) => cambiarRango(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6))}
+        />
+        {meses.length === 0 ? (
+          <EstadoVacio
+            dibujo="monedas"
+            titulo="Aún no hay ingresos para mostrar"
+            detalle="Cuando apruebes el primer pago, lo verás aquí."
+          />
+        ) : (
+          <>
+            {lista ? (
+              <ListaMeses meses={meses} />
+            ) : (
+              <GraficaMeses meses={meses} elegido={mes?.mes ?? null} onElegir={setMes} />
+            )}
+            <Enlace
+              titulo={lista ? 'Ver como gráfica' : 'Ver como lista'}
+              onPress={() => setLista(!lista)}
+            />
+          </>
+        )}
+      </Grupo>
+      {mes?.enCurso && !inmueble && panel.recaudo.esperado_centavos > 0 ? (
+        <View testID="mes-en-curso">
+          <Dato nombre="Por revisar" valor={centavosAPesosTexto(panel.recaudo.en_revision_centavos)} />
+          <Dato nombre="Falta" valor={centavosAPesosTexto(panel.recaudo.sin_reportar_centavos)} />
+          <Dato
+            nombre="Esperas este mes"
+            valor={centavosAPesosTexto(panel.recaudo.esperado_centavos)}
+          />
+        </View>
+      ) : null}
+      {reparto ? (
+        <PorInmueble
+          titulo={
+            mes
+              ? `De dónde salió en ${nombreDelMes(mes.mes)}`
+              : conDesglose
+                ? 'Por inmueble'
+                : `Por inmueble en ${panel.anio.anio}`
+          }
+          filas={reparto.filas}
+          inmuebles={inmuebles}
+          renovar={renovar}
+          filtro={inmueble ? filtro : null}
+          onFiltrar={filtrar}
+        />
+      ) : null}
+      <Apoyo>
+        {`Son pagos aprobados, según la fecha en que el inquilino dice haber pagado. Datos del ${formatearFechaAbreviada(panel.calculado_para)}`}
+      </Apoyo>
+    </Pantalla>
   );
 }
 
-function Linea({ etiqueta, centavos }: { etiqueta: string; centavos: number }) {
+/** La cifra grande: el rango, un mes o un inmueble, y con qué se compara (solo si el servidor lo da). */
+function Cifra({
+  panel,
+  volver,
+  rango,
+  meses,
+  mes,
+  inmueble,
+  onVerTodo,
+}: {
+  panel: PanelArrendador;
+  volver: () => void;
+  rango: RangoIngresos;
+  meses: readonly MesIngreso[];
+  mes: MesIngreso | null;
+  inmueble: InmueblePanel | null;
+  onVerTodo: () => void;
+}) {
+  const total = meses.reduce((s, m) => s + m.ingresosCentavos, 0);
+  let frase: string;
+  let centavos: number;
+  let comparacion: Comparacion | null = null;
+  let nota: string | null = null;
+  if (mes) {
+    frase = mesYAnio(mes.mes);
+    centavos = mes.ingresosCentavos;
+    comparacion = comparacionDelMes(mes);
+    if (mes.enCurso) {
+      nota =
+        mes.anteriorCentavos === null
+          ? 'El mes va en curso.'
+          : `El mes va en curso. Hace un año fueron ${centavosAPesosTexto(mes.anteriorCentavos)}.`;
+    }
+  } else if (rango === 'anio') {
+    frase = `En ${panel.anio.anio} has recibido`;
+    centavos = inmueble ? total : panel.anio.total_actual_centavos;
+    if (!inmueble) comparacion = comparacionDelAnio(panel.anio);
+  } else {
+    frase = meses.length > 1 ? `En los últimos ${meses.length} meses` : 'En este mes';
+    centavos = total;
+    nota = tituloDelRango(meses);
+  }
+  if (inmueble) frase = `${inmueble.direccion}. ${frase}`;
   return (
-    <View style={estilos.linea}>
-      <Text style={estilos.texto}>{etiqueta}</Text>
-      <Cifra tamano={15} fuerte>
-        {centavosAPesosTexto(centavos)}
-      </Cifra>
-    </View>
+    <CabeceraCifra
+      onVolver={volver}
+      frase={frase}
+      cifra={centavosAPesosTexto(centavos)}
+      explicacion={
+        <View testID="comparacion" style={estilos.comparacion}>
+          {comparacion ? (
+            <Text style={estilos.texto}>
+              <Text
+                style={[
+                  estilos.destacado,
+                  { color: comparacion.sube ? v6.colores.verde : v6.colores.rojo },
+                ]}
+              >
+                {comparacion.destacado}
+              </Text>
+              {comparacion.resto}
+            </Text>
+          ) : nota ? (
+            <Text style={estilos.texto}>{nota}</Text>
+          ) : inmueble ? (
+            <Text style={estilos.texto}>Solo este inmueble</Text>
+          ) : null}
+          {mes || inmueble ? <Enlace alInicio titulo="Ver todo" onPress={onVerTodo} /> : null}
+        </View>
+      }
+    />
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { paddingHorizontal: 22 },
-  cargando: { marginTop: 20 },
-  ceja: { marginTop: 12 },
-  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
-  aclaracion: {
-    marginTop: 4,
-    fontFamily: fuentes.media,
-    fontSize: 14,
-    lineHeight: 20,
-    color: v5.colores.textoTer,
-  },
-  controles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  rango: { flexGrow: 3 },
-  vista: { flexGrow: 1 },
-  tituloRango: { marginTop: 22, marginBottom: 12 },
-  detalle: {
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 2,
-    borderTopColor: v5.colores.tinta,
-    gap: 4,
-  },
-  linea: {
+  // Alto fijo: al recorrer los meses la gráfica no salta.
+  comparacion: {
+    minHeight: 50,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: 12,
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: v5.colores.divisor,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
   },
+  texto: { ...tipografiaV6.bajada, flexShrink: 1, color: v6.colores.apoyo },
+  destacado: { fontFamily: tipografiaV6.fila.fontFamily },
 });

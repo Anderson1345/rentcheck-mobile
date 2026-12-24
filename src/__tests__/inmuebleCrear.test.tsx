@@ -30,10 +30,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: {
@@ -85,10 +81,10 @@ describe('Crear inmueble: formulario', () => {
     for (const campo of ['Dirección', 'Ciudad', 'Matrícula inmobiliaria']) {
       expect(campoDe(raiz, campo)).toBeDefined();
     }
-    expect(textosDe(raiz)).toContain('Uso de la unidad principal');
-    const residencial = porEtiqueta(raiz, 'Residencial')[0];
-    expect(residencial.props.accessibilityState).toMatchObject({ selected: true });
-    expect(porEtiqueta(raiz, 'Comercial')).toHaveLength(1);
+    expect(textosDe(raiz)).toContain('¿Para qué se usa?');
+    const residencial = porEtiqueta(raiz, 'Vivienda')[0];
+    expect(residencial.props.accessibilityState).toMatchObject({ checked: true });
+    expect(porEtiqueta(raiz, 'Comercio')).toHaveLength(1);
     for (const n of [1, 2, 3, 4, 5, 6]) expect(porEtiqueta(raiz, `Estrato ${n}`)).toHaveLength(1);
     expect(porEtiqueta(raiz, 'Estrato 7')).toHaveLength(0);
   });
@@ -127,9 +123,9 @@ describe('Crear inmueble: formulario', () => {
 
   it('Comercial oculta el selector de estrato; volver a Residencial lo muestra', async () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
     expect(porEtiqueta(raiz, 'Estrato 3')).toHaveLength(0);
-    await tocar(raiz, 'Residencial');
+    await tocar(raiz, 'Vivienda');
     expect(porEtiqueta(raiz, 'Estrato 3')).toHaveLength(1);
   });
 
@@ -150,7 +146,7 @@ describe('Crear inmueble: validación local', () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(mockPost).not.toHaveBeenCalled();
@@ -161,9 +157,9 @@ describe('Crear inmueble: validación local', () => {
   it('comercial sin estrato: SÍ envía, sin estrato y con el uso comercial', async () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(mockPost).toHaveBeenCalledTimes(1);
@@ -179,9 +175,9 @@ describe('Crear inmueble: validación local', () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
     await tocar(raiz, 'Estrato 5');
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect('estrato' in mockPost.mock.calls[0][1]).toBe(false);
@@ -192,7 +188,7 @@ describe('Crear inmueble: validación local', () => {
     await llenarTextos(raiz);
     await tocar(raiz, 'Estrato 4');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(mockPost).toHaveBeenCalledWith('/inmuebles', {
@@ -211,9 +207,9 @@ describe('Crear inmueble: validación local', () => {
 
   it('campos obligatorios vacíos: muestra los errores y no envía nada', async () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(mockPost).not.toHaveBeenCalled();
@@ -226,7 +222,7 @@ describe('Crear inmueble: validación local', () => {
   it('el último campo envía el formulario con "listo"', async () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
     await act(async () => campoDe(raiz, 'Matrícula inmobiliaria')?.props.onSubmitEditing());
     await esperar();
     expect(mockPost).toHaveBeenCalledTimes(1);
@@ -239,10 +235,10 @@ describe('Crear inmueble: envío', () => {
     mockPost.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
 
-    await pulsar(raiz, 'Crear inmueble');
-    const enCurso = botonDe(raiz, 'Creando inmueble…');
+    await pulsar(raiz, 'Guardar inmueble');
+    const enCurso = botonDe(raiz, 'Guardando…');
     expect(enCurso.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
     await act(async () => enCurso.props.onPress());
     await esperar();
@@ -261,25 +257,25 @@ describe('Crear inmueble: envío', () => {
     await llenarTextos(raiz);
     await tocar(raiz, 'Estrato 2');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(textosDe(raiz)).toContain('Debes indicar el estrato del inmueble.');
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(hayBoton(raiz, 'Crear inmueble')).toBe(true);
+    expect(hayBoton(raiz, 'Guardar inmueble')).toBe(true);
   });
 
   it('sin conexión: mensaje de red y se puede reintentar', async () => {
     mockPost.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
     expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
@@ -290,7 +286,7 @@ describe('Crear inmueble: foto de portada', () => {
     mockElegir.mockResolvedValue({ tipo: 'elegida', archivo: FOTO });
     const pantalla = await renderizarPantalla(<Nuevo />);
     await llenarTextos(pantalla.raiz);
-    await tocar(pantalla.raiz, 'Comercial');
+    await tocar(pantalla.raiz, 'Comercio');
     await pulsar(pantalla.raiz, 'Elegir de la galería');
     return pantalla.raiz;
   }
@@ -317,7 +313,7 @@ describe('Crear inmueble: foto de portada', () => {
     });
     const raiz = await conFoto();
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(orden).toEqual(['POST /inmuebles', 'foto /inmuebles/nuevo/foto-portada']);
@@ -334,7 +330,7 @@ describe('Crear inmueble: foto de portada', () => {
     );
     const raiz = await conFoto();
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(mockPost).toHaveBeenCalledTimes(1);
@@ -348,7 +344,7 @@ describe('Crear inmueble: foto de portada', () => {
     mockSubir.mockRejectedValue(new ErrorSinConexion(new Error('Network request failed')));
     const raiz = await conFoto();
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
 
     expect(mockPost).toHaveBeenCalledTimes(1);
@@ -366,12 +362,12 @@ describe('Crear inmueble: foto de portada', () => {
     mockElegir.mockResolvedValue({ tipo: 'denegado', definitivo: false });
     const { raiz } = await renderizarPantalla(<Nuevo />);
     await llenarTextos(raiz);
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
 
     await pulsar(raiz, 'Tomar foto');
     expect(textosDe(raiz).join('|')).toContain('necesita permiso para usar la cámara');
 
-    await pulsar(raiz, 'Crear inmueble');
+    await pulsar(raiz, 'Guardar inmueble');
     await esperar();
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(mockSubir).not.toHaveBeenCalled();
@@ -393,12 +389,17 @@ const encabezadosDe = (raiz: Raiz) =>
     .map((n) => n.props.children as string);
 
 describe('Crear inmueble: rediseño (R4-E)', () => {
-  it('secciones con encabezado y "Crear inmueble" en la barra fija', async () => {
+  it('secciones con encabezado y "Guardar inmueble" en la barra fija', async () => {
     const { raiz } = await renderizarPantalla(<Nuevo />);
     expect(encabezadosDe(raiz)).toEqual(
-      expect.arrayContaining(['Datos del inmueble', 'Uso y estrato', 'Foto de portada (opcional)']),
+      expect.arrayContaining([
+        'Agrega un inmueble',
+        '¿Para qué se usa?',
+        'Estrato',
+        'Foto de portada (opcional)',
+      ]),
     );
-    expect(enBarraFija(raiz, 'Crear inmueble')).toBe(true);
+    expect(enBarraFija(raiz, 'Guardar inmueble')).toBe(true);
   });
 
   it('la foto elegida se ve con SeccionFoto: vista previa ampliable, Cambiar foto y Quitar foto', async () => {

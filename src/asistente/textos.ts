@@ -1,6 +1,7 @@
 // Textos del asistente que dependen de los datos. Puros: se prueban sin montar nada.
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaAbreviada, formatearFechaLarga, hoyBogota, horaBogota } from '../utilidades/fechas';
+import type { MensajeChat } from './conversacion';
 import type {
   BorradorAsistente,
   BorradorDeContrato,
@@ -114,8 +115,18 @@ export function textoDeFaltantes({ faltantes }: BorradorDeContrato, unidadElegid
   return `Falta: ${lista}. Lo completas en el formulario.`;
 }
 
-/** ¿El servidor pide llamar primero a emergencias, aunque no haya preparado una solicitud? */
-export const mencionaEmergencia = (texto: string) => /llama primero al 123/i.test(texto);
+/**
+ * ¿Hay que mostrar primero las líneas de emergencia? Manda lo que dice el servidor en `emergencia`; reconocer la
+ * frase es solo el respaldo para una respuesta que no traiga ese campo.
+ */
+export function esEmergencia({
+  emergencia,
+  borrador,
+  texto,
+}: Pick<MensajeChat, 'emergencia' | 'borrador' | 'texto'>): boolean {
+  if (borrador?.tipo === 'ARREGLO' && borrador.emergencia) return true;
+  return emergencia ?? /llama primero al 123/i.test(texto);
+}
 
 /** El servidor pide llamar primero a emergencias: esa línea nunca se oculta. */
 const EMERGENCIA = /llama primero al 123|peligro/i;

@@ -2,7 +2,7 @@ import type { ContratoResumen } from '../../api/contratos';
 import { contratoListaEjemplo } from '../../pruebas/datosContratos';
 import { borradorInicial } from '../esquemas';
 import { fechaFinPorMeses, sumarDias, sumarMeses } from '../fechasContrato';
-import { ocupacionPorUnidad, textoOcupacion } from '../ocupacion';
+import { ocupacionPorUnidad, } from '../ocupacion';
 import { esPlantillaVivienda, ETIQUETA_PLANTILLA, plantillaParaUnidad } from '../plantilla';
 import { buscarContratoCreado } from '../recuperacion';
 
@@ -130,19 +130,6 @@ describe('ocupacionPorUnidad', () => {
   it('separa por unidad', () => {
     const o = ocupacionPorUnidad([contrato({ unidadId: 'u1' }), contrato({ unidadId: 'u2' })]);
     expect(Object.keys(o).sort()).toEqual(['u1', 'u2']);
-  });
-
-  it('textoOcupacion: arrendada hasta (activo) o programada desde', () => {
-    const activa = ocupacionPorUnidad([contrato({ fecha_fin: '2027-09-30T00:00:00.000Z' })]).u1;
-    expect(textoOcupacion(activa)).toBe('Arrendada hasta 30/09/2027');
-    const programada = ocupacionPorUnidad([
-      contrato({
-        estado: 'PROGRAMADO',
-        fecha_inicio: '2026-11-01T00:00:00.000Z',
-        fecha_fin: '2027-10-31T00:00:00.000Z',
-      }),
-    ]).u1;
-    expect(textoOcupacion(programada)).toBe('Programada desde 01/11/2026');
   });
 });
 

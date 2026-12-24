@@ -1,7 +1,6 @@
 // Documentos faltantes y resultado de una corrección. (La terminación y la corrección del detalle se
-// ofrecen en v5/contratos/CambiarOTerminar.)
+// ofrecen en v6/contratos/CambiarOTerminar.)
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import {
   listarDocumentos,
@@ -10,10 +9,10 @@ import {
 } from '../../api/contratos';
 import { useAccionContrato } from '../../contratos/useAccionContrato';
 import { useDocumentos } from '../../consultas/contratos';
-import { colores, espaciado } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { Texto } from '../Texto';
+import { Boton } from '../v6/Boton';
+import { Grupo } from '../v6/Pantalla';
+import { Apoyo } from '../v6/Textos';
 import { confirmarAccion, MensajeAccion } from './AccionesContrato';
 
 /** "Se generó 1 documento." / "Se generaron 2 documentos." / "No faltaba ninguno." */
@@ -55,13 +54,13 @@ export function BotonRegenerar({
   }
 
   return (
-    <View style={estilos.grupo}>
+    <Grupo>
       <Boton
         titulo={titulo}
         tituloCargando="Generando…"
         cargando={ocupado}
         variante="secundario"
-        ancho="completo"
+        icono="mas"
         onPress={() =>
           conConfirmacion
             ? confirmarAccion(
@@ -86,7 +85,7 @@ export function BotonRegenerar({
           )}
         />
       ) : null}
-    </View>
+    </Grupo>
   );
 }
 
@@ -107,23 +106,19 @@ export function ResultadoCorreccion({
     );
   }
   return (
-    <View style={estilos.grupo}>
+    <Grupo>
       <Aviso
         tono="advertencia"
         mensaje="La corrección se aplicó, pero el PDF no se pudo generar."
       />
-      <Texto variante="secundario" color={colores.textoSecundario}>
+      <Apoyo>
         Puedes generarlo ahora o más tarde desde los documentos del contrato.
-      </Texto>
+      </Apoyo>
       <BotonRegenerar
         contratoId={contratoId}
         titulo="Generar documentos faltantes"
         conConfirmacion={false}
       />
-    </View>
+    </Grupo>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
-});

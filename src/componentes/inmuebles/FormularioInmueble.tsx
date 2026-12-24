@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, type TextInputInstance, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 
 import type { ArchivoFoto, DatosActualizarInmueble, UsoPermitido } from '../../api/inmuebles';
 import { mensajeDeErrorInmueble } from '../../api/errores';
@@ -14,17 +14,18 @@ import {
 } from '../../inmuebles/esquemas';
 import { Aviso } from '../Aviso';
 import { CampoDinero } from '../CampoDinero';
-import { CampoTexto, EtiquetaCampo } from '../CampoTexto';
-import { ControlSegmentado } from '../ControlSegmentado';
-import { BotonTexto } from '../v5/BotonTexto';
-import { FormularioV5, GrupoCampos } from '../v5/formulario/FormularioV5';
+import { CampoTexto } from '../CampoTexto';
+import { Enlace } from '../v6/Acciones';
+import { Formulario, GrupoCampos } from '../v6/Formulario';
+import { BarraOpciones } from '../v6/Opciones';
 import { SeccionFoto } from './SeccionFoto';
 import { SelectorEstrato } from './SelectorEstrato';
 
-const OPCIONES_USO = [
-  { valor: 'RESIDENCIAL', etiqueta: 'Residencial' },
-  { valor: 'COMERCIAL', etiqueta: 'Comercial' },
-] as const satisfies readonly { valor: UsoPermitido; etiqueta: string }[];
+/** Las palabras de la app para el uso de una unidad: RESIDENCIAL es vivienda y COMERCIAL, comercio. */
+export const OPCIONES_USO = [
+  { clave: 'RESIDENCIAL', etiqueta: 'Vivienda' },
+  { clave: 'COMERCIAL', etiqueta: 'Comercio' },
+] as const satisfies readonly { clave: UsoPermitido; etiqueta: string }[];
 
 type Props =
   | {
@@ -37,6 +38,10 @@ type Props =
       valoresIniciales: DatosFormularioEditar;
       /** Recibe SOLO los campos que cambiaron. Debe lanzar si falla. */
       onGuardar: (cambios: DatosActualizarInmueble) => Promise<void>;
+      /** La portada, antes de los campos. */
+      foto: ReactNode;
+      /** «Eliminar inmueble», al final. */
+      alFinal: ReactNode;
     };
 
 /** En editar el uso de la unidad principal no existe: este valor del formulario no se usa ni se envía. */
@@ -110,13 +115,13 @@ export function FormularioInmueble(props: Props) {
   }
 
   return (
-    <FormularioV5
-      ceja={valoresIniciales?.direccion}
-      titulo={crear ? 'Nuevo inmueble' : 'Editar inmueble'}
+    <Formulario
+      titulo={crear ? 'Agrega un inmueble' : 'Datos del inmueble'}
+      bajada={valoresIniciales?.direccion ?? 'La foto puedes ponerla ahora o después'}
       respaldo="/inmuebles"
       accion={{
-        titulo: crear ? 'Crear inmueble' : 'Guardar cambios',
-        tituloCargando: crear ? 'Creando inmueble…' : 'Guardando…',
+        titulo: crear ? 'Guardar inmueble' : 'Guardar cambios',
+        tituloCargando: 'Guardando…',
         onPress: () => void enviar(),
       }}
       enviando={isSubmitting}
@@ -125,7 +130,8 @@ export function FormularioInmueble(props: Props) {
         avisoSinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null
       }
     >
-      <GrupoCampos titulo="Datos del inmueble">
+      {props.modo === 'editar' ? props.foto : null}
+      <GrupoCampos>
         <Controller
           control={control}
           name="direccion"
@@ -136,6 +142,7 @@ export function FormularioInmueble(props: Props) {
               onCambio={field.onChange}
               onBlur={field.onBlur}
               error={errors.direccion?.message}
+              placeholder="Carrera 15 # 85-32"
               keyboardType="default"
               autoCapitalize="words"
               autoComplete="street-address"
@@ -172,6 +179,7 @@ export function FormularioInmueble(props: Props) {
               onCambio={field.onChange}
               onBlur={field.onBlur}
               error={errors.matricula_inmobiliaria?.message}
+              ayuda="Está en el certificado de tradición."
               inputRef={matricula}
               keyboardType="default"
               autoCapitalize="characters"
@@ -182,47 +190,45 @@ export function FormularioInmueble(props: Props) {
         />
       </GrupoCampos>
 
-      <GrupoCampos titulo={crear ? 'Uso y estrato' : 'Estrato'}>
-        {crear ? (
-          <View style={estilos.grupo}>
-            <EtiquetaCampo>Uso de la unidad principal</EtiquetaCampo>
-            <Controller
-              control={control}
-              name="uso_unidad_principal"
-              render={({ field }) => (
-                <ControlSegmentado
-                  opciones={OPCIONES_USO}
-                  valor={field.value}
-                  onCambio={field.onChange}
-                />
-              )}
-            />
-          </View>
-        ) : null}
-
-        {verEstrato ? (
+      {crear ? (
+        <GrupoCampos titulo="¿Para qué se usa?">
           <Controller
             control={control}
-            name="estrato"
+            name="uso_unidad_principal"
             render={({ field }) => (
-              <View style={estilos.grupo}>
-                <SelectorEstrato
-                  valor={field.value}
-                  onCambio={field.onChange}
-                  error={errors.estrato?.message}
-                />
-                {!crear && field.value !== null ? (
-                  <BotonTexto titulo="Quitar estrato" onPress={() => field.onChange(null)} />
-                ) : null}
-              </View>
+              <BarraOpciones
+                rol="radio"
+                accessibilityLabel="Uso de la unidad principal"
+                opciones={OPCIONES_USO}
+                activa={field.value}
+                onCambiar={field.onChange}
+              />
             )}
           />
-        ) : null}
-      </GrupoCampos>
+        </GrupoCampos>
+      ) : null}
+      {verEstrato ? (
+        <Controller
+          control={control}
+          name="estrato"
+          render={({ field }) => (
+            <View>
+              <SelectorEstrato
+                valor={field.value}
+                onCambio={field.onChange}
+                error={errors.estrato?.message}
+              />
+              {!crear && field.value !== null ? (
+                <Enlace alInicio titulo="Quitar estrato" onPress={() => field.onChange(null)} />
+              ) : null}
+            </View>
+          )}
+        />
+      ) : null}
 
       <GrupoCampos
         titulo="Avalúo catastral (opcional)"
-        explicacion="Está en el recibo del predial. Con él, RentCheck te avisa si el arriendo de una vivienda pasa del tope legal."
+        explicacion="Está en el recibo predial. Sirve para avisarte si pasas el tope legal."
       >
         <Controller
           control={control}
@@ -254,7 +260,7 @@ export function FormularioInmueble(props: Props) {
         />
       </GrupoCampos>
 
-      {crear ? (
+      {props.modo === 'crear' ? (
         <SeccionFoto
           titulo="Foto de portada (opcional)"
           url={foto?.uri ?? null}
@@ -264,11 +270,9 @@ export function FormularioInmueble(props: Props) {
           elegirSinFoto
           deshabilitado={isSubmitting}
         />
-      ) : null}
-    </FormularioV5>
+      ) : (
+        props.alFinal
+      )}
+    </Formulario>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: 6 },
-});

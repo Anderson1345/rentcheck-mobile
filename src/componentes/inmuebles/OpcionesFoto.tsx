@@ -4,7 +4,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import type { ArchivoFoto } from '../../api/inmuebles';
 import { elegirFoto, mensajeDeResultadoFoto, type OrigenFoto } from '../../utilidades/foto';
 import { Aviso } from '../Aviso';
-import { Boton } from '../v5/Boton';
+import { Boton } from '../v6/Boton';
 
 interface Props {
   /** Recibe la foto ya validada (JPG o PNG, hasta 10 MB). */
@@ -52,13 +52,13 @@ export function OpcionesFoto({ onElegida, deshabilitado = false, antesDeElegir }
       <Boton
         titulo="Tomar foto"
         icono="camara"
-        variante="linea"
+        variante="secundario"
         deshabilitado={bloqueado}
         onPress={() => void elegir('camara')}
       />
       <Boton
         titulo="Elegir de la galería"
-        variante="linea"
+        variante="secundario"
         deshabilitado={bloqueado}
         onPress={() => void elegir('galeria')}
       />
@@ -66,7 +66,7 @@ export function OpcionesFoto({ onElegida, deshabilitado = false, antesDeElegir }
       {verAjustes ? (
         <Boton
           titulo="Abrir ajustes"
-          variante="linea"
+          variante="secundario"
           onPress={() => void Linking.openSettings().catch(() => undefined)}
         />
       ) : null}

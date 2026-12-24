@@ -1,11 +1,6 @@
-// «Mis pagos» del inquilino (v5, RD5-8d): la frase de resumen y las cifras. Puras: reciben «hoy».
+// «Mis pagos» del inquilino (v6, pantalla 74): el titular y la frase de resumen. Puras: reciben «hoy».
 import type { PeriodoCuenta } from '../../api/contratos';
-import {
-  aprobadoDelAnio,
-  fraseDeMisPagos,
-  proximaFechaLimite,
-  puntualidadEnCifra,
-} from '../misPagos';
+import { fraseDeMisPagos, titularDeMisPagos } from '../misPagos';
 
 const HOY = '2026-12-02';
 
@@ -38,12 +33,12 @@ describe('fraseDeMisPagos', () => {
 
   it('en revisión: dice hasta dónde está al día y qué mes se revisa', () => {
     expect(frase([periodo('2026-12', 'EN_REVISION'), periodo('2026-11', 'PAGADO')])).toBe(
-      'Al día hasta noviembre. Diciembre está en revisión.',
+      'Al día hasta noviembre. Diciembre está por revisar.',
     );
   });
 
   it('en revisión sin meses pagados', () => {
-    expect(frase([periodo('2026-12', 'EN_REVISION')])).toBe('Diciembre está en revisión.');
+    expect(frase([periodo('2026-12', 'EN_REVISION')])).toBe('Diciembre está por revisar.');
   });
 
   it('no salta un mes sin resolver para decir «al día hasta»', () => {
@@ -53,12 +48,12 @@ describe('fraseDeMisPagos', () => {
         periodo('2026-10', 'EN_REVISION'),
         periodo('2026-11', 'PAGADO'),
       ]),
-    ).toBe('Al día hasta septiembre. Octubre está en revisión.');
+    ).toBe('Al día hasta septiembre. Octubre está por revisar.');
   });
 
   it('varios meses en revisión', () => {
     expect(frase([periodo('2026-11', 'EN_REVISION'), periodo('2026-12', 'EN_REVISION')])).toBe(
-      'Noviembre y diciembre están en revisión.',
+      'Noviembre y diciembre están por revisar.',
     );
   });
 
@@ -83,7 +78,7 @@ describe('fraseDeMisPagos', () => {
 
   it('debe meses y además tiene uno en revisión', () => {
     expect(frase([periodo('2026-11', 'VENCIDO'), periodo('2026-12', 'EN_REVISION')])).toBe(
-      'Debes 1 mes: noviembre. Diciembre está en revisión.',
+      'Debes 1 mes: noviembre. Diciembre está por revisar.',
     );
   });
 
@@ -119,47 +114,58 @@ describe('fraseDeMisPagos', () => {
   });
 });
 
-describe('aprobadoDelAnio', () => {
-  it('suma lo aprobado solo de los períodos del año en curso, también los parciales', () => {
+describe('titularDeMisPagos', () => {
+  const titular = (
+    periodos: PeriodoCuenta[],
+    puntualidad?: { a_tiempo: number; total: number } | null,
+  ) =>
+    titularDeMisPagos({
+      estadoContrato: 'ACTIVO',
+      fechaInicio: '2025-10-01T00:00:00.000Z',
+      periodos,
+      hoy: HOY,
+      puntualidad,
+    });
+
+  it('con deuda manda la deuda, aunque haya puntualidad', () => {
     expect(
-      aprobadoDelAnio(
-        [
-          periodo('2025-11', 'PAGADO', 999_000_000),
-          periodo('2025-12', 'PAGADO', 999_000_000),
-          periodo('2026-01', 'PAGADO', 130_000_000),
-          periodo('2026-02', 'PARCIAL', 40_000_000),
-          periodo('2026-03', 'VENCIDO'),
-        ],
-        HOY,
-      ),
-    ).toEqual({ anio: '2026', centavos: 170_000_000 });
+      titular([periodo('2026-10', 'VENCIDO'), periodo('2026-11', 'PARCIAL', 50_000_000)], {
+        a_tiempo: 6,
+        total: 6,
+      }),
+    ).toEqual({ titulo: 'Debes 2 meses', bajada: 'Son $2.100.000 en total' });
+    expect(titular([periodo('2026-11', 'VENCIDO')])).toEqual({
+      titulo: 'Debes noviembre',
+      bajada: 'Son $1.300.000',
+    });
+    expect(titular([periodo('2025-12', 'PARCIAL', 100_000_000)])).toEqual({
+      titulo: 'Te falta una parte de diciembre de 2025',
+      bajada: 'Son $300.000',
+    });
   });
 
-  it('sin períodos del año en curso no hay cifra', () => {
-    expect(aprobadoDelAnio([periodo('2025-12', 'PAGADO')], HOY)).toBeNull();
-    expect(aprobadoDelAnio([], HOY)).toBeNull();
+  it('al día: la puntualidad del servidor y lo aprobado en todo el contrato', () => {
+    const pagados = [periodo('2025-12', 'PAGADO'), periodo('2026-11', 'PAGADO')];
+    expect(titular(pagados, { a_tiempo: 6, total: 6 })).toEqual({
+      titulo: 'Has pagado 6 meses a tiempo',
+      bajada: 'Van $2.600.000 en este contrato',
+    });
+    expect(titular(pagados, { a_tiempo: 8, total: 9 }).titulo).toBe(
+      'Has pagado 8 de 9 meses a tiempo',
+    );
+    expect(titular(pagados, { a_tiempo: 1, total: 1 }).titulo).toBe('Has pagado 1 mes a tiempo');
   });
-});
 
-describe('proximaFechaLimite', () => {
-  it('la del primer período pendiente; sin pendientes, no hay', () => {
-    expect(
-      proximaFechaLimite([
-        periodo('2027-01', 'PENDIENTE'),
-        periodo('2026-12', 'PENDIENTE'),
-        periodo('2026-11', 'VENCIDO'),
-      ]),
-    ).toBe('2026-12-05T00:00:00.000Z');
-    expect(proximaFechaLimite([periodo('2026-11', 'PAGADO')])).toBeNull();
+  it('sin puntualidad, en cero o sin pagos a tiempo no se afirma nada de eso', () => {
+    for (const p of [undefined, null, { a_tiempo: 0, total: 0 }, { a_tiempo: 0, total: 3 }]) {
+      expect(titular([periodo('2026-11', 'PAGADO')], p).titulo).toBe('Al día hasta noviembre');
+    }
   });
-});
 
-describe('puntualidadEnCifra', () => {
-  it('las mismas reglas que tenía el Inicio: la del servidor y solo con total mayor que 0', () => {
-    expect(puntualidadEnCifra({ a_tiempo: 8, total: 9 })).toBe('8 de 9');
-    expect(puntualidadEnCifra({ a_tiempo: 0, total: 3 })).toBe('0 de 3');
-    expect(puntualidadEnCifra({ a_tiempo: 0, total: 0 })).toBeNull();
-    expect(puntualidadEnCifra(undefined)).toBeNull();
-    expect(puntualidadEnCifra(null)).toBeNull();
+  it('sin nada aprobado no hay cifra', () => {
+    expect(titular([periodo('2026-12', 'PENDIENTE')])).toEqual({
+      titulo: 'No debes ningún mes',
+      bajada: undefined,
+    });
   });
 });

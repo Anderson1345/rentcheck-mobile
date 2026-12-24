@@ -1,71 +1,85 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ListaPorInquilino, ListaPorRevisar, ListaRechazados } from '@/componentes/v5/pagos/ListasPagos';
-import { Segmento } from '@/componentes/v5/Segmento';
-import { Titular } from '@/componentes/v5/Titular';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { Fila } from '@/componentes/v6/Listas';
+import { MesAMes } from '@/componentes/v6/pagos/MesAMes';
+import { PorRevisar } from '@/componentes/v6/pagos/PorRevisar';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Seccion } from '@/componentes/v6/Textos';
+import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePagos } from '@/consultas/pagos';
-import { v5 } from '@/tema';
+import { usePanelArrendador } from '@/consultas/panel';
+import { plural } from '@/panel/presentacion';
+import { centavosAPesosTexto } from '@/utilidades/dinero';
 
-type Vista = 'revisar' | 'inquilino' | 'rechazados';
-
-// Pagos del arrendador (rediseño v5, RD5-1): «Por revisar · N | Por inquilino | Rechazados». Cada lista
-// pide lo suyo al abrirse (Rechazados solo cuando se elige) y cambiar de segmento no repite lo que ya cargó.
+// Pagos del arrendador (v6, pantalla 14), sin pestañas internas: cuánto le deben, lo que le toca revisar, cómo va
+// cada persona mes a mes y, al final, lo recibido y lo que no aprobó. El total y los conteos son del Panel.
 export default function PagosArrendador() {
+  const router = useRouter();
   const cliente = useQueryClient();
-  const { top, bottom } = useSafeAreaInsets();
-  const [refrescando, setRefrescando] = useState(false);
-  const [vista, setVista] = useState<Vista>('revisar');
-  // La cola también da el número del segmento: la tarea pendiente que el arrendador ve primero.
+  const consulta = usePanelArrendador();
   const porRevisar = usePagos('PENDIENTE');
-  const cuantos = porRevisar.data?.length;
+  const [refrescando, setRefrescando] = useState(false);
+  const { data: panel } = consulta;
+  useRefrescarAlEnfocar(consulta);
 
   async function arrastrar() {
     setRefrescando(true);
     try {
       // Pagos, contratos y estados de cuenta cuelgan de la misma clave.
-      await cliente.invalidateQueries({ queryKey: ['contratos'] });
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: ['contratos'] }),
+        consulta.refetch(),
+      ]);
     } finally {
       setRefrescando(false);
     }
   }
 
+  const debe = panel?.mora.contratos ?? 0;
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      style={estilos.pantalla}
-      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={[estilos.contenido, { paddingTop: top + 24, paddingBottom: bottom + 32 }]}
+    <Pantalla
+      enPestana
+      refrescando={refrescando}
+      onRefrescar={() => void arrastrar()}
+      cabecera={
+        panel && debe > 0 ? (
+          <CabeceraCifra
+            raiz="Pagos"
+            frase="Te deben"
+            cifra={centavosAPesosTexto(panel.mora.total_centavos)}
+            explicacion={`En ${debe} ${plural(debe, 'arriendo atrasado', 'arriendos atrasados')}`}
+          />
+        ) : panel && panel.ocupacion.ocupadas > 0 ? (
+          <CabeceraTitulo raiz="Pagos" titulo="Nadie te debe" />
+        ) : (
+          <CabeceraTitulo titulo="Pagos" />
+        )
+      }
     >
-      <Titular style={estilos.titulo}>Pagos</Titular>
-      <AvisoSinConexion hayDatos={porRevisar.data !== undefined} style={estilos.titulo} />
-      <Segmento<Vista>
-        accessibilityLabel="Ver pagos"
-        activa={vista}
-        onCambiar={setVista}
-        opciones={[
-          {
-            clave: 'revisar',
-            etiqueta: cuantos === undefined ? 'Por revisar' : `Por revisar · ${cuantos}`,
-            etiquetaAccesible: cuantos === undefined ? 'Por revisar' : `Por revisar, ${cuantos}`,
-          },
-          { clave: 'inquilino', etiqueta: 'Por inquilino' },
-          { clave: 'rechazados', etiqueta: 'Rechazados' },
-        ]}
-      />
-      {vista === 'revisar' ? <ListaPorRevisar consulta={porRevisar} /> : null}
-      {vista === 'inquilino' ? <ListaPorInquilino /> : null}
-      {vista === 'rechazados' ? <ListaRechazados /> : null}
-    </ScrollView>
+      <AvisoSinConexion hayDatos={porRevisar.data !== undefined || panel !== undefined} />
+      <PorRevisar consulta={porRevisar} />
+      <MesAMes panel={panel} porRevisar={porRevisar.data} />
+      <Grupo>
+        <Seccion>Más</Seccion>
+        <Fila
+          dibujo="grafica"
+          titulo="Lo que has recibido"
+          detalle={
+            panel ? `${centavosAPesosTexto(panel.anio.total_actual_centavos)} este año` : undefined
+          }
+          onPress={() => router.push('/ingresos')}
+        />
+        <Fila
+          dibujo="calendario_x"
+          titulo="Pagos que no aprobaste"
+          detalle="Se guardan por si hay una duda"
+          onPress={() => router.push('/pagos-no-aprobados' as Href)}
+        />
+      </Grupo>
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { paddingHorizontal: 22, flexGrow: 1 },
-  titulo: { marginBottom: 14 },
-});

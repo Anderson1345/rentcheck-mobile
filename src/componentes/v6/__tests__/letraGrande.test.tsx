@@ -1,0 +1,95 @@
+// Con letra grande (130 %) en un teléfono de 360: menos cosas por fila, para que ninguna palabra se parta (LEEME §9).
+import type { ReactElement } from 'react';
+import { Dimensions, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+
+import { Aviso } from '../../Aviso';
+import { BotonDoble } from '../Acciones';
+import { cabenLasPalabras } from '../cabenEnBarra';
+import { Cuadricula } from '../Listas';
+import { Opciones } from '../Opciones';
+import { VentanasGrandes } from '../pagos/VentanasGrandes';
+
+const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+const conLetra = (fontScale: number) => {
+  const medidas = { width: 360, height: 740, scale: 3, fontScale };
+  Dimensions.set({ window: medidas, screen: medidas });
+};
+afterEach(() => Dimensions.set(original));
+
+function montar(elemento: ReactElement): ReactTestRenderer {
+  let raiz!: ReactTestRenderer;
+  act(() => {
+    raiz = create(elemento);
+  });
+  return raiz;
+}
+const estiloDe = (raiz: ReactTestRenderer, etiqueta: string) =>
+  StyleSheet.flatten(
+    raiz.root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityLabel === etiqueta)[0]
+      .props.style,
+  ) as ViewStyle;
+
+it('cabenLasPalabras: mira la palabra más larga, no la frase', () => {
+  expect(cabenLasPalabras(['1 de noviembre'], 90, 1)).toBe(true);
+  expect(cabenLasPalabras(['1 de noviembre'], 90, 1.3)).toBe(false);
+  expect(cabenLasPalabras([], 90, 1)).toBe(true);
+});
+
+it.each([
+  [1, '33.33%'],
+  [1.3, '50%'],
+])('los meses en ventanas, con letra %s: %s cada uno', (letra, ancho) => {
+  conLetra(letra);
+  const raiz = montar(
+    <VentanasGrandes meses={[{ clave: '2026-09', nombre: 'septiembre', clase: 'pago' }]} />,
+  );
+  const mes = raiz.root.findAll(
+    (n) => typeof n.type === 'string' && /^septiembre: /.test(n.props.accessibilityLabel ?? ''),
+  )[0];
+  expect(StyleSheet.flatten(mes.props.style).width).toBe(ancho);
+});
+
+it.each([
+  [1, '30%'],
+  [1.3, '45%'],
+])('tres opciones por fila, con letra %s: base %s', (letra, base) => {
+  conLetra(letra);
+  const raiz = montar(
+    <Opciones
+      columnas={3}
+      accessibilityLabel="Desde cuándo"
+      elegida={null}
+      onElegir={jest.fn()}
+      opciones={[{ clave: 'nov', etiqueta: '1 de noviembre' }]}
+    />,
+  );
+  expect(estiloDe(raiz, '1 de noviembre').flexBasis).toBe(base);
+});
+
+it.each([
+  [1, '33.333333333333336%'],
+  [1.3, '50%'],
+])('la cuadrícula de tres, con letra %s: %s cada una', (letra, ancho) => {
+  conLetra(letra);
+  const raiz = montar(<Cuadricula columnas={3}>{[<Text key="a">Habitación</Text>]}</Cuadricula>);
+  const celda = raiz.root.findByType(Text).parent!;
+  expect(StyleSheet.flatten(celda.props.style).width).toBe(ancho);
+});
+
+it('el botón doble pone el ícono arriba solo si la letra es grande', () => {
+  const mitad = (titulo: string) => ({ titulo, icono: 'ver' as const, onPress: jest.fn() });
+  const boton = <BotonDoble mitades={[mitad('Enviar'), mitad('Comprobar')]} />;
+  conLetra(1);
+  expect(estiloDe(montar(boton), 'Comprobar').flexDirection).toBe('row');
+  conLetra(1.3);
+  expect(estiloDe(montar(boton), 'Comprobar').flexDirection).toBe('column');
+});
+
+it('un aviso dentro de algo centrado ocupa el ancho: si no, su texto quedaría en cero', () => {
+  const raiz = montar(<Aviso tono="exito" mensaje="Se generó una versión nueva del contrato." />);
+  const caja = raiz.root.findAll(
+    (n) => typeof n.type === 'string' && n.props.accessibilityRole === 'alert',
+  )[0];
+  expect(StyleSheet.flatten(caja.props.style).alignSelf).toBe('stretch');
+});

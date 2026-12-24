@@ -43,10 +43,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('react-native-qrcode-svg', () => {
   const { View } = jest.requireActual('react-native');
   return { __esModule: true, default: () => <View /> };
@@ -193,7 +189,7 @@ describe('Estado de cuenta', () => {
     await esperar();
     return r;
   };
-  /** Toca el renglón del cuaderno cuyo nombre accesible empieza así (se abre en el sitio). */
+  /** Toca la ventana del mes cuyo nombre accesible empieza así. */
   const abrirMes = async (raiz: Awaited<ReturnType<typeof montar>>['raiz'], mes: string) => {
     const fila = raiz.root.find(
       (n) =>
@@ -205,7 +201,7 @@ describe('Estado de cuenta', () => {
     await esperar();
   };
 
-  it('el cuaderno dice cómo va (Debe 2 meses) y cada período con su estado; al abrirlo, su detalle', async () => {
+  it('dice qué meses debe y cada mes con su estado; al tocarlo, su detalle', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [
@@ -248,25 +244,33 @@ describe('Estado de cuenta', () => {
     };
     const { raiz } = await montar();
     expect(mockGet).toHaveBeenCalledWith('/contratos/c1/estado-cuenta');
-    const textos = textosDe(raiz);
-    expect(textos).toContain('Debe 2 meses');
-    for (const t of ['Pagado', 'Pago parcial', 'Vencido', 'En revisión', 'Por pagar']) {
-      expect(textos).toContain(t);
+    // Lo que falta de septiembre (abonó la mitad) más octubre completo.
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Debe septiembre y octubre', 'Son $1.500.000 en total.']),
+    );
+    for (const mes of [
+      'agosto: Pagó',
+      'septiembre: Debe',
+      'octubre: Debe',
+      'noviembre: Por revisar',
+      'diciembre: Aún no toca',
+    ]) {
+      expect(
+        raiz.root.findAll((n) => n.props.accessibilityLabel === mes).length,
+      ).toBeGreaterThan(0);
     }
-    expect(textos).toContain('Agosto de 2026');
-    expect(textos).toContain('$ 1.000.000');
-    // El detalle de cada mes solo se ve al abrirlo.
-    expect(textos).not.toContain('Aprobado $ 500.000 de $ 1.000.000');
-    await abrirMes(raiz, 'Septiembre de 2026');
-    expect(textosDe(raiz)).toContain('Aprobado $ 500.000 de $ 1.000.000');
-    await abrirMes(raiz, 'Octubre de 2026');
+    // El detalle de cada mes solo se ve al tocarlo.
+    expect(textosDe(raiz)).not.toContain('Ya aprobaste $500.000 de $1.000.000.');
+    await abrirMes(raiz, 'septiembre');
+    expect(textosDe(raiz)).toContain('Ya aprobaste $500.000 de $1.000.000.');
+    await abrirMes(raiz, 'octubre');
     expect(textosDe(raiz)).toContain('Fecha límite: 5 de octubre de 2026');
   });
 
   it('sin períodos: texto vacío', async () => {
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Este contrato aún no tiene períodos');
-    expect(textosDe(raiz)).toContain('Sin períodos todavía');
+    expect(textosDe(raiz)).toContain('Todavía no hay meses por pagar');
+    expect(textosDe(raiz)).toContain('Pagos del contrato');
   });
 
   it('error con Reintentar', async () => {
@@ -276,7 +280,7 @@ describe('Estado de cuenta', () => {
       'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
     );
     await pulsar(raiz, 'Reintentar');
-    expect(textosDe(raiz)).toContain('Este contrato aún no tiene períodos');
+    expect(textosDe(raiz)).toContain('Todavía no hay meses por pagar');
   });
 });
 
@@ -289,20 +293,20 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
     return raiz;
   };
   const TITULOS = [
-    'Aplicar incremento',
-    'Prorrogar contrato',
-    'Dar aviso de no renovación',
+    'Subir el arriendo',
+    'Alargar el contrato',
+    'No renovar',
     'Cancelar aviso',
-    'Pagos',
+    'Pagos y recibos',
   ];
   const visibles = (raiz: Raiz) => TITULOS.filter((t) => hayBoton(raiz, t));
 
   it('ACTIVO con puede_dar: incremento, prórroga, aviso y pagos', async () => {
     expect(visibles(await botones(BASE))).toEqual([
-      'Aplicar incremento',
-      'Prorrogar contrato',
-      'Dar aviso de no renovación',
-      'Pagos',
+      'Subir el arriendo',
+      'Alargar el contrato',
+      'No renovar',
+      'Pagos y recibos',
     ]);
   });
 
@@ -317,7 +321,7 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       },
     });
     expect(visibles(raiz)).toContain('Cancelar aviso');
-    expect(visibles(raiz)).not.toContain('Dar aviso de no renovación');
+    expect(visibles(raiz)).not.toContain('No renovar');
   });
 
   it('aviso del inquilino (puede_cancelar=false): solo informativo', async () => {
@@ -333,41 +337,41 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       },
     });
     expect(visibles(raiz)).not.toContain('Cancelar aviso');
-    expect(visibles(raiz)).not.toContain('Dar aviso de no renovación');
+    expect(visibles(raiz)).not.toContain('No renovar');
     expect(textosDe(raiz).join('|')).toContain('Aviso de no renovación dado por el inquilino');
   });
 
   it('PROGRAMADO: cancelar programado (en la hoja) y ver pagos', async () => {
     const raiz = await botones({ ...BASE, estado: 'PROGRAMADO' });
-    expect(visibles(raiz)).toEqual(['Pagos']);
+    expect(visibles(raiz)).toEqual(['Pagos y recibos']);
     expect(hayBoton(raiz, 'Cancelar contrato')).toBe(true);
   });
 
   it.each(['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'CANCELADO'] as const)(
     '%s: solo pagos',
     async (estado) => {
-      expect(visibles(await botones({ ...BASE, estado }))).toEqual(['Pagos']);
+      expect(visibles(await botones({ ...BASE, estado }))).toEqual(['Pagos y recibos']);
     },
   );
 
   it('los botones llevan a su pantalla', async () => {
     const raiz = await botones(BASE);
-    await pulsar(raiz, 'Pagos');
+    await pulsar(raiz, 'Pagos y recibos');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/estado-cuenta',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'Aplicar incremento');
+    await opcion(raiz, 'Subir el arriendo');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/incremento',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'Prorrogar contrato');
+    await opcion(raiz, 'Alargar el contrato');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/prorroga',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'Dar aviso de no renovación');
+    await opcion(raiz, 'No renovar');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/aviso',
       params: { id: 'c1' },
@@ -514,17 +518,17 @@ describe('Incremento anual', () => {
   it('opción por defecto, avisos fijos y, en vivienda, el tope del IPC', async () => {
     const { raiz } = await montar();
     const textos = textosDe(raiz);
-    expect(textos).toContain('IPC del año anterior (lo calcula el servidor)');
+    expect(porEtiqueta(raiz, 'IPC del año anterior').props.accessibilityState).toEqual({ checked: true });
     expect(textos).toContain(
-      'Los períodos futuros que ya estén pagados por adelantado con el canon anterior quedarán debiendo la diferencia.',
+      'Si ya pagó por adelantado meses que vienen, esos quedarán debiendo la diferencia.',
     );
-    expect(textos).toContain('No puede superar el IPC del año anterior.');
+    expect(textos).toContain('En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.');
     expect(campoDe(raiz, 'Porcentaje')).toBeUndefined();
   });
 
   it('en local comercial no aparece el tope del IPC', async () => {
     const { raiz } = await montar({ ...BASE, tipo_plantilla: 'LOCAL_COMERCIAL' });
-    expect(textosDe(raiz)).not.toContain('No puede superar el IPC del año anterior.');
+    expect(textosDe(raiz)).not.toContain('En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.');
   });
 
   it('por defecto: resumen y casilla, llamada sin cuerpo y resultado canon anterior → nuevo', async () => {
@@ -541,22 +545,23 @@ describe('Incremento anual', () => {
     // Antes de marcar la casilla: lo que se va a hacer está a la vista y el botón, apagado.
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
-        'IPC del año anterior (lo calcula el servidor)',
-        '$ 1.000.000',
-        'Se genera un otrosí.',
+        'Camilo pasaría a pagar',
+        '$1.040.000',
+        'Hoy paga $1.000.000. Son $40.000 más.',
+        'Se genera un otrosí',
       ]),
     );
-    expect(apagado(raiz, 'Aplicar incremento')).toBe(true);
+    expect(apagado(raiz, 'Subir el arriendo')).toBe(true);
     expect(mockPost).not.toHaveBeenCalled();
 
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aplicar-incremento', undefined, {
       tiempo: 60_000,
     });
     const textos = textosDe(raiz);
-    expect(textos).toContain('$ 1.000.000 → $ 1.040.000');
-    expect(textos).toContain('Porcentaje aplicado: 4 %');
+    expect(textos).toContain('Pasa de $1.000.000 a $1.040.000 al mes.');
+    expect(textos).toContain('Subió 4 %.');
     // Lista, documentos y estado de cuenta quedan marcados para actualizarse; el detalle se vuelve a pedir.
     for (const clave of [
       ['contratos'],
@@ -580,9 +585,9 @@ describe('Incremento anual', () => {
     );
     const { raiz } = await montar();
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(textosDe(raiz).join(' ')).toContain(
-      'El arriendo de $ 1.040.000 supera el tope legal de esta vivienda, calculado con el avalúo del inmueble: máximo $ 1.020.000.',
+      'El arriendo de $1.040.000 supera el tope legal de esta vivienda, calculado con el avalúo del inmueble: máximo $1.020.000.',
     );
     expect(mockPost).toHaveBeenCalledTimes(1);
     await pulsar(raiz, 'Cambiar el porcentaje');
@@ -591,14 +596,14 @@ describe('Incremento anual', () => {
     mockPost.mockRejectedValueOnce(
       new ErrorApi({ status: 409, codigo: 'CANON_SUPERA_TOPE_LEGAL', mensaje: 'x', detalles: {} }),
     );
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     await pulsar(raiz, 'Aplicar con este canon');
     expect(mockPost).toHaveBeenLastCalledWith(
       '/contratos/c1/aplicar-incremento',
       { confirmar_supera_tope: true },
       { tiempo: 60_000 },
     );
-    expect(textosDe(raiz)).toContain('Porcentaje aplicado: 4 %');
+    expect(textosDe(raiz)).toContain('Subió 4 %.');
   });
 
   it('"Otro porcentaje": admite coma, envía el número y el resumen lo dice', async () => {
@@ -621,7 +626,7 @@ describe('Incremento anual', () => {
     await esperarVistaPrevia(true);
     expect(textosDe(raiz)).toContain('5,5 %');
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(mockPost.mock.calls[0][1]).toEqual({ porcentaje: 5.5 });
   });
 
@@ -633,7 +638,7 @@ describe('Incremento anual', () => {
       await act(async () => porEtiqueta(raiz, 'Otro porcentaje').props.onPress());
       await escribirEn(raiz, 'Porcentaje', valor);
       await marcar(raiz);
-      await pulsar(raiz, 'Aplicar incremento');
+      await pulsar(raiz, 'Subir el arriendo');
       expect(alerta).not.toHaveBeenCalled();
       expect(mockPost).not.toHaveBeenCalled();
       expect(textosDe(raiz).join('|')).toMatch(/Escribe el porcentaje|mayor que 0/);
@@ -644,7 +649,7 @@ describe('Incremento anual', () => {
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
     await marcar(raiz);
-    await dosToques(raiz, 'Aplicar incremento');
+    await dosToques(raiz, 'Subir el arriendo');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -665,10 +670,10 @@ describe('Incremento anual', () => {
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(textosDe(raiz)).toContain(mensaje);
     expect(textosDe(raiz).join('|')).not.toContain('texto técnico');
-    expect(hayBoton(raiz, 'Aplicar incremento')).toBe(true);
+    expect(hayBoton(raiz, 'Subir el arriendo')).toBe(true);
   });
 
   it('sin respuesta: "No sabemos si se aplicó"; si el canon cambió, muestra el éxito sin reintentar', async () => {
@@ -676,23 +681,23 @@ describe('Incremento anual', () => {
     const { raiz } = await montar();
     datos.detalle = { ...BASE, canon_centavos: 104_000_000 };
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(textosDe(raiz).join('|')).toContain('$ 1.000.000 → $ 1.040.000');
+    expect(textosDe(raiz).join('|')).toContain('Pasa de $1.000.000 a $1.040.000 al mes.');
   });
 
   it('sin respuesta y nada cambió: se puede reintentar; sin respuesta de la verificación: "Verificar"', async () => {
     mockPost.mockRejectedValue(new ErrorSinConexion());
     const { raiz } = await montar();
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(textosDe(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
-    expect(hayBoton(raiz, 'Aplicar incremento')).toBe(true);
+    expect(hayBoton(raiz, 'Subir el arriendo')).toBe(true);
 
     mockGet.mockImplementation(async () => {
       throw new ErrorSinConexion();
     });
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(textosDe(raiz).join('|')).toContain('No sabemos si se aplicó');
     expect(hayBoton(raiz, 'Verificar')).toBe(true);
 
@@ -700,7 +705,7 @@ describe('Incremento anual', () => {
       ruta === '/contratos/c1' ? { ...BASE, canon_centavos: 104_000_000 } : [],
     );
     await pulsar(raiz, 'Verificar');
-    expect(textosDe(raiz).join('|')).toContain('$ 1.000.000 → $ 1.040.000');
+    expect(textosDe(raiz).join('|')).toContain('Pasa de $1.000.000 a $1.040.000 al mes.');
   });
 
   it('nada de montos ni porcentajes en los logs', async () => {
@@ -710,7 +715,7 @@ describe('Incremento anual', () => {
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     await marcar(raiz);
-    await pulsar(raiz, 'Aplicar incremento');
+    await pulsar(raiz, 'Subir el arriendo');
     expect(JSON.stringify(espias.flatMap((e) => e.mock.calls))).not.toMatch(/104000000|1040000/);
   });
 });
@@ -736,15 +741,17 @@ describe('Prórroga', () => {
   it('por defecto "Mismo término inicial"; confirma, llama sin cuerpo y muestra la nueva fecha de fin', async () => {
     mockPost.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Se genera un otrosí; el canon no cambia.');
-    expect(porEtiqueta(raiz, 'Mismo término inicial').props.accessibilityState).toEqual({
-      selected: true,
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Se genera un otrosí', '$1.000.000, no cambia']),
+    );
+    expect(porEtiqueta(raiz, 'Lo mismo que al inicio').props.accessibilityState).toEqual({
+      checked: true,
     });
-    expect(apagado(raiz, 'Prorrogar')).toBe(true);
+    expect(apagado(raiz, 'Alargar el contrato')).toBe(true);
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/prorrogar', undefined, { tiempo: 60_000 });
-    expect(textosDe(raiz)).toContain('Nueva fecha de fin: 30 de septiembre de 2027');
+    expect(textosDe(raiz)).toContain('Ahora va hasta el 30 de septiembre de 2027.');
   });
 
   it.each([
@@ -757,7 +764,7 @@ describe('Prórroga', () => {
     await act(async () => porEtiqueta(raiz, opcion).props.onPress());
     await esperarVistaPrevia();
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(mockPost.mock.calls[0][1]).toEqual({ meses });
   });
 
@@ -767,13 +774,13 @@ describe('Prórroga', () => {
     await act(async () => porEtiqueta(raiz, 'Otro').props.onPress());
     await escribirEn(raiz, 'Meses', '61');
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(mockPost).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('Escribe un número de meses entre 1 y 60.');
     await escribirEn(raiz, 'Meses', '18');
     await esperarVistaPrevia(true);
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(mockPost.mock.calls[0][1]).toEqual({ meses: 18 });
   });
 
@@ -781,7 +788,7 @@ describe('Prórroga', () => {
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
     await marcar(raiz);
-    await dosToques(raiz, 'Prorrogar');
+    await dosToques(raiz, 'Alargar el contrato');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -799,7 +806,7 @@ describe('Prórroga', () => {
     mockPost.mockRejectedValue(error);
     const { raiz } = await montar();
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(textosDe(raiz)).toContain(mensaje);
   });
 
@@ -808,25 +815,25 @@ describe('Prórroga', () => {
     const { raiz } = await montar();
     datos.detalle = { ...BASE, fecha_fin: '2027-09-30T00:00:00.000Z' };
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(textosDe(raiz)).toContain('Nueva fecha de fin: 30 de septiembre de 2027');
+    expect(textosDe(raiz)).toContain('Ahora va hasta el 30 de septiembre de 2027.');
   });
 
   it('sin respuesta y nada cambió: permite reintentar', async () => {
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
     await marcar(raiz);
-    await pulsar(raiz, 'Prorrogar');
+    await pulsar(raiz, 'Alargar el contrato');
     expect(textosDe(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
-    expect(hayBoton(raiz, 'Prorrogar')).toBe(true);
+    expect(hayBoton(raiz, 'Alargar el contrato')).toBe(true);
   });
 });
 
 describe('Aviso de no renovación (dar)', () => {
   const darAviso = async (raiz: Raiz) => {
     await marcar(raiz);
-    await pulsar(raiz, 'Dar aviso');
+    await pulsar(raiz, 'Dar el aviso');
   };
   const montar = async () => {
     const r = await renderizarPantalla(<Aviso />);
@@ -848,7 +855,7 @@ describe('Aviso de no renovación (dar)', () => {
     expect(textosDe(raiz)).toContain(
       'Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.',
     );
-    expect(apagado(raiz, 'Dar aviso')).toBe(true);
+    expect(apagado(raiz, 'Dar el aviso')).toBe(true);
     expect(mockPost).not.toHaveBeenCalled();
     datos.detalle = {
       ...BASE,
@@ -858,7 +865,7 @@ describe('Aviso de no renovación (dar)', () => {
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aviso-no-renovacion', {
       motivo: 'Me mudo',
     });
-    expect(textosDe(raiz)).toContain('Aviso de no renovación dado.');
+    expect(textosDe(raiz)).toContain('Aviso de no renovación dado');
   });
 
   it('sin motivo no envía cuerpo', async () => {
@@ -872,7 +879,7 @@ describe('Aviso de no renovación (dar)', () => {
     mockPost.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar();
     await marcar(raiz);
-    await dosToques(raiz, 'Dar aviso');
+    await dosToques(raiz, 'Dar el aviso');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -899,7 +906,7 @@ describe('Aviso de no renovación (dar)', () => {
     };
     await darAviso(raiz);
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(textosDe(raiz)).toContain('Aviso de no renovación dado.');
+    expect(textosDe(raiz)).toContain('Aviso de no renovación dado');
   });
 
   it('el motivo no se escribe en los logs', async () => {

@@ -1,35 +1,36 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { type ContratoInquilinoDetalle, darAvisoInquilino } from '@/api/inquilino';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
-import { AvisosContrato } from '@/componentes/contratos/LecturaContrato';
+import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { DarAviso } from '@/componentes/v5/contratos/AccionesLegales';
-import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
-import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+import { DarAviso } from '@/componentes/v6/contratos/AccionesLegales';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { Salidas } from '@/componentes/v6/inquilino/Salidas';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo } from '@/componentes/v6/Textos';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { useNombreDeUnidad } from '@/inquilino/ContratoSeleccionado';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
-const TITULO = 'Aviso de no renovación';
+const TITULO = 'Avisar que no renuevas';
 
-// Aviso de no renovación del inquilino (D-1; v5, la misma mesa de decisión del arrendador). La app no calcula
+// Aviso de no renovación del inquilino (D-1; v6, pantallas 81 y 83; el mismo formulario del arrendador). La app no calcula
 // plazos: si se pasó, responde el servidor.
 export default function AvisoInquilino() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const volver = useVolver('/mi-panel');
   return (
     <CargaContrato
       id={id}
       titulo={TITULO}
       respaldo="/mi-panel"
       usar={useDetalleInquilino}
-      noEncontrado={() => <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />}
+      noEncontrado={() => <ContratoNoEncontrado />}
     >
       {(contrato) => <Contenido contrato={contrato} />}
     </CargaContrato>
@@ -44,30 +45,36 @@ function Contenido({ contrato }: { contrato: ContratoInquilinoDetalle }) {
     FUENTE_INQUILINO,
   );
   const unidad = useNombreDeUnidad(id);
+  const volver = useVolver('/mi-panel');
   // Si se abrió para dar el aviso, se queda en el formulario hasta salir (tras enviar, puede_dar
   // pasa a false y el resultado no debe desaparecer).
   const [dando] = useState(() => accionesInquilino(contrato).darAviso);
 
   if (!dando) {
     return (
-      <PantallaV5 titulo={TITULO} respaldo="/mi-panel">
-        <AvisosContrato aviso={contrato.aviso_no_renovacion} terminacion={undefined} />
+      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
+        <EnCursoInquilino contrato={contrato} />
         {contrato.aviso_no_renovacion.estado !== 'DADO' ? (
-          <Text style={estilosInquilino.parrafo}>
-            Por ahora no puedes dar el aviso de no renovación de este contrato.
-          </Text>
+          <Cuerpo>Por ahora no puedes dar el aviso de no renovación de este contrato.</Cuerpo>
         ) : null}
-      </PantallaV5>
+      </Pantalla>
     );
   }
 
   if (accion.fase === 'exito') {
     const dadoEn = accion.despues?.aviso_no_renovacion.dado_en;
     return (
-      <ResultadoAccion sello titulo="Aviso de no renovación dado.">
+      <ResultadoAccion
+        dibujo="sobre"
+        titulo="Ya diste el aviso"
+        acciones={<Salidas contratoId={id} />}
+      >
         {dadoEn ? (
-          <LineaResultado>{`Registrado el ${formatearFechaLarga(dadoEn)}.`}</LineaResultado>
+          <LineaResultado>{`Quedó con fecha del ${formatearFechaLarga(dadoEn)}.`}</LineaResultado>
         ) : null}
+        <LineaResultado>
+          {`Tu contrato sigue igual hasta el ${formatearFechaLarga(contrato.fecha_fin)}.`}
+        </LineaResultado>
       </ResultadoAccion>
     );
   }

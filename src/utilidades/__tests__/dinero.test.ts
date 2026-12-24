@@ -2,27 +2,27 @@ import { centavosAPesosTexto, pesosTextoACentavos } from '../dinero';
 
 describe('centavosAPesosTexto', () => {
   it('formatea pesos enteros con puntos de miles', () => {
-    expect(centavosAPesosTexto(125_000_000)).toBe('$ 1.250.000');
-    expect(centavosAPesosTexto(100_000)).toBe('$ 1.000');
-    expect(centavosAPesosTexto(99_900)).toBe('$ 999');
-    expect(centavosAPesosTexto(100)).toBe('$ 1');
+    expect(centavosAPesosTexto(125_000_000)).toBe('$1.250.000');
+    expect(centavosAPesosTexto(100_000)).toBe('$1.000');
+    expect(centavosAPesosTexto(99_900)).toBe('$999');
+    expect(centavosAPesosTexto(100)).toBe('$1');
   });
 
   it('formatea cero', () => {
-    expect(centavosAPesosTexto(0)).toBe('$ 0');
+    expect(centavosAPesosTexto(0)).toBe('$0');
   });
 
   it('formatea millones grandes', () => {
-    expect(centavosAPesosTexto(123_456_789_000)).toBe('$ 1.234.567.890');
+    expect(centavosAPesosTexto(123_456_789_000)).toBe('$1.234.567.890');
   });
 
   it('muestra los centavos con coma solo cuando no son múltiplo de 100', () => {
-    expect(centavosAPesosTexto(125_000_050)).toBe('$ 1.250.000,50');
-    expect(centavosAPesosTexto(105)).toBe('$ 1,05');
+    expect(centavosAPesosTexto(125_000_050)).toBe('$1.250.000,50');
+    expect(centavosAPesosTexto(105)).toBe('$1,05');
   });
 
   it('formatea negativos con el signo adelante', () => {
-    expect(centavosAPesosTexto(-125_000_000)).toBe('-$ 1.250.000');
+    expect(centavosAPesosTexto(-125_000_000)).toBe('-$1.250.000');
   });
 
   it('rechaza valores que no son enteros seguros', () => {

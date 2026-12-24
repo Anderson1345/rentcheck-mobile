@@ -59,3 +59,24 @@ export function panelEjemplo(extra: Partial<PanelArrendador> = {}): PanelArrenda
     ...extra,
   };
 }
+
+/** Un contrato en mora de octubre a diciembre de 2030, con lo que se le pase encima. */
+export function morosoEjemplo(
+  extra: Partial<PanelArrendador['morosos'][number]> = {},
+): PanelArrendador['morosos'][number] {
+  return {
+    contrato_id: 'm1',
+    unidad: { id: 'u1', nombre: 'Apto 202' },
+    inmueble: { id: 'i1', direccion: 'Carrera 15 # 85-32' },
+    inquilino: { nombre: 'Julián Herrera' },
+    periodos: 1,
+    monto_centavos: 110_000_000,
+    dias_mora: 10,
+    periodo_mas_antiguo: '2031-03-01',
+    telefono: '3105550101',
+    periodos_detalle: [
+      { periodo: '2031-03-01', estado: 'VENCIDO', saldo_centavos: 110_000_000 },
+    ],
+    ...extra,
+  };
+}

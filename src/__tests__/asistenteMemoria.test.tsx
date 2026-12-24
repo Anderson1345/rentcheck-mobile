@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { RespuestaAutenticacion } from '../api/auth';
 import { ErrorSinConexion } from '../api/cliente';
 import { duenoDe, leerAsistente } from '../asistente/memoria';
-import { PantallaAsistenteV5 } from '../componentes/v5/asistente/PantallaAsistenteV5';
+import { PantallaAsistente } from '../componentes/v6/asistente/PantallaAsistente';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, campoDe, escribirEn, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { Controlador } from '../pruebas/pantallas';
@@ -56,7 +56,7 @@ async function abrir(controlador: Controlador, rol: RolSesion = 'arrendador') {
     raiz = create(
       <QueryClientProvider client={cliente}>
         <SesionProvider controlador={abierta}>
-          <PantallaAsistenteV5 rol={rol} />
+          <PantallaAsistente rol={rol} />
         </SesionProvider>
       </QueryClientProvider>,
     );
@@ -66,11 +66,11 @@ async function abrir(controlador: Controlador, rol: RolSesion = 'arrendador') {
 
 async function enviar(raiz: ReactTestRenderer, texto: string) {
   await escribirEn(raiz, CAMPO, texto);
-  await act(async () => botonDe(raiz, 'Enviar').props.onPress());
+  await act(async () => botonDe(raiz, 'Enviar pregunta').props.onPress());
   await esperar();
 }
 
-const iniciar = () => renderizarPantalla(<PantallaAsistenteV5 rol="arrendador" />, sesion);
+const iniciar = () => renderizarPantalla(<PantallaAsistente rol="arrendador" />, sesion);
 const cerrarPantalla = (raiz: ReactTestRenderer) => act(async () => raiz.unmount());
 
 beforeEach(() => {

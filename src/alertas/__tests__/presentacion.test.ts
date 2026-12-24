@@ -1,6 +1,5 @@
 import openapi from '../../../docs/api/openapi.json';
-import { NOMBRES_ICONOS } from '../../componentes/iconos/Icono';
-import { coloresEstado } from '../../tema';
+import { DIBUJOS } from '../../componentes/v6/dibujos';
 import { PRESENTACION_ALERTA, presentacionDeAlerta } from '../presentacion';
 
 // Los 19 valores salen del OpenAPI del repo: si el backend agrega uno y se regenera, esta prueba y
@@ -12,11 +11,10 @@ describe('presentación de las alertas', () => {
     expect(TIPOS).toHaveLength(19);
   });
 
-  it.each(TIPOS)('%s tiene icono existente, tono válido y título corto', (tipo) => {
+  it.each(TIPOS)('%s tiene dibujo existente, tono válido y título corto', (tipo) => {
     const p = PRESENTACION_ALERTA[tipo as keyof typeof PRESENTACION_ALERTA];
     expect(p).toBeDefined();
-    expect(NOMBRES_ICONOS).toContain(p.icono);
-    expect(Object.keys(coloresEstado)).toContain(p.tono);
+    expect(Object.keys(DIBUJOS)).toContain(p.dibujo);
     expect(p.titulo.trim().length).toBeGreaterThan(0);
     expect(p.titulo.length).toBeLessThanOrEqual(32);
   });
@@ -27,8 +25,7 @@ describe('presentación de las alertas', () => {
 
   it('un tipo desconocido que llegue del servidor cae a una presentación segura', () => {
     const p = presentacionDeAlerta('TIPO_DEL_FUTURO');
-    expect(p.icono).toBe('alerta');
-    expect(p.tono).toBe('neutro');
+    expect(p.dibujo).toBe('campana');
     expect(p.titulo).toBe('Aviso');
   });
 

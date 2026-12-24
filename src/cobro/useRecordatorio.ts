@@ -73,6 +73,8 @@ export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo
 
   return {
     escribir,
+    /** El mensaje tal como quedaría ahora mismo, para mostrarlo antes de enviarlo. */
+    mensaje: mensajeRecordatorio(datos(hoyBogota(ahora))),
     /** Por qué no se puede ahora; null si se puede. */
     motivo,
     /** El teléfono no sirve para WhatsApp. */

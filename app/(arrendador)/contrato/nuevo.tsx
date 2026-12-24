@@ -1,8 +1,6 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldErrors, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { listarContratos } from '@/api/contratos';
 import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '@/api/cliente';
@@ -21,30 +19,37 @@ import {
   soltarEntrega,
 } from '@/asistente/memoria';
 import { ejemploDeContrato } from '@/asistente/sugerencias';
-import { Boton } from '@/componentes/v5/Boton';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { PantallaConectando } from '@/componentes/PantallaConectando';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
-import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
-import { EleccionBorrador, HojaSalir, HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
-import { Encabezado, Pie } from '@/componentes/v5/nuevo-contrato/Marco';
-import { PasoArriendoV5 } from '@/componentes/v5/nuevo-contrato/PasoArriendoV5';
-import { PasoFechasV5 } from '@/componentes/v5/nuevo-contrato/PasoFechasV5';
-import { PasoInquilinoV5 } from '@/componentes/v5/nuevo-contrato/PasoInquilinoV5';
-import { PasoPagaV5 } from '@/componentes/v5/nuevo-contrato/PasoPagaV5';
-import { type FilaRevision, PasoRevisarV5 } from '@/componentes/v5/nuevo-contrato/PasoRevisarV5';
-import { PasoUnidadV5 } from '@/componentes/v5/nuevo-contrato/PasoUnidadV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { EstadoMensaje } from '@/componentes/v6/EstadoMensaje';
+import { PantallaConectando } from '@/componentes/v6/PantallaConectando';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { HojaContrato } from '@/componentes/v6/contratos/HojaContrato';
+import { AlCrearlo } from '@/componentes/v6/nuevo-contrato/AlCrearlo';
+import { type ClaveClausula, clausulasNuevas } from '@/componentes/v6/nuevo-contrato/clausulas';
+import { documentoDe, Folio } from '@/componentes/v6/nuevo-contrato/Folio';
+import { EleccionBorrador, HojaSalir, HojaTope } from '@/componentes/v6/nuevo-contrato/Hojas';
+import { CabeceraPaso, PieDelPaso } from '@/componentes/v6/nuevo-contrato/Marco';
+import { PasoCuanto } from '@/componentes/v6/nuevo-contrato/PasoCuanto';
+import { PasoFechas } from '@/componentes/v6/nuevo-contrato/PasoFechas';
+import { PasoPaga } from '@/componentes/v6/nuevo-contrato/PasoPaga';
+import { PasoQue } from '@/componentes/v6/nuevo-contrato/PasoQue';
+import { PasoQuien } from '@/componentes/v6/nuevo-contrato/PasoQuien';
+import { PasoReglas } from '@/componentes/v6/nuevo-contrato/PasoReglas';
+import { PasoRespaldo } from '@/componentes/v6/nuevo-contrato/PasoRespaldo';
 import {
   erroresDePasoNuevo,
   PASO_NUEVO,
   preguntaDePaso,
   prepararRetoma,
   primerPasoConErrores,
-} from '@/componentes/v5/nuevo-contrato/pasos';
-import { textoDeLlave, textoPrimerCobro } from '@/componentes/v5/nuevo-contrato/textos';
-import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
+} from '@/componentes/v6/nuevo-contrato/pasos';
+import { primerNombre, textoDeLlave, textoPrimerCobro } from '@/componentes/v6/nuevo-contrato/textos';
+import { useBorradorContrato } from '@/componentes/v6/nuevo-contrato/useBorradorContrato';
+import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useIaActiva } from '@/consultas/capacidades';
 import {
   useContratos,
@@ -55,29 +60,43 @@ import {
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePerfil } from '@/consultas/perfil';
+import { useTopeCanon } from '@/consultas/precioSugerido';
 import { usePrimerCobro } from '@/consultas/vistasPrevias';
 import { borrarBorrador, type BorradorGuardado, guardarBorrador } from '@/contratos/borrador';
 import { completarDelAsistente, datosDeUnidad } from '@/contratos/borradorAsistente';
 import { construirCuerpo } from '@/contratos/cuerpo';
-import { type BorradorContrato, borradorInicial, normalizarDocumento } from '@/contratos/esquemas';
+import { type BorradorContrato, borradorInicial } from '@/contratos/esquemas';
 import { fechaFinPorMeses } from '@/contratos/fechasContrato';
 import { ocupacionPorUnidad } from '@/contratos/ocupacion';
-import { esPlantillaVivienda, ETIQUETA_PLANTILLA } from '@/contratos/plantilla';
+import { esPlantillaVivienda } from '@/contratos/plantilla';
+import { TITULO_CONTRATO } from '@/contratos/presentacion';
 import { buscarContratoCreado } from '@/contratos/recuperacion';
-import { ETIQUETA_TIPO_UNIDAD } from '@/inmuebles/etiquetas';
-import { v5 } from '@/tema';
-import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { numeroDe } from '@/contratos/detallesError';
-import { compararFechas, formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
+import { compararFechas, hoyBogota } from '@/utilidades/fechas';
 
-const PASO_DE_ERROR: Record<Exclude<PasoDeError, 'cedula' | 'pago'>, number> = {
+const PASO_DE_ERROR: Record<Exclude<PasoDeError, 'cedula'>, number> = {
   unidad: PASO_NUEVO.UNIDAD,
   inquilino: PASO_NUEVO.INQUILINO,
   fechas: PASO_NUEVO.FECHAS,
+  // Lo que queda de «pago» es el depósito, que ahora va con el arriendo.
+  pago: PASO_NUEVO.ARRIENDO,
 };
-/** La fila de «Revisar» que corresponde a cada paso. */
-const FILA_DE_PASO: FilaRevision['clave'][] = ['unidad', 'inquilino', 'arriendo', 'fechas', 'pago'];
-/** Cuánto queda resaltada la fila que se acaba de cambiar. */
+/** La cláusula que se cambia en cada paso. */
+const CLAUSULA_DE_PASO: ClaveClausula[] = [
+  'unidad',
+  'inquilino',
+  'arriendo',
+  'fechas',
+  'pago',
+  'respaldo',
+  'reglas',
+];
+/** Lo que se dice bajo la pregunta en los pasos que se pueden saltar. */
+const BAJADA_DE_PASO: Record<number, string> = {
+  [PASO_NUEVO.RESPALDO]: 'Es opcional. Puedes seguir sin respaldo.',
+  [PASO_NUEVO.REGLAS]: 'Prende lo que aplique. Queda escrito en el contrato.',
+};
+/** Cuánto queda resaltada la cláusula que se acaba de cambiar. */
 const MS_RESALTADO = 1500;
 
 interface ErrorVisible {
@@ -108,8 +127,7 @@ export default function NuevoContrato() {
   const crear = useCrearContrato();
   const refrescarTrasCrear = useRefrescarTrasCrear();
   useRefrescarAlEnfocar(perfil);
-  const insets = useSafeAreaInsets();
-  const teclado = useSolapamientoTeclado();
+  const volver = useVolver('/contratos-arrendador');
 
   const hoy = useMemo(() => hoyBogota(), []);
   const [paso, setPaso] = useState(0);
@@ -133,8 +151,7 @@ export default function NuevoContrato() {
   const [canonEscrito, setCanonEscrito] = useState<boolean | null>(null);
   /** Se está cambiando un dato desde «Revisar»: «Guardar» vuelve allá. */
   const [editando, setEditando] = useState(false);
-  const [resaltada, setResaltada] = useState<FilaRevision['clave'] | null>(null);
-  const [garantias, setGarantias] = useState(false);
+  const [resaltada, setResaltada] = useState<ClaveClausula | null>(null);
   const [tope, setTope] = useState<Tope | null>(null);
   /** La hoja de salida; `repetir` continúa la salida que se bloqueó (gesto Atrás). */
   const [salida, setSalida] = useState<{ repetir: (() => void) | null } | null>(null);
@@ -183,6 +200,7 @@ export default function NuevoContrato() {
   });
   const valores = useWatch({ control }) as BorradorContrato;
   const primerCobro = textoPrimerCobro(usePrimerCobro(valores));
+  const topeCanon = useTopeCanon(paso === PASO_NUEVO.ARRIENDO ? valores.unidadId : null);
   const llave = perfil.data?.llave_breb?.trim() || null;
 
   /** «Cómo te paga» llega con la llave Bre-B del perfil ya puesta. */
@@ -397,7 +415,7 @@ export default function NuevoContrato() {
     }
     setErrorBorrador(
       resultado === 'DEMASIADO_GRANDE'
-        ? 'El borrador quedó muy largo para guardarlo. Acorta las condiciones particulares.'
+        ? 'El borrador quedó muy largo para guardarlo. Acorta las reglas del contrato.'
         : 'No pudimos guardar el borrador en este teléfono.',
     );
   }
@@ -446,9 +464,6 @@ export default function NuevoContrato() {
     setError({ mensaje: mensajeDeErrorContrato(falla), detalles: detallesDeErrorContrato(falla) });
     if (destino === 'cedula') {
       void perfil.refetch();
-    } else if (destino === 'pago') {
-      // Lo que queda de «pago» (el depósito) se arregla aquí mismo, en «Garantías y condiciones».
-      setGarantias(true);
     } else if (destino) {
       if (destino === 'unidad') void inmuebles.refetch();
       setEditando(true);
@@ -534,7 +549,7 @@ export default function NuevoContrato() {
     await handleSubmit(() => {
       setError(null);
       if (editando) {
-        setResaltada(FILA_DE_PASO[pasoRef.current] ?? null);
+        setResaltada(CLAUSULA_DE_PASO[pasoRef.current] ?? null);
         volverARevisar();
       } else {
         irAPaso(pasoRef.current + 1);
@@ -557,33 +572,32 @@ export default function NuevoContrato() {
       await confirmarYCrear();
       return;
     }
-    if (pendiente === PASO_NUEVO.REVISAR) setGarantias(true);
-    else cambiarDesdeRevisar(pendiente);
+    cambiarDesdeRevisar(pendiente);
     await handleSubmit(() => undefined)();
   }
 
   // --- Carga previa: cédula del arrendador y datos para el asistente ---
   if (perfil.data === undefined) {
     return (
-      <PantallaV5 titulo="Nuevo contrato" respaldo="/contratos-arrendador">
+      <Pantalla cabecera={<CabeceraTitulo titulo="Nuevo contrato" onVolver={volver} />}>
         {perfil.isPending ? (
           <PantallaConectando />
         ) : (
           <ErrorConReintento error={perfil.error} onReintentar={() => void perfil.refetch()} />
         )}
-      </PantallaV5>
+      </Pantalla>
     );
   }
   if (!perfil.data.cedula?.trim()) {
     return (
-      <PantallaV5 titulo="Nuevo contrato" respaldo="/contratos-arrendador">
+      <Pantalla cabecera={<CabeceraTitulo titulo="Nuevo contrato" onVolver={volver} />}>
         <EstadoMensaje
           titulo="Falta tu cédula"
           mensaje="Para crear un contrato necesitas registrar tu cédula o NIT en tu perfil."
         >
           <Boton titulo="Ir a Mi perfil" onPress={() => router.push('/perfil')} />
         </EstadoMensaje>
-      </PantallaV5>
+      </Pantalla>
     );
   }
   if (
@@ -595,7 +609,7 @@ export default function NuevoContrato() {
   ) {
     const falla = inmuebles.error ?? contratos.error ?? inquilinos.error;
     return (
-      <PantallaV5 titulo="Nuevo contrato" respaldo="/contratos-arrendador">
+      <Pantalla cabecera={<CabeceraTitulo titulo="Nuevo contrato" onVolver={volver} />}>
         {falla ? (
           <ErrorConReintento
             error={falla}
@@ -606,23 +620,29 @@ export default function NuevoContrato() {
             }}
           />
         ) : (
-          <EsqueletoCarga filas={3} />
+          <Esqueleto filas={3} />
         )}
-      </PantallaV5>
+      </Pantalla>
     );
   }
 
   if (ofrecido && eleccion === null) {
+    const { datos } = ofrecido;
+    const quien =
+      datos.modoInquilino === 'existente'
+        ? inquilinos.data.find((q) => q.id === datos.inquilinoId)?.nombre
+        : datos.nombre;
     return (
-      <>
-        <EleccionBorrador
-          paso={ofrecido.paso + 1}
-          onContinuar={() => setEleccion('continuar')}
-          onEmpezar={() => void borrarBorrador().then(() => setEleccion('cero'))}
-          onSalir={volverAtrasDeLaApp}
-          arriba={insets.top}
-        />
-      </>
+      <EleccionBorrador
+        paso={ofrecido.paso + 1}
+        quien={primerNombre(quien ?? '') || undefined}
+        unidad={
+          inmuebles.data.flatMap((i) => i.unidades).find((u) => u.id === datos.unidadId)?.nombre
+        }
+        onContinuar={() => setEleccion('continuar')}
+        onEmpezar={() => void borrarBorrador().then(() => setEleccion('cero'))}
+        onSalir={volverAtrasDeLaApp}
+      />
     );
   }
 
@@ -635,116 +655,111 @@ export default function NuevoContrato() {
     ]),
   ) as Partial<Record<keyof BorradorContrato, string>>;
 
-  const inquilino =
+  const conocido =
     valores.modoInquilino === 'existente'
       ? inquilinos.data.find((q) => q.id === valores.inquilinoId)
       : undefined;
-  const nombreInquilino =
-    valores.modoInquilino === 'existente' ? (inquilino?.nombre ?? '') : valores.nombre.trim();
+  const inquilino =
+    valores.modoInquilino === 'existente'
+      ? {
+          nombre: conocido?.nombre ?? '',
+          cedula: conocido?.cedula ?? '',
+          telefono: conocido?.telefono ?? '',
+        }
+      : {
+          nombre: valores.nombre.trim(),
+          cedula: documentoDe(valores),
+          telefono: valores.telefono.trim(),
+        };
   const vivienda = valores.plantilla !== null && esPlantillaVivienda(valores.plantilla);
-  const canon = valores.canonCentavos === null ? '' : centavosAPesosTexto(valores.canonCentavos);
-  const inicio = valores.fechaInicio ? formatearFechaLarga(valores.fechaInicio) : '';
-
-  const elegido = [
-    paso > PASO_NUEVO.UNIDAD ? unidad?.nombre : null,
-    paso > PASO_NUEVO.INQUILINO ? nombreInquilino : null,
-    paso > PASO_NUEVO.ARRIENDO && canon ? `${canon} al mes` : null,
-    paso > PASO_NUEVO.FECHAS && valores.diaPago ? `paga el ${valores.diaPago}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  const filas: FilaRevision[] = [
-    {
-      clave: 'unidad',
-      ceja: 'Unidad',
-      valor: unidad?.nombre ?? '',
-      detalle:
-        inmueble && unidad
-          ? `${inmueble.direccion}, ${inmueble.ciudad} · ${ETIQUETA_TIPO_UNIDAD[unidad.tipo].toLowerCase()}`
-          : '',
-      paso: PASO_NUEVO.UNIDAD,
-    },
-    {
-      clave: 'inquilino',
-      ceja: 'Inquilino',
-      valor: nombreInquilino,
-      detalle: inquilino
-        ? `CC ${inquilino.cedula} · ${inquilino.telefono}`
-        : `CC ${normalizarDocumento(valores.documento)} · ${valores.telefono.trim()}`,
-      paso: PASO_NUEVO.INQUILINO,
-    },
-    {
-      clave: 'arriendo',
-      ceja: 'Arriendo',
-      valor: `${canon} al mes`,
-      detalle:
-        !vivienda && valores.depositoCentavos
-          ? `Depósito ${centavosAPesosTexto(valores.depositoCentavos)}`
-          : '',
-      paso: PASO_NUEVO.ARRIENDO,
-    },
-    {
-      clave: 'fechas',
-      ceja: 'Fechas',
-      valor: `${inicio} a ${valores.fechaFin ? formatearFechaLarga(valores.fechaFin) : ''}`,
-      detalle: [
-        valores.duracionMeses === null ? null : `${valores.duracionMeses} meses`,
-        `paga el ${valores.diaPago} de cada mes`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      paso: PASO_NUEVO.FECHAS,
-    },
-    {
-      clave: 'pago',
-      ceja: 'Cómo te paga',
-      valor: valores.formaPago,
-      detalle: valores.datosRecaudo,
-      paso: PASO_NUEVO.PAGA,
-    },
-  ];
-
   const programado = valores.fechaInicio !== '' && compararFechas(valores.fechaInicio, hoy) > 0;
-  const tipoContrato = valores.plantilla ? ` de ${ETIQUETA_PLANTILLA[valores.plantilla]}` : '';
-  const efectos = [
-    programado
-      ? `Se crea el contrato${tipoContrato} y queda programado hasta el ${inicio}.`
-      : `Se crea el contrato${tipoContrato} y queda activo.`,
-    `Se genera el código para ${nombreInquilino}, válido por 7 días.`,
-    primerCobro,
-  ];
-
   const revisando = paso === PASO_NUEVO.REVISAR;
+  // En el primer paso se sigue tocando la unidad; el botón solo hace falta si ya hay una escogida.
+  const conBoton = paso > PASO_NUEVO.UNIDAD || editando || unidad !== undefined;
 
   return (
-    <View
-      ref={teclado.ref}
-      onLayout={teclado.alMedir}
-      collapsable={false}
-      style={[estilos.pantalla, { paddingBottom: teclado.solapamiento }]}
-    >
-      <Encabezado
-        paso={paso}
-        pregunta={preguntaDePaso(paso, unidad?.nombre, valores.plantilla)}
-        elegido={revisando ? '' : elegido}
-        onSalir={tocarSalir}
-        arriba={insets.top}
-      />
-      <ScrollView
+    <>
+      <Pantalla
         key={paso}
-        style={estilos.pantalla}
-        contentContainerStyle={estilos.contenido}
-        keyboardShouldPersistTaps="handled"
+        cabecera={
+          <CabeceraPaso
+            paso={paso}
+            pregunta={preguntaDePaso(paso, valores.plantilla)}
+            bajada={BAJADA_DE_PASO[paso]}
+            onAtras={paso > 0 || editando ? retroceder : undefined}
+            onSalir={tocarSalir}
+            deshabilitada={enviando}
+          >
+            {revisando ? (
+              <HojaContrato
+                titulo={
+                  valores.plantilla ? TITULO_CONTRATO[valores.plantilla] : 'Contrato de arrendamiento'
+                }
+                clausulas={clausulasNuevas({ valores, inmueble, unidad, inquilino }).map((x) => ({
+                  nombre: x.nombre,
+                  texto: x.texto,
+                  testID: `resumen-${x.clave}`,
+                  resaltada: x.clave === resaltada,
+                  onCambiar: enviando ? undefined : () => cambiarDesdeRevisar(x.paso),
+                }))}
+                partes={[
+                  { nombre: perfil.data.nombre, calidad: 'Arrendador' },
+                  { nombre: inquilino.nombre, calidad: 'Arrendatario' },
+                ]}
+              />
+            ) : (
+              <Folio
+                paso={paso}
+                datos={{
+                  arrendador: perfil.data.nombre,
+                  unidad: unidad?.nombre ?? '',
+                  direccion: unidad ? (inmueble?.direccion ?? '') : '',
+                  inquilino: inquilino.nombre,
+                  cedula: inquilino.cedula,
+                  valores,
+                }}
+              />
+            )}
+          </CabeceraPaso>
+        }
+        pie={
+          conBoton ? (
+            <PieDelPaso
+              titulo={
+                editando
+                  ? 'Guardar'
+                  : revisando
+                    ? 'Crear contrato'
+                    : paso === PASO_NUEVO.REGLAS
+                      ? 'Ver el contrato completo'
+                      : 'Siguiente'
+              }
+              detalle={revisando ? 'Se hace el PDF y el código' : undefined}
+              icono={revisando || editando ? 'visto' : 'sigue'}
+              tituloCargando="Creando contrato…"
+              cargando={enviando}
+              onPrincipal={() => void (revisando ? pulsarCrear() : siguiente())}
+              error={error?.mensaje}
+              detalles={error?.detalles}
+              onVerificar={revisando && incierto ? () => void verificarOtraVez() : undefined}
+            />
+          ) : undefined
+        }
       >
         {paso === PASO_NUEVO.UNIDAD ? (
-          <PasoUnidadV5
+          <PasoQue
             unidadId={valores.unidadId}
             inmuebleId={valores.inmuebleId}
-            error={erroresPlanos.unidadId}
             inmuebles={inmuebles.data}
             ocupacion={ocupacion}
-            onElegirUnidad={elegirUnidad}
+            renovar={async (id) =>
+              (await inmuebles.refetch()).data?.flatMap((i) => i.unidades).find((u) => u.id === id)
+                ?.foto_principal_url ?? null
+            }
+            onElegirUnidad={(donde, cual) => {
+              elegirUnidad(donde, cual);
+              void siguiente();
+            }}
             onIrAInmuebles={() => router.push('/inmuebles')}
             onEscribirEnUnaFrase={
               iaActiva && !avanzo && eleccion !== 'continuar'
@@ -754,20 +769,23 @@ export default function NuevoContrato() {
           />
         ) : null}
         {paso === PASO_NUEVO.INQUILINO ? (
-          <PasoInquilinoV5
+          <PasoQuien
             valores={valores}
             errores={erroresPlanos}
             inquilinos={inquilinos.data}
+            contratos={contratos.data}
             cambiar={cambiar}
+            onElegido={() => void siguiente()}
           />
         ) : null}
         {paso === PASO_NUEVO.ARRIENDO ? (
-          <PasoArriendoV5
+          <PasoCuanto
             centavos={valores.canonCentavos}
             error={erroresPlanos.canonCentavos}
             canonBase={unidad?.canon_base_centavos ?? 0}
             editado={canonEditado}
             vivienda={vivienda}
+            topeCentavos={topeCanon}
             onCambio={(canonCentavos) => {
               setCanonEscrito(true);
               cambiar({ canonCentavos });
@@ -776,10 +794,13 @@ export default function NuevoContrato() {
               setCanonEscrito(false);
               cambiar({ canonCentavos: unidad?.canon_base_centavos ?? null });
             }}
+            depositoCentavos={valores.depositoCentavos}
+            errorDeposito={erroresPlanos.depositoCentavos}
+            onDeposito={(depositoCentavos) => cambiar({ depositoCentavos })}
           />
         ) : null}
         {paso === PASO_NUEVO.FECHAS ? (
-          <PasoFechasV5
+          <PasoFechas
             valores={valores}
             errores={erroresPlanos}
             hoy={hoy}
@@ -789,41 +810,46 @@ export default function NuevoContrato() {
           />
         ) : null}
         {paso === PASO_NUEVO.PAGA ? (
-          <PasoPagaV5
+          <PasoPaga
             valores={valores}
             errores={erroresPlanos}
             llave={llave}
             nombreArrendador={perfil.data.nombre}
+            nombreInquilino={inquilino.nombre}
             cambiar={cambiar}
+          />
+        ) : null}
+        {paso === PASO_NUEVO.RESPALDO ? (
+          <PasoRespaldo
+            texto={valores.datosFiador}
+            error={erroresPlanos.datosFiador}
+            onCambio={(datosFiador) => cambiar({ datosFiador })}
+          />
+        ) : null}
+        {paso === PASO_NUEVO.REGLAS ? (
+          <PasoReglas
+            texto={valores.condiciones}
+            plantilla={valores.plantilla}
+            onCambio={(condiciones) => cambiar({ condiciones })}
           />
         ) : null}
         {revisando ? (
-          <PasoRevisarV5
-            filas={filas}
-            resaltada={resaltada}
-            onCambiar={cambiarDesdeRevisar}
-            efectos={efectos}
-            valores={valores}
-            errores={erroresPlanos}
-            cambiar={cambiar}
-            vivienda={vivienda}
-            garantiasAbiertas={garantias}
-            onAlternarGarantias={() => setGarantias((abiertas) => !abiertas)}
+          <AlCrearlo
+            plantilla={valores.plantilla}
+            inquilino={inquilino.nombre}
+            fechaInicio={valores.fechaInicio}
+            programado={programado}
+            primerCobro={primerCobro}
           />
         ) : null}
-      </ScrollView>
-      <Pie
-        onAtras={paso > 0 || editando ? retroceder : undefined}
-        atrasDeshabilitado={enviando}
-        titulo={editando ? 'Guardar' : revisando ? 'Crear contrato' : 'Siguiente'}
-        tituloCargando="Creando contrato…"
-        cargando={enviando}
-        onPrincipal={() => void (revisando ? pulsarCrear() : siguiente())}
-        error={error?.mensaje}
-        detalles={error?.detalles}
-        onVerificar={revisando && incierto ? () => void verificarOtraVez() : undefined}
-        abajo={teclado.solapamiento > 0 ? 0 : insets.bottom}
-      />
+        {paso > PASO_NUEVO.UNIDAD ? (
+          <Enlace
+            titulo="Guardar y seguir después"
+            deshabilitado={enviando}
+            onPress={() => abrirSalida(null)}
+          />
+        ) : null}
+      </Pantalla>
 
       {salida ? (
         <HojaSalir
@@ -839,6 +865,12 @@ export default function NuevoContrato() {
         <HojaTope
           canonCentavos={tope.canonCentavos}
           topeCentavos={tope.topeCentavos}
+          onBajar={(canonCentavos) => {
+            setTope(null);
+            setCanonEscrito(true);
+            cambiar({ canonCentavos });
+            setResaltada('arriendo');
+          }}
           onConfirmar={() => {
             setTope(null);
             void confirmarYCrear(true);
@@ -850,11 +882,6 @@ export default function NuevoContrato() {
           onCerrar={() => setTope(null)}
         />
       ) : null}
-    </View>
+    </>
   );
 }
-
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24, gap: 14 },
-});

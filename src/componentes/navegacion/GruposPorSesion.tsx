@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { rutaInicioPorRol } from '../../sesion/rutaInicio';
 import type { EstadoSesion } from '../../sesion/tipos';
-import { colores } from '../../tema';
+import { v6 } from '../../tema';
 
 /**
  * Los grupos de rutas de la app, cada uno solo para su estado de sesión (Stack.Protected).
@@ -15,7 +15,7 @@ import { colores } from '../../tema';
 export function GruposPorSesion({ estado }: { estado: EstadoSesion }) {
   const inicio = rutaInicioPorRol(estado);
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: v6.colores.fondo } }}>
       <Stack.Protected guard={estado === 'anonimo'} redirectTo={inicio}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>

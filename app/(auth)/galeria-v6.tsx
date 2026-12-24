@@ -1,0 +1,229 @@
+// Galería de las piezas v6. Solo existe en desarrollo: en el APK la ruta lleva a la entrada.
+import { Redirect, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { HojaInferior } from '@/componentes/v6/HojaInferior';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { BotonDoble, Enlace, Pildora } from '@/componentes/v6/Acciones';
+import { BarraInferior } from '@/componentes/v6/BarraInferior';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraCifra, CabeceraLugar, CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { DIBUJOS, type NombreDibujo } from '@/componentes/v6/dibujos';
+import { Dibujo } from '@/componentes/v6/Dibujo';
+import { type ClaseVentana, Edificio, LeyendaVentanas, VentanaMes } from '@/componentes/v6/Escena';
+import {
+  AvisoV6,
+  Celda,
+  Cuadricula,
+  Dato,
+  Etiqueta,
+  Fila,
+  Pasos,
+  PendientePrincipal,
+} from '@/componentes/v6/Listas';
+import { Lugar } from '@/componentes/v6/Lugar';
+import { BarraOpciones, Casilla, Interruptor, OpcionConCirculo } from '@/componentes/v6/Opciones';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { PESTANAS_V6_ARRENDADOR, PESTANAS_V6_INQUILINO } from '@/componentes/v6/pestanas';
+import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { tipografiaV6, v6 } from '@/tema';
+
+export default function GaleriaV6() {
+  if (!__DEV__) return <Redirect href="/" />;
+  return <Piezas />;
+}
+
+const MESES: readonly (ClaseVentana | null)[] = [null, 'pago', 'pago', 'debe', 'revision', 'futuro'];
+
+function Piezas() {
+  const router = useRouter();
+  const [toques, setToques] = useState(0);
+  const [corta, setCorta] = useState<'3' | '6' | 'anio'>('6');
+  const [larga, setLarga] = useState<'cc' | 'ce' | 'pas'>('cc');
+  const [tipo, setTipo] = useState<'casa' | 'local'>('casa');
+  const [encendido, setEncendido] = useState(true);
+  const [entiendo, setEntiendo] = useState(false);
+  const [hoja, setHoja] = useState(false);
+  const [cargando, setCargando] = useState(false);
+  const [arrendador, setArrendador] = useState('panel');
+  const [inquilino, setInquilino] = useState('mi-panel');
+  const tocar = () => setToques((n) => n + 1);
+
+  return (
+    <Pantalla
+      cabecera={
+        <CabeceraTitulo
+          titulo="Galería v6"
+          bajada={`Solo en desarrollo. Toques: ${toques}`}
+          onVolver={() => router.back()}
+          derecha={<Pildora titulo="Avisos" icono="campana" onPress={tocar} />}
+        />
+      }
+    >
+      <Grupo>
+        <Seccion>Botones</Seccion>
+        <Boton titulo="Aprobar el pago" detalle="Andrés recibe su recibo" icono="visto" onPress={tocar} />
+        <Boton
+          titulo="Probar la espera"
+          tituloCargando="Aprobando…"
+          variante="secundario"
+          cargando={cargando}
+          onPress={() => {
+            setCargando(true);
+            setTimeout(() => setCargando(false), 2000);
+          }}
+        />
+        <Boton titulo="Terminar el contrato" variante="rojo" icono="cerrar" onPress={tocar} />
+        <Boton titulo="No disponible" deshabilitado onPress={tocar} />
+        <View style={estilos.fila}>
+          <Boton titulo="No" compacto variante="secundario" icono="cerrar" style={estilos.mitad} onPress={tocar} />
+          <Boton titulo="Sí" compacto icono="visto" style={estilos.mitad} onPress={tocar} />
+        </View>
+        <BotonDoble
+          mitades={[
+            { titulo: 'Llamar', icono: 'telefono', onPress: tocar },
+            { titulo: 'Escribir', icono: 'whatsapp', onPress: tocar },
+          ]}
+        />
+        <Enlace titulo="Un enlace para lo menos usado" onPress={tocar} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Escoger</Seccion>
+        <BarraOpciones
+          rol="radio"
+          accessibilityLabel="Periodo"
+          activa={corta}
+          onCambiar={setCorta}
+          opciones={[
+            { clave: '3', etiqueta: '3 meses' },
+            { clave: '6', etiqueta: '6 meses' },
+            { clave: 'anio', etiqueta: 'Este año' },
+          ]}
+        />
+        <BarraOpciones
+          rol="radio"
+          testID="largas"
+          accessibilityLabel="Documento"
+          activa={larga}
+          onCambiar={setLarga}
+          opciones={[
+            { clave: 'cc', etiqueta: 'Cédula de ciudadanía' },
+            { clave: 'ce', etiqueta: 'Cédula de extranjería' },
+            { clave: 'pas', etiqueta: 'Pasaporte' },
+          ]}
+        />
+        <OpcionConCirculo titulo="Casa" detalle="Completa" elegida={tipo === 'casa'} onElegir={() => setTipo('casa')} />
+        <OpcionConCirculo titulo="Local" elegida={tipo === 'local'} onElegir={() => setTipo('local')} />
+        <Interruptor titulo="Quitar las animaciones" valor={encendido} onCambiar={setEncendido} />
+        <Casilla titulo="Entiendo que no se puede deshacer" valor={entiendo} onCambiar={setEntiendo} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Listas</Seccion>
+        <PendientePrincipal
+          titulo="Revisa el pago de Andrés"
+          detalle="Pagó noviembre"
+          imagen={<Lugar uri={null} dibujo="habitacion" tamano={118} />}
+        >
+          <Boton titulo="Revisar" onPress={tocar} />
+        </PendientePrincipal>
+        <Fila titulo="Casa de los abuelos en la vereda El Porvenir" detalle="Al día" tono="verde" dibujo="casa" onPress={tocar} />
+        <Fila titulo="Arreglos" detalle="Hay 1 urgente" tono="rojo" dibujo="herramientas" valor="$185.000" onPress={tocar} />
+        <Cuadricula>
+          {[
+            <Celda key="a" titulo="Goteras" dibujo="gota" onPress={tocar} />,
+            <Celda key="b" titulo="Luz" detalle="Bombillos y cables" dibujo="bombillo" onPress={tocar} />,
+          ]}
+        </Cuadricula>
+        <Dato nombre="Vence" valor="30 de noviembre" />
+        <Etiqueta texto="Debe 3 meses" tono="rojo" sobreGris />
+        <AvisoV6 dibujo="escudo" titulo="La ley te protege" texto="Son datos del contrato." />
+        <AvisoV6 dibujo="alerta" tono="rojo" titulo="Tiene efecto legal" />
+        <Pasos
+          pasos={[
+            { dibujo: 'sobre', cuando: 'Hoy', que: 'Se envía el aviso' },
+            { dibujo: 'calendario', cuando: 'En un mes', que: 'Empieza a regir', apagado: true },
+          ]}
+        />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Ventanas</Seccion>
+        <LeyendaVentanas />
+        <Edificio>
+          <View style={estilos.ventanas}>
+            {MESES.map((clase, i) => (
+              <VentanaMes key={i} clase={clase} />
+            ))}
+          </View>
+        </Edificio>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Cabeceras</Seccion>
+        <View style={estilos.sangre}>
+          <CabeceraCifra frase="Te deben" cifra="$10.723.950" explicacion="6 personas están atrasadas" />
+          <CabeceraMomento tema="ambar" titulo="3 cosas por hacer" bajada="Empieza por la primera" dibujo="llave" raiz="Hola, Rodrigo" />
+          <CabeceraLugar tema="cielo" uri={null} dibujo="edificio" titulo="Edificio San Marcos" bajada="6 unidades" />
+        </View>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Sin datos y cargando</Seccion>
+        <EstadoVacio titulo="Aún no hay avisos" detalle="Aquí aparecen los pagos y los arreglos." />
+        <Esqueleto filas={2} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Textos</Seccion>
+        <Cuerpo>Cuerpo de 18 para leer con calma.</Cuerpo>
+        <Apoyo>Apoyo de 16 para lo secundario.</Apoyo>
+        <Boton titulo="Abrir una hoja" variante="secundario" onPress={() => setHoja(true)} />
+        <HojaInferior visible={hoja} onCerrar={() => setHoja(false)} accessibilityLabel="Hoja de ejemplo">
+          <Grupo>
+            <Seccion>Hoja de ejemplo</Seccion>
+            <Boton titulo="Cerrar" icono="cerrar" onPress={() => setHoja(false)} />
+          </Grupo>
+        </HojaInferior>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Dibujos</Seccion>
+        <View style={estilos.dibujos}>
+          {(Object.keys(DIBUJOS) as NombreDibujo[]).map((nombre) => (
+            <View key={nombre} style={estilos.muestra}>
+              <Dibujo nombre={nombre} />
+              <Text style={estilos.nombre}>{nombre}</Text>
+            </View>
+          ))}
+        </View>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Barra inferior</Seccion>
+        <View style={estilos.sangre}>
+          <BarraInferior
+            pestanas={PESTANAS_V6_ARRENDADOR}
+            activa={arrendador}
+            onSeleccionar={setArrendador}
+            insignias={{ 'pagos-arrendador': 12 }}
+          />
+          <BarraInferior pestanas={PESTANAS_V6_INQUILINO} activa={inquilino} onSeleccionar={setInquilino} />
+        </View>
+      </Grupo>
+    </Pantalla>
+  );
+}
+
+const estilos = StyleSheet.create({
+  fila: { flexDirection: 'row', gap: 10 },
+  mitad: { flex: 1 },
+  ventanas: { flexDirection: 'row', justifyContent: 'space-around', flexWrap: 'wrap', padding: 16, rowGap: 14 },
+  sangre: { marginHorizontal: -v6.medidas.margen, gap: 16 },
+  dibujos: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
+  muestra: { width: '33.33%', alignItems: 'center' },
+  nombre: { ...tipografiaV6.chica, color: v6.colores.apoyo },
+});

@@ -1,15 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { PantallaEntrar } from '@/componentes/v6/acceso/PantallaEntrar';
 
-import { PantallaEntrar } from '@/componentes/v5/acceso/PantallaEntrar';
-
-// Entrada a «Entrar»: pestaña «Con correo» con el rol arrendador.
+// «Entrar» con el rol arrendador elegido.
 export default function LoginArrendador() {
-  const { correo } = useLocalSearchParams<{ correo?: string }>();
-  return (
-    <PantallaEntrar
-      pestana="correo"
-      rol="arrendador"
-      correoInicial={typeof correo === 'string' ? correo : ''}
-    />
-  );
+  return <PantallaEntrar rol="arrendador" />;
 }

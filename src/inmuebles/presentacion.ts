@@ -1,10 +1,9 @@
-// Presentación de inmuebles y unidades (RD3-1): agrupa lo que ya entrega el servidor (inmuebles, Panel y
-// contratos) para dibujar la lista y la fachada. No calcula reglas de negocio: el estado de cada unidad
-// (al día, en mora, programada, libre) lo da el Panel.
+// Presentación de inmuebles y unidades: agrupa lo que ya entrega el servidor (inmuebles, Panel, contratos y pagos
+// por revisar) y lo dice con palabras. No calcula reglas de negocio: el estado de cada unidad lo da el Panel.
 
-import type { UnidadInmueble, Inmueble } from '../api/inmuebles';
+import type { ContratoResumen } from '../api/contratos';
+import type { Inmueble, TipoUnidad, UnidadInmueble } from '../api/inmuebles';
 import type { EstadoOcupacionUnidad, PanelArrendador } from '../api/panel';
-import type { EstadoVentana } from '../componentes/v2/Ventana';
 import { textoUnidades } from './etiquetas';
 
 export type FiltroInmuebles = 'TODOS' | 'PENDIENTES' | 'LIBRES';
@@ -14,36 +13,6 @@ export interface UnidadConEstado {
   /** Estado de ocupación según el Panel; null sin Panel o si la unidad no aparece. */
   estado: EstadoOcupacionUnidad | null;
 }
-
-/** El glifo de ventana de una unidad: ámbar al día, ladrillo en mora, contorno tenue si está libre o no se sabe. */
-export function ventanaOcupacionV5(estado: EstadoOcupacionUnidad | null): EstadoVentana | null {
-  if (estado === 'EN_MORA') return 'mora';
-  if (estado === 'AL_DIA') return 'pagado';
-  if (estado === 'PROGRAMADA') return 'sinReportar';
-  if (estado === 'LIBRE') return 'fuera';
-  return null;
-}
-
-export function estadoInmuebleV5(lista: readonly UnidadConEstado[]) {
-  const mora = enMoraDe(lista);
-  const libres = cuenta(lista, 'LIBRE');
-  if (mora > 0) {
-    const texto = `${mora} con saldo vencido`;
-    return {
-      texto: libres ? `${texto} · ${libres} ${plural(libres, 'libre', 'libres')}` : texto,
-      alerta: true,
-    };
-  }
-  if (lista.some((u) => u.estado === null || u.estado === 'PROGRAMADA')) return null;
-  return { texto: cuenta(lista, 'AL_DIA') > 0 ? 'Al día' : 'Sin contratos', alerta: false };
-}
-
-export const TEXTO_ESTADO: Record<EstadoOcupacionUnidad, string> = {
-  AL_DIA: 'Al día',
-  EN_MORA: 'En mora',
-  PROGRAMADA: 'Programada',
-  LIBRE: 'Libre',
-};
 
 /** Las unidades de un inmueble con su estado del Panel. */
 export function unidadesConEstado(
@@ -59,93 +28,159 @@ export function unidadesConEstado(
 const cuenta = (lista: readonly UnidadConEstado[], ...estados: EstadoOcupacionUnidad[]) =>
   lista.filter((u) => u.estado !== null && estados.includes(u.estado)).length;
 
-/** Unidades en mora de una lista (para «1 en mora»). */
 export const enMoraDe = (lista: readonly UnidadConEstado[]) => cuenta(lista, 'EN_MORA');
-/** Unidades sin contrato activo (libres o solo con uno programado). */
+/** Unidades sin contrato activo (libres o solo con uno por empezar). */
 export const libresDe = (lista: readonly UnidadConEstado[]) => cuenta(lista, 'LIBRE', 'PROGRAMADA');
 
-/** Con pendientes: hoy el Panel solo dice por unidad si está en mora; esa es la pendiente que se puede nombrar. */
-export function tienePendientes(lista: readonly UnidadConEstado[]): boolean {
-  return enMoraDe(lista) > 0;
+/** Con pendientes: alguna unidad debe o mandó un pago que falta revisar. */
+export function tienePendientes(
+  lista: readonly UnidadConEstado[],
+  porRevisar: ReadonlySet<string> = new Set(),
+): boolean {
+  return enMoraDe(lista) > 0 || lista.some((u) => porRevisar.has(u.unidad.id));
 }
 
 export function filtrarInmuebles(
   inmuebles: readonly Inmueble[],
   panel: PanelArrendador | undefined,
   filtro: FiltroInmuebles,
+  porRevisar?: ReadonlySet<string>,
 ): Inmueble[] {
   if (filtro === 'TODOS') return [...inmuebles];
   return inmuebles.filter((i) => {
     const lista = unidadesConEstado(i, panel);
-    return filtro === 'PENDIENTES' ? tienePendientes(lista) : libresDe(lista) > 0;
+    return filtro === 'PENDIENTES' ? tienePendientes(lista, porRevisar) : libresDe(lista) > 0;
   });
 }
 
 export function conteosDeFiltros(
   inmuebles: readonly Inmueble[],
   panel: PanelArrendador | undefined,
+  porRevisar?: ReadonlySet<string>,
 ): Record<FiltroInmuebles, number> {
   return {
     TODOS: inmuebles.length,
-    PENDIENTES: filtrarInmuebles(inmuebles, panel, 'PENDIENTES').length,
+    PENDIENTES: filtrarInmuebles(inmuebles, panel, 'PENDIENTES', porRevisar).length,
     LIBRES: filtrarInmuebles(inmuebles, panel, 'LIBRES').length,
   };
 }
 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
 
-/** «3 inmuebles · 8 unidades · 1 libre» (sin Panel, sin la parte de libres). */
+/** «3 inmuebles, 8 unidades, 1 libre». Sin Panel, o sin ninguna libre, no se nombran las libres. */
 export function resumenDeLista(
   inmuebles: readonly Inmueble[],
   panel: PanelArrendador | undefined,
 ): string {
   const unidades = inmuebles.reduce((suma, i) => suma + i.unidades.length, 0);
-  const partes = [
+  const libres = inmuebles.reduce((s, i) => s + libresDe(unidadesConEstado(i, panel)), 0);
+  return [
     `${inmuebles.length} ${plural(inmuebles.length, 'inmueble', 'inmuebles')}`,
     textoUnidades(unidades),
-  ];
-  if (panel) {
-    const libres = inmuebles.reduce((s, i) => s + libresDe(unidadesConEstado(i, panel)), 0);
-    partes.push(`${libres} ${plural(libres, 'libre', 'libres')}`);
-  }
-  return partes.join(' · ');
-}
-
-/** «Ciudad · 3 unidades» (la dirección es el título de la fila). */
-export function subtituloDeInmueble(inmueble: Inmueble): string {
-  return `${inmueble.ciudad} · ${textoUnidades(inmueble.unidades.length)}`;
-}
-
-/**
- * Lo que lee el lector de pantalla de una fachada: «Calle 45: 3 al día, 1 en mora, 1 libre». Solo cuenta
- * los estados que hay. Sin Panel, solo el número de unidades.
- */
-export function descripcionDeFachada(direccion: string, lista: readonly UnidadConEstado[]): string {
-  if (lista.every((u) => u.estado === null)) {
-    return `${direccion}: ${textoUnidades(lista.length)}`;
-  }
-  const orden: EstadoOcupacionUnidad[] = ['AL_DIA', 'EN_MORA', 'PROGRAMADA', 'LIBRE'];
-  const partes = orden
-    .map((e) => ({ e, n: cuenta(lista, e) }))
-    .filter(({ n }) => n > 0)
-    .map(({ e, n }) => `${n} ${TEXTO_ESTADO[e].toLowerCase()}`);
-  return `${direccion}: ${partes.join(', ')}`;
-}
-
-/**
- * Etiqueta corta de la ventana: el número del nombre («Apto 301» → «301»); si no hay número, las iniciales
- * («Unidad principal» → «UP»), máximo tres caracteres.
- */
-export function etiquetaCortaDeUnidad(nombre: string): string {
-  const numero = /(\d+[A-Za-z]?)\s*$/.exec(nombre.trim());
-  if (numero) return numero[1].slice(0, 4).toUpperCase();
-  const iniciales = nombre
-    .trim()
-    .split(/\s+/)
+    libres > 0 ? `${libres} ${plural(libres, 'libre', 'libres')}` : null,
+  ]
     .filter(Boolean)
-    .map((p) => p.charAt(0))
-    .join('')
-    .slice(0, 3)
-    .toUpperCase();
-  return iniciales || '·';
+    .join(', ');
 }
+
+const TIPO_EN_FRASE: Record<TipoUnidad, string> = {
+  APARTAMENTO: 'apartamento',
+  CASA: 'casa',
+  LOCAL: 'local',
+  PARQUEADERO: 'parqueadero',
+  HABITACION: 'habitación',
+};
+
+/** «Bogotá, 5 unidades»; con una sola, qué es: «Medellín, casa». */
+export function subtituloDeInmueble(inmueble: Pick<Inmueble, 'ciudad' | 'unidades'>): string {
+  const { ciudad, unidades } = inmueble;
+  if (unidades.length === 0) return `${ciudad}, sin unidades todavía`;
+  return `${ciudad}, ${unidades.length === 1 ? TIPO_EN_FRASE[unidades[0].tipo] : textoUnidades(unidades.length)}`;
+}
+
+/** Una palabra de estado con su color. El color nunca va solo. */
+export interface Senal {
+  texto: string;
+  tono: 'rojo' | 'azul' | 'verde' | 'apoyo';
+}
+
+export interface DatosSenal {
+  panel: PanelArrendador | undefined;
+  /** Unidades con un pago enviado que falta revisar. */
+  porRevisar: ReadonlySet<string>;
+  contratos?: readonly ContratoResumen[];
+}
+
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+/** Una fecha de día del servidor → «enero». */
+export const mesDeFecha = (fecha: string) => MESES[Number(fecha.slice(5, 7)) - 1] ?? '';
+
+/** Lo más importante de una unidad, en este orden: debe, por revisar, libre o por empezar, al día. */
+export function senalDeUnidad(
+  { unidad, estado }: UnidadConEstado,
+  { panel, porRevisar, contratos }: DatosSenal,
+): Senal | null {
+  if (estado === 'EN_MORA') {
+    const meses = (panel?.morosos ?? [])
+      .filter((m) => m.unidad.id === unidad.id)
+      .reduce((suma, m) => suma + m.periodos, 0);
+    // El Panel nombra solo a quienes más deben: sin la cantidad, no se inventa.
+    return {
+      texto: meses > 0 ? `Debe ${meses} ${plural(meses, 'mes', 'meses')}` : 'Atrasado',
+      tono: 'rojo',
+    };
+  }
+  if (porRevisar.has(unidad.id)) return { texto: 'Por revisar', tono: 'azul' };
+  if (estado === 'PROGRAMADA') {
+    const proximo = contratos?.find((c) => c.unidad_id === unidad.id && c.estado === 'PROGRAMADO');
+    return {
+      texto: proximo ? `Empieza en ${mesDeFecha(proximo.fecha_inicio)}` : 'Por empezar',
+      tono: 'azul',
+    };
+  }
+  if (estado === 'LIBRE') return { texto: 'Libre', tono: 'verde' };
+  if (estado === 'AL_DIA') return { texto: 'Al día', tono: 'verde' };
+  return null;
+}
+
+/** La etiqueta de un inmueble en la lista. Si no hay nada que atender ni nada libre, no lleva. */
+export function senalDeInmueble(lista: readonly UnidadConEstado[], datos: DatosSenal): Senal | null {
+  if (lista.length === 1) {
+    const unica = senalDeUnidad(lista[0], datos);
+    return unica?.texto === 'Al día' ? null : unica;
+  }
+  const atrasados = enMoraDe(lista);
+  if (atrasados > 0) {
+    return { texto: `${atrasados} ${plural(atrasados, 'atrasado', 'atrasados')}`, tono: 'rojo' };
+  }
+  if (lista.some((u) => datos.porRevisar.has(u.unidad.id))) {
+    return { texto: 'Por revisar', tono: 'azul' };
+  }
+  const libres = cuenta(lista, 'LIBRE');
+  return libres > 0
+    ? { texto: `${libres} ${plural(libres, 'libre', 'libres')}`, tono: 'verde' }
+    : null;
+}
+
+/** «Aquí vive Diana Pineda», según lo que sea la unidad. */
+export function fraseDeQuien(unidad: Pick<UnidadInmueble, 'tipo' | 'uso_permitido'>, nombre: string) {
+  if (unidad.tipo === 'PARQUEADERO') return `Lo usa ${nombre}`;
+  return unidad.uso_permitido === 'COMERCIAL' ? `Aquí trabaja ${nombre}` : `Aquí vive ${nombre}`;
+}
+
+/** Por nombre, con los números en orden («Apto 2» antes de «Apto 10»). */
+export const porNombre = (a: UnidadConEstado, b: UnidadConEstado) =>
+  a.unidad.nombre.localeCompare(b.unidad.nombre, 'es-CO', { numeric: true });

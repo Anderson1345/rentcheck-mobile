@@ -47,14 +47,6 @@ export function segmentoDeEstado(estado: EstadoSolicitud): SegmentoSolicitudes {
   return estado === 'RESUELTO' ? 'resueltas' : 'abiertas';
 }
 
-export function contarSegmentos(
-  solicitudes: readonly { estado: EstadoSolicitud }[],
-): Record<SegmentoSolicitudes, number> {
-  const cuenta = { abiertas: 0, resueltas: 0 };
-  for (const s of solicitudes) cuenta[segmentoDeEstado(s.estado)] += 1;
-  return cuenta;
-}
-
 export function filtrarSegmento<T extends { estado: EstadoSolicitud }>(
   solicitudes: readonly T[],
   segmento: SegmentoSolicitudes,
@@ -87,25 +79,6 @@ export function textoSinCrear(estado: EstadoContratoApi): string | null {
 // Arrendador (E8-B)
 // ---------------------------------------------------------------------------------------------
 
-/** Un segmento por estado, en el orden de trabajo. "Pendiente" es el que se abre por defecto. */
-export const SEGMENTOS_ARRENDADOR: readonly { valor: EstadoSolicitud; etiqueta: string }[] = [
-  { valor: 'PENDIENTE', etiqueta: 'Pendiente' },
-  { valor: 'EN_PROCESO', etiqueta: 'En proceso' },
-  { valor: 'RESUELTO', etiqueta: 'Resuelta' },
-];
-
-/**
- * Contadores por estado. Salen de UNA lista pedida sin filtro de estado (con los filtros de
- * urgencia y unidad, si los hay): así no cambian al cambiar de segmento, pero sí al filtrar.
- */
-export function contarPorEstado(
-  solicitudes: readonly { estado: EstadoSolicitud }[],
-): Record<EstadoSolicitud, number> {
-  const cuenta: Record<EstadoSolicitud, number> = { PENDIENTE: 0, EN_PROCESO: 0, RESUELTO: 0 };
-  for (const s of solicitudes) cuenta[s.estado] += 1;
-  return cuenta;
-}
-
 export function filtrarPorEstado<T extends { estado: EstadoSolicitud }>(
   solicitudes: readonly T[],
   estado: EstadoSolicitud,
@@ -129,14 +102,6 @@ export function ordenarPorUrgencia<T extends { urgencia: UrgenciaSolicitud; crea
   );
 }
 
-/** Lo que muestra un segmento: "Pendiente" por urgencia; los demás, en el orden del servidor. */
-export function listaDeSegmento<
-  T extends { estado: EstadoSolicitud; urgencia: UrgenciaSolicitud; creado_en: string },
->(solicitudes: readonly T[], estado: EstadoSolicitud): T[] {
-  const delEstado = filtrarPorEstado(solicitudes, estado);
-  return estado === 'PENDIENTE' ? ordenarPorUrgencia(delEstado) : delEstado;
-}
-
 export type FiltroUrgencia = 'TODAS' | UrgenciaSolicitud;
 
 /** Filtros del servidor: la urgencia y la unidad. El estado se filtra en la app (ver arriba). */
@@ -149,9 +114,9 @@ export const SIN_FILTROS: FiltrosLista = { urgencia: 'TODAS', unidadId: null };
 
 export const OPCIONES_FILTRO_URGENCIA: readonly { valor: FiltroUrgencia; etiqueta: string }[] = [
   { valor: 'TODAS', etiqueta: 'Todas' },
-  { valor: 'ALTO', etiqueta: 'Alta' },
-  { valor: 'MEDIO', etiqueta: 'Media' },
-  { valor: 'BAJO', etiqueta: 'Baja' },
+  { valor: 'ALTO', etiqueta: 'Urgente' },
+  { valor: 'MEDIO', etiqueta: 'Pronto' },
+  { valor: 'BAJO', etiqueta: 'Puede esperar' },
 ];
 
 export function hayFiltros(filtros: FiltrosLista): boolean {
@@ -169,6 +134,24 @@ export function filtrosAParametros(filtros: FiltrosLista): FiltrosSolicitudes {
 export interface OpcionUnidad {
   valor: string;
   etiqueta: string;
+  /** El inmueble. */
+  detalle: string;
+}
+
+/** Qué se está viendo: «urgentes de Apto 201». */
+export function textoFiltros(
+  { urgencia, unidadId }: FiltrosLista,
+  unidades: readonly OpcionUnidad[],
+): string {
+  const cuales = {
+    TODAS: 'los arreglos',
+    ALTO: 'los urgentes',
+    MEDIO: 'los que son para pronto',
+    BAJO: 'los que pueden esperar',
+  }[urgencia];
+  if (unidadId === null) return cuales;
+  const unidad = unidades.find((u) => u.valor === unidadId)?.etiqueta;
+  return `${cuales} de ${unidad ?? 'una unidad'}`;
 }
 
 /** Las unidades de los inmuebles del arrendador, con el inmueble para distinguir "Apto 101" de "Apto 101". */
@@ -178,7 +161,8 @@ export function opcionesDeUnidad(
   return inmuebles.flatMap((inmueble) =>
     inmueble.unidades.map((unidad) => ({
       valor: unidad.id,
-      etiqueta: `${unidad.nombre} · ${inmueble.direccion}`,
+      etiqueta: unidad.nombre,
+      detalle: inmueble.direccion,
     })),
   );
 }
@@ -192,17 +176,17 @@ export function accionesDeEstado(
   switch (estado) {
     case 'PENDIENTE':
       return [
-        { accion: 'iniciar', titulo: 'Marcar en proceso' },
-        { accion: 'resolver', titulo: 'Marcar resuelta' },
+        { accion: 'resolver', titulo: 'Ya quedó arreglado' },
+        { accion: 'iniciar', titulo: 'Lo estoy arreglando' },
       ];
     case 'EN_PROCESO':
-      return [{ accion: 'resolver', titulo: 'Marcar resuelta' }];
+      return [{ accion: 'resolver', titulo: 'Ya quedó arreglado' }];
     default:
       return [];
   }
 }
 
-export const TEXTO_YA_RESUELTA = 'Esta solicitud ya está resuelta';
+export const TEXTO_YA_RESUELTA = 'Este arreglo ya está terminado';
 
 /**
  * Lo que dice la confirmación. No se promete ninguna notificación: el inquilino ve el cambio al abrir
@@ -215,16 +199,16 @@ export function textoConfirmacion(accion: AccionEstado): {
 } {
   if (accion === 'iniciar') {
     return {
-      titulo: 'Marcar en proceso',
+      titulo: '¿Ya lo estás arreglando?',
       mensaje:
-        'La solicitud pasará a "En proceso". El inquilino la verá así cuando abra o actualice sus solicitudes.',
-      confirmar: 'Marcar en proceso',
+        'Pasará a «Ya los estás arreglando». Tu inquilino lo verá así cuando abra o actualice sus arreglos.',
+      confirmar: 'Sí, ya empecé',
     };
   }
   return {
-    titulo: 'Marcar resuelta',
+    titulo: '¿Ya quedó arreglado?',
     mensaje:
-      'La solicitud quedará cerrada y el inquilino la verá resuelta cuando abra o actualice sus solicitudes. No se puede volver atrás desde la app.',
-    confirmar: 'Marcar resuelta',
+      'Quedará terminado y tu inquilino lo verá así cuando abra o actualice sus arreglos. No se puede volver atrás desde la app.',
+    confirmar: 'Sí, quedó arreglado',
   };
 }

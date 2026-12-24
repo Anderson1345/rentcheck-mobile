@@ -1,87 +1,36 @@
-import { CabeceraContrato } from '@/componentes/v5/inquilino/CabeceraContrato';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { Boton } from '@/componentes/v5/Boton';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { Ceja } from '@/componentes/v5/Ceja';
-import { MisPagosContrato } from '@/componentes/v5/inquilino/MisPagosContrato';
-import { Titular } from '@/componentes/v5/Titular';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { SinContrato, useArrastrarInquilino } from '@/componentes/v6/inquilino/Compartido';
+import { MisPagosContrato } from '@/componentes/v6/inquilino/MisPagosContrato';
+import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
-import { espaciado, v5 } from '@/tema';
 
-// Mis pagos del inquilino (v5, RD5-8d): la cabecera compartida del contrato y, debajo, el cuaderno de
-// pagos con sus recibos (ver MisPagosContrato).
+// Mis pagos del inquilino (v6, pantalla 74): los meses del contrato elegido (ver MisPagosContrato).
 export default function PagosInquilino() {
-  const router = useRouter();
-  const cliente = useQueryClient();
-  const { top, bottom } = useSafeAreaInsets();
   const { lista, contrato } = useContratoSeleccionado();
-  const [refrescando, setRefrescando] = useState(false);
+  const { refrescando, onRefrescar } = useArrastrarInquilino();
   useRefrescarAlEnfocar(lista);
 
-  async function arrastrar() {
-    setRefrescando(true);
-    try {
-      await cliente.invalidateQueries({ queryKey: clavesInquilino.todos });
-    } finally {
-      setRefrescando(false);
-    }
+  if (contrato !== null) {
+    return (
+      <MisPagosContrato
+        key={contrato.id}
+        contrato={contrato}
+        refrescando={refrescando}
+        onRefrescar={onRefrescar}
+      />
+    );
   }
-
   return (
-    <View style={estilos.pantalla}>
-      <View style={[estilos.cabecera, { paddingTop: top + 20 }]}>
-        {contrato ? <CabeceraContrato contrato={contrato} /> : null}
-      </View>
-      <View style={estilos.cuerpo}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-          contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
-        >
-          <View>
-            {contrato ? (
-              <Ceja>{`${contrato.unidad.nombre} · ${contrato.inmueble.direccion}`}</Ceja>
-            ) : null}
-            <Titular>Mis pagos</Titular>
-          </View>
-          <AvisoSinConexion hayDatos={contrato !== null} />
-          {lista.data === undefined && lista.isPending ? (
-            <EsqueletoCarga filas={3} />
-          ) : lista.data === undefined ? (
-            <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
-          ) : contrato === null ? (
-            <EstadoMensaje
-              titulo="Aún no tienes contratos"
-              mensaje="Agrega tu contrato con el código que te dio tu arrendador."
-            >
-              <Boton
-                titulo="Agregar contrato con código"
-                onPress={() => router.push('/agregar-contrato')}
-              />
-            </EstadoMensaje>
-          ) : (
-            <MisPagosContrato key={contrato.id} contrato={contrato} />
-          )}
-        </ScrollView>
-      </View>
-    </View>
+    <Pantalla
+      enPestana
+      refrescando={refrescando}
+      onRefrescar={onRefrescar}
+      cabecera={<CabeceraMomento tema="cielo" raiz="Mis pagos" />}
+    >
+      <AvisoSinConexion hayDatos={false} />
+      <SinContrato />
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({
-  cabecera: { paddingHorizontal: 22, gap: 4 },
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16 },
-  contenido: { gap: espaciado.lg, flexGrow: 1 },
-});

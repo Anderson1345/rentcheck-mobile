@@ -36,10 +36,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 // gcTime infinito: sin el temporizador de limpieza de 5 min que dejaría vivo a Jest.
 jest.mock('../consultas/cliente-consultas', () => ({
   ...jest.requireActual('../consultas/cliente-consultas'),
@@ -333,15 +329,14 @@ describe('barra inferior del arrendador (layouts reales)', () => {
   it('el arrendador ve las 5 pestañas, con "Inicio" activa y las etiquetas siempre visibles', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'panel']);
 
-    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']);
+    expect(m.etiquetasTabs()).toEqual(['Inicio', 'Inmuebles', 'Pagos', 'Contratos', 'Cuenta']);
     expect(m.pestana('Inicio').props).toMatchObject({ accessibilityState: { selected: true } });
     expect(m.pestana('Inmuebles').props).toMatchObject({ accessibilityState: { selected: false } });
-    for (const etiqueta of ['Inicio', 'Inmuebles', 'Contratos', 'Pagos', 'Cuenta']) {
+    for (const etiqueta of ['Inicio', 'Inmuebles', 'Pagos', 'Contratos', 'Cuenta']) {
       expect(m.textos()).toContain(etiqueta);
     }
-    // RD5-3: el Inicio v5 no trae el círculo de iniciales (el perfil está en Cuenta); aquí el Panel no
-    // alcanza a cargar y la cabecera dice «Tu panel».
-    expect(m.textos()).toContain('Tu panel');
+    // El Panel no alcanza a cargar: la cabecera saluda igual.
+    expect(m.textos()).toContain('Hola, Camila');
   });
 
   it('las pestañas navegan por el nombre de ruta que declara el layout (sin rutas huérfanas)', async () => {
@@ -368,11 +363,11 @@ describe('barra inferior del arrendador (layouts reales)', () => {
   it('pagos-arrendador: ya es la cola de validación (no "Próximamente") y la pestaña queda activa', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'pagos-arrendador']);
     expect(m.textos()).not.toContain('Próximamente (E7)');
-    expect(m.textos()).toContain('No hay comprobantes por revisar');
+    expect(m.textos()).toContain('Ya revisaste todo');
     expect(m.pestana('Pagos').props).toMatchObject({ accessibilityState: { selected: true } });
   });
 
-  it('Contratos ya no es "Próximamente": lista (vacía aquí), botón "Nuevo contrato" y pestaña activa', async () => {
+  it('Contratos ya no es "Próximamente": lista (vacía aquí), botón «Hacer un contrato nuevo» y pestaña activa', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'contratos-arrendador']);
     expect(m.textos()).toContain('Aún no tienes contratos');
     expect(m.textos().join('|')).not.toContain('Próximamente');
@@ -380,7 +375,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     const boton = m.raiz.root.find(
       (n) =>
         n.props.accessibilityRole === 'button' &&
-        n.findAll((h) => h.props.children === 'Nuevo contrato').length > 0,
+        n.findAll((h) => h.props.children === 'Hacer un contrato nuevo').length > 0,
     );
     await m.rt.act(async () => boton.props.onPress());
     expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
@@ -394,7 +389,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     // "Mi perfil" ya es una fila activa que abre /perfil.
     const fila = m.raiz.root.find(
       (n) =>
-        n.props.accessibilityRole === 'link' &&
+        n.props.accessibilityRole === 'button' &&
         n.findAll((h) => h.props.children === 'Mi perfil').length > 0,
     );
     await m.rt.act(async () => fila.props.onPress());
@@ -509,7 +504,7 @@ describe('barra inferior del inquilino (layouts reales)', () => {
 describe('rutas de la pila del arrendador (perfil y unidades) con los layouts reales', () => {
   it('perfil: el arrendador lo ve, fuera de la barra de pestañas', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', 'perfil']);
-    expect(m.textos()).toContain('No se puede cambiar.');
+    expect(m.textos()).toContain('Correo, no se puede cambiar');
     expect(m.etiquetasTabs()).toEqual([]);
   });
 
@@ -521,7 +516,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'unidad',
       'nueva',
     ]);
-    expect(nueva.textos()).toContain('Podrás agregar la foto después de crearla.');
+    expect(nueva.textos()).toContain('Después de guardarla puedes ponerle foto.');
     const rutaUnidad = [
       '(arrendador)',
       'inmueble',
@@ -531,7 +526,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
     ];
     const detalle = await montar(ARRENDADOR(), rutaUnidad);
     expect(detalle.textos()).toContain('Apto 302');
-    expect(detalle.textos()).toContain('Editar unidad');
+    expect(detalle.textos()).toContain('Editar');
     const editar = await montar(ARRENDADOR(), [...rutaUnidad, 'editar']);
     expect(editar.textos()).toContain('Eliminar unidad');
     // El editor dibuja su propio «Volver a la unidad»: sin cabecera nativa.
@@ -540,7 +535,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
 
   it('un inquilino NO accede al perfil ni a las unidades del arrendador', async () => {
     const perfil = await montar(INQUILINO(), ['(arrendador)', 'perfil']);
-    expect(perfil.textos()).not.toContain('No se puede cambiar.');
+    expect(perfil.textos()).not.toContain('Correo, no se puede cambiar');
     expect(mockPerfil).not.toHaveBeenCalled();
     const unidad = await montar(INQUILINO(), [
       '(arrendador)',
@@ -549,7 +544,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'unidad',
       'nueva',
     ]);
-    expect(unidad.textos()).not.toContain('Podrás agregar la foto después de crearla.');
+    expect(unidad.textos()).not.toContain('Después de guardarla puedes ponerle foto.');
     expect(mockObtener).not.toHaveBeenCalled();
   });
 });
@@ -560,7 +555,7 @@ describe('asistente de contrato con los layouts reales', () => {
     await asistente.rt.act(async () => {
       await new Promise<void>((r) => setTimeout(r, 20));
     });
-    expect(asistente.textos()).toContain('Paso 1 de 6 · Unidad');
+    expect(asistente.textos()).toContain('Paso 1 de 8');
     expect(asistente.etiquetasTabs()).toEqual([]);
 
     const creado = await montar(ARRENDADOR(), ['(arrendador)', 'contrato', '[id]', 'creado']);
@@ -574,7 +569,7 @@ describe('asistente de contrato con los layouts reales', () => {
 
   it('un inquilino NO accede al asistente ni a "Contrato creado"', async () => {
     const a = await montar(INQUILINO(), ['(arrendador)', 'contrato', 'nuevo']);
-    expect(a.textos().join('|')).not.toContain('Paso 1 de 6');
+    expect(a.textos().join('|')).not.toContain('Paso 1 de 8');
     const b = await montar(INQUILINO(), ['(arrendador)', 'contrato', '[id]', 'creado']);
     expect(b.textos()).not.toContain('Contrato creado');
     expect(mockPerfil).not.toHaveBeenCalled();

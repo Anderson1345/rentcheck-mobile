@@ -14,6 +14,7 @@ import {
   listarRecibos,
   listarRecibosDeContrato,
   obtenerRecibo,
+  obtenerReciboInquilino,
   sinUrlPagoConRecibo,
   sinUrlPazYSalvo,
   sinUrlRecibo,
@@ -30,6 +31,8 @@ export const clavesRecibos = {
   /** Inquilino: cuelgan de "inquilino", con el id del contrato. */
   recibosInquilino: (contratoId: string) =>
     ['inquilino', 'contrato', contratoId, 'recibos'] as const,
+  reciboInquilino: (contratoId: string, pagoId: string) =>
+    ['inquilino', 'contrato', contratoId, 'recibos', 'pago', pagoId] as const,
   pazYSalvoInquilino: (contratoId: string) =>
     ['inquilino', 'contrato', contratoId, 'paz-y-salvo'] as const,
 };
@@ -78,6 +81,15 @@ export function useRecibosInquilino(contratoId: string) {
     queryKey: clavesRecibos.recibosInquilino(contratoId),
     queryFn: async () => (await listarRecibos(contratoId)).map(sinUrlPagoConRecibo),
     staleTime: STALE_TIME_CONTRATOS_MS,
+  });
+}
+
+/** El recibo de un pago aprobado (inquilino): pedirlo lo crea si todavía no existía. */
+export function useReciboInquilino(contratoId: string, pagoId: string) {
+  return useQuery({
+    queryKey: clavesRecibos.reciboInquilino(contratoId, pagoId),
+    queryFn: async () => sinUrlRecibo(await obtenerReciboInquilino(contratoId, pagoId)),
+    staleTime: STALE_TIME_DOCUMENTOS_MS,
   });
 }
 

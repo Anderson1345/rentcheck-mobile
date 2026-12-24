@@ -1,6 +1,6 @@
 // Abrir el comprobante de un pago como archivo (PDF o tipo desconocido). La URL firmada caduca y es
 // sensible: quien llama la acaba de pedir al servidor, aquí solo se descarga y se comparte; nunca se
-// guarda ni se registra. Lo usan ComprobantePago (v2) y la mesa de Revisar comprobante (v5).
+// guarda ni se registra. Lo usa Revisar un pago.
 
 import { descargarYCompartir } from '../utilidades/documentos';
 

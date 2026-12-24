@@ -1,17 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
 
-import { detalleTecnico, mensajeDeErrorInmueble } from '@/api/errores';
-import { Aviso } from '@/componentes/Aviso';
-import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
+import { Eliminar } from '@/componentes/inmuebles/Eliminar';
 import { FormularioUnidad } from '@/componentes/inmuebles/FormularioUnidad';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
-import { Boton } from '@/componentes/v5/Boton';
-import { BotonTexto } from '@/componentes/v5/BotonTexto';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Boton } from '@/componentes/v6/Boton';
+import { dibujoDeUnidad } from '@/componentes/v6/lugares';
+import { useContratos } from '@/consultas/contratos';
 import {
   claveFotoUnidad,
   useActualizarUnidad,
@@ -19,7 +16,8 @@ import {
   useInmueble,
   useSubirFotoUnidad,
 } from '@/consultas/inmuebles';
-import { v5 } from '@/tema';
+import { esActivo } from '@/contratos/lectura';
+import { primerNombre } from '@/pagos/presentacion';
 
 export default function EditarUnidad() {
   const router = useRouter();
@@ -29,37 +27,9 @@ export default function EditarUnidad() {
   const subirFoto = useSubirFotoUnidad(id, unidadId);
   const subida = useSubidaFoto((foto) => subirFoto.mutateAsync(foto));
   const { refetch } = useInmueble(id);
-  const [errorEliminar, setErrorEliminar] = useState<{
-    mensaje: string;
-    detalle: string | null;
-  } | null>(null);
-
+  // Solo para decir que cambiar el precio aquí no cambia ese contrato; si no carga, no se dice.
+  const contrato = useContratos().data?.find((c) => c.unidad_id === unidadId && esActivo(c));
   const volver = useVolver({ pathname: '/inmueble/[id]', params: { id } });
-
-  function confirmarEliminar() {
-    Alert.alert(
-      'Eliminar unidad',
-      'Se eliminará esta unidad y no se puede deshacer. Solo se puede si nunca tuvo contratos.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            setErrorEliminar(null);
-            eliminar.mutateAsync().then(
-              () => router.dismissTo({ pathname: '/inmueble/[id]', params: { id } }),
-              (error: unknown) =>
-                setErrorEliminar({
-                  mensaje: mensajeDeErrorInmueble(error),
-                  detalle: detalleTecnico(error),
-                }),
-            );
-          },
-        },
-      ],
-    );
-  }
 
   return (
     <ConInmueble
@@ -76,6 +46,7 @@ export default function EditarUnidad() {
             modo="editar"
             inmueble={inmueble}
             unidad={unidad}
+            quienArrienda={contrato ? primerNombre(contrato.inquilino.nombre) : undefined}
             onEditarInmueble={() =>
               router.push({ pathname: '/inmueble/[id]/editar', params: { id } })
             }
@@ -83,23 +54,30 @@ export default function EditarUnidad() {
               await actualizar.mutateAsync(cambios);
               volver();
             }}
+            encabezado={
+              <SeccionFoto
+                url={unidad.foto_principal_url}
+                claveCache={claveFotoUnidad(unidad.id)}
+                cachePolicy="memory"
+                dibujo={dibujoDeUnidad(unidad.tipo)}
+                descripcion={`Foto de ${unidad.nombre}`}
+                nota={
+                  unidad.foto_principal_url
+                    ? undefined
+                    : 'Es opcional. Mientras no haya foto, usamos este dibujo.'
+                }
+                subida={subida}
+                onElegida={(foto) => void subida.elegir(foto)}
+                alFallarUrl={() => void refetch({ cancelRefetch: false })}
+              />
+            }
             pie={
               <>
-                <SeccionFoto
-                  titulo="Foto de la unidad"
-                  url={unidad.foto_principal_url}
-                  claveCache={claveFotoUnidad(unidad.id)}
-                  descripcion={`Foto de ${unidad.nombre}`}
-                  subida={subida}
-                  onElegida={(foto) => void subida.elegir(foto)}
-                  alFallarUrl={() => void refetch({ cancelRefetch: false })}
-                />
-
-                {/* R2-A: una unidad parecida se crea copiando esta (todo menos el nombre y la foto). */}
+                {/* Una unidad parecida se crea copiando esta (todo menos el nombre y la foto). */}
                 <Boton
-                  titulo="Duplicar unidad"
-                  icono="anadir"
-                  variante="linea"
+                  titulo="Copiar a otra unidad igual"
+                  icono="mas"
+                  variante="secundario"
                   onPress={() =>
                     router.push({
                       pathname: '/inmueble/[id]/unidad/nueva',
@@ -107,20 +85,14 @@ export default function EditarUnidad() {
                     })
                   }
                 />
-
-                <View style={estilos.eliminar}>
-                  {errorEliminar ? (
-                    <>
-                      <Aviso mensaje={errorEliminar.mensaje} />
-                      <DetalleTecnico detalle={errorEliminar.detalle} />
-                    </>
-                  ) : null}
-                  <BotonTexto
-                    titulo="Eliminar unidad"
-                    color={v5.colores.ladrilloTexto}
-                    onPress={confirmarEliminar}
-                  />
-                </View>
+                <Eliminar
+                  titulo="Eliminar unidad"
+                  mensaje="Se eliminará esta unidad y no se puede deshacer. Solo se puede si nunca tuvo contratos."
+                  eliminar={() => eliminar.mutateAsync()}
+                  alTerminar={() =>
+                    router.dismissTo({ pathname: '/inmueble/[id]', params: { id } })
+                  }
+                />
               </>
             }
           />
@@ -129,7 +101,3 @@ export default function EditarUnidad() {
     </ConInmueble>
   );
 }
-
-const estilos = StyleSheet.create({
-  eliminar: { gap: 8 },
-});

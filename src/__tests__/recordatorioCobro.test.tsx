@@ -1,18 +1,20 @@
-// Recordatorio de cobro por WhatsApp (P1-A2): BotonRecordatorio, el del contrato con mora, abre wa.me con el mensaje; solo en el horario de la Ley 2300 de 2023 (lun–vie
+// Recordatorio de cobro por WhatsApp (P1-A2): useRecordatorio, el de Cobrar y el asistente, abre wa.me con el mensaje; solo en el horario de la Ley 2300 de 2023 (lun–vie
 // 7 a. m.–7 p. m., sáb 8 a. m.–3 p. m., sin domingos ni festivos), una vez al día por contrato y con un
 // teléfono válido. Linking, la API y el llavero son dobles; el reloj se fija en cada prueba (por defecto
 // viernes 2 de octubre de 2026, 12:00 en Bogotá: dentro de horario).
 import * as SecureStore from 'expo-secure-store';
-import { Linking } from 'react-native';
+import { Linking, Pressable, Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import {
-  BotonRecordatorio,
+  AvisoFueraDeHorario,
   NotaRecordatorio,
   TEXTO_NOTA_RECORDATORIO,
-} from '../componentes/cobro/BotonRecordatorio';
+  useAhora,
+} from '../componentes/v6/Recordatorio';
 import { reiniciarRegistroEnMemoria } from '../cobro/registro';
 import { TEXTO_FUERA_DE_HORARIO } from '../cobro/horario';
+import { useRecordatorio } from '../cobro/useRecordatorio';
 import type { DatosRecordatorio } from '../cobro/whatsapp';
 import { botonDe, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
@@ -48,10 +50,35 @@ const DATOS: DatosRecordatorio = {
 };
 
 const MENSAJE_UN_PERIODO =
-  'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, el período de septiembre de 2026 ($ 1.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!';
+  'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, el período de septiembre de 2026 ($1.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!';
 const URL_UN_PERIODO = `https://wa.me/573001234567?text=${encodeURIComponent(MENSAJE_UN_PERIODO)}`;
-const YA_ENVIADO = 'Hoy ya le enviaste un recordatorio a este inquilino';
-const SIN_TELEFONO = 'Sin teléfono válido';
+const YA_ENVIADO = 'ya_enviado';
+const SIN_TELEFONO = 'sin_telefono';
+
+/** Lo mínimo que hace una pantalla con las reglas: un botón, el motivo del bloqueo y el fallo. */
+function BotonDePrueba({ telefono, datos }: { telefono: string; datos: DatosRecordatorio }) {
+  const ahora = useAhora();
+  const { escribir, motivo, bloqueado, fallo } = useRecordatorio({
+    contratoId: 'm1',
+    telefono,
+    datos: () => datos,
+    ahora,
+  });
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: bloqueado }}
+        onPress={() => void escribir()}
+      >
+        <Text>Recordar por WhatsApp</Text>
+      </Pressable>
+      {motivo ? <Text>{motivo}</Text> : null}
+      {motivo === 'fuera_de_horario' ? <AvisoFueraDeHorario /> : null}
+      {fallo ? <Text>No pudimos abrir WhatsApp.</Text> : null}
+    </>
+  );
+}
 
 const esperar = () =>
   act(async () => {
@@ -60,7 +87,7 @@ const esperar = () =>
 
 const montar = async (datos: Partial<DatosRecordatorio> = {}, telefono = '300 123 4567') => {
   const montado = await renderizarPantalla(
-    <BotonRecordatorio contratoId="m1" telefono={telefono} datos={{ ...DATOS, ...datos }} />,
+    <BotonDePrueba telefono={telefono} datos={{ ...DATOS, ...datos }} />,
   );
   await esperar();
   return montado;
@@ -133,7 +160,7 @@ describe('botón "Recordar por WhatsApp" (contrato con mora)', () => {
     await tocar(raiz);
     const url = abrir.mock.calls[0][0] as string;
     const texto = decodeURIComponent(url.split('?text=')[1]);
-    expect(texto).toContain('tienes 3 períodos vencidos por un total de $ 4.200.000');
+    expect(texto).toContain('tienes 3 períodos vencidos por un total de $4.200.000');
     expect(texto).toContain(
       'el más antiguo es el de julio de 2026, que venció el 5 de julio de 2026',
     );
@@ -197,17 +224,6 @@ describe('Ley 2300 de 2023: horario de contacto', () => {
     restaurarReloj();
     fijarReloj('2026-10-09T23:59:00Z'); // 18:59 en Bogotá
     expect(deshabilitado((await montar()).raiz)).toBe(false);
-  });
-
-  it('la pantalla puede explicar el horario por su cuenta: el botón sigue bloqueado y no lo repite', async () => {
-    restaurarReloj();
-    fijarReloj('2026-10-04T17:00:00Z');
-    const { raiz } = await renderizarPantalla(
-      <BotonRecordatorio contratoId="m1" telefono="3001234567" datos={DATOS} explicarHorario={false} />,
-    );
-    await esperar();
-    expect(deshabilitado(raiz)).toBe(true);
-    expect(textosDe(raiz)).not.toContain(TEXTO_FUERA_DE_HORARIO);
   });
 });
 

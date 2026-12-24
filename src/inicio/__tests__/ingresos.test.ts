@@ -1,7 +1,21 @@
 // Meses y título del rango de Ingresos v5: solo los meses que trae `anio.meses`, sin ceros inventados.
-import { ventanaDeIngresos } from '../../panel/ingresos';
+import { type MesIngreso, ventanaDeIngresos } from '../../panel/ingresos';
 import { panelEjemplo } from '../../pruebas/datosPanel';
-import { ingresosPorInmueble, mesesDelAnio, mesesDelRango, textoComparacion, tituloDelRango } from '../ingresos';
+import {
+  comparacionDelAnio,
+  comparacionDelMes,
+  delAnioDelPanel,
+  ingresosPorInmueble,
+  mesesDeInmueble,
+  mesesDelAnio,
+  mesesDelRango,
+  millonesCortos,
+  pasoDelEje,
+  promedioDeCerrados,
+  rangoInicial,
+  sinAnteriorVacio,
+  tituloDelRango,
+} from '../ingresos';
 
 const mes = (m: string, actual: number) => ({
   mes: m,
@@ -79,18 +93,131 @@ describe('mesesDelRango', () => {
   });
 });
 
-describe('textoComparacion', () => {
-  it('variación y total del mismo tramo, del servidor', () => {
-    expect(textoComparacion(MARZO.anio)).toBe('+100% frente a $ 3 del mismo tramo de 2025');
-    expect(
-      textoComparacion({ ...MARZO.anio, variacion_porcentual: -8, total_anterior_centavos: 11_000_000 }),
-    ).toBe('−8% frente a $ 110.000 del mismo tramo de 2025');
+describe('con qué se compara (solo lo que da el servidor)', () => {
+  const conVariacion = (variacion_porcentual: number | null) => ({ ...MARZO.anio, variacion_porcentual });
+  const cerrado: MesIngreso = {
+    mes: '2026-01',
+    ingresosCentavos: 300_000_000,
+    anteriorCentavos: 200_000_000,
+    enCurso: false,
+  };
+
+  it('el año: el porcentaje del servidor, a la misma fecha del año anterior', () => {
+    expect(comparacionDelAnio(conVariacion(20))).toEqual({
+      destacado: '20 % más',
+      resto: ' que a esta fecha en 2025',
+      sube: true,
+    });
+    expect(comparacionDelAnio(conVariacion(-8))).toMatchObject({ destacado: '8 % menos', sube: false });
+    expect(comparacionDelAnio(conVariacion(0))).toMatchObject({ destacado: 'Igual' });
+    expect(comparacionDelAnio(conVariacion(null))).toBeNull();
   });
 
-  it('sin variación del servidor no inventa la comparación', () => {
-    expect(textoComparacion({ ...MARZO.anio, variacion_porcentual: null })).toBe(
-      'Sin dato para comparar con 2025',
+  it('contra un año casi vacío va la diferencia en pesos, no «4200 % más»', () => {
+    const casiVacio = {
+      ...conVariacion(4200),
+      total_actual_centavos: 430_000_000,
+      total_anterior_centavos: 10_000_000,
+    };
+    expect(comparacionDelAnio(casiVacio)).toEqual({
+      destacado: '$4.200.000 más',
+      resto: ' que a esta fecha en 2025',
+      sube: true,
+    });
+    expect(comparacionDelAnio(conVariacion(200))).toMatchObject({ destacado: '200 % más' });
+  });
+
+  it('un mes cerrado: cuánta plata más o menos; en curso o sin dato, nada', () => {
+    expect(comparacionDelMes(cerrado)).toEqual({
+      destacado: '$1.000.000 más',
+      resto: ' que hace un año',
+      sube: true,
+    });
+    expect(comparacionDelMes({ ...cerrado, ingresosCentavos: 50_000_000 })).toMatchObject({
+      destacado: '$1.500.000 menos',
+      sube: false,
+    });
+    expect(comparacionDelMes({ ...cerrado, enCurso: true })).toBeNull();
+    expect(comparacionDelMes({ ...cerrado, anteriorCentavos: null })).toBeNull();
+  });
+
+  it('si en todo el año anterior no hubo ingresos, no hay marca', () => {
+    const vacio = panelEjemplo({
+      ...MARZO,
+      anio: {
+        ...MARZO.anio,
+        meses: MARZO.anio.meses.map((m) => ({ ...m, anterior_centavos: 0 })),
+      },
+    });
+    expect(sinAnteriorVacio(vacio, mesesDelAnio(vacio)).map((m) => m.anteriorCentavos)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(sinAnteriorVacio(MARZO, mesesDelAnio(MARZO))[0].anteriorCentavos).toBe(50);
+  });
+});
+
+describe('rango, eje y promedio', () => {
+  const m = (ingresosCentavos: number, extra: Partial<MesIngreso> = {}): MesIngreso => ({
+    mes: '2026-02',
+    ingresosCentavos,
+    anteriorCentavos: null,
+    enCurso: false,
+    ...extra,
+  });
+
+  it('en enero abre en 6 meses; el resto del año, en el año', () => {
+    expect(rangoInicial(panelEjemplo({ mes: '2027-01' }))).toBe(6);
+    expect(rangoInicial(panelEjemplo({ mes: '2027-02' }))).toBe('anio');
+  });
+
+  it('solo hay desglose si todos los meses son del año del Panel', () => {
+    expect(delAnioDelPanel(MARZO, mesesDelRango(MARZO, 3))).toBe(true);
+    expect(delAnioDelPanel(MARZO, mesesDelRango(MARZO, 6))).toBe(false);
+    expect(delAnioDelPanel(MARZO, [])).toBe(false);
+  });
+
+  it.each([
+    [0, 25_000_000],
+    [50_000_000, 25_000_000],
+    [50_000_100, 50_000_000],
+    [985_000_000, 500_000_000],
+    [1_100_000_000, 1_000_000_000],
+    [30_000_000_000, 25_000_000_000],
+  ])('el mayor %d cabe en dos pasos de %d', (mayor, paso) => {
+    expect(pasoDelEje([m(mayor)])).toBe(paso);
+  });
+
+  it('la marca del año anterior también cabe', () => {
+    expect(pasoDelEje([m(100, { anteriorCentavos: 985_000_000 })])).toBe(500_000_000);
+  });
+
+  it('las etiquetas del eje, cortas', () => {
+    expect([0, 25_000_000, 250_000_000, 430_000_000, 1_000_000_000, 120_000_000_000].map(millonesCortos)).toEqual(
+      ['$0', '$0,25 M', '$2,5 M', '$4,3 M', '$10 M', '$1.200 M'],
     );
+  });
+
+  it('el promedio es de los meses cerrados; con menos de dos no hay', () => {
+    expect(promedioDeCerrados([m(100), m(300), m(1, { enCurso: true })])).toBe(200);
+    expect(promedioDeCerrados([m(100), m(1, { enCurso: true })])).toBeNull();
+  });
+
+  it('un inmueble: sus meses, sin año anterior (el servidor no lo da)', () => {
+    const inmueble = {
+      inmueble_id: 'i1',
+      direccion: 'Calle 1',
+      unidades: 1,
+      ocupadas: 1,
+      ingresos_anio_centavos: 40,
+      meses: [{ mes: '2026-02', ingresos_centavos: 40 }],
+    };
+    expect(mesesDeInmueble(mesesDelAnio(MARZO), inmueble).map((x) => [x.ingresosCentavos, x.anteriorCentavos])).toEqual([
+      [0, null],
+      [40, null],
+      [0, null],
+    ]);
   });
 });
 

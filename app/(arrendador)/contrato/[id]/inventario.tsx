@@ -1,31 +1,32 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { ErrorSinConexion, ErrorTimeout } from '@/api/cliente';
 import { detalleTecnico, mensajeDeErrorFoto } from '@/api/errores';
 import type { ArchivoFoto } from '@/api/inmuebles';
-import { type FotoInventario, type Momento, subirFotoInventario } from '@/api/inventario';
+import { type Momento, subirFotoInventario } from '@/api/inventario';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { OpcionesFoto } from '@/componentes/inmuebles/OpcionesFoto';
 import { PortadaInmueble } from '@/componentes/inmuebles/PortadaInmueble';
-import { Boton } from '@/componentes/v5/Boton';
-import { BotonTexto } from '@/componentes/v5/BotonTexto';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { Fichas } from '@/componentes/v5/formulario/Controles';
-import { GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
-import { Segmento } from '@/componentes/v5/Segmento';
-import { Titular } from '@/componentes/v5/Titular';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { FotosPorZona, textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
+import type { NombreDibujo } from '@/componentes/v6/dibujos';
+import { AvisoV6, Celda, Cuadricula, Fila } from '@/componentes/v6/Listas';
+import { BarraOpciones } from '@/componentes/v6/Opciones';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { useContrato } from '@/consultas/contratos';
 import { useFotosInventario } from '@/consultas/inventario';
 import { validarZona, ZONAS, type ZonaChip } from '@/contratos/zonas';
-import { fuentes, v2, v5 } from '@/tema';
-import { formatearFechaCorta } from '@/utilidades/fechas';
+import { primerNombre } from '@/pagos/presentacion';
 
 type EstadoFoto = 'pendiente' | 'subiendo' | 'subida' | 'error' | 'incierta';
 
@@ -56,16 +57,16 @@ const TEXTO_ESTADO: Record<EstadoFoto, string> = {
 };
 const MENSAJE_INCIERTA = 'Puede haberse subido; revisa la lista antes de reintentar.';
 
-/** Las fotos subidas, por zona, en el orden en que aparece cada zona en la lista del servidor. */
-function agruparPorZona(
-  fotos: readonly FotoInventario[],
-): { zona: string; fotos: FotoInventario[] }[] {
-  const grupos = new Map<string, FotoInventario[]>();
-  for (const foto of fotos) grupos.set(foto.zona, [...(grupos.get(foto.zona) ?? []), foto]);
-  return [...grupos.entries()].map(([zona, deLaZona]) => ({ zona, fotos: deLaZona }));
-}
+const DIBUJO_ZONA: Record<ZonaChip, NombreDibujo> = {
+  Sala: 'sofa',
+  Cocina: 'cocina',
+  Baño: 'tina',
+  Habitación: 'cama',
+  Fachada: 'edificio',
+  Otra: 'camara',
+};
 
-// Inventario (v5): las fotos de cada momento, entrega y devolución. Las que faltan por subir van en filas;
+// Fotos de entrega y de devolución (v6, pantalla 41): cada lugar es un dibujo que se escoge antes de la foto. Las que faltan por subir van en filas;
 // las subidas, por zona en una cuadrícula ampliable (si la URL firmada ya venció, se vuelve a pedir la lista
 // una vez). Las fotos suben una por una, sin bloquear la pantalla.
 export default function InventarioContrato() {
@@ -76,6 +77,7 @@ export default function InventarioContrato() {
     parametro === 'DEVOLUCION' ? 'DEVOLUCION' : 'ENTREGA',
   );
   const lista = useFotosInventario(id, momento);
+  const contrato = useContrato(id);
   /** La lista de un momento, aunque ya se esté mirando el otro. */
   const recargar = (cual: Momento) =>
     cliente.refetchQueries({ queryKey: ['inventario', id, cual], exact: true });
@@ -180,55 +182,81 @@ export default function InventarioContrato() {
 
   const hayPendientes = enCola.some((f) => f.estado === 'pendiente');
   const subidas = lista.data ?? [];
+  /** Las guardadas de un lugar; en «Otra», las de cualquier lugar que no está en la lista. */
+  const subidasEn = (zona: ZonaChip) =>
+    subidas.filter((f) =>
+      zona === 'Otra' ? !(ZONAS as readonly string[]).includes(f.zona) : f.zona === zona,
+    ).length;
+
+  const nombre = contrato.data ? primerNombre(contrato.data.inquilino.nombre) : null;
+  const deEntrega = momento === 'ENTREGA';
 
   return (
-    <PantallaV5
-      titulo={momento === 'ENTREGA' ? 'Inventario de entrega' : 'Inventario de devolución'}
-      respaldo="/contratos-arrendador"
+    <Pantalla
+      cabecera={
+        <CabeceraTitulo
+          titulo={deEntrega ? 'Fotos de entrega' : 'Fotos de devolución'}
+          bajada={
+            deEntrega
+              ? `Prueban cómo recibió ${nombre ?? 'tu inquilino'} el lugar`
+              : `Prueban cómo devuelve ${nombre ?? 'tu inquilino'} el lugar`
+          }
+          onVolver={terminar}
+        />
+      }
       pie={
-        <>
-          {hayPendientes || procesando ? (
+        hayPendientes || procesando ? (
+          <>
             <Boton
               titulo="Subir fotos"
               tituloCargando="Subiendo…"
+              icono="visto"
               cargando={procesando}
               onPress={() => void subirTodas()}
             />
-          ) : null}
-          <Boton titulo="Terminar" variante="linea" onPress={terminar} />
-        </>
+            <Enlace titulo="Terminar" onPress={terminar} />
+          </>
+        ) : (
+          <Boton titulo="Terminar" icono="visto" onPress={terminar} />
+        )
       }
     >
-      <Segmento
-        accessibilityLabel="Momento del inventario"
+      <BarraOpciones
+        accessibilityLabel="Momento de las fotos"
         opciones={[
-          { clave: 'ENTREGA', etiqueta: 'Entrega' },
-          { clave: 'DEVOLUCION', etiqueta: 'Devolución' },
+          { clave: 'ENTREGA', etiqueta: 'Al entregar' },
+          { clave: 'DEVOLUCION', etiqueta: 'Al devolver' },
         ]}
         activa={momento}
         onCambiar={setMomento}
       />
 
-      <GrupoCampos
-        titulo="Agregar fotos"
-        explicacion={
-          momento === 'ENTREGA'
-            ? 'Cómo se entrega la unidad. Son opcionales: elige la zona y agrega las que quieras.'
-            : 'Cómo se recibe la unidad al terminar. Son opcionales: elige la zona y agrega las que quieras.'
-        }
-      >
-        <Fichas
-          grupo="Zona"
-          opciones={ZONAS.map((zona) => ({ clave: zona, etiqueta: zona }))}
-          elegida={chip}
-          onElegir={(zona) => {
-            setChip(zona);
-            setErrorZona(null);
-          }}
-        />
+      <Grupo>
+        <Seccion>Toca un lugar y agrega la foto</Seccion>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Zona">
+          <Cuadricula columnas={3}>
+            {ZONAS.map((zona) => {
+              const cuantas = subidasEn(zona);
+              return (
+                <Celda
+                  key={zona}
+                  titulo={zona}
+                  dibujo={DIBUJO_ZONA[zona]}
+                  detalle={cuantas === 0 ? 'Agregar' : textoFotos(cuantas)}
+                  accessibilityLabel={zona}
+                  elegida={chip === zona}
+                  onPress={() => {
+                    setChip(zona);
+                    setErrorZona(null);
+                  }}
+                />
+              );
+            })}
+          </Cuadricula>
+        </View>
         {chip === 'Otra' ? (
           <CampoTexto
-            etiqueta="Nombre de la zona"
+            etiqueta="¿Qué lugar es?"
             valor={otra}
             onCambio={setOtra}
             keyboardType="default"
@@ -238,25 +266,25 @@ export default function InventarioContrato() {
         ) : null}
         {errorZona ? <Aviso mensaje={errorZona} /> : null}
         <OpcionesFoto onElegida={agregar} antesDeElegir={() => zonaValida() !== null} />
-      </GrupoCampos>
+      </Grupo>
 
       {enCola.length > 0 ? (
-        <View style={estilos.grupo}>
-          <Titular nivel="seccion">Por subir</Titular>
-          <View testID="cola-fotos">
+        <Grupo>
+          <Seccion>Por subir</Seccion>
+          <View testID="cola-fotos" style={estilos.cola}>
             {enCola.map((item) => (
-              <View key={item.clave} style={estilos.item}>
+              <View key={item.clave}>
                 <View
                   accessible
                   accessibilityLabel={`${item.zona}, ${TEXTO_ESTADO[item.estado]}`}
                   accessibilityLiveRegion="polite"
-                  style={estilos.filaItem}
                 >
-                  <PortadaInmueble url={item.foto.uri} variante="miniatura" />
-                  <View style={estilos.textos}>
-                    <Text style={estilos.zona}>{item.zona}</Text>
-                    <Text style={estilos.nota}>{ESTADO_VISIBLE[item.estado]}</Text>
-                  </View>
+                  <Fila
+                    titulo={item.zona}
+                    detalle={ESTADO_VISIBLE[item.estado]}
+                    tono={item.estado === 'error' ? 'rojo' : undefined}
+                    imagen={<PortadaInmueble url={item.foto.uri} variante="miniatura" />}
+                  />
                 </View>
                 {item.estado === 'error' && item.error ? (
                   <>
@@ -269,10 +297,11 @@ export default function InventarioContrato() {
                 ) : null}
                 <View style={estilos.acciones}>
                   {item.estado === 'error' || item.estado === 'incierta' ? (
-                    <BotonTexto titulo="Reintentar" onPress={() => void reintentar(item)} />
+                    <Enlace alInicio titulo="Reintentar" onPress={() => void reintentar(item)} />
                   ) : null}
                   {item.estado !== 'subiendo' && item.estado !== 'subida' ? (
-                    <BotonTexto
+                    <Enlace
+                      alInicio
                       titulo="Quitar"
                       onPress={() => setFotos((a) => a.filter((f) => f.clave !== item.clave))}
                     />
@@ -281,60 +310,31 @@ export default function InventarioContrato() {
               </View>
             ))}
           </View>
-        </View>
+        </Grupo>
       ) : null}
 
-      <View style={estilos.grupo}>
-        <Titular nivel="seccion">Fotos subidas</Titular>
-        {lista.isPending ? <EsqueletoCarga filas={2} /> : null}
+      <Grupo>
+        <Seccion>Fotos guardadas</Seccion>
+        {lista.isPending ? <Esqueleto filas={2} /> : null}
         {lista.isError && lista.data === undefined ? (
           <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
         ) : null}
-        {lista.data !== undefined && subidas.length === 0 ? (
-          <EstadoVacio titulo="Aún no hay fotos." />
-        ) : null}
-        {agruparPorZona(subidas).map((grupo) => (
-          <View
-            key={grupo.zona}
-            testID="grupo-zona"
-            accessibilityLabel={`${grupo.zona}, ${grupo.fotos.length === 1 ? '1 foto' : `${grupo.fotos.length} fotos`}`}
-            style={estilos.grupoZona}
-          >
-            <Text accessibilityRole="header" style={estilos.zona}>
-              {grupo.zona}
-            </Text>
-            <View style={estilos.cuadricula}>
-              {grupo.fotos.map((foto) => (
-                <View key={foto.id} style={estilos.celda}>
-                  <PortadaInmueble
-                    url={foto.foto_url}
-                    variante="cuadro"
-                    inmuebleId={`inventario:${foto.id}`}
-                    descripcion={`Foto de inventario: ${foto.zona}`}
-                    alFallarUrl={() => void lista.refetch({ cancelRefetch: false })}
-                    ampliable
-                  />
-                  <Text style={estilos.fecha}>{formatearFechaCorta(foto.creado_en)}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ))}
-      </View>
-    </PantallaV5>
+        {lista.data !== undefined && subidas.length === 0 ? <Cuerpo>Aún no hay fotos.</Cuerpo> : null}
+        <FotosPorZona
+          fotos={subidas}
+          onRenovar={() => void lista.refetch({ cancelRefetch: false })}
+        />
+      </Grupo>
+      <AvisoV6
+        dibujo="escudo"
+        titulo="Las dos partes las ven"
+        texto="Sirven si al final hay un desacuerdo."
+      />
+    </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: 12 },
-  item: { gap: 6, paddingVertical: 12, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
-  filaItem: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  textos: { flex: 1, gap: 2 },
-  zona: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
-  nota: { fontFamily: fuentes.media, fontSize: 14, color: v5.colores.texto },
+  cola: { gap: 12 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 },
-  grupoZona: { gap: 8 },
-  cuadricula: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 12 },
-  celda: { width: '32%', gap: 4 },
-  fecha: { fontFamily: v2.fuentes.mono, fontSize: 12, color: v5.colores.textoTer },
 });

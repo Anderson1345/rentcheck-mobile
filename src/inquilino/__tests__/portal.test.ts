@@ -10,7 +10,6 @@ import {
   huboCambio,
   puedeSolicitarTerminacion,
   textoConfirmarTerminacion,
-  textoResumenSolicitud,
 } from '../../contratos/acciones';
 import { camposCambiadosPerfilInquilino, esquemaPerfilInquilino } from '../../perfil/esquemas';
 import {
@@ -34,7 +33,6 @@ import {
 import { clavesContratos } from '../../consultas/contratos';
 import { clavesInquilino, esNoEncontrado } from '../../consultas/inquilino';
 import {
-  descripcionContrato,
   elegirContratoPorDefecto,
   mensajeFinalizado,
   resolverSeleccion,
@@ -258,12 +256,6 @@ describe('mensajeFinalizado: según el estado, sin inventar acta ni liquidación
     for (const e of ['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'CANCELADO'] as const) {
       expect(mensajeFinalizado(e)).not.toMatch(/acta|liquidaci/i);
     }
-  });
-});
-
-describe('descripcionContrato', () => {
-  it('unidad · dirección', () => {
-    expect(descripcionContrato(fila('a'))).toBe('Unidad a · Calle 45 # 12-30');
   });
 });
 
@@ -599,11 +591,5 @@ describe('textos compartidos de la terminación', () => {
       'Esta acción es irreversible: si la fecha efectiva es hoy, el contrato termina de inmediato; si es futura, sigue activo hasta esa fecha. Fecha efectiva: 30 de noviembre de 2026.',
     );
     expect(textoConfirmarTerminacion(null)).not.toContain('Fecha efectiva');
-  });
-
-  it('resumen de la solicitud', () => {
-    expect(textoResumenSolicitud('2026-11-30', 'Me mudo')).toBe(
-      'Fecha efectiva: 30 de noviembre de 2026. Motivo: Me mudo. La otra parte debe confirmarla.',
-    );
   });
 });

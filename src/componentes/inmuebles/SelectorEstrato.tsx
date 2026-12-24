@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { v2, v5 } from '../../tema';
-import { EtiquetaCampo, PieCampo } from '../CampoTexto';
+import { tipografiaV6, v6 } from '../../tema';
+import { PieCampo } from '../CampoTexto';
+import { Seccion } from '../v6/Textos';
 
 const ESTRATOS = [1, 2, 3, 4, 5, 6] as const;
 
@@ -18,7 +19,7 @@ interface Props {
 export function SelectorEstrato({ valor, onCambio, error }: Props) {
   return (
     <View style={estilos.contenedor}>
-      <EtiquetaCampo>Estrato</EtiquetaCampo>
+      <Seccion>Estrato</Seccion>
       <View accessibilityRole="radiogroup" accessibilityLabel="Estrato" style={estilos.fila}>
         {ESTRATOS.map((estrato) => {
           const activo = valor === estrato;
@@ -42,17 +43,17 @@ export function SelectorEstrato({ valor, onCambio, error }: Props) {
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { gap: 6 },
+  contenedor: { gap: 14 },
   fila: { flexDirection: 'row', gap: 6 },
   celda: {
     flex: 1,
-    minHeight: v5.medidas.areaTactil,
-    borderRadius: 14,
+    minHeight: 54,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: v5.colores.segmentoFondo,
+    backgroundColor: v6.colores.relleno,
   },
-  activa: { backgroundColor: v5.colores.tinta },
-  texto: { fontFamily: v2.fuentes.monoFuerte, fontSize: 17, color: v5.colores.tinta },
-  textoActivo: { color: v5.colores.crema },
+  activa: { backgroundColor: v6.colores.tinta },
+  texto: { ...tipografiaV6.fila, color: v6.colores.tinta },
+  textoActivo: { color: v6.colores.sobreTinta },
 });

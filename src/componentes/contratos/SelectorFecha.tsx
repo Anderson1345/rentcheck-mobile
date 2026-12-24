@@ -2,10 +2,10 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fuentes, v5 } from '../../tema';
+import { fuentes, v6 } from '../../tema';
 import { formatearFechaLarga } from '../../utilidades/fechas';
 import { estilosCampo, EtiquetaCampo, PieCampo } from '../CampoTexto';
-import { IconoV5 } from '../v5/iconos/IconoV5';
+import { Icono } from '../v6/Icono';
 
 /** El valor de negocio es siempre "AAAA-MM-DD": se toman el año, mes y día que eligió la persona. */
 export function textoDeFechaElegida(fecha: Date): string {
@@ -57,7 +57,7 @@ export function SelectorFecha({
         style={[estilosCampo.caja, estilos.caja, error ? estilosCampo.conError : null]}
       >
         <Text style={estilos.valor}>{visible}</Text>
-        <IconoV5 nombre="calendario" tamano={20} />
+        <Icono nombre="calendario" />
       </Pressable>
       <PieCampo error={error} />
       {abierto ? (
@@ -75,5 +75,5 @@ export function SelectorFecha({
 
 const estilos = StyleSheet.create({
   caja: { justifyContent: 'space-between', paddingVertical: 8 },
-  valor: { flex: 1, fontFamily: fuentes.media, fontSize: 17, color: v5.colores.tinta },
+  valor: { flex: 1, fontFamily: fuentes.media, fontSize: 17, color: v6.colores.tinta },
 });

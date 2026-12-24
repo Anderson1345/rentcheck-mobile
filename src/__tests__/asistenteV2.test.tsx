@@ -1,4 +1,3 @@
-import { FilaCola } from '../componentes/v5/FilaCola';
 // Asistente v2 (RD3-3): la respuesta como página, el compositor pegado encima del teclado (una línea que
 // crece hasta 4 y luego se desplaza por dentro, «Enviar» siempre a la vista, sin el relleno doble de
 // Android) y la misma pantalla para los dos roles (la ruta del arrendador usa la del inquilino v2).
@@ -13,8 +12,8 @@ import {
   LARGO_MAXIMO_CAMPO,
   LINEA_COMPOSITOR,
   LINEAS_MAXIMAS_COMPOSITOR,
-} from '../componentes/v5/asistente/PantallaAsistenteV5';
-import { calcularSolapamiento, useSolapamientoTeclado } from '../componentes/v2/useSolapamientoTeclado';
+} from '../componentes/v6/asistente/PantallaAsistente';
+import { calcularSolapamiento, useSolapamientoTeclado } from '../componentes/v6/useSolapamientoTeclado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
@@ -31,10 +30,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View: Vista } = jest.requireActual('react-native');
-  return { Indicador: () => <Vista accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/asistente', () => ({
   ...jest.requireActual('../api/asistente'),
   enviarMensajeAsistente: (...a: unknown[]) => mockEnviar(...a),
@@ -71,11 +66,17 @@ beforeEach(() => {
   mockEnviar.mockResolvedValue(RESPUESTA);
 });
 
-describe('Asistente v5 en ambas rutas', () => {
-  it('la ruta del arrendador usa la pantalla v5: texto fijo, ceja y sus sugerencias', async () => {
+/** Los títulos de las sugerencias, en orden. */
+const sugeridas = (raiz: Awaited<ReturnType<typeof renderizarPantalla>>['raiz']) =>
+  raiz.root
+    .findAll((n) => typeof n.type === 'string' && n.props.testID === 'sugerencia')
+    .map((n) => n.props.accessibilityLabel);
+
+describe('Asistente en ambas rutas', () => {
+  it('la ruta del arrendador: texto fijo, bajada y sus sugerencias', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
     const textos = textosDe(raiz);
-    expect(textos).toContain('Prepara borradores, tú confirmas');
+    expect(textos).toContain('Te prepara cosas. Tú confirmas.');
     expect(textos).toContain(
       'Prepara borradores que tú confirmas. No envía ni aprueba nada solo. En temas legales orienta; no reemplaza a un abogado.',
     );
@@ -83,14 +84,20 @@ describe('Asistente v5 en ambas rutas', () => {
       expect(hayBoton(raiz, pregunta)).toBe(true);
     }
     expect(hayBoton(raiz, 'Reportar un daño')).toBe(false);
-    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3, 4]);
+    expect(sugeridas(raiz)).toEqual([
+      'Escribir un contrato en una frase',
+      'Prepara los cobros',
+      '¿Cómo me fue este año?',
+      '¿Qué unidades tengo libres?',
+    ]);
   });
 
   it('la ruta del inquilino sigue con las suyas (misma pantalla, otro rol)', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteInquilino />, sesionInquilino);
     expect(hayBoton(raiz, 'Reportar un daño')).toBe(true);
     expect(hayBoton(raiz, 'Prepara los cobros')).toBe(false);
-    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.numero)).toEqual([1, 2, 3]);
+    expect(textosDe(raiz)).toContain('Pregunta lo que quieras de tu arriendo');
+    expect(sugeridas(raiz)).toHaveLength(3);
   });
 
   it('envía la sugerencia, muestra la hora de recepción, navega y limpia el hilo', async () => {
@@ -115,9 +122,9 @@ describe('Asistente v5 en ambas rutas', () => {
       pathname: '/contrato/[id]',
       params: { id: 'c1' },
     });
-    await act(async () => botonDe(raiz, 'Nueva conversación').props.onPress());
+    await act(async () => botonDe(raiz, 'Empezar de nuevo').props.onPress());
     expect(textosDe(raiz)).not.toContain(RESPUESTA.respuesta);
-    expect(raiz.root.findAllByType(FilaCola)).toHaveLength(4);
+    expect(sugeridas(raiz)).toHaveLength(4);
   });
 });
 
@@ -152,16 +159,16 @@ describe('Compositor del asistente (RD3-3)', () => {
 
   it('«Enviar» se ve siempre y se deshabilita con el campo vacío', async () => {
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
-    expect(botonDe(raiz, 'Enviar').props.accessibilityState.disabled).toBe(true);
+    expect(botonDe(raiz, 'Enviar pregunta').props.accessibilityState.disabled).toBe(true);
     await escribirEn(raiz, CAMPO, 'hola');
-    expect(botonDe(raiz, 'Enviar').props.accessibilityState.disabled).toBe(false);
+    expect(botonDe(raiz, 'Enviar pregunta').props.accessibilityState.disabled).toBe(false);
   });
 
   it('con una respuesta larga la página se desplaza arriba y el compositor sigue abajo', async () => {
     mockEnviar.mockResolvedValue({ ...RESPUESTA, respuesta: 'Línea larga. '.repeat(400) });
     const { raiz } = await renderizarPantalla(<AsistenteArrendador />, sesionArrendador);
     await escribirEn(raiz, CAMPO, 'dime todo');
-    await act(async () => botonDe(raiz, 'Enviar').props.onPress());
+    await act(async () => botonDe(raiz, 'Enviar pregunta').props.onPress());
     await esperar();
     const desplazable = raiz.root.findByType(ScrollView);
     expect(desplazable.props.testID).toBe('conversacion');

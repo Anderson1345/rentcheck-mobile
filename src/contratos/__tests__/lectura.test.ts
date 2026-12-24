@@ -2,15 +2,10 @@ import type { ContratoResumen } from '../../api/contratos';
 import { contratoListaEjemplo } from '../../pruebas/datosContratos';
 import {
   avanceContrato,
-  proximosPagos,
-  textoChipContrato,
-  textoDiasRestantes,
   buscarContratos,
   codigoExpirado,
-  conteosFiltros,
   ETIQUETA_DOCUMENTO,
   filtrarContratos,
-  filtroInicial,
   nombreArchivoDocumento,
 } from '../lectura';
 
@@ -31,7 +26,7 @@ const LISTA = [
 ];
 const ids = (l: ContratoResumen[]) => l.map((i) => i.id);
 
-describe('filtrarContratos y conteosFiltros (RD3-2)', () => {
+describe('filtrarContratos (RD3-2)', () => {
   it('Activos: ACTIVO ya vinculado (un programado no es activo)', () => {
     expect(ids(filtrarContratos(LISTA, 'ACTIVOS'))).toEqual(['a', 'm']);
   });
@@ -46,27 +41,6 @@ describe('filtrarContratos y conteosFiltros (RD3-2)', () => {
   });
   it('Finalizados: vencido, terminado anticipadamente y cancelado', () => {
     expect(ids(filtrarContratos(LISTA, 'FINALIZADOS'))).toEqual(['v', 't', 'x']);
-  });
-  it('los conteos salen de la lista', () => {
-    expect(conteosFiltros(LISTA)).toEqual({
-      ACTIVOS: 2,
-      EN_MORA: 2,
-      SIN_VINCULAR: 1,
-      PROGRAMADOS: 1,
-      FINALIZADOS: 3,
-    });
-    expect(conteosFiltros([])).toEqual({
-      ACTIVOS: 0,
-      EN_MORA: 0,
-      SIN_VINCULAR: 0,
-      PROGRAMADOS: 0,
-      FINALIZADOS: 0,
-    });
-  });
-  it('el grupo inicial es Activos o, sin activos, el primero con contratos', () => {
-    expect(filtroInicial(conteosFiltros(LISTA))).toBe('ACTIVOS');
-    expect(filtroInicial(conteosFiltros([c('p', 'PROGRAMADO')]))).toBe('PROGRAMADOS');
-    expect(filtroInicial(conteosFiltros([]))).toBe('ACTIVOS');
   });
 });
 
@@ -114,7 +88,7 @@ describe('codigoExpirado', () => {
   });
 });
 
-describe('detalle (R2-B): avance, chip y próximos pagos', () => {
+describe('detalle (R2-B): avance', () => {
   it('avance del contrato y días restantes en días de Bogotá (hoy se pasa, no se lee el reloj)', () => {
     expect(
       avanceContrato('2026-10-01T00:00:00.000Z', '2027-09-30T00:00:00.000Z', '2026-10-02'),
@@ -127,39 +101,5 @@ describe('detalle (R2-B): avance, chip y próximos pagos', () => {
       fraccion: 1,
       diasRestantes: 0,
     });
-    expect(textoDiasRestantes(1)).toBe('1 día restante');
-    expect(textoDiasRestantes(0)).toBe('0 días restantes');
-  });
-
-  it('chip: estado del contrato y, si está activo o debe, el estado de pago', () => {
-    expect(textoChipContrato('ACTIVO', 'AL_DIA')).toBe('Activo · Al día');
-    expect(textoChipContrato('ACTIVO', 'EN_MORA')).toBe('Activo · En mora');
-    expect(textoChipContrato('ACTIVO', undefined)).toBe('Activo');
-    expect(textoChipContrato('PROGRAMADO', 'PENDIENTE')).toBe('Programado');
-    expect(textoChipContrato('VENCIDO', 'EN_MORA')).toBe('Finalizado · En mora');
-    expect(textoChipContrato('VENCIDO', 'AL_DIA')).toBe('Finalizado');
-  });
-
-  it('próximos pagos: hasta 3 períodos sin pagar, en el orden del servidor', () => {
-    const p = (periodo: string, estado: 'PAGADO' | 'VENCIDO' | 'PENDIENTE') => ({
-      periodo,
-      fechaLimite: periodo,
-      canonVigenteCentavos: 1,
-      montoAprobadoCentavos: 0,
-      estado,
-    });
-    const lista = [
-      p('2026-10-01', 'PAGADO'),
-      p('2026-11-01', 'VENCIDO'),
-      p('2026-12-01', 'VENCIDO'),
-      p('2027-01-01', 'VENCIDO'),
-      p('2027-02-01', 'PENDIENTE'),
-    ];
-    expect(proximosPagos(lista).map((x) => x.periodo)).toEqual([
-      '2026-11-01',
-      '2026-12-01',
-      '2027-01-01',
-    ]);
-    expect(proximosPagos([p('2026-10-01', 'PAGADO')])).toEqual([]);
   });
 });

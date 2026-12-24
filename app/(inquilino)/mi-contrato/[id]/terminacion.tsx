@@ -1,6 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import {
   confirmarTerminacionInquilino,
@@ -8,37 +7,39 @@ import {
   solicitarTerminacionInquilino,
 } from '@/api/inquilino';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
-import { AvisosContrato } from '@/componentes/contratos/LecturaContrato';
-import { CancelarSolicitud } from '@/componentes/inquilino/AccionesInquilino';
+import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import {
   ConfirmarTerminacion,
   SolicitarTerminacion,
   textoConfirmada,
-} from '@/componentes/v5/contratos/AccionesLegales';
-import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
-import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
-import { PantallaV5, useVolver } from '@/componentes/v5/PantallaV5';
+} from '@/componentes/v6/contratos/AccionesLegales';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { Salidas } from '@/componentes/v6/inquilino/Salidas';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo } from '@/componentes/v6/Textos';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { useNombreDeUnidad } from '@/inquilino/ContratoSeleccionado';
 
-const TITULO = 'Terminación anticipada';
+const TITULO = 'Terminar antes';
 
-// Terminación anticipada por mutuo acuerdo (v5, la misma mesa de decisión del arrendador). Según el contrato:
+// Terminación anticipada por mutuo acuerdo (v6, pantallas 82 y 83; el mismo formulario del
+// arrendador). Según el contrato:
 // pedirla (es una SOLICITUD, la otra parte la confirma), confirmar la que pidió el arrendador, o solo ver
 // cómo va y cancelar la propia. Confirmada es solo información: sin acta ni liquidación (B-53).
 export default function TerminacionInquilino() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const volver = useVolver('/mi-panel');
   return (
     <CargaContrato
       id={id}
       titulo={TITULO}
       respaldo="/mi-panel"
       usar={useDetalleInquilino}
-      noEncontrado={() => <ContratoNoEncontrado textoBoton="Volver" onPress={volver} />}
+      noEncontrado={() => <ContratoNoEncontrado />}
     >
       {(contrato) => <Contenido contrato={contrato} />}
     </CargaContrato>
@@ -46,6 +47,7 @@ export default function TerminacionInquilino() {
 }
 
 function Contenido({ contrato }: { contrato: ContratoInquilinoDetalle }) {
+  const volver = useVolver('/mi-panel');
   // Lo que se podía hacer al abrirla: tras enviar, el contrato cambia y el resultado (o el error del
   // servidor) no debe desaparecer.
   const [modo] = useState(() => {
@@ -57,17 +59,16 @@ function Contenido({ contrato }: { contrato: ContratoInquilinoDetalle }) {
 
   const t = contrato.terminacion_anticipada;
   return (
-    <PantallaV5 titulo={TITULO} respaldo="/mi-panel">
-      <AvisosContrato aviso={undefined} terminacion={t} />
+    <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
+      <EnCursoInquilino contrato={contrato} conRevisar={false} />
       {t.estado === 'NINGUNA' ? (
-        <Text style={estilosInquilino.parrafo}>
+        <Cuerpo>
           {contrato.estado === 'ACTIVO'
             ? 'Por ahora no hay una solicitud de terminación.'
             : 'La terminación anticipada solo se puede solicitar con el contrato activo.'}
-        </Text>
+        </Cuerpo>
       ) : null}
-      <CancelarSolicitud contrato={contrato} />
-    </PantallaV5>
+    </Pantalla>
   );
 }
 
@@ -78,9 +79,13 @@ function Solicitar({ contrato }: { contrato: ContratoInquilinoDetalle }) {
   const arrendador = contrato.arrendador?.nombre;
   if (accion.fase === 'exito') {
     return (
-      <ResultadoAccion titulo="Solicitud enviada">
+      <ResultadoAccion
+        dibujo="sobre"
+        titulo="Tu solicitud ya quedó"
+        acciones={<Salidas contratoId={id} />}
+      >
         <LineaResultado>
-          {`${arrendador ?? 'Tu arrendador'} debe confirmarla. Hasta entonces el contrato sigue igual.`}
+          {`${arrendador ?? 'Tu arrendador'} debe aceptarla. Hasta entonces el contrato sigue igual. Te avisamos cuando responda.`}
         </LineaResultado>
       </ResultadoAccion>
     );
@@ -108,7 +113,15 @@ function Confirmar({ contrato }: { contrato: ContratoInquilinoDetalle }) {
   );
   const unidad = useNombreDeUnidad(id);
   if (accion.fase === 'exito') {
-    return <ResultadoAccion sello titulo={textoConfirmada(accion.despues, contrato)} />;
+    return (
+      <ResultadoAccion
+        dibujo="caja"
+        titulo="Aceptaste la solicitud"
+        acciones={<Salidas contratoId={id} />}
+      >
+        <LineaResultado>{textoConfirmada(accion.despues, contrato)}</LineaResultado>
+      </ResultadoAccion>
+    );
   }
   return (
     <ConfirmarTerminacion

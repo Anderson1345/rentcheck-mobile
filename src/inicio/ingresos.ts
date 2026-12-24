@@ -1,8 +1,8 @@
-// Ingresos v5: «3 meses» y «6 meses» son los meses de la tendencia del Panel (cruza de año y sus ceros son
+// Ingresos: «3 meses» y «6 meses» son los meses de la tendencia del Panel (cruza de año y sus ceros son
 // del servidor); «Año AAAA» son los de `anio.meses`. No se inventan meses y el título dice el rango que se ve.
 import type { InmueblePanel, PanelArrendador } from '../api/panel';
 import { type MesIngreso, serieDeIngresos, ventanaDeIngresos } from '../panel/ingresos';
-import { etiquetaMesCorto, textoVariacion } from '../panel/presentacion';
+import { etiquetaMesCorto } from '../panel/presentacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
 /** Los meses que trae el servidor para el año, del más antiguo al más nuevo. */
@@ -44,12 +44,109 @@ export function tituloDelRango(meses: readonly MesIngreso[]): string {
     : `${inicio} ${desde.slice(0, 4)} – ${fin}`;
 }
 
-/** La variación y el total del mismo tramo del año anterior, como los da el servidor. */
-export function textoComparacion(anio: PanelArrendador['anio']): string {
+/** Con qué rango se abre: en enero el año solo trae un mes, así que se abre en 6 meses. */
+export const rangoInicial = (panel: PanelArrendador): RangoIngresos =>
+  panel.mes.endsWith('-01') ? 6 : 'anio';
+
+/** ¿Todos los meses son del año del Panel? Solo de ese año hay desglose por inmueble. */
+export const delAnioDelPanel = (panel: PanelArrendador, meses: readonly Pick<MesIngreso, 'mes'>[]) =>
+  meses.length > 0 && meses.every((m) => m.mes.startsWith(`${panel.anio.anio}-`));
+
+/** Los mismos meses, con lo de un solo inmueble. El servidor no da el año anterior por inmueble. */
+export function mesesDeInmueble(
+  meses: readonly MesIngreso[],
+  inmueble: InmueblePanel,
+): MesIngreso[] {
+  const porMes = new Map(inmueble.meses.map((m) => [m.mes, m.ingresos_centavos]));
+  return meses.map((m) => ({
+    ...m,
+    ingresosCentavos: porMes.get(m.mes) ?? 0,
+    anteriorCentavos: null,
+  }));
+}
+
+/** Si en todo el año anterior no hubo ingresos no hay con qué comparar: ni marca ni diferencia. */
+export function sinAnteriorVacio(panel: PanelArrendador, meses: readonly MesIngreso[]): MesIngreso[] {
+  return panel.anio.meses.some((m) => m.anterior_centavos > 0)
+    ? [...meses]
+    : meses.map((m) => ({ ...m, anteriorCentavos: null }));
+}
+
+export interface Comparacion {
+  /** «12 % más»: lo que va en color. */
+  destacado: string;
+  /** « que a esta fecha en 2025». */
+  resto: string;
+  sube: boolean;
+}
+
+/** Desde el triple, el porcentaje deja de decir algo («4200 % más» contra un año casi vacío). */
+const MAXIMO_PORCENTAJE = 200;
+
+/**
+ * El año frente al mismo tramo del anterior, con el porcentaje que calcula el servidor; null si no lo da. Si es
+ * demasiado grande, la diferencia va en pesos, también con las cifras del servidor.
+ */
+export function comparacionDelAnio(anio: PanelArrendador['anio']): Comparacion | null {
+  const { variacion_porcentual: variacion } = anio;
+  if (variacion === null) return null;
   const anterior = anio.anio - 1;
-  const variacion = textoVariacion(anio.variacion_porcentual);
-  if (!variacion) return `Sin dato para comparar con ${anterior}`;
-  return `${variacion.texto} frente a ${centavosAPesosTexto(anio.total_anterior_centavos)} del mismo tramo de ${anterior}`;
+  if (variacion === 0) return { destacado: 'Igual', resto: ` que a esta fecha en ${anterior}`, sube: true };
+  if (variacion > MAXIMO_PORCENTAJE) {
+    const diferencia = anio.total_actual_centavos - anio.total_anterior_centavos;
+    return {
+      destacado: `${centavosAPesosTexto(diferencia)} más`,
+      resto: ` que a esta fecha en ${anterior}`,
+      sube: true,
+    };
+  }
+  return {
+    destacado: `${Math.abs(variacion)} % ${variacion > 0 ? 'más' : 'menos'}`,
+    resto: ` que a esta fecha en ${anterior}`,
+    sube: variacion > 0,
+  };
+}
+
+/** Un mes ya cerrado frente al mismo mes del año anterior; null si está en curso o no hay ese dato. */
+export function comparacionDelMes(m: MesIngreso): Comparacion | null {
+  if (m.enCurso || m.anteriorCentavos === null) return null;
+  const diferencia = m.ingresosCentavos - m.anteriorCentavos;
+  if (diferencia === 0) return { destacado: 'Igual', resto: ' que hace un año', sube: true };
+  return {
+    destacado: `${centavosAPesosTexto(Math.abs(diferencia))} ${diferencia > 0 ? 'más' : 'menos'}`,
+    resto: ' que hace un año',
+    sube: diferencia > 0,
+  };
+}
+
+/** El promedio de los meses ya cerrados: el que va en curso lo bajaría sin razón. Con menos de dos, no hay. */
+export function promedioDeCerrados(meses: readonly MesIngreso[]): number | null {
+  const cerrados = meses.filter((m) => !m.enCurso);
+  if (cerrados.length < 2) return null;
+  return Math.round(cerrados.reduce((s, m) => s + m.ingresosCentavos, 0) / cerrados.length);
+}
+
+const MILLON = 100_000_000;
+
+/** La mitad del eje: 0,25, 0,5, 1, 2,5, 5, 10, 25… millones, el primero que deja caber todo en dos pasos. */
+export function pasoDelEje(
+  meses: readonly Pick<MesIngreso, 'ingresosCentavos' | 'anteriorCentavos'>[],
+): number {
+  const mayor = Math.max(0, ...meses.flatMap((m) => [m.ingresosCentavos, m.anteriorCentavos ?? 0]));
+  let decena = MILLON / 10;
+  for (;;) {
+    for (const base of [2.5, 5, 10]) if (mayor <= base * decena * 2) return base * decena;
+    decena *= 10;
+  }
+}
+
+/** «$10 M», «$2,5 M», «$0»: para el eje y el promedio. */
+export function millonesCortos(centavos: number): string {
+  const millones = centavos / MILLON;
+  if (millones === 0) return '$0';
+  const [entero, decimales] = String(Number(millones.toFixed(millones < 1 ? 2 : 1))).split('.');
+  const conPuntos = entero.replace(/\B(?=(\d{3})+$)/g, '.');
+  return `$${conPuntos}${decimales ? `,${decimales}` : ''} M`;
 }
 
 /** Totales por inmueble para los meses visibles; si cruzan de año se conserva el total anual. */

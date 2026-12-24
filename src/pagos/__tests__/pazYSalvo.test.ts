@@ -23,7 +23,7 @@ describe('mensajePazYSalvoNoProcede', () => {
         cantidad: 3,
         total_pendiente_centavos: 450_000_000,
       }),
-    ).toBe('No se puede emitir: hay 3 períodos vencidos por $ 4.500.000.');
+    ).toBe('No se puede emitir: hay 3 períodos vencidos por $4.500.000.');
   });
 
   it('DEUDA_VENCIDA con un solo período, en singular', () => {
@@ -33,7 +33,7 @@ describe('mensajePazYSalvoNoProcede', () => {
         cantidad: 1,
         total_pendiente_centavos: 150_000_000,
       }),
-    ).toBe('No se puede emitir: hay 1 período vencido por $ 1.500.000.');
+    ).toBe('No se puede emitir: hay 1 período vencido por $1.500.000.');
   });
 
   it('DEUDA_VENCIDA sin cifras válidas no inventa números', () => {

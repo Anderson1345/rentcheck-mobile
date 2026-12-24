@@ -1,4 +1,4 @@
-// Inicio del inquilino v5 (RD5-7): de qué mes se habla primero. Puro. Los estados de período salen del
+// Inicio del inquilino (RD5-7): de qué mes se habla primero. Puro. Los estados de período salen del
 // estado de cuenta y los de los pagos, del servidor: aquí solo se elige y se traduce.
 
 import type { EstadoContratoApi, PeriodoCuenta } from '../api/contratos';
@@ -93,7 +93,7 @@ export function fraseContraLoQueFalta(
 ): string | null {
   if (montoCentavos === null) return null;
   const diferencia = montoCentavos - faltaCentavos;
-  if (diferencia === 0) return `Es igual a lo que falta de ${mes}.`;
+  if (diferencia === 0) return `Coincide con lo que te toca en ${mes}.`;
   return diferencia < 0
     ? `Son ${centavosAPesosTexto(-diferencia)} menos de lo que falta.`
     : `Son ${centavosAPesosTexto(diferencia)} más de lo que falta.`;

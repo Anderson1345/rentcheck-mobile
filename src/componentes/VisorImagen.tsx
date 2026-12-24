@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colores, espaciado } from '../tema';
+import { tipografiaV6, v6 } from '../tema';
 import {
   alMover,
   alSoltar,
@@ -25,7 +25,7 @@ import {
   limitarDesplazamiento,
   type Toque,
 } from '../utilidades/zoomImagen';
-import { Boton } from './Boton';
+import { Pildora } from './v6/Acciones';
 
 interface PropsVisor {
   visible: boolean;
@@ -36,6 +36,11 @@ interface PropsVisor {
   onCerrar: () => void;
   /** La imagen no cargó (lo habitual: la URL firmada venció): quien la pidió puede renovarla. */
   onError?: () => void;
+  /** Con ella aparece «Descargar» arriba: quien la usa pide el archivo de nuevo y lo comparte. */
+  onDescargar?: () => void;
+  descargando?: boolean;
+  /** Un aviso sobre la imagen («No pudimos descargar…»). */
+  aviso?: string | null;
   /** Documentos sensibles (comprobantes, cédulas): 'memory' no guarda la imagen en disco. */
   cachePolicy?: 'memory' | 'memory-disk';
 }
@@ -75,6 +80,9 @@ function ContenidoVisor({
   descripcion,
   onCerrar,
   onError,
+  onDescargar,
+  descargando = false,
+  aviso = null,
   cachePolicy = 'memory',
 }: Omit<PropsVisor, 'visible'>) {
   const { top, bottom } = useSafeAreaInsets();
@@ -114,9 +122,25 @@ function ContenidoVisor({
     <View
       style={[
         estilos.fondo,
-        { paddingTop: top + espaciado.sm, paddingBottom: bottom + espaciado.md },
+        { paddingTop: top + 12, paddingBottom: bottom + 16 },
       ]}
     >
+      <View style={estilos.barra}>
+        <Pildora titulo="Cerrar" icono="atras" sobreColor onPress={onCerrar} />
+        {onDescargar && uri ? (
+          <Pildora
+            titulo={descargando ? 'Descargando…' : 'Descargar'}
+            sobreColor
+            deshabilitado={descargando}
+            onPress={onDescargar}
+          />
+        ) : null}
+      </View>
+      {aviso ? (
+        <Text accessibilityRole="alert" style={estilos.aviso}>
+          {aviso}
+        </Text>
+      ) : null}
       <View
         testID="visor-gestos"
         accessibilityValue={{ text: textoDeZoom(estado.escala) }}
@@ -175,7 +199,6 @@ function ContenidoVisor({
           />
         </View>
       ) : null}
-      <Boton titulo="Cerrar" variante="sobreTinta" ancho="completo" onPress={onCerrar} />
     </View>
   );
 }
@@ -258,22 +281,24 @@ export function ImagenAmpliable({
 const estilos = StyleSheet.create({
   fondo: {
     flex: 1,
-    backgroundColor: colores.tinta,
-    paddingHorizontal: espaciado.md,
-    gap: espaciado.md,
+    backgroundColor: v6.colores.tinta,
+    paddingHorizontal: 16,
+    gap: 16,
   },
+  barra: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  aviso: { ...tipografiaV6.etiqueta, textAlign: 'center', color: v6.colores.sobreTinta },
   gestos: { flex: 1, overflow: 'hidden' },
-  zoom: { flexDirection: 'row', justifyContent: 'center', gap: espaciado.md },
+  zoom: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   botonZoom: {
     width: 56,
     height: 48,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: colores.sobreTinta,
+    borderColor: v6.colores.sobreTinta,
     alignItems: 'center',
     justifyContent: 'center',
   },
   botonZoomApagado: { opacity: 0.35 },
-  signoZoom: { fontSize: 26, lineHeight: 30, color: colores.sobreTinta },
+  signoZoom: { fontSize: 26, lineHeight: 30, color: v6.colores.sobreTinta },
   imagen: { flex: 1, width: '100%' },
 });

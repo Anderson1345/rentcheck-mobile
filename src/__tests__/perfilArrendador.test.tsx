@@ -28,10 +28,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: {
@@ -94,7 +90,7 @@ describe('Mi perfil', () => {
           .findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string')
           .map((n) => n.props.children),
       );
-    expect(filas).toEqual([['Correo', 'marta@ejemplo.com']]);
+    expect(filas).toEqual([['Correo, no se puede cambiar', 'marta@ejemplo.com']]);
   });
 
   it('muestra el correo como solo lectura y los campos con sus valores', async () => {
@@ -102,18 +98,18 @@ describe('Mi perfil', () => {
     expect(mockGet).toHaveBeenCalledWith('/arrendadores/perfil');
     const textos = textosDe(raiz);
     expect(textos).toContain('marta@ejemplo.com');
-    expect(textos).toContain('No se puede cambiar.');
+    expect(textos).toContain('Correo, no se puede cambiar');
     expect(campoDe(raiz, 'Correo')).toBeUndefined();
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Marta Ríos');
-    expect(campoDe(raiz, 'Teléfono')?.props.value).toBe('3001234567');
+    expect(campoDe(raiz, 'Celular')?.props.value).toBe('3001234567');
     expect(campoDe(raiz, 'Cédula o NIT')?.props.value).toBe('');
     expect(campoDe(raiz, 'Cédula o NIT')?.props.keyboardType).toBe('number-pad');
-    expect(textos).toContain('La cédula es obligatoria para confirmar un contrato.');
+    expect(textos).toContain('Se necesita para hacer contratos.');
   });
 
   it('envía solo lo que cambió', async () => {
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Teléfono', ' 3109998888 ');
+    await escribirEn(raiz, 'Celular', ' 3109998888 ');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { telefono: '3109998888' });
@@ -153,7 +149,7 @@ describe('Mi perfil', () => {
   it('error del servidor: mensaje por código', async () => {
     mockPatch.mockRejectedValue(new ErrorApi({ status: 400, codigo: 'VALIDACION', mensaje: 'x' }));
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Teléfono', '3000000000');
+    await escribirEn(raiz, 'Celular', '3000000000');
     await guardar(raiz);
     expect(textosDe(raiz)).toContain('Revisa los datos: alguno no es válido.');
   });
@@ -184,7 +180,7 @@ describe('Foto de la cédula', () => {
     mockSubir.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<Perfil />);
 
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Poner foto');
     await pulsar(raiz, 'Elegir de la galería');
     expect(mockSubir).toHaveBeenCalledWith('/arrendadores/perfil/foto-cedula', 'foto', FOTO);
     expect(raiz.root.findAllByType(Image)[0].props.source).toMatchObject({ uri: FOTO.uri });
@@ -240,7 +236,7 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
 
   it('campo opcional con su ayuda y, sin llave, un aviso suave', async () => {
     const { raiz } = await renderizarPantalla(<Perfil />);
-    expect(campoDe(raiz, 'Llave Bre-B (opcional)')?.props.value).toBe('');
+    expect(campoDe(raiz, 'Tu llave Bre-B (opcional)')?.props.value).toBe('');
     const textos = textosDe(raiz);
     expect(textos).toContain(AYUDA);
     expect(textos).toContain(AVISO);
@@ -250,16 +246,16 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
   it('con llave guardada se muestra en el campo y no hay aviso', async () => {
     mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
     const { raiz } = await renderizarPantalla(<Perfil />);
-    expect(campoDe(raiz, 'Llave Bre-B (opcional)')?.props.value).toBe('@marta.rios');
+    expect(campoDe(raiz, 'Tu llave Bre-B (opcional)')?.props.value).toBe('@marta.rios');
     expect(textosDe(raiz)).not.toContain(AVISO);
     // La tarjeta que ve el inquilino, a nombre de quien cobra.
-    expect(textosDe(raiz)).toContain('Dónde te pagan');
+    expect(textosDe(raiz)).toContain('Aquí te pagan');
     expect(raiz.root.findAllByProps({ testID: 'tarjeta-llave' }).length).toBeGreaterThan(0);
   });
 
   it('guardar una llave válida envía solo llave_breb, recortada', async () => {
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Llave Bre-B (opcional)', '  @marta.rios ');
+    await escribirEn(raiz, 'Tu llave Bre-B (opcional)', '  @marta.rios ');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { llave_breb: '@marta.rios' });
@@ -269,7 +265,7 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
   it('borrar la llave envía null', async () => {
     mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Llave Bre-B (opcional)', '');
+    await escribirEn(raiz, 'Tu llave Bre-B (opcional)', '');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { llave_breb: null });
@@ -278,7 +274,7 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
   it('borrarla con solo espacios también envía null', async () => {
     mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '3001234567' });
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Llave Bre-B (opcional)', '   ');
+    await escribirEn(raiz, 'Tu llave Bre-B (opcional)', '   ');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { llave_breb: null });
   });
@@ -286,7 +282,7 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
   it('no se envía la llave si no cambió, aunque se cambie otro campo', async () => {
     mockGet.mockResolvedValue({ ...PERFIL, llave_breb: '@marta.rios' });
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Teléfono', '3109998888');
+    await escribirEn(raiz, 'Celular', '3109998888');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledWith('/arrendadores/perfil', { telefono: '3109998888' });
   });
@@ -304,13 +300,13 @@ describe('P1-A1: llave Bre-B del arrendador', () => {
       new ErrorApi({ status: 400, codigo: 'LLAVE_BREB_INVALIDA', mensaje: 'x' }),
     );
     const { raiz } = await renderizarPantalla(<Perfil />);
-    await escribirEn(raiz, 'Llave Bre-B (opcional)', 'llave inválida');
+    await escribirEn(raiz, 'Tu llave Bre-B (opcional)', 'llave inválida');
     await guardar(raiz);
     const mensajes = textosDe(raiz).filter((t) => t === MENSAJES_ERROR.LLAVE_BREB_INVALIDA);
     expect(mensajes).toHaveLength(1);
     expect(textosDe(raiz)).not.toContain('Cambios guardados.');
 
-    await escribirEn(raiz, 'Llave Bre-B (opcional)', '@marta.rios');
+    await escribirEn(raiz, 'Tu llave Bre-B (opcional)', '@marta.rios');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenLastCalledWith('/arrendadores/perfil', {
       llave_breb: '@marta.rios',

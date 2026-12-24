@@ -1,18 +1,18 @@
 import { Tabs } from 'expo-router';
 
-import { BarraInferiorTexto } from '@/componentes/v2/BarraInferiorTexto';
-import { PESTANAS_V5_INQUILINO } from '@/componentes/v5/pestanas';
-import { colores } from '@/tema';
+import { BarraInferior } from '@/componentes/v6/BarraInferior';
+import { PESTANAS_V6_INQUILINO } from '@/componentes/v6/pestanas';
+import { v6 } from '@/tema';
 
-// Barra inferior del inquilino. El nombre de cada pantalla es la clave de PESTANAS_V5_INQUILINO:
-// BarraInferiorTexto navega por ese nombre. El acceso por rol lo protege el layout raíz (Stack.Protected).
+// Barra inferior del inquilino. El nombre de cada pantalla es la clave de PESTANAS_V6_INQUILINO:
+// BarraInferior navega por ese nombre. El acceso por rol lo protege el layout raíz (Stack.Protected).
 export default function LayoutPestanas() {
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colores.fondo } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: v6.colores.fondo } }}
       tabBar={(props) => (
-        <BarraInferiorTexto
-          pestanas={PESTANAS_V5_INQUILINO}
+        <BarraInferior
+          pestanas={PESTANAS_V6_INQUILINO}
           activa={props.state.routes[props.state.index].name}
           onSeleccionar={(clave) => {
             // SDK 58: la barra recibe navigateToTab(route.key) en lugar de navigation.navigate(nombre).

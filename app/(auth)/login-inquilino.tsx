@@ -1,17 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
-import { PantallaEntrar } from '@/componentes/v5/acceso/PantallaEntrar';
+import { PantallaEntrar } from '@/componentes/v6/acceso/PantallaEntrar';
+import { consumirCodigoPendiente } from '@/sesion/codigoPendiente';
 
-// Entrada a «Entrar»: pestaña «Con correo» con el rol inquilino. Con `codigo` (la activación de
-// quien ya tenía cuenta), ese código espera en memoria a que inicie sesión.
+// «Entrar» con el rol inquilino elegido. El código de quien ya tenía cuenta llega por memoria (o por un enlace viejo
+// con `codigo`) y espera ahí a que inicie sesión.
 export default function LoginInquilino() {
-  const { correo, codigo } = useLocalSearchParams<{ correo?: string; codigo?: string }>();
+  const { codigo } = useLocalSearchParams<{ codigo?: string }>();
+  const [pendiente] = useState(consumirCodigoPendiente);
   return (
     <PantallaEntrar
-      pestana="correo"
       rol="inquilino"
-      correoInicial={typeof correo === 'string' ? correo : ''}
-      codigoVinculo={typeof codigo === 'string' ? codigo : undefined}
+      codigoVinculo={pendiente ?? (typeof codigo === 'string' ? codigo : undefined)}
     />
   );
 }

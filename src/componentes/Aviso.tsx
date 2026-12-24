@@ -1,40 +1,35 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colores, coloresEstado, v2, type TonoEstado } from '../tema';
-import { Texto } from './Texto';
+import { tipografiaV6, v6 } from '../tema';
 
 interface Props {
   mensaje: string;
   /** peligro para errores; advertencia para avisos como «Tu sesión venció»; éxito al confirmar. */
-  tono?: Extract<TonoEstado, 'peligro' | 'advertencia' | 'informacion' | 'exito'>;
+  tono?: 'peligro' | 'advertencia' | 'informacion' | 'exito';
 }
 
-/** Color de la barra lateral: ladrillo para errores, ámbar para avisos, éxito en verde y tinta para información. */
+const c = v6.colores;
+/** La barra de la izquierda: rojo para errores, ámbar para avisos, verde al confirmar y azul para información. */
 const BARRA: Record<NonNullable<Props['tono']>, string> = {
-  peligro: v2.colores.ladrillo,
-  advertencia: v2.colores.ambar,
-  informacion: v2.colores.tinta,
-  exito: v2.colores.exito,
+  peligro: c.rojo,
+  advertencia: c.ambar,
+  informacion: c.azul,
+  exito: c.verde,
 };
 
-/** Mensaje en línea (v2): texto con una barra fina a la izquierda, sin caja de color. Lo lee el lector. */
+/** Mensaje en línea: texto con una barra fina a la izquierda, sin caja de color. Lo lee el lector. */
 export function Aviso({ mensaje, tono = 'peligro' }: Props) {
   return (
     <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={estilos.caja}>
       <View style={[estilos.senal, { backgroundColor: BARRA[tono] }]} />
-      <Texto
-        variante="secundario"
-        color={tono === 'peligro' ? colores.texto : coloresEstado[tono].texto}
-        style={estilos.texto}
-      >
-        {mensaje}
-      </Texto>
+      <Text style={estilos.texto}>{mensaje}</Text>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  caja: { flexDirection: 'row', alignItems: 'stretch', gap: 12, paddingVertical: 4 },
-  senal: { width: 3 },
-  texto: { flex: 1 },
+  // Se estira aunque quien la contiene centre lo suyo: sin ancho propio, el texto no se vería.
+  caja: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'stretch', gap: 12, paddingVertical: 4 },
+  senal: { width: 4, borderRadius: 2 },
+  texto: { flex: 1, ...tipografiaV6.apoyo, fontFamily: tipografiaV6.chica.fontFamily, color: c.tinta },
 });

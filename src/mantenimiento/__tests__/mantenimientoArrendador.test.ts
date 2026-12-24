@@ -1,4 +1,4 @@
-// Mantenimiento del arrendador (E8-B), lógica sin pantallas: reglas puras (segmentos, contadores,
+// Mantenimiento del arrendador (E8-B), lógica sin pantallas: reglas puras (grupos,
 // filtros, acciones por estado), capa de datos, claves de consulta separadas del inquilino y
 // verificación del cambio de estado.
 import { QueryClient } from '@tanstack/react-query';
@@ -19,17 +19,15 @@ import {
 } from '../../consultas/mantenimiento';
 import {
   accionesDeEstado,
-  contarPorEstado,
   filtrarPorEstado,
   filtrosAParametros,
   hayFiltros,
-  listaDeSegmento,
   OPCIONES_FILTRO_URGENCIA,
   opcionesDeUnidad,
   ordenarPorUrgencia,
-  SEGMENTOS_ARRENDADOR,
   SIN_FILTROS,
   textoConfirmacion,
+  textoFiltros,
   TEXTO_YA_RESUELTA,
 } from '../reglas';
 import { alTerminarLaPrueba } from '../../pruebas/limpieza';
@@ -65,7 +63,7 @@ const solicitud = (id: string, estado: EstadoSolicitud, extra: Partial<Solicitud
 
 // ---------------------------------------------------------------------------------------------
 
-describe('segmentos y contadores del arrendador', () => {
+describe('grupos por estado del arrendador', () => {
   const lista = [
     solicitud('1', 'PENDIENTE'),
     solicitud('2', 'EN_PROCESO'),
@@ -74,19 +72,6 @@ describe('segmentos y contadores del arrendador', () => {
     solicitud('5', 'RESUELTO'),
     solicitud('6', 'RESUELTO'),
   ];
-
-  it('un segmento por estado, en este orden, con su etiqueta', () => {
-    expect(SEGMENTOS_ARRENDADOR).toEqual([
-      { valor: 'PENDIENTE', etiqueta: 'Pendiente' },
-      { valor: 'EN_PROCESO', etiqueta: 'En proceso' },
-      { valor: 'RESUELTO', etiqueta: 'Resuelta' },
-    ]);
-  });
-
-  it('cuenta por estado desde UNA lista (los contadores no dependen del segmento elegido)', () => {
-    expect(contarPorEstado(lista)).toEqual({ PENDIENTE: 2, EN_PROCESO: 1, RESUELTO: 3 });
-    expect(contarPorEstado([])).toEqual({ PENDIENTE: 0, EN_PROCESO: 0, RESUELTO: 0 });
-  });
 
   it('filtra por estado conservando el orden del servidor', () => {
     expect(filtrarPorEstado(lista, 'PENDIENTE').map((s) => s.id)).toEqual(['1', '4']);
@@ -128,7 +113,7 @@ describe('R4-C (a8): "Pendiente" ordenado por urgencia', () => {
     expect(lista.map((x) => x.id)).toEqual(['b', 'a']);
   });
 
-  it('solo "Pendiente" se ordena por urgencia; En proceso y Resuelta conservan el orden del servidor', () => {
+  it('se ordena lo que está sin empezar; lo demás conserva el orden del servidor', () => {
     const lista = [
       s('p-baja', 'BAJO', '05'),
       s('e-baja', 'BAJO', '05', 'EN_PROCESO'),
@@ -137,19 +122,19 @@ describe('R4-C (a8): "Pendiente" ordenado por urgencia', () => {
       s('r-baja', 'BAJO', '02', 'RESUELTO'),
       s('r-alta', 'ALTO', '03', 'RESUELTO'),
     ];
-    expect(listaDeSegmento(lista, 'PENDIENTE').map((x) => x.id)).toEqual(['p-alta', 'p-baja']);
-    expect(listaDeSegmento(lista, 'EN_PROCESO').map((x) => x.id)).toEqual(['e-baja', 'e-alta']);
-    expect(listaDeSegmento(lista, 'RESUELTO').map((x) => x.id)).toEqual(['r-baja', 'r-alta']);
+    expect(ordenarPorUrgencia(filtrarPorEstado(lista, 'PENDIENTE')).map((x) => x.id)).toEqual(['p-alta', 'p-baja']);
+    expect(filtrarPorEstado(lista, 'EN_PROCESO').map((x) => x.id)).toEqual(['e-baja', 'e-alta']);
+    expect(filtrarPorEstado(lista, 'RESUELTO').map((x) => x.id)).toEqual(['r-baja', 'r-alta']);
   });
 });
 
 describe('filtros de urgencia y unidad', () => {
-  it('urgencia: Todas, Alta, Media y Baja', () => {
+  it('urgencia: las mismas palabras que en la lista', () => {
     expect(OPCIONES_FILTRO_URGENCIA).toEqual([
       { valor: 'TODAS', etiqueta: 'Todas' },
-      { valor: 'ALTO', etiqueta: 'Alta' },
-      { valor: 'MEDIO', etiqueta: 'Media' },
-      { valor: 'BAJO', etiqueta: 'Baja' },
+      { valor: 'ALTO', etiqueta: 'Urgente' },
+      { valor: 'MEDIO', etiqueta: 'Pronto' },
+      { valor: 'BAJO', etiqueta: 'Puede esperar' },
     ]);
   });
 
@@ -179,38 +164,48 @@ describe('filtros de urgencia y unidad', () => {
       { id: 'i3', direccion: 'Sin unidades', unidades: [] },
     ] as unknown as Inmueble[];
     expect(opcionesDeUnidad(inmuebles)).toEqual([
-      { valor: 'u1', etiqueta: 'Apto 101 · Calle 45 # 12-30' },
-      { valor: 'u2', etiqueta: 'Apto 102 · Calle 45 # 12-30' },
-      { valor: 'u3', etiqueta: 'Apto 101 · Carrera 7 # 80-10' },
+      { valor: 'u1', etiqueta: 'Apto 101', detalle: 'Calle 45 # 12-30' },
+      { valor: 'u2', etiqueta: 'Apto 102', detalle: 'Calle 45 # 12-30' },
+      { valor: 'u3', etiqueta: 'Apto 101', detalle: 'Carrera 7 # 80-10' },
     ]);
     expect(opcionesDeUnidad([])).toEqual([]);
+  });
+
+  it('dice qué se está viendo', () => {
+    const unidades = [{ valor: 'u1', etiqueta: 'Apto 101', detalle: 'Calle 45' }];
+    expect(textoFiltros({ urgencia: 'ALTO', unidadId: null }, unidades)).toBe('los urgentes');
+    expect(textoFiltros({ urgencia: 'TODAS', unidadId: 'u1' }, unidades)).toBe(
+      'los arreglos de Apto 101',
+    );
+    expect(textoFiltros({ urgencia: 'BAJO', unidadId: 'otra' }, [])).toBe(
+      'los que pueden esperar de una unidad',
+    );
   });
 });
 
 describe('acciones, frases y confirmación por estado', () => {
   it('PENDIENTE ofrece dos acciones, EN_PROCESO una y RESUELTO ninguna', () => {
     expect(accionesDeEstado('PENDIENTE')).toEqual([
-      { accion: 'iniciar', titulo: 'Marcar en proceso' },
-      { accion: 'resolver', titulo: 'Marcar resuelta' },
+      { accion: 'resolver', titulo: 'Ya quedó arreglado' },
+      { accion: 'iniciar', titulo: 'Lo estoy arreglando' },
     ]);
     expect(accionesDeEstado('EN_PROCESO')).toEqual([
-      { accion: 'resolver', titulo: 'Marcar resuelta' },
+      { accion: 'resolver', titulo: 'Ya quedó arreglado' },
     ]);
     expect(accionesDeEstado('RESUELTO')).toEqual([]);
-    expect(TEXTO_YA_RESUELTA).toBe('Esta solicitud ya está resuelta');
+    expect(TEXTO_YA_RESUELTA).toBe('Este arreglo ya está terminado');
   });
 
-  it('la confirmación dice qué va a pasar; resolver avisa que queda cerrada y no promete notificaciones', () => {
+  it('la confirmación dice qué va a pasar; resolver avisa que queda terminado y no promete notificaciones', () => {
     const iniciar = textoConfirmacion('iniciar');
-    expect(iniciar.titulo).toBe('Marcar en proceso');
-    expect(iniciar.confirmar).toBe('Marcar en proceso');
-    expect(iniciar.mensaje).toContain('En proceso');
+    expect(iniciar.titulo).toBe('¿Ya lo estás arreglando?');
+    expect(iniciar.confirmar).toBe('Sí, ya empecé');
+    expect(iniciar.mensaje).toContain('Ya los estás arreglando');
 
     const resolver = textoConfirmacion('resolver');
-    expect(resolver.titulo).toBe('Marcar resuelta');
-    expect(resolver.confirmar).toBe('Marcar resuelta');
-    expect(resolver.mensaje).toContain('cerrada');
-    expect(resolver.mensaje).toContain('resuelta');
+    expect(resolver.titulo).toBe('¿Ya quedó arreglado?');
+    expect(resolver.confirmar).toBe('Sí, quedó arreglado');
+    expect(resolver.mensaje).toContain('terminado');
     expect(resolver.mensaje).toContain('No se puede volver atrás');
     for (const texto of [iniciar.mensaje, resolver.mensaje]) {
       expect(texto.toLowerCase()).not.toMatch(/notific|alert|recibirá un aviso/);

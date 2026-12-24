@@ -4,9 +4,6 @@
 import type { PeriodoCuenta } from '../api/contratos';
 import { nombreDelMes, plural, textoDias } from '../panel/presentacion';
 
-export const textoContratosVencidos = (contratos: number) =>
-  `${contratos} ${plural(contratos, 'contrato', 'contratos')} con saldo vencido`;
-
 /** El servidor entrega como máximo 50: se avisa cuando hay más. */
 export const textoTope = (contratos: number, mostrados: number): string | null =>
   contratos > mostrados ? `Se muestran los ${mostrados} que más deben` : null;
@@ -64,6 +61,17 @@ export function volvio(r: Recorrido): Recorrido {
     abiertos: abiertos.includes(pendiente) ? abiertos : [...abiertos, pendiente],
     ultimo: pendiente,
   };
+}
+
+/** Con quién seguir después de este contrato: el que toca y todavía no se abre. */
+export function siguientePorCobrar(
+  r: Recorrido,
+  contratos: readonly string[],
+  actual: string,
+): string | null {
+  const corte = contratos.indexOf(actual) + 1;
+  const enOrden = [...contratos.slice(corte), ...contratos.slice(0, corte)];
+  return enOrden.find((id) => id !== actual && !r.abiertos.includes(id)) ?? null;
 }
 
 /** `sigue`: el primero sin abrir después del último (o desde arriba si no queda ninguno debajo). */

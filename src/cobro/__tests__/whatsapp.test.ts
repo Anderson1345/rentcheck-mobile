@@ -33,8 +33,8 @@ describe('numeroWhatsApp', () => {
 
 describe('urlWhatsApp', () => {
   it('wa.me con el mensaje codificado', () => {
-    expect(urlWhatsApp('573001234567', 'Hola, ¿cómo estás? $ 1.000 & más')).toBe(
-      'https://wa.me/573001234567?text=Hola%2C%20%C2%BFc%C3%B3mo%20est%C3%A1s%3F%20%24%201.000%20%26%20m%C3%A1s',
+    expect(urlWhatsApp('573001234567', 'Hola, ¿cómo estás? $1.000 & más')).toBe(
+      'https://wa.me/573001234567?text=Hola%2C%20%C2%BFc%C3%B3mo%20est%C3%A1s%3F%20%241.000%20%26%20m%C3%A1s',
     );
   });
 });
@@ -51,7 +51,7 @@ describe('mensajeRecordatorio', () => {
 
   it('un período: mes y año, monto y fecha de vencimiento', () => {
     expect(mensajeRecordatorio(base)).toBe(
-      'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, el período de septiembre de 2026 ($ 1.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!',
+      'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, el período de septiembre de 2026 ($1.500.000) venció el 5 de septiembre de 2026. ¿Me confirmas cuándo podrás pagarlo? Si ya lo pagaste, envíame el comprobante desde la app. ¡Gracias!',
     );
   });
 
@@ -65,7 +65,7 @@ describe('mensajeRecordatorio', () => {
         fechaLimiteMasAntiguo: '2026-07-05',
       }),
     ).toBe(
-      'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, tienes 3 períodos vencidos por un total de $ 4.200.000; el más antiguo es el de julio de 2026, que venció el 5 de julio de 2026. ¿Me confirmas cuándo podrás ponerte al día? Si ya pagaste, envíame el comprobante desde la app. ¡Gracias!',
+      'Hola Andrés, te escribo por el arriendo de Apto 501, Los Almendros. Según mis registros, tienes 3 períodos vencidos por un total de $4.200.000; el más antiguo es el de julio de 2026, que venció el 5 de julio de 2026. ¿Me confirmas cuándo podrás ponerte al día? Si ya pagaste, envíame el comprobante desde la app. ¡Gracias!',
     );
   });
 

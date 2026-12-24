@@ -179,6 +179,8 @@ interface RespuestaPreparada {
   tarjetas: TarjetaPreparada[];
   fuentes: FuentePreparada[];
   borrador: BorradorAsistente | null;
+  /** Si lo que contó la persona es un peligro, según el servidor; undefined si no lo dice. */
+  emergencia?: boolean;
   calculadoEn: string;
 }
 
@@ -204,6 +206,7 @@ export function prepararRespuesta(
       .parse(respuesta.fuentes_legales)
       .map((fuente) => ({ ...fuente, url: HTTPS.test(fuente.url) ? fuente.url : null })),
     borrador: borrador.success ? borrador.data : null,
+    emergencia: typeof respuesta.emergencia === 'boolean' ? respuesta.emergencia : undefined,
     calculadoEn: new Date(Number.isNaN(instante) ? recibidaEn : instante).toISOString(),
   };
 }

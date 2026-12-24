@@ -1,13 +1,13 @@
-// Recibos del inquilino (N1-A): "Mis recibos" (lista, vacío, generar el que falta, URL nula, 404), la
-// hoja con descargar / verificar / copiar huella, y el paz y salvo del contrato. Cada descarga vuelve a
-// pedir el recurso: la URL firmada de la lista nunca se usa ni se guarda.
+// Recibos del inquilino (N1-A; v6): la pantalla del recibo (crear el que falta, URL nula, sin recibo, 404) con descargar,
+// comprobar y copiar huella, y el paz y salvo del contrato. Cada descarga vuelve a pedir el recurso: la URL firmada
+// de la lista nunca se usa ni se guarda.
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { act } from 'react-test-renderer';
 
-import MisRecibos from '../../app/(inquilino)/mi-contrato/[id]/recibos';
+import PazYSalvoDelInquilino from '../../app/(inquilino)/mi-contrato/[id]/paz-y-salvo';
+import ReciboInquilino from '../../app/(inquilino)/mi-contrato/[id]/recibo';
 import { ErrorApi } from '../api/cliente';
-import { PazYSalvoInquilino } from '../componentes/recibos/PazYSalvo';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -35,10 +35,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('expo-file-system/legacy', () => ({
   cacheDirectory: 'file:///cache/',
   downloadAsync: (...a: unknown[]) => mockDescargar(...a),
@@ -150,7 +146,7 @@ beforeEach(() => {
   mockDescargar.mockResolvedValue({ status: 200, uri: 'file:///cache/x' });
   mockCompartir.mockResolvedValue(undefined);
   mockBorrar.mockResolvedValue(undefined);
-  mockParams = { id: 'c1' };
+  mockParams = { id: 'c1', pagoId: 'p2' };
   datos.lista = [
     {
       pago_id: 'p2',
@@ -178,57 +174,28 @@ beforeEach(() => {
   datos.cuenta = new Error('sin estado de cuenta');
 });
 
-describe('Mis recibos', () => {
-  it('lista los pagos aprobados en el orden del servidor: mes, monto y etiqueta; "Generar recibo" si falta', async () => {
-    const { raiz } = await montar(<MisRecibos />);
-    expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1/recibos');
-    const t = textosDe(raiz);
-    expect(t).toEqual(
-      expect.arrayContaining([
-        'Octubre de 2026',
-        'R-000124',
-        'Septiembre de 2026',
-        'Generar recibo',
-      ]),
-    );
-    expect(t.filter((x) => x === '$ 1.500.000')).toHaveLength(2);
-    expect(t.indexOf('Octubre de 2026')).toBeLessThan(t.indexOf('Septiembre de 2026'));
-  });
+describe('El recibo del inquilino', () => {
+  const RUTA = (pago: string) => `/inquilino/contratos/c1/pagos/${pago}/recibo`;
 
-  it('error al cargar: mensaje y "Reintentar" vuelve a pedir la lista', async () => {
-    datos.lista = new ErrorApi({ status: 500, codigo: null, mensaje: 'caído' });
-    const { raiz } = await montar(<MisRecibos />);
-    const antes = llamadasA('/inquilino/contratos/c1/recibos');
-    datos.lista = [];
-    await pulsar(raiz, 'Reintentar');
-    expect(llamadasA('/inquilino/contratos/c1/recibos')).toBeGreaterThan(antes);
-    expect(todo(raiz)).toContain('Aún no hay recibos');
-  });
-
-  it('sin pagos aprobados: estado vacío', async () => {
-    datos.lista = [];
-    const { raiz } = await montar(<MisRecibos />);
-    expect(todo(raiz)).toContain('Cuando tu arrendador apruebe un pago, aquí aparecerá su recibo.');
-  });
-
-  it('tocar una fila con recibo pide el recibo de nuevo y abre la hoja con etiqueta, fecha y huella', async () => {
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
-    expect(llamadasA('/inquilino/contratos/c1/pagos/p2/recibo')).toBe(1);
+  it('pide el recibo y muestra número, fecha y huella corta, con sus acciones', async () => {
+    const { raiz } = await montar(<ReciboInquilino />);
+    expect(llamadasA(RUTA('p2'))).toBe(1);
     const t = todo(raiz);
+    expect(t).toContain('Recibo de octubre');
+    expect(t).toContain('$1.500.000');
     expect(t).toContain('R-000124');
-    expect(t).toContain('06/10/2026');
+    expect(t).toContain('6 de octubre de 2026');
     expect(t).toContain('abcdef012345');
     expect(t).not.toContain(HUELLA);
-    for (const boton of ['Descargar y compartir', 'Verificar autenticidad', 'Copiar huella']) {
+    for (const boton of ['Descargar o enviar', 'Comprobar que es auténtico', 'Copiar huella']) {
       expect(hayBoton(raiz, boton)).toBe(true);
     }
   });
 
   it.each([
-    ['PAGADO', 'PAGADO'],
-    ['PARCIAL', 'ABONO'],
-  ])('el papel lleva mes, valor y el sello del mes %s: %s', async (estado, sello) => {
+    ['PAGADO', 'Arriendo de octubre de 2026'],
+    ['PARCIAL', 'Parte del arriendo de octubre de 2026'],
+  ])('con el mes %s el papel dice: %s', async (estado, texto) => {
     datos.cuenta = {
       estadoPago: 'al_dia',
       periodos: [
@@ -241,24 +208,20 @@ describe('Mis recibos', () => {
         },
       ],
     };
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
-    expect(textosDe(raiz)).toContain('Arriendo de octubre de 2026');
-    expect(textosDe(raiz)).toContain(sello);
+    const { raiz } = await montar(<ReciboInquilino />);
+    expect(textosDe(raiz)).toContain(texto);
   });
 
-  it('sin el estado de cuenta, el papel va sin sello (no se inventa)', async () => {
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
-    expect(raiz.root.findAll((n) => n.props.testID === 'sello')).toHaveLength(0);
+  it('sin el estado de cuenta no se inventa que fue una parte', async () => {
+    const { raiz } = await montar(<ReciboInquilino />);
+    expect(todo(raiz)).not.toContain('Parte del arriendo');
   });
 
-  it('"Descargar y compartir" vuelve a pedir el recibo: usa la URL fresca, nunca la de la lista', async () => {
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
-    await pulsar(raiz, 'Descargar y compartir');
-    // una al abrir la hoja y otra justo antes de descargar
-    expect(llamadasA('/inquilino/contratos/c1/pagos/p2/recibo')).toBe(2);
+  it('«Descargar o enviar» vuelve a pedir el recibo: usa la URL fresca, nunca la de la lista', async () => {
+    const { raiz } = await montar(<ReciboInquilino />);
+    await pulsar(raiz, 'Descargar o enviar');
+    // una al abrir la pantalla y otra justo antes de descargar
+    expect(llamadasA(RUTA('p2'))).toBe(2);
     expect(mockDescargar).toHaveBeenCalledTimes(1);
     expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/r124.pdf?token=FRESCO-124');
     expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/recibo-R-000124.pdf');
@@ -267,66 +230,65 @@ describe('Mis recibos', () => {
 
   it('con la URL nula dice que el archivo no está disponible y no descarga', async () => {
     datos.frescos.p2 = { ...RECIBO_124, url_firmada: null };
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
-    await pulsar(raiz, 'Descargar y compartir');
+    const { raiz } = await montar(<ReciboInquilino />);
+    await pulsar(raiz, 'Descargar o enviar');
     expect(todo(raiz)).toContain(SIN_ARCHIVO);
     expect(mockDescargar).not.toHaveBeenCalled();
   });
 
-  it('"Verificar autenticidad" abre el enlace público; "Copiar huella" copia la huella completa', async () => {
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
-    await pulsar(raiz, 'Verificar autenticidad');
+  it('comprobar abre el enlace público; «Copiar huella» copia la huella completa', async () => {
+    const { raiz } = await montar(<ReciboInquilino />);
+    await pulsar(raiz, 'Comprobar que es auténtico');
     expect(Linking.openURL).toHaveBeenCalledWith('https://api.test/verificar/recibo/AAAA');
     await pulsar(raiz, 'Copiar huella');
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(HUELLA);
   });
 
-  it('"Generar recibo": llama al recibo del pago (que lo crea) y descarga; la lista se vuelve a pedir', async () => {
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Septiembre de 2026');
-    expect(llamadasA('/inquilino/contratos/c1/pagos/p1/recibo')).toBe(1);
-    expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/r123.pdf?token=FRESCO-123');
-    expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/recibo-R-000123.pdf');
+  it('el que todavía no existe: abrirlo lo crea, se descarga y la lista se vuelve a pedir', async () => {
+    mockParams = { id: 'c1', pagoId: 'p1' };
+    const { raiz } = await montar(<ReciboInquilino />);
+    expect(llamadasA(RUTA('p1'))).toBe(1);
     await esperarHasta(() => llamadasA('/inquilino/contratos/c1/recibos') >= 2);
     expect(llamadasA('/inquilino/contratos/c1/recibos')).toBe(2);
+    expect(todo(raiz)).toContain('R-000123');
+    await pulsar(raiz, 'Descargar o enviar');
+    expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/r123.pdf?token=FRESCO-123');
+    expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/recibo-R-000123.pdf');
   });
 
-  it('"Generar recibo" con la URL nula: mensaje de archivo no disponible', async () => {
-    datos.frescos.p1 = { ...RECIBO_123, url_firmada: null };
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Septiembre de 2026');
-    expect(todo(raiz)).toContain(SIN_ARCHIVO);
-    expect(mockDescargar).not.toHaveBeenCalled();
-  });
-
-  it('un error al generar se muestra en español', async () => {
-    datos.frescos.p1 = new ErrorApi({
-      status: 409,
-      codigo: 'PAGO_NO_APROBADO',
-      mensaje: 'x',
-    });
-    const { raiz } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Septiembre de 2026');
+  it('error al pedirlo: mensaje en español y "Reintentar" lo vuelve a pedir', async () => {
+    datos.frescos.p2 = new ErrorApi({ status: 409, codigo: 'PAGO_NO_APROBADO', mensaje: 'x' });
+    const { raiz } = await montar(<ReciboInquilino />);
     expect(todo(raiz)).toContain('Solo los pagos aprobados tienen recibo.');
+    datos.frescos.p2 = { ...RECIBO_124, url_firmada: null };
+    await pulsar(raiz, 'Reintentar');
+    expect(todo(raiz)).toContain('R-000124');
+  });
+
+  it('un pago que no está entre los aprobados: dice que no tiene recibo', async () => {
+    datos.lista = [];
+    datos.frescos.p2 = new ErrorApi({ status: 409, codigo: 'PAGO_NO_APROBADO', mensaje: 'x' });
+    const { raiz } = await montar(<ReciboInquilino />);
+    expect(todo(raiz)).toContain('Este pago no tiene recibo');
+    expect(hayBoton(raiz, 'Descargar o enviar')).toBe(false);
   });
 
   it('un 404 en la lista: el mismo "No encontramos este contrato" del portal', async () => {
     datos.lista = new ErrorApi({ status: 404, codigo: 'NO_ENCONTRADO', mensaje: 'x' });
-    const { raiz } = await montar(<MisRecibos />);
+    const { raiz } = await montar(<ReciboInquilino />);
     expect(todo(raiz)).toContain('No encontramos este contrato');
   });
 
   it('la URL firmada no queda en la caché de consultas', async () => {
-    const { raiz, cliente } = await montar(<MisRecibos />);
-    await pulsar(raiz, 'Octubre de 2026');
+    const { raiz, cliente } = await montar(<ReciboInquilino />);
+    await pulsar(raiz, 'Descargar o enviar');
     const guardado = JSON.stringify(
       cliente
         .getQueryCache()
         .getAll()
         .map((q) => q.state.data),
     );
+    expect(guardado).toContain('R-000124');
     expect(guardado).not.toContain('SECRETO-DE-LA-LISTA');
     expect(guardado).not.toContain('FRESCO-124');
     expect(guardado).not.toContain('token=');
@@ -349,28 +311,34 @@ describe('Paz y salvo del inquilino', () => {
   });
 
   it('vacío: dice que el arrendador puede emitirlo; el inquilino no emite', async () => {
-    const { raiz } = await montar(<PazYSalvoInquilino contratoId="c1" />);
+    const { raiz } = await montar(<PazYSalvoDelInquilino />);
     expect(todo(raiz)).toContain(
-      'Tu arrendador puede emitirte un paz y salvo cuando estés al día.',
+      'Tu arrendador puede crearte uno cuando estés al día.',
     );
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(false);
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(false);
   });
 
   it('lista etiqueta, fecha de corte y chip "Anulado"; descarga con la URL fresca y verifica', async () => {
     datos.pazYSalvo = [doc(), doc({ id: 'd0', etiqueta: 'PS-000044', anulado: true })];
     datos.frescos.d1 = doc({ url_firmada: 'https://b.test/s/ps.pdf?token=FRESCO-PS' });
-    const { raiz } = await montar(<PazYSalvoInquilino contratoId="c1" />);
+    const { raiz } = await montar(<PazYSalvoDelInquilino />);
     const t = textosDe(raiz);
-    expect(t).toEqual(expect.arrayContaining(['PS-000045', 'PS-000044', 'Anulado']));
-    expect(t.filter((x) => x.includes('02/10/2026'))).toHaveLength(2);
+    expect(t).toEqual(
+      expect.arrayContaining([
+        'PS-000045',
+        'Hasta el 2 de octubre de 2026',
+        'PS-000044',
+        'Hasta el 2 de octubre de 2026. Anulado',
+      ]),
+    );
 
-    await tocar(raiz, 'Descargar PS-000045');
+    await tocar(raiz, 'Enviar o descargar PS-000045');
     expect(llamadasA('/inquilino/contratos/c1/paz-y-salvo/d1')).toBe(1);
     expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/ps.pdf?token=FRESCO-PS');
     expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/paz-y-salvo-PS-000045.pdf');
     expect(mockCompartir.mock.calls[0][1]).toMatchObject({ dialogTitle: 'Compartir paz y salvo' });
 
-    await tocar(raiz, 'Verificar PS-000045');
+    await tocar(raiz, 'Comprobar que PS-000045 es auténtico');
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://api.test/verificar/paz-y-salvo/ABCDEFGHJKLMNPQRSTUV',
     );
@@ -379,8 +347,8 @@ describe('Paz y salvo del inquilino', () => {
   it('URL nula al descargar: mensaje de archivo no disponible', async () => {
     datos.pazYSalvo = [doc()];
     datos.frescos.d1 = doc({ url_firmada: null });
-    const { raiz } = await montar(<PazYSalvoInquilino contratoId="c1" />);
-    await tocar(raiz, 'Descargar PS-000045');
+    const { raiz } = await montar(<PazYSalvoDelInquilino />);
+    await tocar(raiz, 'Enviar o descargar PS-000045');
     expect(todo(raiz)).toContain(SIN_ARCHIVO);
     expect(mockDescargar).not.toHaveBeenCalled();
   });

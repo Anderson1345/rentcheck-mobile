@@ -1,10 +1,12 @@
-// Historial de pagos del inquilino (N1-A): cada pago APROBADO tiene "Ver recibo", que abre la misma hoja
-// de Mis recibos; los demás estados no la tienen.
+// Lo que envió el inquilino (N1-A; v6): el pago APROBADO tiene «Ver el recibo», que abre su recibo; los demás estados
+// no lo tienen.
 import * as Linking from 'expo-linking';
 import { Alert } from 'react-native';
+import type { ReactElement } from 'react';
 import { act } from 'react-test-renderer';
 
-import PagosInquilino from '../../app/(inquilino)/(pestanas)/pagos';
+import Enviado from '../../app/(inquilino)/enviado/[id]';
+import ReciboInquilino from '../../app/(inquilino)/mi-contrato/[id]/recibo';
 import type { PagoRespuesta } from '../api/pagos';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
@@ -19,19 +21,17 @@ const mockDescargar = jest.fn();
 const mockCompartir = jest.fn();
 const mockBorrar = jest.fn();
 
+const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
-  useLocalSearchParams: () => ({}),
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: () => undefined,
 }));
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 jest.mock('expo-linking', () => ({ openURL: jest.fn().mockResolvedValue(true) }));
 jest.mock('../api/cliente', () => ({
@@ -123,11 +123,9 @@ function responder(url: string): Promise<unknown> {
   return valor instanceof Error ? Promise.reject(valor) : Promise.resolve(valor);
 }
 
-const montar = () =>
+const montar = (pantalla: ReactElement) =>
   renderizarPantalla(
-    <ContratoSeleccionadoProvider>
-      <PagosInquilino />
-    </ContratoSeleccionadoProvider>,
+    <ContratoSeleccionadoProvider>{pantalla}</ContratoSeleccionadoProvider>,
     sesion,
   );
 type Raiz = Awaited<ReturnType<typeof montar>>['raiz'];
@@ -136,10 +134,7 @@ const esperar = () =>
     await new Promise<void>((r) => setTimeout(r, 10));
   });
 const pulsar = async (raiz: Raiz, titulo: string) => {
-  await act(async () => {
-    const porEtiqueta = raiz.root.findAll((n) => typeof n.props.onPress === "function" && n.props.accessibilityRole === "button" && n.props.accessibilityLabel === titulo)[0];
-    (porEtiqueta ?? botonDe(raiz, titulo)).props.onPress();
-  });
+  await act(async () => botonDe(raiz, titulo).props.onPress());
   await esperar();
 };
 const llamadasA = (ruta: string) => mockGet.mock.calls.filter(([u]) => u === ruta).length;
@@ -147,7 +142,7 @@ const llamadasA = (ruta: string) => mockGet.mock.calls.filter(([u]) => u === rut
 beforeEach(() => {
   jest.restoreAllMocks();
   fijarReloj();
-  for (const m of [mockGet, mockDescargar, mockCompartir, mockBorrar]) m.mockReset();
+  for (const m of [mockGet, mockPush, mockDescargar, mockCompartir, mockBorrar]) m.mockReset();
   (Linking.openURL as jest.Mock).mockClear();
   mockGet.mockImplementation(responder);
   mockDescargar.mockResolvedValue({ status: 200, uri: 'file:///cache/x' });
@@ -162,46 +157,35 @@ beforeEach(() => {
 });
 afterEach(() => restaurarReloj());
 
-describe('"Ver recibo" en el historial de Pagos del inquilino', () => {
-  it('solo el pago APROBADO tiene la acción', async () => {
-    const { raiz } = await montar();
-    await pulsar(raiz, 'Lo que he enviado');
-    await act(async () => {
-      for (const fila of raiz.root.findAll((n) => typeof n.props.onPress === "function" && String(n.props.testID ?? "").startsWith("pago-historial-"))) {
-        fila.props.onPress();
-      }
-    });
-    const acciones = raiz.root.findAll(
-      (n) =>
-        typeof n.props.onPress === 'function' &&
-        String(n.props.accessibilityLabel ?? '').startsWith('Ver recibo de'),
-    );
-    expect(acciones.map((n) => n.props.accessibilityLabel)).toEqual(['Ver recibo de Septiembre de 2026']);
+describe('«Ver el recibo» en lo que envió el inquilino', () => {
+  it.each([
+    ['p1', true],
+    ['p2', false],
+    ['p3', false],
+  ])('solo el pago APROBADO tiene la acción (%s: %s)', async (id, tiene) => {
+    mockParams = { id, contratoId: 'c1' };
+    const { raiz } = await montar(<Enviado />);
+    expect(hayBoton(raiz, 'Ver el recibo')).toBe(tiene);
   });
 
-  it('abre la hoja: pide el recibo del pago y ofrece descargar, verificar y copiar la huella', async () => {
-    const { raiz } = await montar();
-    await pulsar(raiz, 'Lo que he enviado');
-    await act(async () => {
-      for (const fila of raiz.root.findAll((n) => typeof n.props.onPress === "function" && String(n.props.testID ?? "").startsWith("pago-historial-"))) {
-        fila.props.onPress();
-      }
+  it('abre el recibo de ese pago: lo pide y ofrece descargar, comprobar y copiar la huella', async () => {
+    mockParams = { id: 'p1', contratoId: 'c1' };
+    const enviado = await montar(<Enviado />);
+    await pulsar(enviado.raiz, 'Ver el recibo');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/mi-contrato/[id]/recibo',
+      params: { id: 'c1', pagoId: 'p1' },
     });
-    await act(async () => {
-      raiz.root
-        .find((n) => n.props.accessibilityLabel === 'Ver recibo de Septiembre de 2026')
-        .props.onPress();
-    });
-    await esperar();
+
+    mockParams = { id: 'c1', pagoId: 'p1' };
+    const { raiz } = await montar(<ReciboInquilino />);
     expect(llamadasA('/inquilino/contratos/c1/pagos/p1/recibo')).toBe(1);
     expect(textosDe(raiz)).toContain('R-000123');
-    for (const boton of ['Descargar y compartir', 'Verificar autenticidad', 'Copiar huella']) {
+    for (const boton of ['Descargar o enviar', 'Comprobar que es auténtico', 'Copiar huella']) {
       expect(hayBoton(raiz, boton)).toBe(true);
     }
-    await pulsar(raiz, 'Descargar y compartir');
+    await pulsar(raiz, 'Descargar o enviar');
     expect(llamadasA('/inquilino/contratos/c1/pagos/p1/recibo')).toBe(2);
     expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/recibo-R-000123.pdf');
-    await pulsar(raiz, 'Cerrar');
-    expect(hayBoton(raiz, 'Descargar y compartir')).toBe(false);
   });
 });
