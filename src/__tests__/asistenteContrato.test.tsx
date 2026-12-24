@@ -1222,9 +1222,11 @@ describe('Asistente: envío', () => {
     mockPost.mockRejectedValue(new ErrorTimeout());
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
+    // Solo falla la lista: lo demás (el primer cobro puede llegar tarde) responde como siempre.
+    const base = mockGet.getMockImplementation()!;
     mockGet.mockImplementation(async (ruta: string) => {
       if (ruta === '/contratos') throw new ErrorSinConexion();
-      return [];
+      return base(ruta);
     });
     await pulsar(raiz, 'Crear contrato');
     await esperar();
