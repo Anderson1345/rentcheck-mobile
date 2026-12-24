@@ -387,5 +387,102 @@ Pantallas 1–8, 12 y 87.
 ### Verificación
 `tsc` y `lint` limpios. En verde, por archivos: todas las pruebas de entrada, asistente, `pantallas`, `layout`, `portalInquilino`, `portalAcciones`, `navegacionArrendador`, `src/asistente`, `src/inicio` y `src/componentes`. No se ha visto en un teléfono.
 
+## F8 · Cierre — hecha
+
+- Todo usa las piezas v6. Desaparecen `componentes/v2/` y `componentes/v5/`; `src/tema.ts` solo tiene la v6.
+- `RV6-inventario.md`: las 135 funciones tienen «Dónde quedó», comprobado contra el código.
+- Los once errores del LEEME §9 quedaron resueltos (tabla en `RV6.md`).
+- Se midió cada pantalla que abren las pruebas (1.162 estados) a 360 dp, con letra normal y al 130 %. El medidor calcula la distribución y el ancho real de Figtree; no reemplaza el teléfono.
+
+### Errores encontrados y corregidos
+| Qué pasaba | Arreglo | Prueba |
+|---|---|---|
+| El correo viajaba en la dirección de Recuperar, Restablecer, Verificar y Entrar; el código del contrato, en la de Entrar. Venía de `main` | Pasan por memoria, de un solo uso (`src/sesion/correoEnCurso.ts`) | `correoEnCurso`, `acceso`, `recuperacion`, `verificacion`, `activacion` |
+| Al corregir un contrato, «Se generó una versión nueva…» quedaba con ancho cero: no se veía. Fallaba con cualquier letra | `ResultadoAccion` y `Aviso` ocupan todo el ancho | `letraGrande` |
+| Al corregir la cédula, el resultado mostraba dos botones principales | «Enviar por WhatsApp» es el único principal; «Volver al contrato» es secundario | `terminacionCorreccion` (el flujo); la cuenta de botones se midió aparte |
+| La vibración de confirmar se había perdido al cambiar el sello | Vuelve en `ResultadoAccion` y al aprobar o rechazar un pago | `piezasContrato`, `pagosArrendador` |
+| Con letra al 130 % se partían «septiembre», «Comprobar», «Habitaciones» y títulos con dibujo | Menos cosas por fila y dibujos más pequeños (`useEspacioJusto`, `cabenLasPalabras`) | `letraGrande` |
+| Ingresos podía decir «4200 % más» contra un año casi vacío | Por encima de 200 %, la diferencia va en pesos, con las cifras del servidor | `inicio/ingresos` |
+
+### Decisiones
+- El enlace `rentcheck://activar/<código>` sigue llevando el código: es el enlace que recibe el inquilino.
+- Con letra grande, los meses van de a dos por fila y no de a tres.
+- El título de las cabeceras con dibujo crece hasta el 130 % y la llave Bre-B hasta el 115 %. Los topes que ya había en otras piezas no cambian.
+
+### Borrado
+Carpetas `componentes/v2/`, `componentes/v5/`, `componentes/avatar/` y `componentes/iconos/`; `Boton`, `BotonIcono`, `ChipEstado`, `ControlSegmentado`, `EsqueletoCarga`, `Indicador`, `Marca`, `Texto` y `estados.ts`. Lo que seguía en uso se mudó a `componentes/v6/`.
+
+Funciones sin uso: en `panel/presentacion`, `escalarBarras`, `textoVariacion`, `agruparPorInmueble`, `ventanaDeUnidad`, `descripcionDeInmueble`, `ETIQUETA_ESTADO_UNIDAD`; en `pagos/presentacion`, `fotoDeUnidad`, `estadoEnTexto`, `ventanaDelMes`, `ventanaDePeriodo`, `selloDeRecibo`; en `contratos/lectura`, `textoDiasRestantes`, `textoChipContrato`, `ESTADO_PAGO_FILA`; en `inquilino`, `textoVencidosPanel`, `textoPuntualidad`, `descripcionContrato`; y `deudaDeEstadoCuenta`, `estadoYFecha`, `distintivoArreglo`, `estadoArreglo`, `textoOcupacion`, `textoContratosVencidos`, `ETIQUETA_USO`, `textoCanon`, `contarSegmentos`.
+
+Dependencias: `@expo-google-fonts/{manrope,bricolage-grotesque,ibm-plex-mono}`.
+
+Sin uso ya desde `main`, no se tocaron: `mensajeDeErrorAsistente`, `yaSeRecordoHoy`, `FRASE_ESTADO`, `PeriodoIngresos`.
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| Las suites que simulaban `componentes/Indicador` (unas 50, casi todas en `src/__tests__`) | Sale ese `jest.mock`; cambian rutas de importación | La pieza ya no existe; las demás se mudaron a `v6/` |
+| `componentes/__tests__/{Boton,ChipEstado,estados}`, `v2/__tests__/{componentesV2,ventanaV5,GraficaBarrasPeriodo}`, `v5/__tests__/{controles,textosYFilas,troquel}` | Salen | Probaban solo piezas borradas; las que las reemplazan se prueban en `v6/__tests__` |
+| `v2/__tests__/piezasRD2` → `v6/__tests__/hojaYEsqueleto`; `v5/__tests__/pantallaV5` → `pantalla`; `objetos` → `tarjetaLlave` | Se mudan; salen los casos de Papel, Sello, MesaCaptura, FranjaFoto y troquel | Piezas borradas |
+| `v5/__tests__/{avisoSinConexion,estadosDeBorde,vibrar}`, `v5/arreglos/__tests__/textos`, `v5/cuenta/__tests__/cuenta`, `contratos/__tests__/opcionesV5` → `opcionesContrato` | Se mudan. De `textos` salen los casos de dos funciones borradas | Mudanza |
+| `src/__tests__/alertas` | La campana es la píldora «Avisos» con su punto | Pieza v6 |
+| `src/__tests__/recordatorioCobro` | Usa `useRecordatorio` desde un componente de prueba. Sale «la pantalla puede explicar el horario por su cuenta» | El botón viejo ya no existe; horario, una vez al día y número válido se conservan |
+| `componentes/__tests__/PortadaInmueble` | Cuenta solo imágenes con dirección | El marcador ahora es un dibujo |
+| `src/__tests__/asistenteContrato` | Un color de la v6. En «no se pudo ni verificar», solo falla `/contratos` y lo demás responde como siempre | Tokens viejos borrados. La prueba fallaba a veces con el PC cargado: el primer cobro llegaba tarde y recibía una lista vacía. Comprueba lo mismo |
+| `alertas/presentacion`, `cobro/recordatorio`, `contratos/{lectura,logica}`, `inicio/cobrar`, `inmuebles/etiquetas`, `inquilino/{miPanel,portal}`, `mantenimiento`, `pagos/presentacion`, `panel/panelV2` | Salen los casos de funciones borradas | Ya no se usan |
+| `src/__tests__/{acceso,loginE2b,recuperacion,verificacion,activacion,pantallas}` | El correo y el código llegan por memoria; se comprueba que no van en la ruta | Seguridad |
+| `v6/contratos/__tests__/piezasContrato`, `src/__tests__/pagosArrendador` | Entra la vibración | Se había perdido |
+| `src/inicio/__tests__/ingresos` | Entra el año casi vacío | LEEME §9 |
+
+Nuevas: `v6/__tests__/letraGrande`, `src/sesion/__tests__/correoEnCurso`.
+
+### Verificación
+Corrida el 24 de diciembre de 2026: `tsc`, `lint` y las dos mitades, sobre `6ebc2e2`; `expo-doctor` y el export, sobre `04467ce`. Entre los dos solo cambió una prueba.
+
+```
+> npx tsc --noEmit
+(sin salida; código 0)
+
+> npm run lint
+> expo lint
+env: load .env
+env: export EXPO_PUBLIC_API_URL
+(sin avisos)
+
+> npx jest --maxWorkers=2 --shard=1/2
+Test Suites: 87 passed, 87 total
+Tests:       1654 passed, 1654 total
+Snapshots:   0 total
+Time:        83.961 s, estimated 93 s
+Ran all test suites.
+
+> npx jest --maxWorkers=2 --shard=2/2
+Test Suites: 87 passed, 87 total
+Tests:       1831 passed, 1831 total
+Snapshots:   0 total
+Time:        146.577 s, estimated 152 s
+Ran all test suites.
+
+> npx expo-doctor
+Running 20 checks on your project...
+19/20 checks passed. 1 checks failed. Possible issues detected:
+✖ Check that packages match versions required by installed Expo SDK
+12 packages out of date.
+
+> npx expo export --platform android --output-dir ..\_reportes\_export-rv6
+_expo/static/js/android/entry-93249c0f3d3c12f3207f8eb195f82cb6.hbc (5.8MB)
+Exported: ..\_reportes\_export-rv6
+
+> git status --short
+(antes de escribir este reporte, limpio)
+
+> git diff --shortstat main...HEAD
+ 623 files changed, 29787 insertions(+), 30333 deletions(-)
+```
+
+El único punto de `expo-doctor` son las versiones de paquetes de Expo, que van en `chore-expo`. El bundle de Android pesa 5,8 MB y la carpeta exportada completa, 7 MB; ya se borró.
+
+No se ha visto en un teléfono desde F3.
+
 ## Siguiente paso
-F8: cierre. Pasar a v6 lo que quede con piezas viejas, borrar lo que no se use, recorrer el inventario y los errores del LEEME §9, suite completa en dos mitades, expo-doctor, export y reporte `RV6.md`.
+Recorrer la app en el teléfono con la lista de `RV6.md` §10. Después, fusionar lo decide Jesús.
