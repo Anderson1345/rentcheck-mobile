@@ -113,6 +113,20 @@ describe('con qué se compara (solo lo que da el servidor)', () => {
     expect(comparacionDelAnio(conVariacion(null))).toBeNull();
   });
 
+  it('contra un año casi vacío va la diferencia en pesos, no «4200 % más»', () => {
+    const casiVacio = {
+      ...conVariacion(4200),
+      total_actual_centavos: 430_000_000,
+      total_anterior_centavos: 10_000_000,
+    };
+    expect(comparacionDelAnio(casiVacio)).toEqual({
+      destacado: '$4.200.000 más',
+      resto: ' que a esta fecha en 2025',
+      sube: true,
+    });
+    expect(comparacionDelAnio(conVariacion(200))).toMatchObject({ destacado: '200 % más' });
+  });
+
   it('un mes cerrado: cuánta plata más o menos; en curso o sin dato, nada', () => {
     expect(comparacionDelMes(cerrado)).toEqual({
       destacado: '$1.000.000 más',

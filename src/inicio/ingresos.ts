@@ -80,12 +80,26 @@ export interface Comparacion {
   sube: boolean;
 }
 
-/** El año frente al mismo tramo del anterior, con el porcentaje que calcula el servidor; null si no lo da. */
+/** Desde el triple, el porcentaje deja de decir algo («4200 % más» contra un año casi vacío). */
+const MAXIMO_PORCENTAJE = 200;
+
+/**
+ * El año frente al mismo tramo del anterior, con el porcentaje que calcula el servidor; null si no lo da. Si es
+ * demasiado grande, la diferencia va en pesos, también con las cifras del servidor.
+ */
 export function comparacionDelAnio(anio: PanelArrendador['anio']): Comparacion | null {
   const { variacion_porcentual: variacion } = anio;
   if (variacion === null) return null;
   const anterior = anio.anio - 1;
   if (variacion === 0) return { destacado: 'Igual', resto: ` que a esta fecha en ${anterior}`, sube: true };
+  if (variacion > MAXIMO_PORCENTAJE) {
+    const diferencia = anio.total_actual_centavos - anio.total_anterior_centavos;
+    return {
+      destacado: `${centavosAPesosTexto(diferencia)} más`,
+      resto: ` que a esta fecha en ${anterior}`,
+      sube: true,
+    };
+  }
   return {
     destacado: `${Math.abs(variacion)} % ${variacion > 0 ? 'más' : 'menos'}`,
     resto: ` que a esta fecha en ${anterior}`,
