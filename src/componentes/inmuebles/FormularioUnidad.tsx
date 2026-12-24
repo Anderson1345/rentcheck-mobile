@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type ReactNode, useRef, useState } from 'react';
-import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, Switch, Text, type TextInputInstance, View } from 'react-native';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type Control, Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
+import type { TextInputInstance } from 'react-native';
 
 import { detalleTecnico, mensajeDeErrorInmueble } from '../../api/errores';
 import type {
@@ -19,19 +19,20 @@ import {
   valoresDeUnidad,
   VALORES_UNIDAD_VACIOS,
 } from '../../unidades/esquemas';
-import { fuentes, v5 } from '../../tema';
 import { Aviso } from '../Aviso';
 import { CampoDinero } from '../CampoDinero';
-import { CampoTexto, EtiquetaCampo } from '../CampoTexto';
-import { ControlSegmentado } from '../ControlSegmentado';
+import { CampoTexto } from '../CampoTexto';
 import { DetalleTecnico } from '../DetalleTecnico';
-import { Boton } from '../v5/Boton';
-import { FormularioV5, GrupoCampos } from '../v5/formulario/FormularioV5';
+import { Enlace } from '../v6/Acciones';
+import { DosCampos, Formulario, GrupoCampos } from '../v6/Formulario';
+import { AvisoV6 } from '../v6/Listas';
+import { BarraOpciones } from '../v6/Opciones';
+import { OPCIONES_USO } from './FormularioInmueble';
 import { SelectorTipoUnidad } from './SelectorTipoUnidad';
 
-const OPCIONES_USO = [
-  { valor: 'RESIDENCIAL', etiqueta: 'Residencial' },
-  { valor: 'COMERCIAL', etiqueta: 'Comercial' },
+const OPCIONES_MASCOTAS = [
+  { clave: 'si', etiqueta: 'Sí', etiquetaAccesible: 'Sí, acepta mascotas' },
+  { clave: 'no', etiqueta: 'No', etiquetaAccesible: 'No acepta mascotas' },
 ] as const;
 
 type Props = {
@@ -39,7 +40,7 @@ type Props = {
   onEditarInmueble: () => void;
   /** Antes de los campos (avisos de la pantalla). */
   encabezado?: ReactNode;
-  /** Después de los campos (foto, duplicar, eliminar). */
+  /** Después de los campos (copiar, eliminar). */
   pie?: ReactNode;
 } & (
   | {
@@ -55,12 +56,14 @@ type Props = {
       unidad: UnidadInmueble;
       /** Recibe SOLO los campos que cambiaron. */
       onGuardar: (cambios: DatosActualizarUnidad) => Promise<void>;
+      /** Quien tiene el contrato activo: cambiar el precio aquí no se lo cambia. */
+      quienArrienda?: string;
     }
 );
 
 /**
  * Formulario de unidad (crear y editar), con su propia pantalla y el botón principal fijo abajo.
- * Residencial pide área, habitaciones, baños, ocupantes y mascotas; Comercial los oculta (y no se envían).
+ * Vivienda pide área, personas, habitaciones, baños y mascotas; Comercio los oculta (y no se envían).
  * Dinero en centavos con CampoDinero.
  */
 export function FormularioUnidad(props: Props) {
@@ -72,7 +75,6 @@ export function FormularioUnidad(props: Props) {
   } | null>(null);
   const [sinCambios, setSinCambios] = useState(false);
   const enviando = useRef(false);
-  const area = useRef<TextInputInstance>(null);
   const habitaciones = useRef<TextInputInstance>(null);
   const banos = useRef<TextInputInstance>(null);
   const ocupantes = useRef<TextInputInstance>(null);
@@ -128,13 +130,12 @@ export function FormularioUnidad(props: Props) {
   }
 
   return (
-    <FormularioV5
-      ceja={unidad ? `${unidad.nombre} · ${props.inmueble.direccion}` : props.inmueble.direccion}
-      titulo={crear ? 'Nueva unidad' : 'Editar unidad'}
+    <Formulario
+      titulo={unidad ? unidad.nombre : 'Agrega una unidad'}
+      bajada={unidad ? 'Cambia lo que necesites' : props.inmueble.direccion}
       respaldo={{ pathname: '/inmueble/[id]', params: { id: props.inmueble.id } }}
       accion={{
-        titulo: crear ? 'Crear unidad' : 'Guardar cambios',
-        tituloCargando: crear ? 'Creando unidad…' : 'Guardando…',
+        titulo: crear ? 'Guardar' : 'Guardar cambios',
         onPress: () => void enviar(),
       }}
       enviando={isSubmitting}
@@ -147,17 +148,59 @@ export function FormularioUnidad(props: Props) {
       }
     >
       {props.encabezado}
-      <GrupoCampos titulo="Datos de la unidad">
+      <Controller
+        control={control}
+        name="tipo"
+        render={({ field }) => (
+          <SelectorTipoUnidad
+            valor={field.value}
+            onCambio={(tipo) => {
+              field.onChange(tipo);
+              const sugerido = tipoSugeridoUso(tipo);
+              if (sugerido) setValue('uso', sugerido);
+            }}
+          />
+        )}
+      />
+      <GrupoCampos titulo="¿Para qué se usa?">
+        <Controller
+          control={control}
+          name="uso"
+          render={({ field }) => (
+            <BarraOpciones
+              rol="radio"
+              accessibilityLabel="Uso"
+              opciones={OPCIONES_USO}
+              activa={field.value}
+              onCambiar={field.onChange}
+            />
+          )}
+        />
+        {avisarEstrato ? (
+          <AvisoV6
+            tono="ambar"
+            dibujo="edificio"
+            titulo="Este inmueble no tiene estrato"
+            texto="Ponle el estrato para agregar aquí una vivienda."
+          >
+            <Enlace alInicio titulo="Editar inmueble" onPress={props.onEditarInmueble} />
+          </AvisoV6>
+        ) : null}
+      </GrupoCampos>
+
+      <GrupoCampos>
         <Controller
           control={control}
           name="nombre"
           render={({ field }) => (
             <CampoTexto
-              etiqueta="Nombre de la unidad"
+              etiqueta={unidad ? 'Nombre' : '¿Cómo la llamas?'}
               valor={field.value}
               onCambio={field.onChange}
               onBlur={field.onBlur}
               error={errors.nombre?.message}
+              placeholder="Apto 302, Local de la esquina…"
+              ayuda={unidad ? undefined : 'Como tú la conoces. Puede ser número o nombre.'}
               keyboardType="default"
               autoCapitalize="words"
               returnKeyType="done"
@@ -165,162 +208,91 @@ export function FormularioUnidad(props: Props) {
             />
           )}
         />
-
-        <Controller
-          control={control}
-          name="tipo"
-          render={({ field }) => (
-            <SelectorTipoUnidad
-              valor={field.value}
-              onCambio={(tipo) => {
-                field.onChange(tipo);
-                const sugerido = tipoSugeridoUso(tipo);
-                if (sugerido) setValue('uso', sugerido);
-              }}
-            />
-          )}
-        />
-
-        <View style={estilos.grupo}>
-          <EtiquetaCampo>Uso</EtiquetaCampo>
-          <Controller
-            control={control}
-            name="uso"
-            render={({ field }) => (
-              <ControlSegmentado
-                opciones={OPCIONES_USO}
-                valor={field.value}
-                onCambio={field.onChange}
-              />
-            )}
-          />
-        </View>
-
-        {avisarEstrato ? (
-          <View style={estilos.grupo}>
-            <Aviso
-              tono="advertencia"
-              mensaje="Este inmueble no tiene estrato; edítalo para agregar una unidad residencial."
-            />
-            <Boton titulo="Editar inmueble" variante="linea" onPress={props.onEditarInmueble} />
-          </View>
-        ) : null}
-      </GrupoCampos>
-
-      <GrupoCampos titulo="Arriendo">
         <Controller
           control={control}
           name="canonCentavos"
           render={({ field }) => (
             <CampoDinero
-              etiqueta="Canon base"
+              etiqueta="Arriendo que pides"
               valorCentavos={field.value}
               onCambio={field.onChange}
+              ayuda={
+                props.modo === 'editar' && props.quienArrienda
+                  ? `No cambia el contrato de ${props.quienArrienda}.`
+                  : undefined
+              }
               error={errors.canonCentavos?.message}
             />
           )}
         />
+        {residencial ? (
+          <>
+            <DosCampos>
+              <Numero control={control} nombre="area" etiqueta="Área en m²" siguiente={ocupantes} decimal />
+              <Numero control={control} nombre="ocupantes" etiqueta="Personas" propio={ocupantes} siguiente={habitaciones} />
+            </DosCampos>
+            <DosCampos>
+              <Numero control={control} nombre="habitaciones" etiqueta="Habitaciones" propio={habitaciones} siguiente={banos} />
+              <Numero control={control} nombre="banos" etiqueta="Baños" propio={banos} />
+            </DosCampos>
+          </>
+        ) : null}
       </GrupoCampos>
-
       {residencial ? (
-        <GrupoCampos titulo="Características">
-          <Controller
-            control={control}
-            name="area"
-            render={({ field }) => (
-              <CampoTexto
-                etiqueta="Área (m²)"
-                valor={field.value}
-                onCambio={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.area?.message}
-                inputRef={area}
-                keyboardType="decimal-pad"
-                returnKeyType="next"
-                onSubmitEditing={() => habitaciones.current?.focus()}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="habitaciones"
-            render={({ field }) => (
-              <CampoTexto
-                etiqueta="Habitaciones"
-                valor={field.value}
-                onCambio={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.habitaciones?.message}
-                inputRef={habitaciones}
-                keyboardType="number-pad"
-                returnKeyType="next"
-                onSubmitEditing={() => banos.current?.focus()}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="banos"
-            render={({ field }) => (
-              <CampoTexto
-                etiqueta="Baños"
-                valor={field.value}
-                onCambio={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.banos?.message}
-                inputRef={banos}
-                keyboardType="number-pad"
-                returnKeyType="next"
-                onSubmitEditing={() => ocupantes.current?.focus()}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="ocupantes"
-            render={({ field }) => (
-              <CampoTexto
-                etiqueta="Ocupantes máximos"
-                valor={field.value}
-                onCambio={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.ocupantes?.message}
-                inputRef={ocupantes}
-                keyboardType="number-pad"
-                returnKeyType="done"
-              />
-            )}
-          />
+        <GrupoCampos titulo="¿Acepta mascotas?">
           <Controller
             control={control}
             name="mascotas"
             render={({ field }) => (
-              <View style={estilos.interruptor}>
-                <Text style={estilos.textoInterruptor}>Acepta mascotas</Text>
-                <Switch
-                  accessibilityLabel="Acepta mascotas"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  trackColor={{ true: v5.colores.tinta, false: v5.colores.bordeFuera }}
-                  thumbColor={v5.colores.crema}
-                />
-              </View>
+              <BarraOpciones
+                rol="radio"
+                accessibilityLabel="¿Acepta mascotas?"
+                opciones={OPCIONES_MASCOTAS}
+                activa={field.value ? 'si' : 'no'}
+                onCambiar={(valor) => field.onChange(valor === 'si')}
+              />
             )}
           />
         </GrupoCampos>
       ) : null}
       {props.pie}
-    </FormularioV5>
+    </Formulario>
   );
 }
 
-const estilos = StyleSheet.create({
-  grupo: { gap: 6 },
-  interruptor: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: v5.medidas.areaTactil,
-  },
-  textoInterruptor: { flex: 1, fontFamily: fuentes.negrita, fontSize: 15, color: v5.colores.tinta },
-});
+/** Un número corto. Se escribe completo: el servidor guarda el valor exacto. */
+function Numero({
+  control,
+  nombre,
+  etiqueta,
+  propio,
+  siguiente,
+  decimal = false,
+}: {
+  control: Control<ValoresUnidad>;
+  nombre: 'area' | 'ocupantes' | 'habitaciones' | 'banos';
+  etiqueta: string;
+  propio?: RefObject<TextInputInstance | null>;
+  siguiente?: RefObject<TextInputInstance | null>;
+  decimal?: boolean;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={nombre}
+      render={({ field, fieldState }) => (
+        <CampoTexto
+          etiqueta={etiqueta}
+          valor={field.value}
+          onCambio={field.onChange}
+          onBlur={field.onBlur}
+          error={fieldState.error?.message}
+          inputRef={propio}
+          keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
+          returnKeyType={siguiente ? 'next' : 'done'}
+          onSubmitEditing={() => siguiente?.current?.focus()}
+        />
+      )}
+    />
+  );
+}

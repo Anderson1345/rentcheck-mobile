@@ -2,18 +2,21 @@ import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fuentes, v5 } from '../../../tema';
-import { Boton } from '../Boton';
-import { PantallaV5 } from '../PantallaV5';
-import { Titular } from '../Titular';
+import { tipografiaV6, v6 } from '../../tema';
+import { useVolver } from '../v5/PantallaV5';
+import { Boton } from './Boton';
+import { CabeceraTitulo } from './Cabeceras';
+import { Pantalla } from './Pantalla';
+import { Cuerpo, Seccion } from './Textos';
 
 interface Props {
   titulo: string;
-  ceja?: string;
+  bajada?: string;
   respaldo: Href;
   /** La acción principal, fija abajo. */
   accion: {
     titulo: string;
+    detalle?: string;
     tituloCargando?: string;
     onPress: () => void;
     deshabilitada?: boolean;
@@ -26,10 +29,10 @@ interface Props {
   children: ReactNode;
 }
 
-/** Marco de formulario v5: cabecera, campos y pie fijo que el teclado no tapa. */
-export function FormularioV5({
+/** Marco de todo formulario: título, campos y pie fijo que el teclado no tapa. */
+export function Formulario({
   titulo,
-  ceja,
+  bajada,
   respaldo,
   accion,
   enviando = false,
@@ -37,11 +40,10 @@ export function FormularioV5({
   sobreElBoton,
   children,
 }: Props) {
+  const volver = useVolver(respaldo);
   return (
-    <PantallaV5
-      titulo={titulo}
-      ceja={ceja}
-      respaldo={respaldo}
+    <Pantalla
+      cabecera={<CabeceraTitulo titulo={titulo} bajada={bajada} onVolver={volver} />}
       pie={
         <>
           {error ? (
@@ -52,7 +54,9 @@ export function FormularioV5({
           {sobreElBoton}
           <Boton
             titulo={accion.titulo}
+            detalle={accion.detalle}
             tituloCargando={accion.tituloCargando ?? 'Guardando…'}
+            icono="visto"
             cargando={enviando}
             deshabilitado={accion.deshabilitada}
             onPress={accion.onPress}
@@ -61,11 +65,11 @@ export function FormularioV5({
       }
     >
       {children}
-    </PantallaV5>
+    </Pantalla>
   );
 }
 
-/** Campos que van juntos, bajo un título de sección. */
+/** Campos que van juntos, bajo un título. */
 export function GrupoCampos({
   titulo,
   explicacion,
@@ -77,20 +81,26 @@ export function GrupoCampos({
 }) {
   return (
     <View style={estilos.grupo}>
-      {titulo ? <Titular nivel="seccion">{titulo}</Titular> : null}
-      {explicacion ? <Text style={estilos.explicacion}>{explicacion}</Text> : null}
+      {titulo ? <Seccion>{titulo}</Seccion> : null}
+      {explicacion ? <Cuerpo color={v6.colores.apoyo}>{explicacion}</Cuerpo> : null}
       {children}
     </View>
   );
 }
 
+/** Dos campos cortos en la misma fila («Área en m²» y «Personas»). */
+export function DosCampos({ children }: { children: [ReactNode, ReactNode] }) {
+  return (
+    <View style={estilos.dos}>
+      <View style={estilos.mitad}>{children[0]}</View>
+      <View style={estilos.mitad}>{children[1]}</View>
+    </View>
+  );
+}
+
 const estilos = StyleSheet.create({
-  error: {
-    fontFamily: fuentes.negrita,
-    fontSize: 14,
-    lineHeight: 20,
-    color: v5.colores.ladrilloTexto,
-  },
-  grupo: { gap: 14 },
-  explicacion: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
+  error: { ...tipografiaV6.etiqueta, color: v6.colores.rojo },
+  grupo: { gap: 16 },
+  dos: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  mitad: { flexGrow: 1, flexBasis: 140 },
 });

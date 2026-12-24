@@ -41,6 +41,7 @@ export const v6 = {
     // Gráficas
     dato: '#2366A8',
     datoPista: '#DCE7F2',
+    datoSuave: '#BFD5EA', // la banda «Lo usual» del precio sugerido
     anterior: '#8A9591',
     guia: '#E1E6E4',
     promedio: '#6B7672',
@@ -67,7 +68,7 @@ export const v6 = {
 } as const;
 
 /** El color de cada tema de cabecera (LEEME §2). */
-export type TemaV6 = 'ambar' | 'cielo' | 'menta' | 'ambarSuave' | 'durazno' | 'rojoSuave' | 'gris';
+export type TemaV6 = 'ambar' | 'cielo' | 'menta' | 'ambarSuave' | 'durazno' | 'rojoSuave' | 'azulSuave' | 'gris';
 
 /** Escala v6: mínimo 14; solo la barra inferior baja a 13. */
 export const tipografiaV6 = {

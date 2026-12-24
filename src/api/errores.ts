@@ -98,6 +98,10 @@ export const MENSAJES_ERROR: Record<string, string> = {
   NO_PUEDE_CANCELAR_SOLICITUD_AJENA: 'Solo quien hizo la solicitud puede cancelarla.',
   FECHA_EFECTIVA_INVALIDA: 'La fecha efectiva no es válida.',
 
+  // Precio sugerido
+  COMPARABLES_FUERA_DE_RANGO:
+    'Revisa los arriendos parecidos: con esos valores no se puede calcular un precio.',
+
   // Pagos
   PERIODO_INVALIDO: 'El período elegido no es válido.',
   PERIODO_YA_PAGADO: 'Ese período ya está pagado.',

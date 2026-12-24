@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, Text, type TextInputInstance, View } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import { detalleTecnico, mensajeDeError } from '@/api/errores';
@@ -9,41 +9,43 @@ import type { PerfilArrendador } from '@/api/perfil';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
 import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
-import { Boton } from '@/componentes/v5/Boton';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { Ayuda } from '@/componentes/v5/formulario/Controles';
-import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { Dato } from '@/componentes/v6/Listas';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { useVolver } from '@/componentes/v5/PantallaV5';
 import { TarjetaLlave } from '@/componentes/v5/TarjetaLlave';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { useActualizarPerfil, usePerfil, useSubirFotoCedula } from '@/consultas/perfil';
 import { camposCambiadosPerfil, esquemaPerfil, type ValoresPerfil } from '@/perfil/esquemas';
-import { fuentes, v5 } from '@/tema';
 
 const TITULO = 'Mi perfil';
+const BAJADA = 'Lo que aparece en tus contratos';
 
-// Mi perfil del arrendador (v5): el correo es una fila de solo lectura; nombre, teléfono y cédula se editan
-// con sus validaciones de siempre; «Dónde te pagan» muestra la llave guardada como la tarjeta que ve el
-// inquilino, con su campo debajo; «Guardar cambios» (con sus avisos) va fijo abajo.
+// Mi perfil del arrendador (v6, pantalla 36): los mismos campos y validaciones de siempre; el correo solo se lee y
+// «Guardar cambios» (con sus avisos) va fijo abajo.
 export default function MiPerfil() {
   const { data: perfil, isPending, error, refetch } = usePerfil();
+  const volver = useVolver('/mas-arrendador');
 
   if (perfil === undefined) {
     return (
-      <PantallaV5 titulo={TITULO} respaldo="/mas-arrendador">
+      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} bajada={BAJADA} onVolver={volver} />}>
         {isPending ? (
-          <EsqueletoCarga filas={3} />
+          <EsqueletoV2 filas={3} />
         ) : error instanceof ErrorApi && error.status === 404 ? (
           <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil.">
-            <Boton titulo="Reintentar" variante="linea" onPress={() => void refetch()} />
+            <Boton titulo="Reintentar" variante="secundario" onPress={() => void refetch()} />
           </EstadoMensaje>
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}
-      </PantallaV5>
+      </Pantalla>
     );
   }
 
@@ -115,8 +117,9 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
   }
 
   return (
-    <FormularioV5
+    <Formulario
       titulo={TITULO}
+      bajada={BAJADA}
       respaldo="/mas-arrendador"
       accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
       enviando={isSubmitting}
@@ -129,7 +132,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
         </>
       }
     >
-      <GrupoCampos titulo="Tus datos">
+      <GrupoCampos>
         <Controller
           control={control}
           name="nombre"
@@ -152,7 +155,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
           name="telefono"
           render={({ field }) => (
             <CampoTexto
-              etiqueta="Teléfono"
+              etiqueta="Celular"
               valor={field.value}
               onCambio={field.onChange}
               onBlur={field.onBlur}
@@ -174,7 +177,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
               onCambio={field.onChange}
               onBlur={field.onBlur}
               error={errors.cedula?.message}
-              ayuda="La cédula es obligatoria para confirmar un contrato."
+              ayuda="Se necesita para hacer contratos."
               inputRef={cedula}
               keyboardType="number-pad"
               maxLength={16}
@@ -183,18 +186,12 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
             />
           )}
         />
-        <View>
-          <View testID="dato-perfil" style={estilos.dato}>
-            <Text style={estilos.etiqueta}>Correo</Text>
-            <Text style={estilos.valor}>{perfil.correo}</Text>
-          </View>
-          <Ayuda>No se puede cambiar.</Ayuda>
-        </View>
       </GrupoCampos>
 
+      <FotoCedula perfil={perfil} />
       <GrupoCampos
-        titulo="Dónde te pagan"
-        explicacion="Tu inquilino copia esta llave para pagarte el arriendo."
+        titulo="Aquí te pagan"
+        explicacion="Tu inquilino la copia para pagarte."
       >
         {perfil.llave_breb ? (
           <TarjetaLlave llave={perfil.llave_breb} titular={perfil.nombre} />
@@ -204,7 +201,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
           name="llave_breb"
           render={({ field }) => (
             <CampoTexto
-              etiqueta="Llave Bre-B (opcional)"
+              etiqueta="Tu llave Bre-B (opcional)"
               valor={field.value ?? ''}
               onCambio={field.onChange}
               onBlur={field.onBlur}
@@ -226,8 +223,8 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
           />
         ) : null}
       </GrupoCampos>
-      <FotoCedula perfil={perfil} />
-    </FormularioV5>
+      <Dato testID="dato-perfil" nombre="Correo, no se puede cambiar" valor={perfil.correo} />
+    </Formulario>
   );
 }
 
@@ -242,21 +239,15 @@ function FotoCedula({ perfil }: { perfil: PerfilArrendador }) {
   const { refetch } = usePerfil();
   return (
     <SeccionFoto
-      titulo="Foto de la cédula o NIT"
+      titulo="Foto de tu cédula o NIT"
       url={perfil.foto_cedula_nit_url}
       cachePolicy="memory"
-      icono="documento"
+      dibujo="cedula"
       descripcion="Foto de tu cédula o NIT"
-      nota="Es un documento privado: solo se usa para tus contratos."
+      nota="Es privada: solo se usa para tus contratos."
       subida={subida}
       onElegida={(foto) => void subida.elegir(foto)}
       alFallarUrl={() => void refetch({ cancelRefetch: false })}
     />
   );
 }
-
-const estilos = StyleSheet.create({
-  dato: { gap: 3, paddingBottom: 6 },
-  etiqueta: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.tinta },
-  valor: { fontFamily: fuentes.media, fontSize: 17, lineHeight: 24, color: v5.colores.tinta },
-});

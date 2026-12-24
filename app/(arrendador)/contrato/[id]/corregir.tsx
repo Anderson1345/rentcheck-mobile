@@ -14,7 +14,7 @@ import {
 import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
 import { Boton } from '@/componentes/v5/Boton';
-import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
 import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
 import { PantallaV5 } from '@/componentes/v5/PantallaV5';
@@ -42,12 +42,12 @@ export default function CorregirContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <CargaContrato id={id} titulo={TITULO}>
-      {(contrato) => <Formulario contrato={contrato} />}
+      {(contrato) => <DatosPorCorregir contrato={contrato} />}
     </CargaContrato>
   );
 }
 
-function Formulario({ contrato }: { contrato: ContratoDetalle }) {
+function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
   const router = useRouter();
   const hoy = useMemo(() => hoyBogota(), []);
   const [valores, setValores] = useState<ValoresCorreccion>(() => valoresDeContrato(contrato));
@@ -108,8 +108,8 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
   }
 
   return (
-    <FormularioV5
-      ceja={`${contrato.unidad.nombre} · ${contrato.inquilino.nombre}`}
+    <Formulario
+      bajada={`${contrato.unidad.nombre} · ${contrato.inquilino.nombre}`}
       titulo={TITULO}
       respaldo="/contratos-arrendador"
       accion={{ titulo: 'Guardar correcciones', onPress: guardar }}
@@ -225,6 +225,6 @@ function Formulario({ contrato }: { contrato: ContratoDetalle }) {
           onCerrar={() => setTope(null)}
         />
       ) : null}
-    </FormularioV5>
+    </Formulario>
   );
 }

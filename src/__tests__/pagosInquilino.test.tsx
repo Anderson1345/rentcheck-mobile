@@ -1121,7 +1121,7 @@ describe('P1-A1: cómo pagar y referencia en la pestaña Pagos', () => {
     await copiar(raiz, 'Copiar llave Bre-B');
     expect(mockCopiar).toHaveBeenCalledTimes(1);
     expect(mockCopiar).toHaveBeenCalledWith('@marta.rios');
-    expect(todo(raiz)).toContain('Copiada');
+    expect(todo(raiz)).toContain('Llave copiada');
   });
 
   it('el botón de los datos de recaudo sigue copiando los datos, no la llave', async () => {

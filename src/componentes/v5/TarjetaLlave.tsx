@@ -2,9 +2,8 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
-import { fuentes, v2, v5 } from '../../tema';
-import { Ceja } from './Ceja';
-import { IconoV5 } from './iconos/IconoV5';
+import { tipografiaV6, v6 } from '../../tema';
+import { Icono } from '../v6/Icono';
 import { vibrarSeleccion } from './vibrar';
 
 interface Props {
@@ -46,29 +45,24 @@ export function TarjetaLlave({
 
   return (
     <View testID={testID} style={[estilos.tarjeta, style]}>
-      <View style={estilos.encabezado}>
-        <Ceja color={v5.colores.tintaSuave}>{ceja}</Ceja>
-        <IconoV5 nombre="llave" tamano={19} color={v5.colores.ambar} />
-      </View>
+      <Text style={estilos.titular}>{ceja}</Text>
       <Text selectable style={estilos.llave}>
         {llave}
       </Text>
-      <View style={estilos.pie}>
-        <Text style={estilos.titular}>{titular}</Text>
-        {conCopiar ? (
-          <Pressable
-            testID={`${testID}-copiar`}
-            accessibilityRole="button"
-            accessibilityLabel={copiada ? 'Llave Bre-B copiada' : 'Copiar llave Bre-B'}
-            accessibilityLiveRegion="polite"
-            onPress={() => void copiar()}
-            style={[estilos.copiar, copiada && estilos.copiada]}
-          >
-            <IconoV5 nombre={copiada ? 'aprobar' : 'copiar'} tamano={15} />
-            <Text style={estilos.textoCopiar}>{copiada ? 'Copiada' : 'Copiar'}</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <Text style={estilos.titular}>{titular}</Text>
+      {conCopiar ? (
+        <Pressable
+          testID={`${testID}-copiar`}
+          accessibilityRole="button"
+          accessibilityLabel={copiada ? 'Llave Bre-B copiada' : 'Copiar llave Bre-B'}
+          accessibilityLiveRegion="polite"
+          onPress={() => void copiar()}
+          style={[estilos.copiar, copiada && estilos.copiada]}
+        >
+          <Icono nombre={copiada ? 'visto' : 'copiar'} tamano={24} color={v6.colores.tinta} />
+          <Text style={estilos.textoCopiar}>{copiada ? 'Llave copiada' : 'Copiar la llave'}</Text>
+        </Pressable>
+      ) : null}
       {resultado && !resultado.bien ? (
         <Text accessibilityRole="alert" style={estilos.titular}>
           No pudimos copiar la llave.
@@ -79,31 +73,24 @@ export function TarjetaLlave({
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { backgroundColor: v5.colores.tinta, borderRadius: 18, padding: 16, gap: 10 },
-  encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tarjeta: { backgroundColor: v6.colores.tinta, borderRadius: 28, padding: 20, gap: 4 },
   llave: {
-    fontFamily: v2.fuentes.monoFuerte,
-    fontSize: 24,
-    letterSpacing: 1,
+    ...tipografiaV6.titulo,
     fontVariant: ['tabular-nums'],
-    color: v5.colores.ambar,
+    color: v6.colores.sobreTinta,
   },
-  pie: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  titular: {
-    flexShrink: 1,
-    fontFamily: fuentes.seminegrita,
-    fontSize: 14,
-    color: v5.colores.tintaSuave,
-  },
+  titular: { ...tipografiaV6.bajada, color: v6.colores.sobreTinta },
   copiar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    minHeight: v5.medidas.areaTactil,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: v5.colores.ambar,
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 56,
+    marginTop: 12,
+    paddingHorizontal: 18,
+    borderRadius: 28,
+    backgroundColor: v6.colores.ambar,
   },
-  copiada: { backgroundColor: v5.colores.crema },
-  textoCopiar: { fontFamily: fuentes.extranegrita, fontSize: 14, color: v5.colores.tinta },
+  copiada: { backgroundColor: v6.colores.fondo },
+  textoCopiar: { ...tipografiaV6.boton, color: v6.colores.tinta },
 });

@@ -11,7 +11,7 @@ import { usePegarCodigo } from '@/componentes/v5/acceso/usePegarCodigo';
 import { Boton } from '@/componentes/v5/Boton';
 import { Ceja } from '@/componentes/v5/Ceja';
 import { Cifra } from '@/componentes/v5/Cifra';
-import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
 import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { Papel } from '@/componentes/v5/Papel';
@@ -96,7 +96,7 @@ export default function AgregarContrato() {
   }
 
   return (
-    <FormularioV5
+    <Formulario
       titulo="Agregar un contrato"
       respaldo={RESPALDO}
       accion={{
@@ -130,6 +130,6 @@ export default function AgregarContrato() {
           onPress={() => void pegar()}
         />
       </GrupoCampos>
-    </FormularioV5>
+    </Formulario>
   );
 }

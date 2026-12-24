@@ -40,6 +40,11 @@ export function useSubidaFoto(subir: (foto: ArchivoFoto) => Promise<unknown>) {
     subiendo,
     error,
     elegir,
+    /** Olvida la foto que no se pudo subir. */
+    descartar: () => {
+      setPendiente(null);
+      setError(null);
+    },
     reintentar: () => (pendiente ? elegir(pendiente) : Promise.resolve(false)),
   };
 }

@@ -418,12 +418,11 @@ describe('detalle de la solicitud', () => {
     expect(textos).toEqual(
       expect.arrayContaining(['En arreglo · creado el 1 de octubre de 2026', 'La llave del lavamanos gotea.']),
     );
-    expect(todo(raiz)).toContain('Adjunto');
-    // La foto se amplía al tocarla (con la URL recién pedida).
+    // La foto se ve en grande con su botón (con la URL recién pedida).
     expect(
       raiz.root.findAll(
         (n) =>
-          n.props.accessibilityLabel === 'Ampliar foto de la solicitud' &&
+          n.props.accessibilityLabel === 'Ver grande la foto del arreglo' &&
           typeof n.props.onPress === 'function',
       ).length,
     ).toBeGreaterThan(0);
@@ -456,18 +455,19 @@ describe('detalle de la solicitud', () => {
     expect(todo(raiz)).toContain(frase);
   });
 
-  it('imagen: vista previa y "Ampliar" vuelve a pedir la solicitud (URL fresca) antes de abrir', async () => {
+  it('imagen: vista previa y "Ver grande" vuelve a pedir la solicitud (URL fresca) antes de abrir', async () => {
     datos.detalle = [conAdjunto('IMAGEN', URL_UNO), conAdjunto('IMAGEN', URL_FRESCA)];
     const { raiz } = await montar(<DetalleSolicitudInquilino />);
     expect(
-      raiz.root.findAll((n) => n.props.accessibilityLabel === 'Foto de la solicitud').length,
+      raiz.root.findAll((n) => (n.props.source as { uri?: string } | undefined)?.uri === URL_UNO)
+        .length,
     ).toBeGreaterThan(0);
     const antes = llamadasA('/inquilino/solicitudes/s1');
-    await pulsar(raiz, 'Ampliar');
+    await pulsar(raiz, 'Ver grande');
     expect(llamadasA('/inquilino/solicitudes/s1')).toBe(antes + 1);
     expect(hayBoton(raiz, 'Cerrar')).toBe(true);
     const fuentes = raiz.root
-      .findAll((n) => n.props.accessibilityLabel === 'Foto de la solicitud' && n.props.source)
+      .findAll((n) => n.props.accessibilityLabel === 'Foto del arreglo' && n.props.source)
       .map((n) => (n.props.source as { uri: string }).uri);
     expect(fuentes).toContain(URL_FRESCA);
   });
@@ -528,7 +528,7 @@ describe('detalle de la solicitud', () => {
   it('si al volver a pedir ya no hay URL, lo dice', async () => {
     datos.detalle = [conAdjunto('IMAGEN', URL_UNO), conAdjunto('IMAGEN', null)];
     const { raiz } = await montar(<DetalleSolicitudInquilino />);
-    await pulsar(raiz, 'Ampliar');
+    await pulsar(raiz, 'Ver grande');
     expect(todo(raiz)).toContain('Adjunto no disponible');
   });
 

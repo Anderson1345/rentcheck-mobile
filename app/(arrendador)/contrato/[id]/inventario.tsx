@@ -18,7 +18,7 @@ import { BotonTexto } from '@/componentes/v5/BotonTexto';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
 import { Fichas } from '@/componentes/v5/formulario/Controles';
-import { GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { GrupoCampos } from '@/componentes/v6/Formulario';
 import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { Segmento } from '@/componentes/v5/Segmento';
 import { Titular } from '@/componentes/v5/Titular';

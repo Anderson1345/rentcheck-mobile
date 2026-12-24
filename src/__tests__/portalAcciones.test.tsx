@@ -890,7 +890,7 @@ describe('Foto de la cédula del inquilino', () => {
     mockElegir.mockResolvedValue({ tipo: 'elegida', archivo: FOTO });
     mockSubir.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await montar(<MiPerfilInquilino />);
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Poner foto');
     await pulsar(raiz, 'Elegir de la galería');
     expect(mockSubir).toHaveBeenCalledWith('/inquilino/perfil/foto-cedula', 'foto', FOTO);
     expect(raiz.root.findAllByType(Image)[0].props.source).toMatchObject({ uri: FOTO.uri });

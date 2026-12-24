@@ -17,6 +17,10 @@ export default function LayoutArrendador() {
         name="inmueble/[id]/unidad/[unidadId]/editar"
         options={{ headerShown: false }}
       />
+      <Stack.Screen
+        name="inmueble/[id]/unidad/[unidadId]/precio"
+        options={{ headerShown: false }}
+      />
       <Stack.Screen name="perfil" options={{ headerShown: false }} />
       <Stack.Screen name="asistente-arrendador" options={{ headerShown: false }} />
       <Stack.Screen name="alertas-arrendador" options={{ headerShown: false }} />
@@ -27,6 +31,7 @@ export default function LayoutArrendador() {
       <Stack.Screen name="pago/[id]/recibo" options={{ headerShown: false }} />
       <Stack.Screen name="pagos-no-aprobados" options={{ headerShown: false }} />
       <Stack.Screen name="mantenimiento/index" options={{ headerShown: false }} />
+      <Stack.Screen name="mantenimiento/terminados" options={{ headerShown: false }} />
       <Stack.Screen name="mantenimiento/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="contrato/[id]/documentos" options={{ headerShown: false }} />

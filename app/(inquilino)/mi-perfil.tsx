@@ -17,7 +17,7 @@ import { Boton } from '@/componentes/v5/Boton';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { FilaDato } from '@/componentes/v5/FilaDato';
 import { Ayuda } from '@/componentes/v5/formulario/Controles';
-import { FormularioV5, GrupoCampos } from '@/componentes/v5/formulario/FormularioV5';
+import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import {
   useActualizarPerfilInquilino,
@@ -110,7 +110,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
   }
 
   return (
-    <FormularioV5
+    <Formulario
       titulo={TITULO}
       respaldo={RESPALDO}
       accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
@@ -169,7 +169,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
         <Ayuda>La cédula y el correo no se pueden cambiar aquí.</Ayuda>
       </View>
       <FotoCedula perfil={perfil} />
-    </FormularioV5>
+    </Formulario>
   );
 }
 

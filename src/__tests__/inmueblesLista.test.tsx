@@ -1,7 +1,8 @@
-// Lista de inmuebles del arrendador v2 (RD3-1): resumen, pestañas de texto (todos, con pendientes, libres),
-// una fila por inmueble con su fachada (una ventana por unidad según el Panel) y su línea de estado;
+// Lista de inmuebles del arrendador v6 (RV6, pantalla 23): resumen, filtros cuando hay varios inmuebles
+// (todos, con pendientes, libres) y una tarjeta por inmueble con su foto o su dibujo y su estado con palabras;
 // cargando, vacío, error con reintento y refresco. El Panel se simula: sin él (cargando o con error) la
 // lista se ve igual, sin estados ni pestañas.
+import { Image } from 'expo-image';
 import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import { act } from 'react-test-renderer';
 
@@ -11,7 +12,7 @@ import { MENSAJE_SIN_CONEXION } from '../api/errores';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
-import { v2 } from '../tema';
+import { v6 } from '../tema';
 
 const mockPush = jest.fn();
 const mockListar = jest.fn();
@@ -31,6 +32,16 @@ jest.mock('../componentes/Indicador', () => {
 jest.mock('../api/inmuebles', () => ({
   ...jest.requireActual('../api/inmuebles'),
   listarInmuebles: (...a: unknown[]) => mockListar(...a),
+}));
+const mockPagos = jest.fn();
+jest.mock('../api/pagos', () => ({
+  ...jest.requireActual('../api/pagos'),
+  listarPagos: (...a: unknown[]) => mockPagos(...a),
+}));
+const mockContratos = jest.fn();
+jest.mock('../api/contratos', () => ({
+  ...jest.requireActual('../api/contratos'),
+  listarContratos: (...a: unknown[]) => mockContratos(...a),
 }));
 jest.mock('../api/panel', () => ({
   ...jest.requireActual('../api/panel'),
@@ -56,11 +67,6 @@ const textosDeFila = (raiz: Raiz, direccion: string) =>
   fila(raiz, direccion)
     .findAll((n) => typeof n.props.children === 'string')
     .map((n) => n.props.children as string);
-/** Estados de las ventanas (glifos) de una fila, de izquierda a derecha. */
-const ventanasDeFila = (raiz: Raiz, direccion: string) =>
-  fila(raiz, direccion)
-    .findAll((n) => typeof n.type === 'string' && /^ventana-/.test(String(n.props.testID)))
-    .map((n) => String(n.props.testID).replace('ventana-', ''));
 const pestana = (raiz: Raiz, texto: string) =>
   raiz.root.find(
     (n) =>
@@ -126,11 +132,21 @@ const PANEL = panelEjemplo({
   ],
 });
 
+// Los filtros aparecen desde cuatro inmuebles.
+const CUATRO = [
+  ...INMUEBLES,
+  inmuebleEjemplo({ id: 'D', direccion: 'Avenida D 4', unidades: [unidadEjemplo({ id: 'd1' })] }),
+];
+
 beforeEach(() => {
   mockPush.mockReset();
   mockListar.mockReset();
   mockPanel.mockReset();
   mockPanel.mockResolvedValue(PANEL);
+  mockPagos.mockReset();
+  mockPagos.mockResolvedValue([]);
+  mockContratos.mockReset();
+  mockContratos.mockResolvedValue([]);
 });
 
 describe('Inmuebles (lista)', () => {
@@ -179,35 +195,39 @@ describe('Inmuebles (lista)', () => {
   it('título y resumen: inmuebles, unidades y libres del Panel', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDe(raiz)).toContain('Inmuebles');
-    expect(textosDe(raiz)).toContain('3 inmuebles · 4 unidades');
+    expect(textosDe(raiz)).toContain('Tus inmuebles');
+    expect(textosDe(raiz)).toContain('3 inmuebles, 4 unidades, 1 libre');
   });
 
   it('sin Panel el resumen no inventa los libres', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     mockPanel.mockRejectedValue(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDe(raiz)).toContain('3 inmuebles · 4 unidades');
+    expect(textosDe(raiz)).toContain('3 inmuebles, 4 unidades');
     expect(textosDe(raiz).join(' ')).not.toMatch(/libre/);
   });
 
-  it('filas: dirección, ciudad · unidades, una ventana por unidad y la línea de estado', async () => {
+  it('tarjetas: dirección, ciudad y unidades (o qué es) y la palabra de su estado', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
 
     expect(textosDeFila(raiz, 'Calle A 1')).toEqual(
-      expect.arrayContaining(['Bogotá · 2 unidades', '1 con saldo vencido']),
+      expect.arrayContaining(['Bogotá, 2 unidades', '1 atrasado']),
     );
-    expect(ventanasDeFila(raiz, 'Calle A 1')).toEqual(['mora', 'pagado']);
-    expect(textosDeFila(raiz, 'Carrera B 2')).toEqual(
-      expect.arrayContaining(['Medellín · 1 unidad', 'Al día']),
-    );
-    expect(ventanasDeFila(raiz, 'Carrera B 2')).toEqual(['pagado']);
-    expect(textosDeFila(raiz, 'Diagonal C 3')).toContain('Sin contratos');
-    expect(ventanasDeFila(raiz, 'Diagonal C 3')).toEqual(['fuera']);
+    expect(textosDeFila(raiz, 'Carrera B 2')).toContain('Medellín, apartamento');
+    // Al día no hay nada que atender: no lleva etiqueta.
+    expect(textosDeFila(raiz, 'Carrera B 2').join(' ')).not.toMatch(/Al día|atrasad|libre/i);
+    expect(textosDeFila(raiz, 'Diagonal C 3')).toContain('Libre');
   });
 
-  it('solo la mora va en ladrillo; el resto, en texto neutro', async () => {
+  it('un pago enviado se avisa como «Por revisar»', async () => {
+    mockListar.mockResolvedValue(INMUEBLES);
+    mockPagos.mockResolvedValue([{ id: 'p1', contrato: { id: 'c1', unidad: { id: 'b1' } } }]);
+    const { raiz } = await renderizarPantalla(<Inmuebles />);
+    expect(textosDeFila(raiz, 'Carrera B 2')).toContain('Por revisar');
+  });
+
+  it('solo lo atrasado va en rojo', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     const colorDe = (direccion: string, texto: string) =>
@@ -216,11 +236,11 @@ describe('Inmuebles (lista)', () => {
           .findAllByType(Text)
           .find((t) => t.props.children === texto)?.props.style,
       ).color;
-    expect(colorDe('Calle A 1', '1 con saldo vencido')).toBe(v2.colores.ladrilloTexto);
-    expect(colorDe('Carrera B 2', 'Al día')).toBe(v2.colores.textoSec);
+    expect(colorDe('Calle A 1', '1 atrasado')).toBe(v6.colores.rojo);
+    expect(colorDe('Diagonal C 3', 'Libre')).toBe(v6.colores.verde);
   });
 
-  it('con una fachada por inmueble que dice sus estados al lector', async () => {
+  it('cada tarjeta dice al lector su dirección, qué tiene y su estado', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     const etiquetas = raiz.root
@@ -228,21 +248,33 @@ describe('Inmuebles (lista)', () => {
       .map((n) => n.props.accessibilityLabel);
     expect(etiquetas).toEqual(
       expect.arrayContaining([
-        'Calle A 1: 1 al día, 1 en mora',
-        'Carrera B 2: 1 al día',
-        'Diagonal C 3: 1 libre',
+        'Calle A 1, Bogotá, 2 unidades, 1 atrasado',
+        'Carrera B 2, Medellín, apartamento',
+        'Diagonal C 3, Bogotá, apartamento, Libre',
       ]),
     );
   });
 
-  it('sin Panel (cargando): las filas se ven, sin estados, ventanas ni pestañas', async () => {
-    mockListar.mockResolvedValue(INMUEBLES);
+  it('con portada se ve la foto; sin ella, el dibujo de lo que es', async () => {
+    mockListar.mockResolvedValue([
+      inmuebleEjemplo({ id: 'F', foto_portada_url: 'https://firmada/f' }),
+      INMUEBLES[1],
+    ]);
+    const { raiz } = await renderizarPantalla(<Inmuebles />);
+    const fotos = raiz.root
+      .findAllByType(Image)
+      .map((i) => i.props.source?.uri)
+      .filter(Boolean);
+    expect(fotos).toEqual(['https://firmada/f']);
+  });
+
+  it('sin Panel (cargando): las tarjetas se ven, sin estados ni filtros', async () => {
+    mockListar.mockResolvedValue(CUATRO);
     mockPanel.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     const a = textosDeFila(raiz, 'Calle A 1');
-    expect(a).toEqual(expect.arrayContaining(['Calle A 1', 'Bogotá · 2 unidades']));
-    expect(a.join(' ')).not.toMatch(/en mora|Al día|Libre/);
-    expect(ventanasDeFila(raiz, 'Calle A 1')).toEqual([]);
+    expect(a).toEqual(expect.arrayContaining(['Calle A 1', 'Bogotá, 2 unidades']));
+    expect(textosDe(raiz).join(' ')).not.toMatch(/atrasad|Al día|libre/i);
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'tab')).toHaveLength(0);
   });
 
@@ -253,11 +285,11 @@ describe('Inmuebles (lista)', () => {
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining(['Calle A 1', 'Carrera B 2', 'Diagonal C 3']),
     );
-    expect(textosDe(raiz).join(' ')).not.toMatch(/en mora/);
+    expect(textosDe(raiz).join(' ')).not.toMatch(/atrasad/i);
   });
 
   it('pestañas de texto con su conteo; «Con pendientes» filtra los que tienen mora', async () => {
-    mockListar.mockResolvedValue(INMUEBLES);
+    mockListar.mockResolvedValue(CUATRO);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining(['Todos', 'Con pendientes · 1', 'Libres · 1']),
@@ -272,43 +304,52 @@ describe('Inmuebles (lista)', () => {
   });
 
   it('«Libres» deja solo los inmuebles con alguna unidad libre', async () => {
-    mockListar.mockResolvedValue(INMUEBLES);
+    mockListar.mockResolvedValue(CUATRO);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     await act(async () => pestana(raiz, 'Libres · 1').props.onPress());
     expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(1);
     expect(textosDe(raiz)).toContain('Diagonal C 3');
     await act(async () => pestana(raiz, 'Todos').props.onPress());
+    expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(4);
+  });
+
+  it('con pocos inmuebles se ven todos, sin filtros', async () => {
+    mockListar.mockResolvedValue(INMUEBLES);
+    const { raiz } = await renderizarPantalla(<Inmuebles />);
+    expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'tab')).toHaveLength(0);
     expect(porTestId(raiz, 'fila-inmueble')).toHaveLength(3);
   });
 
   it('un filtro sin resultados lo dice en vez de dejar la pantalla en blanco', async () => {
-    mockListar.mockResolvedValue([INMUEBLES[1]]);
+    mockListar.mockResolvedValue(CUATRO.map((i) => ({ ...i, unidades: INMUEBLES[1].unidades })));
     const { raiz } = await renderizarPantalla(<Inmuebles />);
     await act(async () => pestana(raiz, 'Con pendientes · 0').props.onPress());
-    expect(textosDe(raiz)).toContain('Ningún inmueble tiene unidades en mora.');
+    expect(textosDe(raiz)).toContain('Ningún inmueble tiene atrasos ni pagos por revisar.');
+    await act(async () => pestana(raiz, 'Libres · 0').props.onPress());
+    expect(textosDe(raiz)).toContain('Todas tus unidades tienen contrato.');
   });
 
-  it('la leyenda de ventanas solo nombra lo que el Panel entrega', async () => {
-    mockListar.mockResolvedValue(INMUEBLES);
-    const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['al día', 'en mora', 'libre']));
-    expect(textosDe(raiz)).not.toContain('en revisión');
-  });
-
-  it('un inmueble sin unidades invita a agregar la primera', async () => {
+  it('un inmueble sin unidades lo dice', async () => {
     mockListar.mockResolvedValue([inmuebleEjemplo({ id: 'V', direccion: 'Lote V', unidades: [] })]);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDeFila(raiz, 'Lote V')).toEqual(
-      expect.arrayContaining(['Sin unidades todavía', 'Agregar la primera unidad →']),
-    );
-    expect(porTestId(raiz, 'fachada-vacia')).toHaveLength(1);
+    expect(textosDeFila(raiz, 'Lote V')).toContain('Bogotá, sin unidades todavía');
   });
 
   it('tocar una fila abre el detalle del inmueble', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
+    await act(async () => fila(raiz, 'Calle A 1').props.onPress());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/inmueble/[id]', params: { id: 'A' } });
+  });
+
+  it('con una sola unidad se abre la unidad de una vez', async () => {
+    mockListar.mockResolvedValue(INMUEBLES);
+    const { raiz } = await renderizarPantalla(<Inmuebles />);
     await act(async () => fila(raiz, 'Carrera B 2').props.onPress());
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/inmueble/[id]', params: { id: 'B' } });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/inmueble/[id]/unidad/[unidadId]',
+      params: { id: 'B', unidadId: 'b1' },
+    });
   });
 
   it('«Agregar» del título abre el formulario', async () => {

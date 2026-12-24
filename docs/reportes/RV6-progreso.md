@@ -123,5 +123,58 @@ Ran all test suites.
 
 Jesús la revisó en el teléfono, sin correcciones.
 
+## F3 · Inmuebles, arreglos y cuenta — hecha
+Pantallas 23–36.
+
+| Pantalla | Archivo | Qué quedó |
+|---|---|---|
+| Inmuebles (23) | `(pestanas)/inmuebles` | Una tarjeta por inmueble con su foto o su dibujo y su estado en palabras. Con una sola unidad abre la unidad |
+| Un inmueble (24) | `inmueble/[id]` | Cuadrícula de unidades con quién las tiene y cómo van; Arreglos y Nuevo contrato |
+| Unidad con contrato (25) | `unidad/[unidadId]` → `UnidadOcupada` | Debe, por revisar o al día, con un solo botón; llamar y escribir; pagos, contrato, arreglos, fotos de la entrega |
+| Unidad libre (26) | → `UnidadLibre`, `UnidadPorEmpezar` | Precio, cómo es, quién la tuvo antes, Arrendar o Seguir con el contrato |
+| Sugerir precio (27) | `unidad/[unidadId]/precio` (nueva) | Datos opcionales → cifra, gráfica, por qué, tope legal, «Usar $X» |
+| Formularios (28–31) | `inmueble/nuevo`, `editar`; `unidad/nueva`, `editar` | Los mismos campos. La portada, quitarla y eliminar pasan a Editar |
+| Arreglos (32–34) | `mantenimiento`, `[id]`, `terminados` (nueva) | «Primero este», sin empezar, en arreglo; terminados aparte |
+| Cuenta (35) y perfil (36) | `(pestanas)/mas-arrendador`, `perfil` | Llave Bre-B, perfil y salir |
+
+### Decisiones y diferencias con la maqueta
+- Filtros de Inmuebles solo desde 4 inmuebles. Las ventanas de colores pasan a etiquetas con palabras; lo que está al día no lleva.
+- Habitaciones y baños siguen siendo un número exacto (la maqueta usa fichas con «5+», que perdería el valor).
+- La maqueta pregunta qué tipo de inmueble es; el servidor no tiene ese dato. Se conserva el uso: Vivienda o Comercio.
+- Los errores de los formularios siguen diciendo «canon base», como pide el encargo. **Duda:** el campo ahora se llama «Arriendo que pides».
+- «Quién la tuvo antes», no «quién vivió»: también hay locales y parqueaderos.
+- Si la persona debe, «Escribir» lleva a Cobrar (horario y una vez al día). Si no, abre WhatsApp sin mensaje.
+- Sugerir precio: las cifras completas van en la leyenda, no sobre la gráfica, para que no se monten. Un tope muy lejano se dice en palabras y no se dibuja. El servidor no da los arriendos propios uno por uno: solo se dibujan los que la persona escribió.
+- Arreglos: el servidor no manda título ni categoría. El título es lo primero que contaron y el dibujo sale de palabras clave. Tampoco manda cuándo se terminó: se dice cuándo se reportó.
+- «Lo verá terminado», sin prometer un aviso al inquilino.
+- Cuenta ya no repite Arreglos, Ingresos, Avisos ni Asistente: están en Inicio, Pagos y cada inmueble. Correo y celular siguen en Mi perfil.
+
+### Errores que salieron con las pruebas (corregidos)
+- Al eliminar un inmueble desde Editar, la portada lo volvía a pedir y respondía 404. Lo cubre `inmuebleDetalle` («NO vuelve a pedir el detalle»).
+- Al salir de Sugerir precio mientras calculaba, `gcTime: 0` dejaba un temporizador repitiéndose sin descanso hasta la respuesta. Lo cubre `precioSugerido` («salir mientras calcula…»).
+
+### Borrado
+`v5/inmuebles/` (EdificioV5, FichaInmuebleV5, DetalleUnidadV5), `v5/formulario/FormularioV5`, `v5/arreglos/ColaSolicitudes` y `DetalleSolicitudArrendador`. En `mantenimiento/reglas`: `SEGMENTOS_ARRENDADOR`, `contarPorEstado`, `listaDeSegmento`. En `inmuebles/presentacion`: `descripcionDeFachada`, `etiquetaCortaDeUnidad`, `estadoInmuebleV5`, `ventanaOcupacionV5`.
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `src/__tests__/inmueblesLista` | Etiquetas con palabras en lugar de ventanas; los filtros se prueban con 4 inmuebles. Entran por revisar, foto y una sola unidad | Pantalla 23 |
+| `src/__tests__/inmuebleDetalle` | Celdas en lugar de la fachada y la ficha. Cambiar y quitar la portada y eliminar se prueban en Editar, con las mismas comprobaciones | Pantalla 24 |
+| `src/__tests__/unidadesPantallas` | Nombres nuevos de campos y botones; mascotas es Sí o No. Entran libre, por empezar, con deuda, por revisar, al día y cuenta con error | Pantallas 25, 26, 30, 31 |
+| `src/__tests__/inmuebleCrear` | «Guardar inmueble», Vivienda y Comercio, encabezados | Pantalla 28 |
+| `src/__tests__/perfilArrendador` | «Celular», «Tu llave Bre-B (opcional)», «Poner foto», el correo al final | Pantalla 36 |
+| `v5/cuenta/__tests__/cuenta` | Salen las puertas a Arreglos, Ingresos y Asistente; entran que no se repiten y el error del perfil | Pantalla 35. Se prueban en `panelArrendador` y `pagosArrendador` |
+| `src/__tests__/mantenimientoArrendador`, `src/mantenimiento/__tests__/mantenimientoArrendador` | Grupos en lugar de segmentos; filtros en una hoja; textos. Se conservan una sola petición, orden, filtros en el servidor, doble toque, 409, sin respuesta, URL fresca y 404. Entran terminados y el filtro que llega de la unidad | Pantallas 32–34 |
+| `src/__tests__/mantenimientoInquilino` | «Ver grande» en lugar de «Ampliar» | Comparte el adjunto |
+| `src/__tests__/navegacionArrendador`, `portalAcciones`, `portalInquilino`, `pagosInquilino`, `v5/__tests__/objetos` | Textos: «Poner foto», «Copiar la llave», «Llave copiada» | Piezas compartidas |
+| `src/componentes/__tests__/CampoFormulario` | El dinero mide 19 en lugar de 20 | Letra v6 |
+| `src/inmuebles/__tests__/presentacion`, `presentacionV5` | Salen los casos de las funciones borradas; entran las señales | Etiquetas con palabras |
+
+Nuevas: `precioSugerido`, `precio/precio`, `mantenimiento/presentacion`, `v6/contacto`.
+
+### Verificación
+`tsc` y `lint` limpios. Pruebas de lo tocado, en verde: 82 suites de `src/` (1324 pruebas) y las de pantallas de inmuebles, unidades, precio, arreglos, cuenta, contratos, portal, asistente e Inicio. La suite completa toca al cerrar F5. No se ha visto en un teléfono.
+
 ## Siguiente paso
-F3: pantallas 23–36 y «Sugerir precio» (LEEME §8).
+F4: contratos, pantallas 37–53. Los textos legales se copian exactos del código.

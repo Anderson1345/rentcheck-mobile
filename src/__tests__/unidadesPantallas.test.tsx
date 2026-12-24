@@ -9,6 +9,10 @@ import DetalleUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId
 import EditarUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar';
 import NuevaUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/nueva';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
+import { borradorInicial } from '../contratos/esquemas';
+import { rutaCobrar } from '../inicio/cola';
+import { crearToken } from '../pruebas/crearToken';
+import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
 import { inmuebleEjemplo, unidadEjemplo, unidadPrincipalNueva } from '../pruebas/datosInmuebles';
 import {
@@ -19,6 +23,14 @@ import {
   renderizarPantalla as montarConConsultas,
   textosDe,
 } from '../pruebas/pantallas';
+import type { DatosSesion } from '../sesion/tipos';
+
+const mockLlavero = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (c: string) => mockLlavero.get(c) ?? null,
+  setItemAsync: async (c: string, v: string) => void mockLlavero.set(c, v),
+  deleteItemAsync: async (c: string) => void mockLlavero.delete(c),
+}));
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
@@ -31,6 +43,7 @@ const mockReplace = jest.fn();
 const mockDismissTo = jest.fn();
 const mockElegir = jest.fn();
 let mockParams: Record<string, string> = {};
+let mockContratos: unknown[] = [];
 
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
@@ -55,7 +68,9 @@ jest.mock('../componentes/Indicador', () => {
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: {
-    get: (...a: unknown[]) => mockGet(...a),
+    // Los contratos van aparte: también los pide Editar.
+    get: (...a: unknown[]) =>
+      a[0] === '/contratos' ? Promise.resolve(mockContratos) : mockGet(...a),
     post: (...a: unknown[]) => mockPost(...a),
     patch: (...a: unknown[]) => mockPatch(...a),
     delete: (...a: unknown[]) => mockDelete(...a),
@@ -83,7 +98,10 @@ async function renderizarPantalla(...args: Parameters<typeof montarConConsultas>
   return montaje;
 }
 const porEtiqueta = (raiz: Raiz, etiqueta: string) =>
-  raiz.root.findAll((n) => n.props.accessibilityLabel === etiqueta && !!n.props.onPress);
+  raiz.root.findAll(
+    (n) =>
+      n.props.accessibilityLabel === etiqueta && !!n.props.onPress && !!n.props.accessibilityRole,
+  );
 const tocar = (raiz: Raiz, etiqueta: string) =>
   act(async () => {
     porEtiqueta(raiz, etiqueta)[0].props.onPress();
@@ -92,18 +110,19 @@ const pulsar = (raiz: Raiz, titulo: string) =>
   act(async () => {
     botonDe(raiz, titulo).props.onPress();
   });
-const interruptor = (raiz: Raiz) =>
-  raiz.root.find(
-    (n) => n.props.accessibilityLabel === 'Acepta mascotas' && !!n.props.onValueChange,
-  );
+const marcada = (raiz: Raiz, etiqueta: string) =>
+  porEtiqueta(raiz, etiqueta)[0].props.accessibilityState?.checked === true;
+/** Solo fotos: los dibujos de la app no tienen dirección. */
+const imagenes = (raiz: Raiz) =>
+  raiz.root.findAllByType(Image).filter((n) => typeof n.props.source?.uri === 'string');
 
 async function llenarResidencial(raiz: Raiz) {
-  await escribirEn(raiz, 'Nombre de la unidad', ' Apto 101 ');
-  await escribirEn(raiz, 'Canon base', '1200000');
-  await escribirEn(raiz, 'Área (m²)', '58,5');
+  await escribirEn(raiz, '¿Cómo la llamas?', ' Apto 101 ');
+  await escribirEn(raiz, 'Arriendo que pides', '1200000');
+  await escribirEn(raiz, 'Área en m²', '58,5');
   await escribirEn(raiz, 'Habitaciones', '2');
   await escribirEn(raiz, 'Baños', '1');
-  await escribirEn(raiz, 'Ocupantes máximos', '4');
+  await escribirEn(raiz, 'Personas', '4');
 }
 
 beforeEach(() => {
@@ -124,6 +143,8 @@ beforeEach(() => {
     m.mockReset();
   }
   mockParams = { id: 'i1', unidadId: 'u1' };
+  mockContratos = [];
+  mockLlavero.clear();
   mockGet.mockResolvedValue(inmuebleEjemplo());
   mockPost.mockResolvedValue(unidadEjemplo());
   mockPatch.mockResolvedValue(unidadEjemplo());
@@ -140,41 +161,270 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('Detalle de la unidad v5', () => {
+describe('Detalle de una unidad libre', () => {
+  const servir = (panel = panelEjemplo(), unidad = unidadEjemplo()) =>
+    mockGet.mockImplementation(async (ruta: string) => {
+      if (ruta === '/inmuebles/i1') return inmuebleEjemplo({ unidades: [unidad] });
+      if (ruta === '/arrendadores/panel') return panel;
+      return [];
+    });
+
   it.each(['2027-03-01', null])('fecha libre_desde del panel: %s', async (libre_desde) => {
     const base = panelEjemplo();
-    const panel = {
+    servir({
       ...base,
       ocupacion: {
         ...base.ocupacion,
         unidades_detalle: [{ ...unidadOcupacion('u1', 'i1', 'LIBRE'), libre_desde }],
       },
-    };
-    mockGet.mockImplementation(async (ruta: string) => {
-      if (ruta === '/inmuebles/i1') return inmuebleEjemplo();
-      if (ruta === '/arrendadores/panel') return panel;
-      return [];
     });
     const { raiz } = await renderizarPantalla(<DetalleUnidad />);
-    const textos = textosDe(raiz);
-    expect(textos.includes('Libre desde el 1 de marzo de 2027')).toBe(libre_desde !== null);
+    const todo = textosDe(raiz).join('|');
+    expect(todo.includes('Libre desde el 1 de marzo de 2027')).toBe(libre_desde !== null);
+    expect(todo.includes('Está libre')).toBe(libre_desde === null);
   });
 
-  it('ofrece crear el contrato de la unidad libre y abrir su editor', async () => {
-    mockGet.mockImplementation((ruta: string) =>
-      Promise.resolve(ruta === '/inmuebles/i1' ? inmuebleEjemplo() : ruta === '/arrendadores/panel' ? panelEjemplo() : []),
-    );
+  it('ofrece arrendarla, sugerir el precio y abrir su editor', async () => {
+    servir();
     const { raiz } = await renderizarPantalla(<DetalleUnidad />);
-    expect(textosDe(raiz)).toContain('Sin inquilino');
-    await pulsar(raiz, 'Crear contrato');
+    expect(textosDe(raiz)).toContain('$1.800.000');
+    await pulsar(raiz, 'Arrendar');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/nuevo',
       params: { inmuebleId: 'i1', unidadId: 'u1' },
     });
-    await pulsar(raiz, 'Editar unidad');
+    await pulsar(raiz, 'Sugerir precio');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/inmueble/[id]/unidad/[unidadId]/precio',
+      params: { id: 'i1', unidadId: 'u1' },
+    });
+    await pulsar(raiz, 'Editar');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/inmueble/[id]/unidad/[unidadId]/editar',
       params: { id: 'i1', unidadId: 'u1' },
+    });
+  });
+
+  it('dice cómo es, con el área como se escribe aquí', async () => {
+    servir();
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['58,5 m²', 'Área', 'Habitaciones', 'Baños', 'Acepta mascotas']),
+    );
+    expect(textosDe(raiz)).not.toContain('Faltan datos de esta unidad');
+  });
+
+  it('recién creada: no inventa precio ni datos, y pide completarlos', async () => {
+    servir(panelEjemplo(), unidadPrincipalNueva({ id: 'u1' }));
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    const textos = textosDe(raiz);
+    expect(textos).toContain('Aún no tiene precio');
+    expect(textos.join('|')).not.toContain('$0');
+    expect(raiz.root.findAll((n) => n.props.testID === 'como-es')).toHaveLength(0);
+    expect(textos).toContain('Faltan datos de esta unidad');
+    await pulsar(raiz, 'Completarlos');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/inmueble/[id]/unidad/[unidadId]/editar',
+      params: { id: 'i1', unidadId: 'u1' },
+    });
+  });
+
+  it.each([
+    ['basta un solo dato en null', { numero_banos: null }, true],
+    [
+      'una comercial sin esos datos está completa',
+      {
+        uso_permitido: 'COMERCIAL' as const,
+        metros_cuadrados: null,
+        numero_habitaciones: null,
+        numero_banos: null,
+        ocupantes_maximos: null,
+      },
+      false,
+    ],
+  ])('datos por completar: %s', async (_caso, extra, falta) => {
+    servir(panelEjemplo(), unidadEjemplo(extra));
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    expect(textosDe(raiz).includes('Faltan datos de esta unidad')).toBe(falta);
+  });
+
+  it('con un contrato a medio hacer para ella, ofrece seguirlo donde iba', async () => {
+    servir();
+    mockLlavero.set(
+      'borrador_contrato_v1',
+      JSON.stringify({
+        version: 1,
+        arrendadorId: 'a1',
+        paso: 2,
+        datos: { ...borradorInicial('2026-10-02'), inmuebleId: 'i1', unidadId: 'u1' },
+        canonEditado: false,
+        inicioManual: false,
+      }),
+    );
+    const sesion: DatosSesion = {
+      token: crearToken({ id: 'a1', exp: 4_102_444_800 }),
+      rol: 'arrendador',
+      usuario: { id: 'a1', nombre: 'Marta', correo: 'm@x.co' },
+    };
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />, sesion);
+    await esperar();
+    expect(hayBoton(raiz, 'Arrendar')).toBe(false);
+    expect(textosDe(raiz)).toContain('Vas en el paso 3');
+    await pulsar(raiz, 'Seguir con el contrato');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/nuevo',
+      params: { inmuebleId: 'i1', unidadId: 'u1', continuar: '1' },
+    });
+  });
+
+  it('quién la tuvo antes: abre su contrato', async () => {
+    servir();
+    mockContratos = [
+      contratoListaEjemplo({ id: 'viejo', unidad_id: 'u1', estado: 'VENCIDO' }),
+      contratoListaEjemplo({ id: 'ajeno', unidad_id: 'u2', estado: 'VENCIDO' }),
+    ];
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    expect(textosDe(raiz)).toContain('Quién la tuvo antes');
+    await pulsar(raiz, 'Camilo Pardo');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]',
+      params: { id: 'viejo' },
+    });
+  });
+
+  it('por empezar: dice cuándo y quién llega, y no ofrece arrendarla ni sugerir precio', async () => {
+    servir();
+    mockContratos = [
+      contratoListaEjemplo({ unidad_id: 'u1', estado: 'PROGRAMADO', fecha_inicio: '2027-01-15' }),
+    ];
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    const textos = textosDe(raiz);
+    expect(textos.join('|')).toContain('Empieza el 15 de enero de 2027');
+    expect(textos).toContain('Llega Camilo Pardo');
+    expect(hayBoton(raiz, 'Arrendar')).toBe(false);
+    expect(hayBoton(raiz, 'Sugerir precio')).toBe(false);
+  });
+});
+
+describe('Detalle de una unidad con contrato', () => {
+  const periodo = (mes: string, estado: string) => ({
+    periodo: `${mes}-01`,
+    fechaLimite: `${mes}-05`,
+    canonVigenteCentavos: 180_000_000,
+    montoAprobadoCentavos: 0,
+    estado,
+  });
+  // La cuenta se pide cuando ya se sabe del contrato: son varios turnos seguidos.
+  const terminarDeCargar = () =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+  let periodos: unknown[] = [];
+  let pagos: unknown[] = [];
+  let solicitudes: unknown[] = [];
+  let fallaCuenta = false;
+  beforeEach(() => {
+    periodos = [];
+    pagos = [];
+    solicitudes = [];
+    fallaCuenta = false;
+    mockContratos = [contratoListaEjemplo({ id: 'c1', unidad_id: 'u1' })];
+    mockGet.mockImplementation(async (ruta: string) => {
+      if (ruta === '/inmuebles/i1') return inmuebleEjemplo();
+      if (ruta === '/arrendadores/panel') return panelEjemplo();
+      if (ruta.includes('estado-cuenta')) {
+        if (fallaCuenta) throw new ErrorSinConexion();
+        return { periodos };
+      }
+      if (/^\/contratos\/c1$/.test(ruta)) {
+        return {
+          ...contratoListaEjemplo({ id: 'c1' }),
+          inquilino: { id: 'q1', nombre: 'Camilo Pardo', telefono: '3001234567' },
+        };
+      }
+      if (/pagos/.test(ruta)) return pagos;
+      if (/mantenimiento|solicitudes/.test(ruta)) return solicitudes;
+      return [];
+    });
+  });
+
+  it('debe: cuántos meses, cuánto, y Cobrar lleva a la pantalla del recordatorio', async () => {
+    periodos = [periodo('2030-01', 'VENCIDO'), periodo('2030-02', 'VENCIDO')];
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    const textos = textosDe(raiz);
+    expect(textos.join('|')).toContain('Aquí vive Camilo Pardo');
+    expect(textos).toContain('$3.600.000');
+    expect(textos).toContain('De enero y febrero');
+    await pulsar(raiz, 'Cobrar');
+    expect(mockPush).toHaveBeenLastCalledWith(rutaCobrar('c1'));
+    // Escribirle a quien debe pasa siempre por ahí.
+    await pulsar(raiz, 'Escribir');
+    expect(mockPush).toHaveBeenLastCalledWith(rutaCobrar('c1'));
+  });
+
+  it('mandó un pago: lleva a revisarlo', async () => {
+    periodos = [periodo('2030-03', 'EN_REVISION')];
+    pagos = [
+      {
+        id: 'p1',
+        contrato_id: 'c1',
+        estado: 'PENDIENTE',
+        periodo: '2030-03-01',
+        monto_centavos: 180_000_000,
+        contrato: { id: 'c1', unidad: { id: 'u1' } },
+      },
+    ];
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    expect(textosDe(raiz)).toContain('Envió el pago de marzo');
+    await pulsar(raiz, 'Revisar el pago');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/pago/[id]', params: { id: 'p1' } });
+    expect(hayBoton(raiz, 'Cobrar')).toBe(false);
+  });
+
+  it('al día: cuándo es el próximo pago', async () => {
+    periodos = [periodo('2030-04', 'PENDIENTE')];
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    expect(textosDe(raiz)).toContain('Está al día');
+    expect(textosDe(raiz)).toContain('El próximo pago es el 5 de abril, $1.800.000.');
+    await pulsar(raiz, 'Contrato y documentos');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/contrato/[id]', params: { id: 'c1' } });
+  });
+
+  it('si la cuenta no carga, no dice que está al día', async () => {
+    fallaCuenta = true;
+    const { raiz } = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    expect(textosDe(raiz)).not.toContain('Está al día');
+    expect(hayBoton(raiz, 'Reintentar')).toBe(true);
+    // Lo demás sigue a mano.
+    expect(hayBoton(raiz, 'Pagos y recibos')).toBe(true);
+  });
+
+  it('un solo arreglo abierto se abre de una; con varios, la lista de esta unidad', async () => {
+    const arreglo = (id: string) => ({
+      id,
+      unidad_id: 'u1',
+      estado: 'PENDIENTE',
+      urgencia: 'BAJO',
+    });
+    solicitudes = [arreglo('s1')];
+    const una = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    await pulsar(una.raiz, 'Arreglos');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/mantenimiento/[id]',
+      params: { id: 's1' },
+    });
+    solicitudes = [arreglo('s1'), arreglo('s2')];
+    const dos = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    await pulsar(dos.raiz, 'Arreglos');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/mantenimiento',
+      params: { unidadId: 'u1' },
     });
   });
 });
@@ -183,26 +433,26 @@ describe('Nueva unidad', () => {
   it('campos, uso Residencial por defecto, teclados numéricos y nota de la foto', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
     expect(mockGet).toHaveBeenCalledWith('/inmuebles/i1');
-    expect(porEtiqueta(raiz, 'Residencial')[0].props.accessibilityState).toMatchObject({
-      selected: true,
+    expect(porEtiqueta(raiz, 'Vivienda')[0].props.accessibilityState).toMatchObject({
+      checked: true,
     });
     for (const tipo of ['Apartamento', 'Casa', 'Local', 'Parqueadero', 'Habitación']) {
       expect(porEtiqueta(raiz, tipo)).toHaveLength(1);
     }
-    expect(campoDe(raiz, 'Área (m²)')?.props.keyboardType).toBe('decimal-pad');
-    for (const c of ['Habitaciones', 'Baños', 'Ocupantes máximos']) {
+    expect(campoDe(raiz, 'Área en m²')?.props.keyboardType).toBe('decimal-pad');
+    for (const c of ['Habitaciones', 'Baños', 'Personas']) {
       expect(campoDe(raiz, c)?.props.keyboardType).toBe('number-pad');
     }
-    expect(textosDe(raiz)).toContain('Podrás agregar la foto después de crearla.');
+    expect(textosDe(raiz)).toContain('Después de guardarla puedes ponerle foto.');
     expect(hayBoton(raiz, 'Tomar foto')).toBe(false);
   });
 
   it('residencial: envía todo, con el canon en centavos enteros, y vuelve al detalle', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
     await llenarResidencial(raiz);
-    await act(async () => interruptor(raiz).props.onValueChange(true));
+    await act(async () => porEtiqueta(raiz, 'Sí, acepta mascotas')[0].props.onPress());
 
-    await pulsar(raiz, 'Crear unidad');
+    await pulsar(raiz, 'Guardar');
     await esperar();
 
     expect(mockPost).toHaveBeenCalledTimes(1);
@@ -222,13 +472,13 @@ describe('Nueva unidad', () => {
 
   it('comercial: oculta los campos residenciales y no los envía (mascotas en false)', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    await tocar(raiz, 'Comercial');
-    expect(campoDe(raiz, 'Área (m²)')).toBeUndefined();
+    await tocar(raiz, 'Comercio');
+    expect(campoDe(raiz, 'Área en m²')).toBeUndefined();
     expect(campoDe(raiz, 'Habitaciones')).toBeUndefined();
 
-    await escribirEn(raiz, 'Nombre de la unidad', 'Local 1');
-    await escribirEn(raiz, 'Canon base', '3000000');
-    await pulsar(raiz, 'Crear unidad');
+    await escribirEn(raiz, '¿Cómo la llamas?', 'Local 1');
+    await escribirEn(raiz, 'Arriendo que pides', '3000000');
+    await pulsar(raiz, 'Guardar');
     await esperar();
 
     expect(mockPost).toHaveBeenCalledWith('/inmuebles/i1/unidades', {
@@ -243,23 +493,23 @@ describe('Nueva unidad', () => {
   it('elegir Local o Parqueadero sugiere Comercial (y se puede volver a cambiar)', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
     await tocar(raiz, 'Local');
-    expect(porEtiqueta(raiz, 'Comercial')[0].props.accessibilityState).toMatchObject({
-      selected: true,
+    expect(porEtiqueta(raiz, 'Comercio')[0].props.accessibilityState).toMatchObject({
+      checked: true,
     });
-    await tocar(raiz, 'Residencial');
-    expect(porEtiqueta(raiz, 'Residencial')[0].props.accessibilityState).toMatchObject({
-      selected: true,
+    await tocar(raiz, 'Vivienda');
+    expect(porEtiqueta(raiz, 'Vivienda')[0].props.accessibilityState).toMatchObject({
+      checked: true,
     });
     await tocar(raiz, 'Parqueadero');
-    expect(porEtiqueta(raiz, 'Comercial')[0].props.accessibilityState).toMatchObject({
-      selected: true,
+    expect(porEtiqueta(raiz, 'Comercio')[0].props.accessibilityState).toMatchObject({
+      checked: true,
     });
   });
 
   it('residencial incompleta: errores locales y ninguna petición', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    await escribirEn(raiz, 'Nombre de la unidad', 'Apto');
-    await pulsar(raiz, 'Crear unidad');
+    await escribirEn(raiz, '¿Cómo la llamas?', 'Apto');
+    await pulsar(raiz, 'Guardar');
     await esperar();
     expect(mockPost).not.toHaveBeenCalled();
     const todo = textosDe(raiz).join('|');
@@ -270,15 +520,14 @@ describe('Nueva unidad', () => {
   it('inmueble sin estrato + uso Residencial: avisa antes de enviar y ofrece Editar inmueble', async () => {
     mockGet.mockResolvedValue(inmuebleEjemplo({ estrato: null }));
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    expect(textosDe(raiz)).toContain(
-      'Este inmueble no tiene estrato; edítalo para agregar una unidad residencial.',
-    );
+    expect(textosDe(raiz)).toContain('Este inmueble no tiene estrato');
+    expect(textosDe(raiz)).toContain('Ponle el estrato para agregar aquí una vivienda.');
     await pulsar(raiz, 'Editar inmueble');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/editar',
       params: { id: 'i1' },
     });
-    await tocar(raiz, 'Comercial');
+    await tocar(raiz, 'Comercio');
     expect(textosDe(raiz).join('|')).not.toContain('no tiene estrato');
   });
 
@@ -306,22 +555,22 @@ describe('Nueva unidad', () => {
     mockPost.mockRejectedValue(error);
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
     await llenarResidencial(raiz);
-    await pulsar(raiz, 'Crear unidad');
+    await pulsar(raiz, 'Guardar');
     await esperar();
     expect(textosDe(raiz)).toContain(mensaje);
     expect(mockBack).not.toHaveBeenCalled();
-    expect(hayBoton(raiz, 'Crear unidad')).toBe(true);
+    expect(hayBoton(raiz, 'Guardar')).toBe(true);
   });
 
   it('un segundo toque mientras envía no duplica la unidad', async () => {
     let terminar!: (v: unknown) => void;
     mockPost.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    await tocar(raiz, 'Comercial');
-    await escribirEn(raiz, 'Nombre de la unidad', 'L');
-    await escribirEn(raiz, 'Canon base', '1000');
-    await pulsar(raiz, 'Crear unidad');
-    await act(async () => botonDe(raiz, 'Creando unidad…').props.onPress());
+    await tocar(raiz, 'Comercio');
+    await escribirEn(raiz, '¿Cómo la llamas?', 'L');
+    await escribirEn(raiz, 'Arriendo que pides', '1000');
+    await pulsar(raiz, 'Guardar');
+    await act(async () => botonDe(raiz, 'Guardando…').props.onPress());
     expect(mockPost).toHaveBeenCalledTimes(1);
     await act(async () => terminar(unidadEjemplo()));
     await esperar();
@@ -337,15 +586,21 @@ describe('Nueva unidad', () => {
 describe('Editar unidad', () => {
   it('precarga los datos y muestra el canon formateado', async () => {
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    expect(campoDe(raiz, 'Nombre de la unidad')?.props.value).toBe('Apto 302');
-    expect(campoDe(raiz, 'Canon base')?.props.value).toBe('1.800.000');
-    expect(campoDe(raiz, 'Área (m²)')?.props.value).toBe('58.5');
-    expect(interruptor(raiz).props.value).toBe(true);
+    expect(campoDe(raiz, 'Nombre')?.props.value).toBe('Apto 302');
+    expect(campoDe(raiz, 'Arriendo que pides')?.props.value).toBe('1.800.000');
+    expect(campoDe(raiz, 'Área en m²')?.props.value).toBe('58.5');
+    expect(marcada(raiz, 'Sí, acepta mascotas')).toBe(true);
+  });
+
+  it('si tiene contrato, dice que cambiar el precio no lo cambia', async () => {
+    mockContratos = [contratoListaEjemplo({ unidad_id: 'u1' })];
+    const { raiz } = await renderizarPantalla(<EditarUnidad />);
+    expect(textosDe(raiz)).toContain('No cambia el contrato de Camilo.');
   });
 
   it('envía SOLO el campo que cambió', async () => {
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    await escribirEn(raiz, 'Nombre de la unidad', 'Apto 303');
+    await escribirEn(raiz, 'Nombre', 'Apto 303');
     await pulsar(raiz, 'Guardar cambios');
     await esperar();
     expect(mockPatch).toHaveBeenCalledTimes(1);
@@ -378,12 +633,12 @@ describe('Editar unidad', () => {
       }),
     );
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    expect(campoDe(raiz, 'Área (m²)')).toBeUndefined();
-    await tocar(raiz, 'Residencial');
-    await escribirEn(raiz, 'Área (m²)', '40');
+    expect(campoDe(raiz, 'Área en m²')).toBeUndefined();
+    await tocar(raiz, 'Vivienda');
+    await escribirEn(raiz, 'Área en m²', '40');
     await escribirEn(raiz, 'Habitaciones', '1');
     await escribirEn(raiz, 'Baños', '1');
-    await escribirEn(raiz, 'Ocupantes máximos', '2');
+    await escribirEn(raiz, 'Personas', '2');
 
     await pulsar(raiz, 'Guardar cambios');
     await esperar();
@@ -404,10 +659,10 @@ describe('Editar unidad', () => {
     // sin ceder cuatro veces al scheduler de React bajo la carga de la suite.
     await act(async () => {
       for (const [etiqueta, valor] of [
-        ['Área (m²)', '50'],
+        ['Área en m²', '50'],
         ['Habitaciones', '2'],
         ['Baños', '1'],
-        ['Ocupantes máximos', '3'],
+        ['Personas', '3'],
       ]) {
         const campo = campoDe(raiz, etiqueta);
         if (!campo) throw new Error(`No hay un campo "${etiqueta}"`);
@@ -491,7 +746,7 @@ describe('Foto de la unidad', () => {
     mockSubir.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
 
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Poner foto');
     await pulsar(raiz, 'Elegir de la galería');
 
     expect(mockSubir).toHaveBeenCalledWith(
@@ -499,7 +754,7 @@ describe('Foto de la unidad', () => {
       'foto',
       FOTO,
     );
-    expect(raiz.root.findAllByType(Image)[0].props.source).toMatchObject({ uri: FOTO.uri });
+    expect(imagenes(raiz)[0].props.source).toMatchObject({ uri: FOTO.uri });
     expect(textosDe(raiz)).toContain('Subiendo foto…');
     const antes = mockGet.mock.calls.length;
 
@@ -516,7 +771,7 @@ describe('Foto de la unidad', () => {
       .mockResolvedValue(unidadEjemplo());
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
 
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Poner foto');
     await pulsar(raiz, 'Elegir de la galería');
     await esperar();
     expect(textosDe(raiz)).toContain(
@@ -548,16 +803,16 @@ describe('Foto de la unidad', () => {
       }),
     );
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    const fuente = raiz.root.findAllByType(Image)[0].props.source;
+    const fuente = imagenes(raiz)[0].props.source;
     expect(fuente.cacheKey).toContain('unidad:u1');
     expect(fuente.cacheKey).not.toContain('token');
   });
 });
 
 describe('Duplicar unidad (R2-A)', () => {
-  it('desde la unidad, "Duplicar unidad" abre la nueva unidad del mismo inmueble con ?desde=', async () => {
+  it('desde la unidad, "Copiar a otra unidad igual" abre la nueva unidad del mismo inmueble con ?desde=', async () => {
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
-    await pulsar(raiz, 'Duplicar unidad');
+    await pulsar(raiz, 'Copiar a otra unidad igual');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/unidad/nueva',
       params: { id: 'i1', desde: 'u1' },
@@ -572,31 +827,31 @@ describe('Duplicar unidad (R2-A)', () => {
       }),
     );
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    const nombre = campoDe(raiz, 'Nombre de la unidad');
+    const nombre = campoDe(raiz, '¿Cómo la llamas?');
     expect(nombre?.props.value).toBe('');
     expect(nombre?.props.autoFocus).toBe(true);
-    expect(campoDe(raiz, 'Canon base')?.props.value).toBe('1.800.000');
-    expect(campoDe(raiz, 'Área (m²)')?.props.value).toBe('58.5');
+    expect(campoDe(raiz, 'Arriendo que pides')?.props.value).toBe('1.800.000');
+    expect(campoDe(raiz, 'Área en m²')?.props.value).toBe('58.5');
     expect(campoDe(raiz, 'Habitaciones')?.props.value).toBe('2');
     expect(campoDe(raiz, 'Baños')?.props.value).toBe('2');
-    expect(campoDe(raiz, 'Ocupantes máximos')?.props.value).toBe('4');
-    expect(interruptor(raiz).props.value).toBe(true);
+    expect(campoDe(raiz, 'Personas')?.props.value).toBe('4');
+    expect(marcada(raiz, 'Sí, acepta mascotas')).toBe(true);
     expect(porEtiqueta(raiz, 'Apartamento')[0].props.accessibilityState).toMatchObject({
-      selected: true,
+      checked: true,
     });
-    expect(porEtiqueta(raiz, 'Residencial')[0].props.accessibilityState).toMatchObject({
-      selected: true,
+    expect(porEtiqueta(raiz, 'Vivienda')[0].props.accessibilityState).toMatchObject({
+      checked: true,
     });
     // La foto no se copia: la nueva unidad no muestra ninguna imagen.
-    expect(raiz.root.findAllByType(Image)).toHaveLength(0);
+    expect(imagenes(raiz)).toHaveLength(0);
     expect(textosDe(raiz).join(' ')).toContain('Apto 302');
   });
 
   it('al guardar es una creación normal con los valores copiados y el nombre nuevo', async () => {
     mockParams = { id: 'i1', desde: 'u1' };
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    await escribirEn(raiz, 'Nombre de la unidad', 'Apto 303');
-    await pulsar(raiz, 'Crear unidad');
+    await escribirEn(raiz, '¿Cómo la llamas?', 'Apto 303');
+    await pulsar(raiz, 'Guardar');
     await esperar();
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(mockPost).toHaveBeenCalledWith('/inmuebles/i1/unidades', {
@@ -616,7 +871,7 @@ describe('Duplicar unidad (R2-A)', () => {
   it('sin nombre no se envía (misma validación de siempre)', async () => {
     mockParams = { id: 'i1', desde: 'u1' };
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    await pulsar(raiz, 'Crear unidad');
+    await pulsar(raiz, 'Guardar');
     await esperar();
     expect(mockPost).not.toHaveBeenCalled();
   });
@@ -642,8 +897,8 @@ describe('Duplicar unidad (R2-A)', () => {
       }),
     );
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    await escribirEn(raiz, 'Nombre de la unidad', 'Local 2');
-    await pulsar(raiz, 'Crear unidad');
+    await escribirEn(raiz, '¿Cómo la llamas?', 'Local 2');
+    await pulsar(raiz, 'Guardar');
     await esperar();
     expect(mockPost).toHaveBeenCalledWith('/inmuebles/i1/unidades', {
       nombre: 'Local 2',
@@ -657,14 +912,14 @@ describe('Duplicar unidad (R2-A)', () => {
   it('si la unidad a duplicar ya no está, avisa y deja el formulario vacío', async () => {
     mockParams = { id: 'i1', desde: 'no-existe' };
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
-    expect(textosDe(raiz).join(' ')).toContain('No encontramos la unidad para duplicar');
-    expect(campoDe(raiz, 'Canon base')?.props.value).toBe('');
+    expect(textosDe(raiz).join(' ')).toContain('No encontramos la unidad para copiar');
+    expect(campoDe(raiz, 'Arriendo que pides')?.props.value).toBe('');
   });
 
   it('el botón principal queda fijo abajo en la nueva unidad (formulario largo)', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
     const barra = raiz.root.findByProps({ testID: 'accion-fija' });
-    expect(barra.findAll((n) => n.props.children === 'Crear unidad').length).toBeGreaterThan(0);
+    expect(barra.findAll((n) => n.props.children === 'Guardar').length).toBeGreaterThan(0);
   });
 });
 
@@ -683,14 +938,15 @@ const encabezadosDe = (raiz: Raiz) =>
     .map((n) => n.props.children as string);
 
 describe('Formulario de unidad: rediseño (R4-E)', () => {
-  it('nueva: secciones con encabezado; Comercial oculta "Características"', async () => {
+  it('nueva: secciones con encabezado; Comercio oculta lo de vivienda', async () => {
     const { raiz } = await renderizarPantalla(<NuevaUnidad />);
     await esperar();
     expect(encabezadosDe(raiz)).toEqual(
-      expect.arrayContaining(['Datos de la unidad', 'Características']),
+      expect.arrayContaining(['¿Qué es?', '¿Para qué se usa?', '¿Acepta mascotas?']),
     );
-    await tocar(raiz, 'Comercial');
-    expect(encabezadosDe(raiz)).not.toContain('Características');
+    await tocar(raiz, 'Comercio');
+    expect(encabezadosDe(raiz)).not.toContain('¿Acepta mascotas?');
+    expect(campoDe(raiz, 'Personas')).toBeUndefined();
   });
 
   it('editar: "Guardar cambios" en la barra fija, foto ampliable y eliminar siguen ahí', async () => {
@@ -698,12 +954,10 @@ describe('Formulario de unidad: rediseño (R4-E)', () => {
     const { raiz } = await renderizarPantalla(<EditarUnidad />);
     await esperar();
     expect(enBarraFija(raiz, 'Guardar cambios')).toBe(true);
-    expect(encabezadosDe(raiz)).toEqual(
-      expect.arrayContaining(['Datos de la unidad', 'Foto de la unidad']),
-    );
+    expect(encabezadosDe(raiz)).toEqual(expect.arrayContaining(['Apto 302', '¿Qué es?']));
     expect(raiz.root.findAll((n) => n.props.ampliable === true).length).toBeGreaterThan(0);
     expect(hayBoton(raiz, 'Eliminar unidad')).toBe(true);
-    expect(hayBoton(raiz, 'Duplicar unidad')).toBe(true);
+    expect(hayBoton(raiz, 'Copiar a otra unidad igual')).toBe(true);
   });
 
   it('editar sin cambios: no llama al servidor', async () => {

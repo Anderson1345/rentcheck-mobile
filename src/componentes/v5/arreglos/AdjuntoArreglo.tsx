@@ -3,18 +3,20 @@
 // se usa la URL nueva; solo vive en el estado de este componente (memoria), nada se guarda en disco
 // y ningún error la repite.
 
-import { Boton } from '../Boton';
-import { FranjaFoto } from '../FranjaFoto';
-import { Titular } from '../Titular';
-import { Ayuda } from '../formulario/Controles';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import type { TipoAdjunto } from '@/api/mantenimiento';
-import { v5 } from '@/tema';
+import { v6 } from '@/tema';
 import { descargarYCompartir } from '@/utilidades/documentos';
 import { Aviso } from '@/componentes/Aviso';
+import { Pildora } from '@/componentes/v6/Acciones';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraLugar } from '@/componentes/v6/Cabeceras';
+import { Lugar } from '@/componentes/v6/Lugar';
+import { Apoyo, Seccion } from '@/componentes/v6/Textos';
+import type { RenovarFoto } from '@/componentes/v6/useFotoConRelevo';
 import { VisorImagen } from '@/componentes/VisorImagen';
 
 export interface AdjuntoFresco {
@@ -28,6 +30,8 @@ interface Props {
   url: string | null;
   /** Vuelve a pedir la solicitud y entrega su adjunto con la URL FRESCA (null si ya no existe). */
   obtenerFresco: () => Promise<AdjuntoFresco | null | undefined>;
+  /** Con ella, la foto va como portada de la pantalla; sin ella, suelta en el contenido. */
+  cabecera?: Omit<ComponentProps<typeof CabeceraLugar>, 'uri' | 'renovar' | 'derecha'>;
 }
 
 const MENSAJE_NO_SE_PUDO = 'No pudimos abrir el adjunto. Inténtalo de nuevo.';
@@ -53,14 +57,36 @@ function Reproductor({ url, alFallar }: { url: string; alFallar: () => void }) {
       player={jugador}
       nativeControls
       contentFit="contain"
-      accessibilityLabel="Video de la solicitud"
+      accessibilityLabel="Video del arreglo"
       style={estilos.video}
     />
   );
 }
 
+/** La foto en la portada de la pantalla o suelta; sin URL se ve el dibujo. */
+function Foto({
+  uri,
+  renovar,
+  cabecera,
+  children,
+}: {
+  uri: string | null;
+  renovar?: RenovarFoto;
+  cabecera: Props['cabecera'];
+  children?: ReactNode;
+}) {
+  if (cabecera) {
+    return <CabeceraLugar {...cabecera} uri={uri} renovar={renovar} derecha={children} />;
+  }
+  return (
+    <Lugar tamano="tarjeta" uri={uri} dibujo="herramientas" renovar={renovar}>
+      {children}
+    </Lugar>
+  );
+}
+
 /** Nada si la solicitud no trae adjunto; "Adjunto no disponible" si lo tiene pero no hay URL. */
-export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Props) {
+export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco, cabecera }: Props) {
   const [tipoActual, setTipoActual] = useState(tipo);
   const [urlImagen, setUrlImagen] = useState<string | null>(tipo === 'IMAGEN' ? url : null);
   const [urlVideo, setUrlVideo] = useState<string | null>(null);
@@ -76,7 +102,12 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
 
   if (tipo === null && url === null && !noDisponible) return null;
   if (noDisponible || (url === null && urlImagen === null && urlVideo === null)) {
-    return <Ayuda>Adjunto no disponible</Ayuda>;
+    return (
+      <>
+        {tipoActual === 'IMAGEN' && cabecera ? <Foto uri={null} cabecera={cabecera} /> : null}
+        <Apoyo style={cabecera && estilos.bajoPortada}>Adjunto no disponible</Apoyo>
+      </>
+    );
   }
 
   /** El adjunto con la URL nueva (o null si ya no hay). Nunca se muestra ni se registra. */
@@ -169,38 +200,41 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
     }
   }
 
-  return (
-    <View style={estilos.grupo}>
-      <Titular nivel="seccion">Adjunto</Titular>
-      {error ? <Aviso mensaje={error} /> : null}
-
-      {tipoActual === 'IMAGEN' ? (
-        <>
-          {urlImagen ? (
-            // Tocar la foto la amplía igual que "Ampliar" (con la URL recién pedida).
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Ampliar foto de la solicitud"
-              disabled={trabajando}
-              onPress={() => void ampliar()}
-            >
-              <FranjaFoto
-                uri={urlImagen}
-                descripcion="Foto de la solicitud"
-                renovarUri={alFallarImagen}
-                alto={220}
-              />
-            </Pressable>
-          ) : null}
-          <Boton
-            titulo="Ampliar"
-            tituloCargando="Abriendo…"
-            cargando={trabajando}
-            variante="linea"
+  if (tipoActual === 'IMAGEN') {
+    return (
+      <>
+        <Foto uri={urlImagen} renovar={alFallarImagen} cabecera={cabecera}>
+          <Pildora
+            titulo={trabajando ? 'Abriendo…' : 'Ver grande'}
+            icono="ver"
+            sobreColor
+            accessibilityLabel="Ver grande la foto del arreglo"
+            deshabilitado={trabajando}
             onPress={() => void ampliar()}
           />
-        </>
-      ) : tipoActual === 'VIDEO' ? (
+        </Foto>
+        {error ? (
+          <View style={cabecera && estilos.bajoPortada}>
+            <Aviso mensaje={error} />
+          </View>
+        ) : null}
+        <VisorImagen
+          visible={ampliada}
+          uri={urlImagen}
+          descripcion="Foto del arreglo"
+          cachePolicy="memory"
+          onCerrar={() => setAmpliada(false)}
+          onError={() => void alFallarImagen()}
+        />
+      </>
+    );
+  }
+
+  return (
+    <View style={estilos.grupo}>
+      <Seccion>{tipoActual === 'VIDEO' ? 'El video' : 'El archivo'}</Seccion>
+      {error ? <Aviso mensaje={error} /> : null}
+      {tipoActual === 'VIDEO' ? (
         urlVideo ? (
           <Reproductor key={urlVideo} url={urlVideo} alFallar={() => void alFallarVideo()} />
         ) : (
@@ -208,7 +242,7 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
             titulo="Reproducir video"
             tituloCargando="Abriendo…"
             cargando={trabajando}
-            variante="linea"
+            variante="secundario"
             onPress={() => void reproducir()}
           />
         )
@@ -217,24 +251,16 @@ export function AdjuntoSolicitud({ solicitudId, tipo, url, obtenerFresco }: Prop
           titulo="Abrir archivo"
           tituloCargando="Abriendo…"
           cargando={trabajando}
-          variante="linea"
+          variante="secundario"
           onPress={() => void abrirArchivo()}
         />
       )}
-
-      <VisorImagen
-        visible={ampliada}
-        uri={urlImagen}
-        descripcion="Foto de la solicitud"
-        cachePolicy="memory"
-        onCerrar={() => setAmpliada(false)}
-        onError={() => void alFallarImagen()}
-      />
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: 10 },
-  video: { width: '100%', height: 220, borderRadius: 12, backgroundColor: v5.colores.tinta },
+  grupo: { gap: 12 },
+  bajoPortada: { paddingTop: 16, paddingHorizontal: v6.medidas.margen },
+  video: { width: '100%', height: 220, borderRadius: 26, backgroundColor: v6.colores.tinta },
 });

@@ -1,28 +1,6 @@
-import { estadoInmuebleV5, ventanaOcupacionV5 } from '../presentacion';
 import { resumenPeriodosUnidad } from '../periodosUnidad';
-import { unidadEjemplo } from '../../pruebas/datosInmuebles';
 
-describe('Presentación v5 de inmuebles', () => {
-  it('distingue mora, al día, programada, libre y dato ausente', () => {
-    expect(
-      (['EN_MORA', 'AL_DIA', 'PROGRAMADA', 'LIBRE', null] as const).map(ventanaOcupacionV5),
-    ).toEqual(['mora', 'pagado', 'sinReportar', 'fuera', null]);
-  });
-
-  it('cuenta saldo vencido y libres sin confundir programadas o datos ausentes', () => {
-    const unidad = unidadEjemplo();
-    expect(
-      estadoInmuebleV5([
-        { unidad, estado: 'EN_MORA' },
-        { unidad, estado: 'LIBRE' },
-      ]),
-    ).toEqual({ texto: '1 con saldo vencido · 1 libre', alerta: true });
-    expect(estadoInmuebleV5([{ unidad, estado: 'AL_DIA' }])?.texto).toBe('Al día');
-    expect(estadoInmuebleV5([{ unidad, estado: 'LIBRE' }])?.texto).toBe('Sin contratos');
-    expect(estadoInmuebleV5([{ unidad, estado: null }])).toBeNull();
-    expect(estadoInmuebleV5([{ unidad, estado: 'PROGRAMADA' }])).toBeNull();
-  });
-
+describe('Lo que debe una unidad', () => {
   it('solo suma lo que falta en los períodos vencidos y parciales y elige el próximo', () => {
     const armar = (
       mes: number,

@@ -156,6 +156,8 @@ interface PropsCelda {
   elegida?: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
+  /** Una segunda palabra debajo («Debe 3 meses»). */
+  senal?: { texto: string; tono: TonoV6 };
   testID?: string;
 }
 
@@ -170,6 +172,7 @@ export function Celda({
   elegida,
   onPress,
   accessibilityLabel,
+  senal,
   testID,
 }: PropsCelda) {
   const seElige = elegida !== undefined;
@@ -177,7 +180,9 @@ export function Celda({
     <Pressable
       testID={testID}
       accessibilityRole={seElige ? 'radio' : 'button'}
-      accessibilityLabel={accessibilityLabel ?? [titulo, detalle].filter(Boolean).join(', ')}
+      accessibilityLabel={
+        accessibilityLabel ?? [titulo, detalle, senal?.texto].filter(Boolean).join(', ')
+      }
       accessibilityState={seElige ? { checked: elegida } : undefined}
       onPress={onPress}
       style={({ pressed }) => [estilos.celda, pressed && estilos.presionada]}
@@ -203,6 +208,37 @@ export function Celda({
           {detalle}
         </Text>
       ) : null}
+      {senal ? (
+        <Text style={[estilos.detalle, estilos.detalleFuerte, { color: COLOR_TONO[senal.tono] }]}>
+          {senal.texto}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** «Agregar unidad»: el último puesto de la cuadrícula, con borde punteado y un más. */
+export function CeldaAgregar({
+  titulo,
+  onPress,
+  testID,
+}: {
+  titulo: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={titulo}
+      onPress={onPress}
+      style={({ pressed }) => [estilos.celda, pressed && estilos.presionada]}
+    >
+      <View style={[estilos.cajaCelda, estilos.cajaAgregar]}>
+        <Icono nombre="mas" tamano={34} />
+      </View>
+      <Text style={estilos.tituloCelda}>{titulo}</Text>
     </Pressable>
   );
 }
@@ -334,6 +370,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  cajaAgregar: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.bordeControl },
   celdaElegida: { borderWidth: 3, borderColor: c.tinta },
   tituloCelda: { ...tipografiaV6.fila, fontSize: 18, lineHeight: 22, color: c.tinta },
   paso: { flexDirection: 'row', gap: 16 },

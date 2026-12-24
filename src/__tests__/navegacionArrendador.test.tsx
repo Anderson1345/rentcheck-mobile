@@ -393,7 +393,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     // "Mi perfil" ya es una fila activa que abre /perfil.
     const fila = m.raiz.root.find(
       (n) =>
-        n.props.accessibilityRole === 'link' &&
+        n.props.accessibilityRole === 'button' &&
         n.findAll((h) => h.props.children === 'Mi perfil').length > 0,
     );
     await m.rt.act(async () => fila.props.onPress());
@@ -508,7 +508,7 @@ describe('barra inferior del inquilino (layouts reales)', () => {
 describe('rutas de la pila del arrendador (perfil y unidades) con los layouts reales', () => {
   it('perfil: el arrendador lo ve, fuera de la barra de pestañas', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', 'perfil']);
-    expect(m.textos()).toContain('No se puede cambiar.');
+    expect(m.textos()).toContain('Correo, no se puede cambiar');
     expect(m.etiquetasTabs()).toEqual([]);
   });
 
@@ -520,7 +520,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'unidad',
       'nueva',
     ]);
-    expect(nueva.textos()).toContain('Podrás agregar la foto después de crearla.');
+    expect(nueva.textos()).toContain('Después de guardarla puedes ponerle foto.');
     const rutaUnidad = [
       '(arrendador)',
       'inmueble',
@@ -530,7 +530,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
     ];
     const detalle = await montar(ARRENDADOR(), rutaUnidad);
     expect(detalle.textos()).toContain('Apto 302');
-    expect(detalle.textos()).toContain('Editar unidad');
+    expect(detalle.textos()).toContain('Editar');
     const editar = await montar(ARRENDADOR(), [...rutaUnidad, 'editar']);
     expect(editar.textos()).toContain('Eliminar unidad');
     // El editor dibuja su propio «Volver a la unidad»: sin cabecera nativa.
@@ -539,7 +539,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
 
   it('un inquilino NO accede al perfil ni a las unidades del arrendador', async () => {
     const perfil = await montar(INQUILINO(), ['(arrendador)', 'perfil']);
-    expect(perfil.textos()).not.toContain('No se puede cambiar.');
+    expect(perfil.textos()).not.toContain('Correo, no se puede cambiar');
     expect(mockPerfil).not.toHaveBeenCalled();
     const unidad = await montar(INQUILINO(), [
       '(arrendador)',
@@ -548,7 +548,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'unidad',
       'nueva',
     ]);
-    expect(unidad.textos()).not.toContain('Podrás agregar la foto después de crearla.');
+    expect(unidad.textos()).not.toContain('Después de guardarla puedes ponerle foto.');
     expect(mockObtener).not.toHaveBeenCalled();
   });
 });

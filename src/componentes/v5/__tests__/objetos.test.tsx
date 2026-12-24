@@ -149,11 +149,11 @@ describe('TarjetaLlave', () => {
   it('muestra la llave y el titular, y copia al portapapeles', async () => {
     const raiz = montar(<TarjetaLlave llave="300 000 0000" titular="Marta Ríos" />);
     expect(textos(raiz)).toEqual(
-      expect.arrayContaining(['Llave Bre-B', '300 000 0000', 'Marta Ríos', 'Copiar']),
+      expect.arrayContaining(['Llave Bre-B', '300 000 0000', 'Marta Ríos', 'Copiar la llave']),
     );
     await act(async () => boton(raiz, 'Copiar llave Bre-B').props.onPress());
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('300 000 0000');
-    expect(textos(raiz)).toContain('Copiada');
+    expect(textos(raiz)).toContain('Llave copiada');
     expect(vibrarSeleccion).toHaveBeenCalledTimes(1);
   });
 
@@ -167,7 +167,7 @@ describe('TarjetaLlave', () => {
     const raiz = montar(<TarjetaLlave llave="310" titular="Marta" />);
     await act(async () => boton(raiz, 'Copiar llave Bre-B').props.onPress());
     expect(textos(raiz)).toContain('No pudimos copiar la llave.');
-    expect(textos(raiz)).not.toContain('Copiada');
+    expect(textos(raiz)).not.toContain('Llave copiada');
   });
 
   it('la ceja se puede cambiar', () => {
@@ -178,14 +178,14 @@ describe('TarjetaLlave', () => {
 
   it('puede ir sin «Copiar» (la tarjeta de Cuenta)', () => {
     const raiz = montar(<TarjetaLlave llave="310" titular="Marta" conCopiar={false} />);
-    expect(textos(raiz)).not.toContain('Copiar');
+    expect(textos(raiz)).not.toContain('Copiar la llave');
   });
 
   it('con otra llave vuelve a ofrecer «Copiar»', async () => {
     const raiz = montar(<TarjetaLlave llave="310" titular="Marta" />);
     await act(async () => boton(raiz, 'Copiar llave Bre-B').props.onPress());
     act(() => raiz.update(<TarjetaLlave llave="999" titular="Marta" />));
-    expect(textos(raiz)).toContain('Copiar');
+    expect(textos(raiz)).toContain('Copiar la llave');
   });
 });
 

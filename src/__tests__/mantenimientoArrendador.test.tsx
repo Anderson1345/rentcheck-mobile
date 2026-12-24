@@ -1,17 +1,15 @@
-// Mantenimiento del arrendador (E8-B): lista por estado con contadores y filtros, detalle con foto o
-// video y cambio de estado con confirmación (doble toque, 409, "sin respuesta"), y la fila en Más.
+// Arreglos del arrendador (E8-B, RV6 pantallas 32 a 34): lista por grupos y filtros, terminados, detalle con
+// foto o video y cambio de estado con confirmación (doble toque, 409, "sin respuesta"). La puerta en la Cuenta
+// se quitó: a los arreglos se llega desde Inicio, el inmueble y la unidad (se prueba en cada pantalla).
 import { Alert, Linking, RefreshControl } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import MasArrendador from '../../app/(arrendador)/(pestanas)/mas-arrendador';
 import ListaMantenimiento from '../../app/(arrendador)/mantenimiento/index';
+import ArreglosTerminados from '../../app/(arrendador)/mantenimiento/terminados';
 import DetalleMantenimiento from '../../app/(arrendador)/mantenimiento/[id]';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import type { SolicitudArrendador } from '../api/mantenimiento';
-import { Icono } from '../componentes/iconos/Icono';
-import { FilaCola } from '../componentes/v5/FilaCola';
-import { Titular } from '../componentes/v5/Titular';
-import { Ceja } from '../componentes/v5/Ceja';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
@@ -205,18 +203,27 @@ const enBarraFija = (raiz: Raiz, titulo: string) => {
     n.findAll((h) => h.props.children === titulo).length > 0;
   return tiene(barras[0]) && !tiene(desplazable);
 };
-const pestana = (raiz: Raiz, etiqueta: string) =>
+/** Una opción de la hoja «Filtrar»: urgencia o unidad. */
+const opcion = (raiz: Raiz, etiqueta: string) =>
   raiz.root.find(
-    (n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === etiqueta,
+    (n) =>
+      n.props.accessibilityRole === 'radio' &&
+      !!n.props.onPress &&
+      (n.props.accessibilityLabel === etiqueta ||
+        n.findAll((h) => h.props.children === etiqueta).length > 0),
   );
-const tocarPestana = async (raiz: Raiz, etiqueta: string) => {
-  await act(async () => pestana(raiz, etiqueta).props.onPress());
+const elegir = async (raiz: Raiz, etiqueta: string) => {
+  await act(async () => opcion(raiz, etiqueta).props.onPress());
   await esperar();
 };
-const opcionUnidad = (raiz: Raiz, etiqueta: string) =>
-  raiz.root.find(
-    (n) => n.props.accessibilityRole === 'radio' && n.props.accessibilityLabel === etiqueta,
-  );
+const abrirFiltros = (raiz: Raiz) => pulsar(raiz, 'Filtrar por urgencia o unidad');
+/** Los textos de un grupo de la lista. */
+const enGrupo = (raiz: Raiz, testID: string) =>
+  raiz.root
+    .findAll((n) => typeof n.type === 'string' && n.props.testID === testID)
+    .flatMap((g) => g.findAll((n) => typeof n.type === 'string'))
+    .map((n) => n.props.children)
+    .filter((t): t is string => typeof t === 'string');
 let alerta: jest.SpyInstance;
 const confirmarAlerta = async (n = 0) => {
   await act(async () => {
@@ -245,34 +252,14 @@ afterEach(restaurarReloj);
 
 // ---------------------------------------------------------------------------------------------
 
-describe('Más del arrendador (R4-C): filas agrupadas con icono', () => {
-  it('"Tu trabajo" (Mantenimiento) y "Tu cuenta" (Mi perfil); "Cerrar sesión" al final, en su grupo', async () => {
+describe('Cuenta del arrendador', () => {
+  it('"Mi perfil" abre el perfil y "Cerrar sesión" va al final', async () => {
     const { raiz } = await montar(<MasArrendador />);
-    const grupos = raiz.root
-      .findAll((n) => typeof n.type === 'string' && /^grupo-/.test(String(n.props.testID ?? '')))
-      .map((n) => n.props.testID);
-    expect(grupos).toEqual(['grupo-trabajo', 'grupo-cuenta', 'grupo-sesion']);
     const t = textosDe(raiz);
     expect(t.indexOf('Cerrar sesión')).toBeGreaterThan(t.indexOf('Mi perfil'));
-    expect(t.indexOf('Cerrar sesión')).toBeGreaterThan(t.indexOf('Mantenimiento'));
     expect(hayBoton(raiz, 'Cerrar sesión')).toBe(true);
     await act(async () => botonDe(raiz, 'Mi perfil').props.onPress());
     expect(mockPush).toHaveBeenCalledWith('/perfil');
-  });
-});
-
-describe('fila "Arreglos" en la Cuenta', () => {
-  it('aparece en Herramientas y abre la lista de mantenimiento', async () => {
-    const { raiz } = await montar(<MasArrendador />);
-    expect(todo(raiz)).toContain('Arreglos');
-    expect(todo(raiz)).toContain('Mi perfil');
-    const fila = raiz.root.find(
-      (n) =>
-        n.props.accessibilityRole === 'link' &&
-        n.findAll((h) => h.props.children === 'Arreglos').length > 0,
-    );
-    await act(async () => fila.props.onPress());
-    expect(mockPush).toHaveBeenCalledWith('/mantenimiento');
   });
 });
 
@@ -296,52 +283,31 @@ describe('lista de mantenimiento del arrendador', () => {
     solicitud('s4', { estado: 'PENDIENTE', descripcion: 'Humedad en el techo.' }),
   ];
 
-  it('pide UNA lista sin filtro de estado y abre en Pendiente con los tres contadores', async () => {
+  it('pide UNA lista sin filtro de estado y la reparte: primero este, sin empezar y en arreglo', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
     expect(llamadasLista()).toBe(1);
     expect(mockGet).toHaveBeenCalledWith(LISTA_BASE);
     expect(JSON.stringify(mockGet.mock.calls)).not.toContain('estado=');
-    expect(
-      pestana(raiz, 'Sin iniciar · 2').props.accessibilityState.selected,
-    ).toBe(true);
-    expect(pestana(raiz, 'En arreglo · 1').props.accessibilityState.selected).toBe(false);
-    expect(pestana(raiz, 'Resuelto · 1').props.accessibilityState.selected).toBe(false);
-    const t = todo(raiz);
-    expect(t).toContain('La llave del lavamanos gotea.');
-    expect(t).toContain('Humedad en el techo.');
-    expect(t).not.toContain('Se dañó la cerradura.');
-  });
-
-  it('cambiar de segmento no pide nada y no cambia los contadores', async () => {
-    datos.listas[LISTA_BASE] = variasSolicitudes();
-    const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'En arreglo · 1');
-    expect(todo(raiz)).toContain('Se dañó la cerradura.');
-    expect(todo(raiz)).not.toContain('Humedad en el techo.');
-    await tocarPestana(raiz, 'Resuelto · 1');
-    expect(todo(raiz)).toContain('Cambio de bombillo.');
+    const t = textosDe(raiz);
+    expect(t).toContain('3 arreglos por hacer');
+    expect(t).toContain('1 es urgente');
+    expect(enGrupo(raiz, 'primer-arreglo')).toContain('La llave del lavamanos gotea.');
+    expect(enGrupo(raiz, 'sin-empezar')).toContain('Humedad en el techo.');
+    expect(enGrupo(raiz, 'en-arreglo')).toContain('Se dañó la cerradura.');
+    // Lo terminado está aparte.
+    expect(t).not.toContain('Cambio de bombillo.');
+    await pulsar(raiz, 'Terminados');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/mantenimiento/terminados', params: {} });
     expect(llamadasLista()).toBe(1);
-    for (const etiqueta of [
-      'Sin iniciar · 2',
-      'En arreglo · 1',
-      'Resuelto · 1',
-    ]) {
-      expect(pestana(raiz, etiqueta)).toBeTruthy();
-    }
   });
 
-  it('R4-C: cada fila: miniatura de la foto, descripción en 2 líneas, "unidad · Urgencia X · hace N días", inquilino y chip', async () => {
+  it('cada arreglo dice quién, dónde y hace cuánto; la foto se ve en miniatura', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    const t = todo(raiz);
     // Creadas el 1 de octubre; hoy es el 2 (reloj fijo).
-    expect(t).toContain('Apto 101 · Camilo Pardo\nSin iniciar · ayer');
-    expect(raiz.root.findAllByType(FilaCola).map((fila) => fila.props.distintivo))
-      .toEqual(['Urgente', undefined]);
-    expect(t).toContain('Camilo Pardo');
-    expect(t).toContain('Sin iniciar');
-    expect(textosDe(raiz)).toContain('La llave del lavamanos gotea.');
+    expect(enGrupo(raiz, 'primer-arreglo')).toContain('Camilo, Apto 101, ayer');
+    expect(enGrupo(raiz, 'sin-empezar')).toContain('Camilo, Apto 101\nayer');
     expect(
       raiz.root.findAll(
         (n) => typeof n.type === 'string' && n.props.testID === 'miniatura-solicitud',
@@ -349,17 +315,34 @@ describe('lista de mantenimiento del arrendador', () => {
     ).toHaveLength(1);
   });
 
-  it('R4-C (a8): un video tiene su icono propio (no el de la cámara)', async () => {
+  it('R4-C (a8): un video se dice, también al lector de pantalla', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'En arreglo · 1');
-    const video = raiz.root.find(
-      (n) => typeof n.type === 'string' && n.props.accessibilityLabel === 'Tiene video',
-    );
-    expect(video.findAllByType(Icono).map((i) => i.props.nombre)).toEqual(['video']);
+    expect(enGrupo(raiz, 'en-arreglo')).toContain('Camilo, Apto 101\nayer, con video');
+    expect(
+      raiz.root.findAll(
+        (n) =>
+          typeof n.type === 'string' && /tiene video$/.test(String(n.props.accessibilityLabel)),
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
-  it('R4-C (a8): "Pendiente" va por urgencia (alta → media → baja) y, a igual urgencia, la más antigua primero', async () => {
+  it('una descripción larga se corta sin partir palabras, pero el lector la dice completa', async () => {
+    const larga =
+      'Desde el lunes sale agua por debajo del lavaplatos y ya se está dañando la madera del mueble';
+    datos.listas[LISTA_BASE] = [
+      solicitud('s1', { urgencia: 'ALTO' }),
+      solicitud('s2', { descripcion: larga }),
+    ];
+    const { raiz } = await montar(<ListaMantenimiento />);
+    const visible = enGrupo(raiz, 'sin-empezar').find((t) => t.endsWith('…')) ?? '';
+    expect(larga.startsWith(`${visible.slice(0, -1)} `)).toBe(true);
+    expect(
+      raiz.root.findAll((n) => String(n.props.accessibilityLabel).startsWith(larga)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('R4-C (a8): lo que está sin empezar va por urgencia y, a igual urgencia, lo más antiguo primero', async () => {
     const creada = (dia: string) => `2026-09-${dia}T15:00:00.000Z`;
     datos.listas[LISTA_BASE] = [
       solicitud('n-baja', {
@@ -386,8 +369,7 @@ describe('lista de mantenimiento del arrendador', () => {
     const { raiz } = await montar(<ListaMantenimiento />);
     const orden = textosDe(raiz).filter((x) => / (nueva|vieja)\.$/.test(x));
     expect(orden).toEqual(['Alta vieja.', 'Alta nueva.', 'Media vieja.', 'Baja nueva.']);
-    // El segmento lo anuncia.
-    expect(pestana(raiz, 'Sin iniciar · 4')).toBeTruthy();
+    expect(textosDe(raiz)).toContain('2 son urgentes');
   });
 
   it('R4-C (a8): al cambiar un filtro se conserva la lista mientras llega la nueva', async () => {
@@ -396,46 +378,48 @@ describe('lista de mantenimiento del arrendador', () => {
     mockGet.mockImplementation((url: string) =>
       url === `${LISTA_BASE}?urgencia=BAJO` ? new Promise(() => undefined) : responder(url),
     );
-    await tocarPestana(raiz, 'Puede esperar');
+    await abrirFiltros(raiz);
+    await elegir(raiz, 'Puede esperar');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?urgencia=BAJO`);
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
     expect(raiz.root.findAll((n) => n.props.accessibilityLabel === 'Cargando')).toHaveLength(0);
   });
 
-  it('un inquilino sin datos del contrato no rompe la fila', async () => {
+  it('un inquilino sin datos del contrato no rompe la fila: queda la unidad', async () => {
     datos.listas[LISTA_BASE] = [
       solicitud('s1', { inquilino: { id: 'i1', nombre: null, cedula: null, telefono: null } }),
     ];
     const { raiz } = await montar(<ListaMantenimiento />);
-    expect(todo(raiz)).toContain('Inquilino sin datos');
+    expect(textosDe(raiz)).toContain('Apto 101, ayer');
+    expect(todo(raiz)).not.toMatch(/null|undefined/);
   });
 
-  it('tocar una fila abre el detalle', async () => {
+  it('tocar una fila abre el detalle, y «Ver el arreglo» abre el primero', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    const fila = raiz.root.find(
-      (n) =>
-        n.props.accessibilityRole === 'button' &&
-        n.findAll((h) => h.props.children === 'Humedad en el techo.').length > 0,
-    );
-    await act(async () => fila.props.onPress());
+    await act(async () => botonDe(raiz, 'Humedad en el techo.').props.onPress());
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/mantenimiento/[id]',
       params: { id: 's4' },
     });
+    await pulsar(raiz, 'Ver el arreglo');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/mantenimiento/[id]',
+      params: { id: 's1' },
+    });
   });
 
-  it('filtro de urgencia: pide la lista con ?urgencia= (en el servidor) y los contadores se recalculan', async () => {
+  it('filtro de urgencia: pide la lista con ?urgencia= (en el servidor) y la cuenta es la de esa lista', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     datos.listas[`${LISTA_BASE}?urgencia=ALTO`] = [variasSolicitudes()[0]];
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Urgente');
+    await abrirFiltros(raiz);
+    await elegir(raiz, 'Urgente');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?urgencia=ALTO`);
-    expect(pestana(raiz, 'Sin iniciar · 1')).toBeTruthy();
-    expect(pestana(raiz, 'En arreglo · 0')).toBeTruthy();
-    expect(pestana(raiz, 'Resuelto · 0')).toBeTruthy();
-    await tocarPestana(raiz, 'Todas');
-    expect(pestana(raiz, 'Sin iniciar · 2')).toBeTruthy();
+    expect(textosDe(raiz)).toContain('1 arreglo por hacer');
+    expect(textosDe(raiz)).toContain('Solo ves: los urgentes.');
+    await elegir(raiz, 'Todas');
+    expect(textosDe(raiz)).toContain('3 arreglos por hacer');
   });
 
   it('filtro de unidad: ofrece solo las unidades de los inmuebles del arrendador y pide ?unidadId=', async () => {
@@ -443,69 +427,79 @@ describe('lista de mantenimiento del arrendador', () => {
     datos.listas[`${LISTA_BASE}?unidadId=u3`] = [solicitud('s9', { descripcion: 'Vidrio roto.' })];
     const { raiz } = await montar(<ListaMantenimiento />);
     expect(mockGet).toHaveBeenCalledWith('/inmuebles');
-    await pulsar(raiz, 'Unidad: Todas las unidades');
-    for (const etiqueta of [
-      'Todas las unidades',
-      'Apto 101 · Calle 45 # 12-30',
-      'Apto 102 · Calle 45 # 12-30',
-      'Local 5 · Carrera 7 # 80-10',
-    ]) {
-      expect(opcionUnidad(raiz, etiqueta)).toBeTruthy();
+    await abrirFiltros(raiz);
+    for (const etiqueta of ['Todas las unidades', 'Apto 101', 'Apto 102', 'Local 5']) {
+      expect(opcion(raiz, etiqueta)).toBeTruthy();
     }
-    await act(async () => opcionUnidad(raiz, 'Local 5 · Carrera 7 # 80-10').props.onPress());
-    await esperar();
+    // El inmueble las distingue si se llaman igual.
+    expect(textosDe(raiz)).toContain('Carrera 7 # 80-10');
+    await elegir(raiz, 'Local 5');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?unidadId=u3`);
     expect(todo(raiz)).toContain('Vidrio roto.');
-    expect(todo(raiz)).toContain('Unidad: Local 5 · Carrera 7 # 80-10');
+    expect(textosDe(raiz)).toContain('Solo ves: los arreglos de Local 5.');
+  });
+
+  it('desde una unidad llega ya con su filtro', async () => {
+    mockParams = { unidadId: 'u3' };
+    datos.listas[`${LISTA_BASE}?unidadId=u3`] = [solicitud('s9', { descripcion: 'Vidrio roto.' })];
+    const { raiz } = await montar(<ListaMantenimiento />);
+    expect(mockGet).not.toHaveBeenCalledWith(LISTA_BASE);
+    expect(todo(raiz)).toContain('Vidrio roto.');
+    await pulsar(raiz, 'Terminados');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/mantenimiento/terminados',
+      params: { unidadId: 'u3' },
+    });
+    await pulsar(raiz, 'Quitar filtros');
+    expect(mockGet).toHaveBeenCalledWith(LISTA_BASE);
   });
 
   it('urgencia y unidad juntas van en la misma petición', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Puede esperar');
-    await pulsar(raiz, 'Unidad: Todas las unidades');
-    await act(async () => opcionUnidad(raiz, 'Apto 102 · Calle 45 # 12-30').props.onPress());
-    await esperar();
+    await abrirFiltros(raiz);
+    await elegir(raiz, 'Puede esperar');
+    await elegir(raiz, 'Apto 102');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?urgencia=BAJO&unidadId=u2`);
   });
 
-  it('vacío sin filtros: "Aún no hay solicitudes de mantenimiento"', async () => {
+  it('vacío sin filtros: lo dice y no ofrece quitar filtros', async () => {
     datos.listas[LISTA_BASE] = [];
     const { raiz } = await montar(<ListaMantenimiento />);
-    expect(todo(raiz)).toContain('Aún no hay solicitudes de mantenimiento');
+    expect(todo(raiz)).toContain('Aún no te han pedido arreglos');
     expect(hayBoton(raiz, 'Quitar filtros')).toBe(false);
   });
 
-  it('un segmento vacío (sin filtros) lo dice con su estado', async () => {
+  it('con todo terminado, lo dice', async () => {
+    datos.listas[LISTA_BASE] = [solicitud('s1', { estado: 'RESUELTO' })];
+    const { raiz } = await montar(<ListaMantenimiento />);
+    expect(textosDe(raiz)).toContain('Nada por arreglar');
+    expect(textosDe(raiz)).toContain('Ya los terminaste todos');
+    expect(hayBoton(raiz, 'Quitar filtros')).toBe(false);
+  });
+
+  it('un grupo vacío no deja su título suelto', async () => {
     datos.listas[LISTA_BASE] = [solicitud('s1')];
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'En arreglo · 0');
-    expect(todo(raiz)).toContain('No hay solicitudes en proceso');
-    await tocarPestana(raiz, 'Resuelto · 0');
-    expect(todo(raiz)).toContain('No hay solicitudes resueltas');
-    expect(hayBoton(raiz, 'Quitar filtros')).toBe(false);
+    expect(textosDe(raiz)).not.toContain('Sin empezar');
+    expect(textosDe(raiz)).not.toContain('Ya los estás arreglando');
   });
 
-  it('vacío CON filtros: "No hay solicitudes con estos filtros" y "Quitar filtros" los limpia', async () => {
+  it.each([
+    ['sin resultados', [] as SolicitudArrendador[]],
+    ['solo con terminados', [solicitud('s3', { estado: 'RESUELTO' })]],
+  ])('vacío CON filtros (%s): lo dice y "Quitar filtros" los limpia', async (_caso, respuesta) => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
-    datos.listas[`${LISTA_BASE}?urgencia=BAJO`] = [];
+    datos.listas[`${LISTA_BASE}?urgencia=BAJO`] = respuesta;
     const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Puede esperar');
-    expect(todo(raiz)).toContain('No hay solicitudes con estos filtros');
-    expect(todo(raiz)).not.toContain('Aún no hay solicitudes de mantenimiento');
+    await abrirFiltros(raiz);
+    await elegir(raiz, 'Puede esperar');
+    await pulsar(raiz, 'Ver arreglos');
+    expect(todo(raiz)).toContain('No hay arreglos con estos filtros');
+    expect(todo(raiz)).not.toContain('Aún no te han pedido arreglos');
     await pulsar(raiz, 'Quitar filtros');
-    expect(pestana(raiz, 'Todas').props.accessibilityState.selected).toBe(true);
+    expect(todo(raiz)).not.toContain('Solo ves');
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
-  });
-
-  it('con filtros y el segmento sin resultados también ofrece "Quitar filtros"', async () => {
-    datos.listas[LISTA_BASE] = variasSolicitudes();
-    datos.listas[`${LISTA_BASE}?urgencia=ALTO`] = [variasSolicitudes()[0]];
-    const { raiz } = await montar(<ListaMantenimiento />);
-    await tocarPestana(raiz, 'Urgente');
-    await tocarPestana(raiz, 'En arreglo · 0');
-    expect(todo(raiz)).toContain('No hay solicitudes con estos filtros');
-    expect(hayBoton(raiz, 'Quitar filtros')).toBe(true);
   });
 
   it('error: mensaje en español y "Reintentar" vuelve a pedir la lista', async () => {
@@ -536,10 +530,55 @@ describe('lista de mantenimiento del arrendador', () => {
     mockGet.mockImplementation((url: string) =>
       url === '/inmuebles' ? Promise.reject(new ErrorSinConexion()) : responder(url),
     );
-    datos.listas[LISTA_BASE] = [solicitud('s1')];
+    datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
-    expect(hayBoton(raiz, 'Unidad: Todas las unidades')).toBe(false);
+    await abrirFiltros(raiz);
+    expect(opcion(raiz, 'Urgente')).toBeTruthy();
+    expect(todo(raiz)).not.toContain('Todas las unidades');
+  });
+});
+
+describe('arreglos terminados', () => {
+  beforeEach(() => {
+    mockParams = {};
+  });
+  it('solo los terminados, con la fecha en que se reportaron (el servidor no dice cuándo se terminó)', async () => {
+    datos.listas[LISTA_BASE] = [
+      solicitud('s1'),
+      solicitud('s3', { estado: 'RESUELTO', descripcion: 'Cambio de bombillo.', urgencia: 'ALTO' }),
+    ];
+    const { raiz } = await montar(<ArreglosTerminados />);
+    const t = todo(raiz);
+    expect(t).toContain('Cambio de bombillo.');
+    expect(t).toContain('Lo reportó el 1 de octubre de 2026');
+    expect(t).not.toContain('La llave del lavamanos gotea.');
+    // Terminado ya no es urgente.
+    expect(t).not.toContain('Urgente');
+    await pulsar(raiz, 'Cambio de bombillo.');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/mantenimiento/[id]',
+      params: { id: 's3' },
+    });
+  });
+
+  it('de una unidad: pide solo los suyos', async () => {
+    mockParams = { unidadId: 'u1' };
+    datos.listas[`${LISTA_BASE}?unidadId=u1`] = [solicitud('s3', { estado: 'RESUELTO' })];
+    const { raiz } = await montar(<ArreglosTerminados />);
+    expect(textosDe(raiz)).toContain('1 de Apto 101');
+  });
+
+  it('vacío y error', async () => {
+    datos.listas[LISTA_BASE] = [solicitud('s1')];
+    const vacio = await montar(<ArreglosTerminados />);
+    expect(todo(vacio.raiz)).toContain('Todavía no hay arreglos terminados');
+    datos.listas[LISTA_BASE] = new ErrorSinConexion();
+    const { raiz } = await montar(<ArreglosTerminados />);
+    expect(todo(raiz)).toContain('No hay conexión a internet');
+    datos.listas[LISTA_BASE] = [solicitud('s3', { estado: 'RESUELTO' })];
+    await pulsar(raiz, 'Reintentar');
+    expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
   });
 });
 
@@ -551,11 +590,12 @@ describe('detalle de la solicitud (arrendador)', () => {
     const { raiz } = await montar(<DetalleMantenimiento />);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
-    expect(t).toContain('Urgente');
-    expect(t).toContain('Sin iniciar');
-    expect(t).toContain('Apto 101 · Calle 45 # 12-30');
-    expect(t).toContain('Camilo Pardo');
+    expect(t).toContain('Urgente, ayer');
+    expect(t).toContain('Arreglo en Apto 101');
+    expect(t).toContain('Calle 45 # 12-30');
+    expect(t).toContain('Camilo Pardo lo reportó el 1 de octubre de 2026.');
     expect(t).not.toContain('Adjunto');
+    expect(hayBoton(raiz, 'Ver grande')).toBe(false);
   });
 
   it('R4-C (a8): "Llamar" abre tel: con el teléfono del inquilino', async () => {
@@ -571,11 +611,11 @@ describe('detalle de la solicitud (arrendador)', () => {
     const [protagonista] = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'protagonista-solicitud',
     );
-    expect([...protagonista.findAllByType(Ceja), ...protagonista.findAllByType(Titular)].map((n) => n.props.children)).toEqual(
-      expect.arrayContaining(['Sin iniciar · creado el 1 de octubre de 2026', 'La llave del lavamanos gotea.']),
+    expect(protagonista.findAll((n) => typeof n.type === 'string').map((n) => n.props.children)).toEqual(
+      expect.arrayContaining(['La llave del lavamanos gotea.']),
     );
-    expect(enBarraFija(raiz, 'Marcar en proceso')).toBe(true);
-    expect(enBarraFija(raiz, 'Marcar resuelta')).toBe(true);
+    expect(enBarraFija(raiz, 'Lo estoy arreglando')).toBe(true);
+    expect(enBarraFija(raiz, 'Ya quedó arreglado')).toBe(true);
   });
 
   it('R4-C: resuelta, sin barra de acciones', async () => {
@@ -589,7 +629,7 @@ describe('detalle de la solicitud (arrendador)', () => {
       solicitud('s1', { inquilino: { id: 'i1', nombre: null, cedula: null, telefono: null } }),
     ];
     const { raiz } = await montar(<DetalleMantenimiento />);
-    expect(todo(raiz)).toContain('Inquilino sin datos');
+    expect(todo(raiz)).toContain('Lo reportaron el 1 de octubre de 2026.');
     expect(todo(raiz)).not.toContain('Teléfono');
     expect(hayBoton(raiz, 'Llamar')).toBe(false);
   });
@@ -597,64 +637,63 @@ describe('detalle de la solicitud (arrendador)', () => {
   it('PENDIENTE ofrece dos botones; EN_PROCESO uno; RESUELTO ninguno, con su texto', async () => {
     datos.detalle = [solicitud('s1', { estado: 'PENDIENTE' })];
     const a = await montar(<DetalleMantenimiento />);
-    expect(hayBoton(a.raiz, 'Marcar en proceso')).toBe(true);
-    expect(hayBoton(a.raiz, 'Marcar resuelta')).toBe(true);
+    expect(hayBoton(a.raiz, 'Lo estoy arreglando')).toBe(true);
+    expect(hayBoton(a.raiz, 'Ya quedó arreglado')).toBe(true);
 
     datos.detalle = [solicitud('s1', { estado: 'EN_PROCESO' })];
     const b = await montar(<DetalleMantenimiento />);
-    expect(hayBoton(b.raiz, 'Marcar en proceso')).toBe(false);
-    expect(hayBoton(b.raiz, 'Marcar resuelta')).toBe(true);
-    expect(todo(b.raiz)).toContain('En arreglo');
+    expect(hayBoton(b.raiz, 'Lo estoy arreglando')).toBe(false);
+    expect(hayBoton(b.raiz, 'Ya quedó arreglado')).toBe(true);
+    expect(todo(b.raiz)).toContain('Ya lo estás arreglando, ayer');
 
     datos.detalle = [solicitud('s1', { estado: 'RESUELTO' })];
     const c = await montar(<DetalleMantenimiento />);
-    expect(hayBoton(c.raiz, 'Marcar en proceso')).toBe(false);
-    expect(hayBoton(c.raiz, 'Marcar resuelta')).toBe(false);
-    expect(todo(c.raiz)).toContain('Esta solicitud ya está resuelta');
+    expect(hayBoton(c.raiz, 'Lo estoy arreglando')).toBe(false);
+    expect(hayBoton(c.raiz, 'Ya quedó arreglado')).toBe(false);
+    expect(todo(c.raiz)).toContain('Este arreglo ya está terminado');
   });
 
   describe('cambio de estado', () => {
-    it('"Marcar en proceso" pide confirmación y no envía hasta confirmar', async () => {
+    it('"Lo estoy arreglando" pide confirmación y no envía hasta confirmar', async () => {
       datos.detalle = [solicitud('s1'), solicitud('s1', { estado: 'EN_PROCESO' })];
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       expect(alerta).toHaveBeenCalledTimes(1);
-      expect(alerta.mock.calls[0][0]).toBe('Marcar en proceso');
-      expect(alerta.mock.calls[0][1]).toContain('En proceso');
+      expect(alerta.mock.calls[0][0]).toBe('¿Ya lo estás arreglando?');
+      expect(alerta.mock.calls[0][1]).toContain('Ya los estás arreglando');
       expect(mockPatch).not.toHaveBeenCalled();
       await confirmarAlerta();
       expect(mockPatch).toHaveBeenCalledWith('/solicitudes-mantenimiento/s1/estado', {
         estado: 'EN_PROCESO',
       });
-      expect(todo(raiz)).toContain('Solicitud marcada en proceso.');
-      expect(todo(raiz)).toContain('En arreglo');
-      expect(hayBoton(raiz, 'Marcar en proceso')).toBe(false);
-      expect(hayBoton(raiz, 'Marcar resuelta')).toBe(true);
+      expect(todo(raiz)).toContain('Listo: quedó como «Ya lo estás arreglando».');
+      expect(hayBoton(raiz, 'Lo estoy arreglando')).toBe(false);
+      expect(hayBoton(raiz, 'Ya quedó arreglado')).toBe(true);
     });
 
-    it('"Marcar resuelta" avisa que queda cerrada, sin prometer notificaciones, y deja el detalle en solo lectura', async () => {
+    it('"Ya quedó arreglado" avisa que queda terminado, sin prometer notificaciones, y deja el detalle en solo lectura', async () => {
       datos.detalle = [
         solicitud('s1', { estado: 'EN_PROCESO' }),
         solicitud('s1', { estado: 'RESUELTO' }),
       ];
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar resuelta');
+      await pulsar(raiz, 'Ya quedó arreglado');
       const mensaje = alerta.mock.calls[0][1] as string;
-      expect(mensaje).toContain('cerrada');
+      expect(mensaje).toContain('terminado');
       expect(mensaje).toContain('No se puede volver atrás');
       expect(mensaje.toLowerCase()).not.toMatch(/notific|alert/);
       await confirmarAlerta();
       expect(mockPatch).toHaveBeenCalledWith('/solicitudes-mantenimiento/s1/estado', {
         estado: 'RESUELTO',
       });
-      expect(todo(raiz)).toContain('Solicitud marcada como resuelta.');
-      expect(todo(raiz)).toContain('Esta solicitud ya está resuelta');
-      expect(hayBoton(raiz, 'Marcar resuelta')).toBe(false);
+      expect(todo(raiz)).toContain('Listo: el arreglo quedó terminado.');
+      expect(todo(raiz)).toContain('Este arreglo ya está terminado');
+      expect(hayBoton(raiz, 'Ya quedó arreglado')).toBe(false);
     });
 
     it('cancelar la confirmación no envía nada', async () => {
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar resuelta');
+      await pulsar(raiz, 'Ya quedó arreglado');
       expect(mockPatch).not.toHaveBeenCalled();
     });
 
@@ -662,7 +701,7 @@ describe('detalle de la solicitud (arrendador)', () => {
       datos.detalle = [solicitud('s1'), solicitud('s1', { estado: 'EN_PROCESO' })];
       const { raiz, cliente } = await montar(<DetalleMantenimiento />);
       const invalidar = jest.spyOn(cliente, 'invalidateQueries');
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       await confirmarAlerta();
       expect(invalidar).toHaveBeenCalledWith({ queryKey: ['arrendador', 'solicitudes'] });
     });
@@ -670,7 +709,7 @@ describe('detalle de la solicitud (arrendador)', () => {
     it('doble toque: una sola llamada', async () => {
       mockPatch.mockReturnValue(new Promise(() => undefined));
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       await act(async () => {
         alerta.mock.calls[0][2][1].onPress();
         alerta.mock.calls[0][2][1].onPress();
@@ -683,14 +722,14 @@ describe('detalle de la solicitud (arrendador)', () => {
       datos.detalle = [solicitud('s1'), solicitud('s1', { estado: 'RESUELTO' })];
       const { raiz } = await montar(<DetalleMantenimiento />);
       const antes = llamadasDetalle();
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       await confirmarAlerta();
       expect(llamadasDetalle()).toBeGreaterThan(antes);
       expect(todo(raiz)).toContain(
         'La solicitud ya cambió de estado. Te mostramos el estado actual.',
       );
-      expect(hayBoton(raiz, 'Marcar en proceso')).toBe(false);
-      expect(hayBoton(raiz, 'Marcar resuelta')).toBe(false);
+      expect(hayBoton(raiz, 'Lo estoy arreglando')).toBe(false);
+      expect(hayBoton(raiz, 'Ya quedó arreglado')).toBe(false);
     });
 
     it('404 al cambiar el estado: habla de la solicitud, no del contrato', async () => {
@@ -698,7 +737,7 @@ describe('detalle de la solicitud (arrendador)', () => {
         new ErrorApi({ status: 404, codigo: 'NO_ENCONTRADO', mensaje: 'x' }),
       );
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar resuelta');
+      await pulsar(raiz, 'Ya quedó arreglado');
       await confirmarAlerta();
       expect(todo(raiz)).toContain('No encontramos esa solicitud');
       expect(todo(raiz)).not.toContain('Contrato no encontrado');
@@ -708,10 +747,10 @@ describe('detalle de la solicitud (arrendador)', () => {
       mockPatch.mockRejectedValue(new ErrorSinConexion());
       datos.detalle = [solicitud('s1'), solicitud('s1', { estado: 'EN_PROCESO' })];
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       await confirmarAlerta();
       expect(mockPatch).toHaveBeenCalledTimes(1);
-      expect(todo(raiz)).toContain('Solicitud marcada en proceso.');
+      expect(todo(raiz)).toContain('Listo: quedó como «Ya lo estás arreglando».');
       expect(todo(raiz)).not.toContain('No hay conexión');
     });
 
@@ -719,28 +758,28 @@ describe('detalle de la solicitud (arrendador)', () => {
       mockPatch.mockRejectedValue(new ErrorSinConexion());
       datos.detalle = [solicitud('s1')];
       const { raiz } = await montar(<DetalleMantenimiento />);
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       await confirmarAlerta();
       expect(mockPatch).toHaveBeenCalledTimes(1);
       expect(todo(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
-      expect(todo(raiz)).not.toContain('Solicitud marcada');
-      expect(hayBoton(raiz, 'Marcar en proceso')).toBe(true);
+      expect(todo(raiz)).not.toContain('Listo:');
+      expect(hayBoton(raiz, 'Lo estoy arreglando')).toBe(true);
     });
 
     it('sin respuesta y sin poder comprobar: no afirma nada y ofrece "Verificar" (que no reenvía)', async () => {
       mockPatch.mockRejectedValue(new ErrorSinConexion());
       const { raiz } = await montar(<DetalleMantenimiento />);
       datos.detalle = [new ErrorSinConexion()];
-      await pulsar(raiz, 'Marcar en proceso');
+      await pulsar(raiz, 'Lo estoy arreglando');
       await confirmarAlerta();
       expect(todo(raiz)).toContain('No sabemos si se aplicó');
-      expect(todo(raiz)).not.toContain('Solicitud marcada');
+      expect(todo(raiz)).not.toContain('Listo:');
       expect(hayBoton(raiz, 'Verificar')).toBe(true);
 
       datos.detalle = [solicitud('s1', { estado: 'EN_PROCESO' })];
       await pulsar(raiz, 'Verificar');
       expect(mockPatch).toHaveBeenCalledTimes(1);
-      expect(todo(raiz)).toContain('Solicitud marcada en proceso.');
+      expect(todo(raiz)).toContain('Listo: quedó como «Ya lo estás arreglando».');
     });
   });
 
@@ -748,16 +787,15 @@ describe('detalle de la solicitud (arrendador)', () => {
     const conAdjunto = (tipo: 'IMAGEN' | 'VIDEO' | null, url: string | null) =>
       solicitud('s1', { adjunto_tipo: tipo, adjunto_url: url });
 
-    it('imagen: vista previa y "Ampliar" vuelve a pedir la solicitud (URL fresca) antes de abrir', async () => {
+    it('imagen: vista previa y "Ver grande" vuelve a pedir la solicitud (URL fresca) antes de abrir', async () => {
       datos.detalle = [conAdjunto('IMAGEN', URL_UNO), conAdjunto('IMAGEN', URL_FRESCA)];
       const { raiz } = await montar(<DetalleMantenimiento />);
-      expect(todo(raiz)).toContain('Adjunto');
       const antes = llamadasDetalle();
-      await pulsar(raiz, 'Ampliar');
+      await pulsar(raiz, 'Ver grande');
       expect(llamadasDetalle()).toBe(antes + 1);
       expect(hayBoton(raiz, 'Cerrar')).toBe(true);
       const fuentes = raiz.root
-        .findAll((n) => n.props.accessibilityLabel === 'Foto de la solicitud' && n.props.source)
+        .findAll((n) => n.props.accessibilityLabel === 'Foto del arreglo' && n.props.source)
         .map((n) => (n.props.source as { uri: string }).uri);
       expect(fuentes).toContain(URL_FRESCA);
     });
@@ -782,10 +820,10 @@ describe('detalle de la solicitud (arrendador)', () => {
     });
   });
 
-  it('404: "Solicitud no encontrada" con botón Volver', async () => {
+  it('404: "No encontrado" con botón Volver', async () => {
     datos.detalle = [new ErrorApi({ status: 404, codigo: 'NO_ENCONTRADO', mensaje: 'x' })];
     const { raiz } = await montar(<DetalleMantenimiento />);
-    expect(todo(raiz)).toContain('Solicitud no encontrada');
+    expect(todo(raiz)).toContain('No encontrado');
     await pulsar(raiz, 'Volver');
     expect(mockBack).toHaveBeenCalled();
   });

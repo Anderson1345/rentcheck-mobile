@@ -255,12 +255,12 @@ describe('CampoDinero', () => {
     expect(cambios).toEqual([125_000_000, null]);
   });
 
-  it('el valor va en 20 sp, extranegrita, con cifras de ancho fijo', () => {
+  it('el valor va en 19 sp, seminegrita o más, con cifras de ancho fijo', () => {
     const raiz = renderizar(
       <CampoDinero etiqueta="Monto" valorCentavos={100} onCambio={() => undefined} />,
     );
     const e = estilo(entrada(raiz));
-    expect(e.fontSize).toBe(20);
+    expect(e.fontSize).toBe(19);
     expect(JSON.stringify(e.fontVariant)).toContain('tabular-nums');
   });
 });
