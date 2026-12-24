@@ -149,6 +149,8 @@ let borradorDelServidor: unknown;
 let contratos: unknown[];
 let panel: PanelArrendador;
 let textoDelServidor: string;
+/** undefined: un servidor que todavía no manda el campo. */
+let emergenciaDelServidor: boolean | undefined;
 
 type Montada = Awaited<ReturnType<typeof renderizarPantalla>>;
 type Raiz = Montada['raiz'];
@@ -183,6 +185,7 @@ beforeEach(() => {
   mockLlavero.clear();
   mockGuardarFalla = false;
   contratos = [];
+  emergenciaDelServidor = undefined;
   textoDelServidor = 'Preparé el borrador.\nArriendo de Apto 101.';
   panel = panelCon(moroso('c1', '3001234567'), moroso('c2', '3109998888'), moroso('c3', null));
   reiniciarRegistroEnMemoria();
@@ -212,6 +215,7 @@ beforeEach(() => {
         respuesta: textoDelServidor,
         acciones: [], herramientas_usadas: [], tarjetas: [], fuentes_legales: [],
         calculado_en: '2026-10-02T17:00:00Z', borrador: borradorDelServidor,
+        ...(emergenciaDelServidor === undefined ? {} : { emergencia: emergenciaDelServidor }),
       };
     }
     if (ruta === '/contratos') return { id: 'nuevo1' };
@@ -316,7 +320,7 @@ describe('contrato en una frase', () => {
     contratos = [contratoListaEjemplo({ id: 'c9', estado: 'ACTIVO', fecha_inicio: '2026-01-01T00:00:00Z', fecha_fin: '2027-02-28T00:00:00Z', unidad: { id: 'u2', nombre: 'Apto 102', tipo: 'APARTAMENTO' } })];
     const { raiz } = await abrir('/asistente-arrendador');
     await preguntar(raiz);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Elige la unidad', 'Ya tiene contrato']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Elige la unidad', expect.stringContaining('Ya tiene contrato')]));
     await tocar(raiz, 'Apto 102, Calle 1, Ya tiene contrato');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Unidad elegida');
@@ -637,6 +641,25 @@ describe('arreglo preparado', () => {
     const { raiz } = await abrir('/asistente', INQUILINO);
     await preguntar(raiz);
     expect(hayBoton(raiz, 'Llamar al 123')).toBe(true);
+  });
+
+  it('el campo del servidor manda: con true sale aunque no haya solicitud ni la frase', async () => {
+    textoDelServidor = 'Sal del apartamento y no prendas luces.';
+    borradorDelServidor = null;
+    emergenciaDelServidor = true;
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    expect(hayBoton(raiz, 'Llamar al 123')).toBe(true);
+    expect(hayBoton(raiz, 'Llamar al 164')).toBe(true);
+  });
+
+  it('y con false no sale, aunque la respuesta nombre el 123', async () => {
+    textoDelServidor = 'Si algún día hay peligro, llama primero al 123.';
+    borradorDelServidor = null;
+    emergenciaDelServidor = false;
+    const { raiz } = await abrir('/asistente', INQUILINO);
+    await preguntar(raiz);
+    expect(hayBoton(raiz, 'Llamar al 123')).toBe(false);
   });
 });
 

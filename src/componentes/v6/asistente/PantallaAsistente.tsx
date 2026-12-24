@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
-  Text,
   TextInput,
   type TextInputInstance,
   View,
@@ -24,40 +25,46 @@ import {
   type MensajeChat,
 } from '@/asistente/conversacion';
 import { type Sugerencia, SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias';
-import { mencionaEmergencia, resumenDeTexto, textoConsultado } from '@/asistente/textos';
+import { esEmergencia, resumenDeTexto, textoConsultado } from '@/asistente/textos';
 import { useConversacion } from '@/asistente/useConversacion';
-import type { RolSesion } from '@/sesion/tipos';
-import { fuentes, v5 } from '@/tema';
-import { ErrorDescarga } from '@/utilidades/documentos';
 import { Aviso } from '@/componentes/Aviso';
-import { BotonReintentar } from '@/componentes/asistente/BotonReintentar';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
 import { useReducirMovimiento } from '@/componentes/v2/useReducirMovimiento';
 import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
+import type { RolSesion } from '@/sesion/tipos';
+import { fuentes, v6 } from '@/tema';
+import { ErrorDescarga } from '@/utilidades/documentos';
 
-import { AvisoEmergencia } from '../AvisoEmergencia';
+import { AvisoEmergencia } from '../../v5/AvisoEmergencia';
+import { useVolver } from '../../v5/PantallaV5';
+import { Enlace, Pildora } from '../Acciones';
 import { Boton } from '../Boton';
-import { BotonTexto } from '../BotonTexto';
-import { Ceja } from '../Ceja';
-import { CabeceraPantalla } from '../PantallaV5';
-import { FilaCola } from '../FilaCola';
-import { Papel } from '../Papel';
-import { Titular } from '../Titular';
+import { Burbuja } from '../Burbuja';
+import { CabeceraTitulo } from '../Cabeceras';
+import { Icono } from '../Icono';
+import { Fila } from '../Listas';
+import { Apoyo, Cuerpo, Seccion } from '../Textos';
 import { BorradorArregloChat } from './BorradorArregloChat';
 import { BorradorCobrosChat } from './BorradorCobrosChat';
 import { BorradorContratoChat } from './BorradorContratoChat';
+import { BotonReintentar } from './BotonReintentar';
 import { FuentesLegales } from './FuentesLegales';
 import { TarjetaRespuesta } from './TarjetaRespuesta';
 
 export const LARGO_MAXIMO_CAMPO = LARGO_MAXIMO_MENSAJE;
-/** Una línea del compositor, en px (tamaño de letra 16 con interlineado 22). */
-export const LINEA_COMPOSITOR = 22;
+/** Una línea del compositor, en px (letra de 18 con interlineado 24). */
+export const LINEA_COMPOSITOR = 24;
 /** El compositor crece hasta 4 líneas y, de ahí, se desplaza por dentro. */
 export const LINEAS_MAXIMAS_COMPOSITOR = 4;
-const RELLENO_VERTICAL_CAMPO = 11;
+const RELLENO_VERTICAL_CAMPO = 14;
+const BORDE_CAMPO = 2;
 export const ALTO_MAXIMO_CAMPO =
-  LINEA_COMPOSITOR * LINEAS_MAXIMAS_COMPOSITOR + RELLENO_VERTICAL_CAMPO * 2;
-const ALTO_MINIMO_CAMPO = LINEA_COMPOSITOR + RELLENO_VERTICAL_CAMPO * 2;
+  LINEA_COMPOSITOR * LINEAS_MAXIMAS_COMPOSITOR + (RELLENO_VERTICAL_CAMPO + BORDE_CAMPO) * 2 - 2;
+const ALTO_MINIMO_CAMPO = LINEA_COMPOSITOR + (RELLENO_VERTICAL_CAMPO + BORDE_CAMPO) * 2;
+
+const BAJADA: Record<RolSesion, string> = {
+  arrendador: 'Te prepara cosas. Tú confirmas.',
+  inquilino: 'Pregunta lo que quieras de tu arriendo',
+};
 
 interface Props {
   /** El rol activo: el del grupo de rutas desde el que se abrió (arrendador o inquilino). */
@@ -66,8 +73,9 @@ interface Props {
   rolesDeLaSesion?: readonly RolSesion[];
 }
 
-export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
+export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
   const router = useRouter();
+  const volver = useVolver(rol === 'arrendador' ? '/mas-arrendador' : '/mas');
   const {
     mensajes,
     enviando,
@@ -79,7 +87,7 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
     reintentar,
     nuevaConversacion,
   } = useConversacion({ rol, rolesDeLaSesion });
-  const { top, bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [avisoAccion, setAvisoAccion] = useState<string | null>(null);
@@ -175,18 +183,16 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
       testID="marco-asistente"
       style={[estilos.marco, { paddingBottom: solapamiento }]}
     >
-      <View style={[estilos.encabezado, { paddingTop: top + 8 }]}>
-        <CabeceraPantalla
-          titulo="Asistente"
-          ceja="Prepara borradores, tú confirmas"
-          respaldo={rol === 'arrendador' ? '/mas-arrendador' : '/mas'}
-          accion={
-            mensajes.length > 0 || error || !vacio ? (
-              <BotonTexto titulo="Nueva conversación" onPress={reiniciar} />
-            ) : null
-          }
-        />
-      </View>
+      <CabeceraTitulo
+        titulo="Asistente"
+        bajada={BAJADA[rol]}
+        onVolver={volver}
+        derecha={
+          mensajes.length > 0 || error || !vacio ? (
+            <Pildora titulo="Empezar de nuevo" onPress={reiniciar} />
+          ) : null
+        }
+      />
       <ScrollView
         ref={desplazamiento}
         style={estilos.lista}
@@ -198,22 +204,18 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
       >
         {sinMensajes ? (
           <View style={estilos.sugerencias} testID="sugerencias">
-            <Titular nivel="seccion">
-              ¿En qué te ayudo?
-            </Titular>
-            {sugerencias.map((sugerencia, indice) => (
-              <FilaCola
+            <Seccion>¿En qué te ayudo?</Seccion>
+            {sugerencias.map((sugerencia) => (
+              <FilaSugerencia
                 key={sugerencia.titulo}
-                numero={indice + 1}
-                titulo={sugerencia.titulo}
-                subtitulo={sugerencia.nota}
-                accessibilityLabel={sugerencia.titulo}
+                sugerencia={sugerencia}
+                conNota
                 onPress={() => usarSugerencia(sugerencia)}
               />
             ))}
-            <TextoV2 variante="filaSubtitulo" style={estilos.orientacion} testID="texto-fijo-asistente">
+            <Apoyo style={estilos.orientacion} testID="texto-fijo-asistente">
               Prepara borradores que tú confirmas. No envía ni aprueba nada solo. En temas legales orienta; no reemplaza a un abogado.
-            </TextoV2>
+            </Apoyo>
           </View>
         ) : null}
 
@@ -238,11 +240,9 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
         ))}
 
         {enviando ? (
-          <Papel testID="escribiendo" style={estilos.ficha}>
-            <TextoV2 variante="cuerpo" accessibilityLiveRegion="polite">
-              Revisando tus datos…
-            </TextoV2>
-          </Papel>
+          <Burbuja testID="escribiendo">
+            <Cuerpo accessibilityLiveRegion="polite">Revisando tus datos…</Cuerpo>
+          </Burbuja>
         ) : null}
 
         {error ? <Aviso mensaje={error} /> : null}
@@ -257,10 +257,13 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
         {avisoAccion ? <Aviso mensaje={avisoAccion} /> : null}
         {!sinMensajes && !enviando && restantes.length > 0 ? (
           <View style={estilos.sugerencias}>
-            <Ceja>También puedes preguntar</Ceja>
+            <Seccion>También puedo</Seccion>
             {restantes.map((sugerencia) => (
-              <BotonTexto key={sugerencia.titulo} titulo={sugerencia.titulo} icono="flecha" iconoAlFinal
-                onPress={() => usarSugerencia(sugerencia)} />
+              <FilaSugerencia
+                key={sugerencia.titulo}
+                sugerencia={sugerencia}
+                onPress={() => usarSugerencia(sugerencia)}
+              />
             ))}
           </View>
         ) : null}
@@ -278,8 +281,10 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
           <TextInput
             ref={campo}
             accessibilityLabel="Escribe tu pregunta"
-            placeholder={mensajes.length > 0 ? 'Escribe otra pregunta…' : 'Escribe tu pregunta…'}
-            placeholderTextColor={v5.colores.texto}
+            placeholder="Escribe aquí…"
+            placeholderTextColor={v6.colores.apoyo}
+            cursorColor={v6.colores.tinta}
+            selectionColor={v6.colores.ambar}
             value={texto}
             onChangeText={escribir}
             maxLength={LARGO_MAXIMO_CAMPO}
@@ -289,23 +294,63 @@ export function PantallaAsistenteV5({ rol, rolesDeLaSesion }: Props) {
             testID="campo-pregunta"
             style={estilos.campo}
           />
-          <Boton
-            testID="enviar-pregunta"
-            titulo="Enviar"
-            accessibilityLabel="Enviar pregunta"
-            tituloCargando="Enviando…"
-            cargando={enviando}
-            deshabilitado={vacio}
-            variante={rol === 'inquilino' ? 'ambar' : 'tinta'}
-            onPress={() => mandar(texto)}
-          />
+          <BotonEnviar enviando={enviando} deshabilitado={vacio} onPress={() => mandar(texto)} />
         </View>
-        {texto === '' ? (
-          <Text style={estilos.notaCampo}>También puedes dictar con el micrófono del teclado.</Text>
-        ) : null}
-        <Text style={estilos.notaCampo}>No escribas cédulas ni teléfonos.</Text>
+        {texto === '' ? <Apoyo style={estilos.nota}>También puedes dictar con el micrófono del teclado.</Apoyo> : null}
+        <Apoyo style={estilos.nota}>No escribas cédulas ni teléfonos.</Apoyo>
       </View>
     </View>
+  );
+}
+
+function FilaSugerencia({
+  sugerencia: { titulo, nota, dibujo },
+  conNota = false,
+  onPress,
+}: {
+  sugerencia: Sugerencia;
+  conNota?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Fila
+      testID="sugerencia"
+      titulo={titulo}
+      detalle={conNota ? nota : undefined}
+      dibujo={dibujo}
+      accessibilityLabel={titulo}
+      onPress={onPress}
+    />
+  );
+}
+
+/** El círculo con la flecha hacia arriba; mientras responde, gira. */
+function BotonEnviar({
+  enviando,
+  deshabilitado,
+  onPress,
+}: {
+  enviando: boolean;
+  deshabilitado: boolean;
+  onPress: () => void;
+}) {
+  const inactivo = enviando || deshabilitado;
+  return (
+    <Pressable
+      testID="enviar-pregunta"
+      accessibilityRole="button"
+      accessibilityLabel={enviando ? 'Enviando…' : 'Enviar pregunta'}
+      accessibilityState={{ disabled: inactivo, busy: enviando }}
+      disabled={inactivo}
+      onPress={onPress}
+      style={({ pressed }) => [estilos.enviar, inactivo && estilos.inactivo, pressed && estilos.presionado]}
+    >
+      {enviando ? (
+        <ActivityIndicator color={v6.colores.sobreTinta} />
+      ) : (
+        <Icono nombre="arriba" tamano={26} color={v6.colores.sobreTinta} />
+      )}
+    </Pressable>
   );
 }
 
@@ -329,16 +374,22 @@ function Turno(props: PropsTurno) {
   const { mensaje } = props;
   if (mensaje.autor === 'USUARIO') {
     return (
-      <View testID="burbuja-persona" accessible accessibilityRole="header"
-        accessibilityLabel={`Tú: ${mensaje.texto}`} style={estilos.pregunta}>
-        <TextoV2 variante="filaTitulo">{mensaje.texto}</TextoV2>
+      <View
+        testID="burbuja-persona"
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`Tú: ${mensaje.texto}`}
+      >
+        <Burbuja propia>
+          <Cuerpo>{mensaje.texto}</Cuerpo>
+        </Burbuja>
       </View>
     );
   }
-  return <FichaRespuesta {...props} />;
+  return <Respuesta {...props} />;
 }
 
-function FichaRespuesta({ mensaje, reemplazado, abriendo, onEjecutar }: PropsTurno) {
+function Respuesta({ mensaje, reemplazado, abriendo, onEjecutar }: PropsTurno) {
   // Al pintarse la ficha (y otra vez al volver a la pantalla): decide si «a las…» necesita la fecha.
   const [ahora] = useState(() => new Date(Date.now()));
   const [verTodo, setVerTodo] = useState(false);
@@ -347,14 +398,22 @@ function FichaRespuesta({ mensaje, reemplazado, abriendo, onEjecutar }: PropsTur
     ? resumenDeTexto(mensaje.texto, borrador)
     : { resumen: mensaje.texto, hayMas: false };
   const texto = verTodo ? mensaje.texto : resumen;
-  const emergencia =
-    (borrador?.tipo === 'ARREGLO' && borrador.emergencia) || mencionaEmergencia(mensaje.texto);
   return (
-    <Papel style={estilos.ficha} estiloContenido={estilos.respuesta}>
-      {emergencia ? <AvisoEmergencia conLlamadas /> : null}
+    <View style={estilos.respuesta}>
+      {esEmergencia(mensaje) ? <AvisoEmergencia conLlamadas /> : null}
       <View testID="burbuja-asistente" accessible accessibilityLabel={`Asistente: ${texto}`}>
-        <TextoV2 variante="cuerpo">{texto}</TextoV2>
+        <Burbuja>
+          <Cuerpo>{texto}</Cuerpo>
+        </Burbuja>
       </View>
+      {hayMas ? (
+        <Enlace
+          titulo={verTodo ? 'Ver menos' : 'Ver todo'}
+          accessibilityLabel={verTodo ? 'Ver menos de la respuesta' : 'Ver toda la respuesta'}
+          alInicio
+          onPress={() => setVerTodo(!verTodo)}
+        />
+      ) : null}
       {borrador?.tipo === 'CONTRATO' ? (
         <BorradorContratoChat mensaje={mensaje} borrador={borrador} reemplazado={reemplazado} />
       ) : null}
@@ -364,73 +423,65 @@ function FichaRespuesta({ mensaje, reemplazado, abriendo, onEjecutar }: PropsTur
       {borrador?.tipo === 'ARREGLO' ? (
         <BorradorArregloChat mensaje={mensaje} borrador={borrador} reemplazado={reemplazado} />
       ) : null}
-      {hayMas ? (
-        <BotonTexto
-          titulo={verTodo ? 'Ver menos' : 'Ver todo'}
-          accessibilityLabel={verTodo ? 'Ver menos de la respuesta' : 'Ver toda la respuesta'}
-          onPress={() => setVerTodo(!verTodo)}
-        />
-      ) : null}
       {mensaje.tarjetas?.map((tarjeta, i) => (
         <TarjetaRespuesta key={i} tarjeta={tarjeta} onAbrir={onEjecutar} />
       ))}
       {mensaje.fuentes?.length ? <FuentesLegales fuentes={mensaje.fuentes} /> : null}
-      {mensaje.calculadoEn ? <Ceja>{textoConsultado(mensaje.calculadoEn, ahora)}</Ceja> : null}
+      {mensaje.calculadoEn ? <Apoyo>{textoConsultado(mensaje.calculadoEn, ahora)}</Apoyo> : null}
       {mensaje.acciones.length > 0 ? (
-        <View testID="acciones-asistente">
+        <View testID="acciones-asistente" style={estilos.acciones}>
           {mensaje.acciones.map((accion) => (
-            <BotonTexto key={accion.clave}
-              titulo={abriendo === accion.clave ? accion.etiqueta + '…' : accion.etiqueta}
+            <Boton
+              key={accion.clave}
+              titulo={accion.etiqueta}
+              tituloCargando={`${accion.etiqueta}…`}
               accessibilityLabel={accion.etiqueta}
-              deshabilitado={abriendo === accion.clave}
-              icono="flecha"
-              iconoAlFinal
-              onPress={() => onEjecutar(accion)} />
+              cargando={abriendo === accion.clave}
+              variante="secundario"
+              onPress={() => onEjecutar(accion)}
+            />
           ))}
         </View>
       ) : null}
-    </Papel>
+    </View>
   );
 }
 
+const c = v6.colores;
 const estilos = StyleSheet.create({
-  marco: { flex: 1, backgroundColor: v5.colores.crema },
+  marco: { flex: 1, backgroundColor: c.fondo },
   lista: { flex: 1 },
-  contenido: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 24, gap: 12 },
-  encabezado: { paddingHorizontal: 22, paddingBottom: 8 },
+  contenido: { paddingHorizontal: v6.medidas.margen, paddingTop: 20, paddingBottom: 24, gap: 18 },
   sugerencias: { gap: 6 },
-  orientacion: { marginTop: 12, color: v5.colores.texto },
-  pregunta: { marginTop: 12 },
-  respuesta: { gap: 10 },
-  ficha: { marginBottom: 8 },
-  barra: {
-    paddingHorizontal: 22,
-    paddingTop: 8,
-    backgroundColor: v5.colores.crema,
-    borderTopWidth: 1,
-    borderTopColor: v5.colores.divisor,
-  },
-  filaCompositor: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 10,
-    marginBottom: 6,
-  },
-  notaCampo: { fontFamily: fuentes.media, fontSize: 13, lineHeight: 18, color: v5.colores.texto },
+  orientacion: { marginTop: 12 },
+  respuesta: { gap: 14 },
+  acciones: { gap: 8 },
+  barra: { gap: 4, paddingHorizontal: v6.medidas.margen, paddingTop: 10, backgroundColor: c.fondo },
+  filaCompositor: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginBottom: 2 },
+  nota: { fontSize: 15, lineHeight: 20 },
   campo: {
     flex: 1,
     minHeight: ALTO_MINIMO_CAMPO,
     maxHeight: ALTO_MAXIMO_CAMPO,
-    paddingTop: RELLENO_VERTICAL_CAMPO,
-    paddingBottom: RELLENO_VERTICAL_CAMPO,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: v5.colores.divisor,
-    borderRadius: 14,
-    backgroundColor: v5.colores.papel,
-    fontFamily: fuentes.media,
-    fontSize: 16,
+    paddingVertical: RELLENO_VERTICAL_CAMPO,
+    paddingHorizontal: 18,
+    borderWidth: BORDE_CAMPO,
+    borderColor: c.bordeCampo,
+    borderRadius: 28,
+    backgroundColor: c.fondo,
+    fontFamily: fuentes.regular,
+    fontSize: 18,
     lineHeight: LINEA_COMPOSITOR,
-    color: v5.colores.tinta,
+    color: c.tinta,
   },
+  enviar: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.tinta,
+  },
+  inactivo: { opacity: 0.45 },
+  presionado: { opacity: 0.8 },
 });

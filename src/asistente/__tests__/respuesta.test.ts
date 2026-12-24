@@ -4,7 +4,7 @@ import type { RespuestaAsistente } from '../../api/asistente';
 import type { RolSesion } from '../../sesion/tipos';
 import { estaReemplazado, type MensajeChat } from '../conversacion';
 import { prepararRespuesta } from '../respuesta';
-import { resumenDeTexto, textoConsultado } from '../textos';
+import { esEmergencia, resumenDeTexto, textoConsultado } from '../textos';
 
 const RECIBIDA = Date.UTC(2026, 9, 2, 17);
 const base = { respuesta: 'Hola.', acciones: [], herramientas_usadas: [] };
@@ -38,6 +38,20 @@ it('un servidor anterior, sin los campos nuevos: todo como antes', () => {
   expect(preparar({})).toEqual({
     texto: 'Hola.', acciones: [], tarjetas: [], fuentes: [], borrador: null,
     calculadoEn: '2026-10-02T17:00:00.000Z',
+  });
+});
+
+describe('emergencia', () => {
+  const FRASE = 'Si hay peligro, llama primero al 123, o al 164 si es gas.';
+  it.each([
+    ['true, sin borrador ni frase', { emergencia: true }, true],
+    ['false, aunque esté la frase', { emergencia: false, respuesta: FRASE }, false],
+    ['ausente, con la frase', { respuesta: FRASE }, true],
+    ['ausente, sin la frase', {}, false],
+    ['con un valor que no es sí o no, cuenta como ausente', { emergencia: 'no', respuesta: FRASE }, true],
+    ['el borrador la marca', { emergencia: false, borrador: ARREGLO }, true],
+  ])('%s', (_, extra, esperada) => {
+    expect(esEmergencia(preparar(extra, 'inquilino'))).toBe(esperada);
   });
 });
 

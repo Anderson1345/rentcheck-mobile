@@ -25,14 +25,13 @@ import {
   textoAtraso,
   volvio,
 } from '@/inicio/cobrar';
-import { fuentes, v5 } from '@/tema';
+import { tipografiaV6, v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 
-import { BotonTexto } from '../BotonTexto';
-import { Cifra } from '../Cifra';
-import { MensajeError } from '../formulario/Controles';
-import { IconoV5 } from '../iconos/IconoV5';
-import { DatoBorrador, estilosBorrador, MarcoBorrador } from './MarcoBorrador';
+import { Enlace } from '../Acciones';
+import { Boton } from '../Boton';
+import { Apoyo } from '../Textos';
+import { DatoBorrador, ErrorBorrador, MarcoBorrador } from './MarcoBorrador';
 
 interface Props {
   mensaje: MensajeChat;
@@ -88,8 +87,8 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
               ? `Abierto en WhatsApp: ${abiertos} de ${total}`
               : 'Aún no se ha enviado'
       }
+      datos={<DatoBorrador nombre="Total por cobrar" valor={centavosAPesosTexto(borrador.total_centavos)} />}
     >
-      <DatoBorrador nombre="Total por cobrar" valor={centavosAPesosTexto(borrador.total_centavos)} />
       {!reemplazado && !puedeContactar(ahora) ? <AvisoFueraDeHorario /> : null}
       <View>
         {borrador.contratos.map((cobro) => {
@@ -112,11 +111,11 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
           return (
             <Cobro key={contratoId} cobro={cobro} marca={marca === 'abierto' ? marca : null}>
               {panel === undefined || reemplazado ? null : (
-                <Text style={estilosBorrador.nota}>
+                <Apoyo>
                   {listaRecortada
                     ? 'No pudimos confirmar si aún debe. Míralo en Pagos.'
                     : 'Ya no debe: no hace falta escribirle.'}
-                </Text>
+                </Apoyo>
               )}
             </Cobro>
           );
@@ -124,29 +123,24 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
       </View>
       {panel === undefined && !reemplazado ? (
         consulta.isPending ? (
-          <Text style={estilosBorrador.nota}>Buscando los teléfonos…</Text>
+          <Apoyo>Buscando los teléfonos…</Apoyo>
         ) : (
           <>
-            <MensajeError mensaje="No pudimos traer los teléfonos." />
-            <BotonTexto titulo="Reintentar" onPress={() => void consulta.refetch()} />
+            <ErrorBorrador mensaje="No pudimos traer los teléfonos." />
+            <Enlace titulo="Reintentar" alInicio onPress={() => void consulta.refetch()} />
           </>
         )
       ) : null}
       {borrador.omitidos > 0 ? (
-        <Text style={estilosBorrador.nota}>
+        <Apoyo>
           {borrador.omitidos === 1
             ? 'Queda 1 contrato por fuera de esta lista.'
             : `Quedan ${borrador.omitidos} contratos por fuera de esta lista.`}
-        </Text>
+        </Apoyo>
       ) : null}
       {reemplazado ? null : (
         <>
-          <BotonTexto
-            titulo="Ver todos en Pagos"
-            icono="flecha"
-            iconoAlFinal
-            onPress={() => router.push('/pagos-arrendador')}
-          />
+          <Enlace titulo="Ver todos en Pagos" alInicio onPress={() => router.push('/pagos-arrendador')} />
           <NotaRecordatorio />
         </>
       )}
@@ -171,7 +165,7 @@ function Cobro({ cobro, deuda, marca, children }: {
       testID={`cobro-${cobro.contrato_id}`}
       style={[estilos.fila, marca === 'sigue' && estilos.sigue]}
     >
-      {marca === 'sigue' ? <Text style={estilosBorrador.aviso}>Sigue</Text> : null}
+      {marca === 'sigue' ? <Text style={estilos.marca}>Sigue</Text> : null}
       <View
         accessible
         accessibilityLabel={[nombre, cobro.inquilino ? cobro.unidad : null, saldo, atraso]
@@ -181,21 +175,16 @@ function Cobro({ cobro, deuda, marca, children }: {
       >
         <View style={estilos.quien}>
           <Text style={estilos.nombre}>{nombre}</Text>
-          {cobro.inquilino ? <Text style={estilosBorrador.nota}>{cobro.unidad}</Text> : null}
+          {cobro.inquilino ? <Apoyo>{cobro.unidad}</Apoyo> : null}
         </View>
         <View style={estilos.cuanto}>
-          <Cifra tamano={16} fuerte color={v5.colores.ladrilloTexto}>
+          <Text numberOfLines={1} style={estilos.saldo}>
             {saldo}
-          </Cifra>
+          </Text>
           <Text style={estilos.atraso}>{atraso}</Text>
         </View>
       </View>
-      {marca === 'abierto' ? (
-        <View style={estilos.abierto}>
-          <IconoV5 nombre="aprobar" tamano={16} color={v5.colores.texto} />
-          <Text style={estilosBorrador.nota}>Abierto</Text>
-        </View>
-      ) : null}
+      {marca === 'abierto' ? <Text style={estilos.marca}>Abierto</Text> : null}
       {children}
     </View>
   );
@@ -214,34 +203,33 @@ function CobroConDeuda({ cobro, deuda, ahora, marca, onAbriendo, onNoAbrio }: {
   return (
     <Cobro cobro={cobro} deuda={deuda} marca={marca}>
       {marca === 'abierto' ? null : (
-        <BotonTexto
+        <Boton
           titulo="Escribir"
+          icono="whatsapp"
+          variante="secundario"
           accessibilityLabel={`Escribir a ${cobro.inquilino ?? cobro.unidad}`}
           deshabilitado={recordatorio.bloqueado}
           onPress={() => void recordatorio.escribir()}
         />
       )}
-      {motivo === 'sin_telefono' ? <Text style={estilosBorrador.nota}>{TEXTO_SIN_TELEFONO}</Text> : null}
+      {motivo === 'sin_telefono' ? <Apoyo>{TEXTO_SIN_TELEFONO}</Apoyo> : null}
       {motivo === 'ya_enviado' && marca !== 'abierto' ? (
-        <Text style={estilosBorrador.nota}>{TEXTO_YA_ABIERTO_HOY}</Text>
+        <Apoyo>{TEXTO_YA_ABIERTO_HOY}</Apoyo>
       ) : null}
-      {recordatorio.fallo ? <MensajeError mensaje="No pudimos abrir WhatsApp." /> : null}
+      {recordatorio.fallo ? <ErrorBorrador mensaje="No pudimos abrir WhatsApp." /> : null}
     </Cobro>
   );
 }
 
+const c = v6.colores;
 const estilos = StyleSheet.create({
-  fila: {
-    paddingVertical: 10,
-    gap: 4,
-    borderTopWidth: 1,
-    borderTopColor: v5.colores.divisor,
-  },
-  sigue: { backgroundColor: v5.colores.resaltado },
+  fila: { gap: 8, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.guia },
+  sigue: { marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 18, backgroundColor: c.ambarSuave },
   datos: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 12, rowGap: 2 },
   quien: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
   cuanto: { flexShrink: 1 },
-  nombre: { fontFamily: fuentes.extranegrita, fontSize: 16, lineHeight: 22, color: v5.colores.tinta },
-  atraso: { fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, color: v5.colores.ladrilloTexto },
-  abierto: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nombre: { ...tipografiaV6.fila, color: c.tinta },
+  saldo: { ...tipografiaV6.fila, fontVariant: ['tabular-nums'], color: c.rojo },
+  atraso: { ...tipografiaV6.apoyo, fontFamily: tipografiaV6.fila.fontFamily, color: c.rojo },
+  marca: { ...tipografiaV6.etiqueta, color: c.tinta },
 });

@@ -222,20 +222,20 @@ describe('formulario de login', () => {
 
 describe('registro del arrendador', () => {
   async function llenar(raiz: ReactTestRenderer) {
-    await escribir(raiz, 'Nombre completo', ' Marta Ríos ');
+    await escribir(raiz, 'Tu nombre completo', ' Marta Ríos ');
     await escribir(raiz, 'Correo', 'Marta@Ejemplo.com');
-    await escribir(raiz, 'Teléfono', '300 123 4567');
+    await escribir(raiz, 'Celular', '300 123 4567');
     await escribir(raiz, 'Contraseña', 'Clave2026');
   }
 
   it('campos con el teclado y el autofill correctos', async () => {
     const { raiz } = await renderizar(<RegistroArrendador />);
-    expect(campo(raiz, 'Nombre completo').props).toMatchObject({
+    expect(campo(raiz, 'Tu nombre completo').props).toMatchObject({
       autoComplete: 'name',
       textContentType: 'name',
       autoCapitalize: 'words',
     });
-    expect(campo(raiz, 'Teléfono').props).toMatchObject({
+    expect(campo(raiz, 'Celular').props).toMatchObject({
       keyboardType: 'phone-pad',
       autoComplete: 'tel',
       textContentType: 'telephoneNumber',
@@ -251,7 +251,7 @@ describe('registro del arrendador', () => {
     const { raiz } = await renderizar(<RegistroArrendador />);
     await escribir(raiz, 'Correo', 'marta@ejemplo.com');
     await escribir(raiz, 'Contraseña', 'corta');
-    await enviar(raiz, 'Crear cuenta');
+    await enviar(raiz, 'Crear mi cuenta');
     expect(mockRegistrar).not.toHaveBeenCalled();
     expect(textos(raiz)).toEqual(
       expect.arrayContaining([
@@ -266,7 +266,7 @@ describe('registro del arrendador', () => {
     mockRegistrar.mockResolvedValueOnce(respuestaArrendador());
     const { raiz, controlador } = await renderizar(<RegistroArrendador />);
     await llenar(raiz);
-    await enviar(raiz, 'Crear cuenta');
+    await enviar(raiz, 'Crear mi cuenta');
     expect(mockRegistrar).toHaveBeenCalledWith({
       nombre: 'Marta Ríos',
       correo: 'marta@ejemplo.com',
@@ -283,7 +283,7 @@ describe('registro del arrendador', () => {
     });
     const { raiz, controlador } = await renderizar(<RegistroArrendador />);
     await llenar(raiz);
-    await enviar(raiz, 'Crear cuenta');
+    await enviar(raiz, 'Crear mi cuenta');
     expect(controlador.obtener().estado).toBe('anonimo');
     expect(controlador.obtenerToken()).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith({
@@ -298,7 +298,7 @@ describe('registro del arrendador', () => {
     );
     const { raiz } = await renderizar(<RegistroArrendador />);
     await llenar(raiz);
-    await enviar(raiz, 'Crear cuenta');
+    await enviar(raiz, 'Crear mi cuenta');
     const visibles = textos(raiz).join(' ');
     expect(visibles).toContain('No pudimos completar el registro con esos datos');
     expect(visibles).not.toMatch(/ya existe|ya está registrado/i);

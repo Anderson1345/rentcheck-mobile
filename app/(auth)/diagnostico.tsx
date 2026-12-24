@@ -1,15 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { StyleSheet, View } from 'react-native';
 
 import { api, ErrorApi } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
 import { PantallaConectando } from '@/componentes/PantallaConectando';
 import { SoloDesarrollo } from '@/componentes/SoloDesarrollo';
-import { Boton } from '@/componentes/v5/Boton';
-import { FilaDato } from '@/componentes/v5/FilaDato';
-import { Ayuda, MensajeError } from '@/componentes/v5/formulario/Controles';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
-import { Titular } from '@/componentes/v5/Titular';
+import { useVolver } from '@/componentes/v5/PantallaV5';
+import { AvisoIngreso } from '@/componentes/v6/acceso/AvisoIngreso';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { Dato } from '@/componentes/v6/Listas';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
@@ -35,6 +36,7 @@ export default function Diagnostico() {
 }
 
 function PantallaDiagnostico() {
+  const volver = useVolver('/');
   const consulta = useQuery({
     queryKey: ['diagnostico'],
     queryFn: consultarServidor,
@@ -44,44 +46,38 @@ function PantallaDiagnostico() {
   const datos = consulta.data?.datos;
 
   return (
-    <PantallaV5 titulo="Diagnóstico" respaldo="/">
-      <Ayuda>{`Servidor: ${process.env.EXPO_PUBLIC_API_URL ?? '(sin configurar)'}`}</Ayuda>
+    <Pantalla cabecera={<CabeceraTitulo titulo="Diagnóstico" onVolver={volver} />}>
+      <Cuerpo>{`Servidor: ${process.env.EXPO_PUBLIC_API_URL ?? '(sin configurar)'}`}</Cuerpo>
       {consulta.isFetching ? (
         <PantallaConectando />
       ) : consulta.isError ? (
-        <View style={estilos.grupo}>
-          <Titular nivel="seccion">No pudimos conectar</Titular>
-          <MensajeError mensaje={mensajeDeError(consulta.error)} />
+        <Grupo>
+          <Seccion>No pudimos conectar</Seccion>
+          <AvisoIngreso mensaje={mensajeDeError(consulta.error)} />
           {consulta.error instanceof ErrorApi ? (
-            <Ayuda>
+            <Apoyo>
               {`Detalle: ${consulta.error.status}${consulta.error.codigo ? ` · ${consulta.error.codigo}` : ''}`}
-            </Ayuda>
+            </Apoyo>
           ) : null}
           <Boton titulo="Reintentar" onPress={() => void consulta.refetch()} />
-        </View>
+        </Grupo>
       ) : (
-        <View style={estilos.grupo}>
-          <Titular nivel="seccion">Servidor conectado</Titular>
-          <Ayuda>{`Respondió en ${consulta.data?.milisegundos} ms.`}</Ayuda>
+        <Grupo>
+          <Seccion>Servidor conectado</Seccion>
+          <Apoyo>{`Respondió en ${consulta.data?.milisegundos} ms.`}</Apoyo>
           {typeof datos === 'object' && datos !== null
             ? Object.entries(datos).map(([clave, valor]) => (
-                <FilaDato key={clave} etiqueta={clave} valor={describirValor(valor)} />
+                <Dato key={clave} nombre={clave} valor={describirValor(valor)} />
               ))
             : null}
-          <Boton
-            titulo="Volver a probar"
-            variante="linea"
-            onPress={() => void consulta.refetch()}
-          />
-        </View>
+          <Boton titulo="Volver a probar" variante="secundario" onPress={() => void consulta.refetch()} />
+        </Grupo>
       )}
-      <View>
-        <Titular nivel="seccion">En este teléfono</Titular>
-        <FilaDato etiqueta="Hoy en Bogotá" valor={formatearFechaLarga(hoyBogota())} />
-        <FilaDato etiqueta="Dinero de ejemplo" valor={centavosAPesosTexto(125_000_000)} cifra />
-      </View>
-    </PantallaV5>
+      <Grupo>
+        <Seccion>En este teléfono</Seccion>
+        <Dato nombre="Hoy en Bogotá" valor={formatearFechaLarga(hoyBogota())} />
+        <Dato nombre="Dinero de ejemplo" valor={centavosAPesosTexto(125_000_000)} />
+      </Grupo>
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({ grupo: { gap: 10 } });

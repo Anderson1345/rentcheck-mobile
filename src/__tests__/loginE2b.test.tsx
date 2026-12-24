@@ -60,28 +60,9 @@ jest.mock('../api/auth', () => ({
   vincularContrato: (...a: unknown[]) => mockVincular(...a),
 }));
 
-// v2 (Acceso): «Olvidé mi contraseña» va debajo del campo Contraseña con el texto del diseño; su etiqueta
-// accesible sigue siendo "¿Olvidaste tu contraseña?".
 const ENLACE = 'Olvidé mi contraseña';
-const hayEnlace = (raiz: Parameters<typeof textosDe>[0], texto: string) =>
-  raiz.root.findAll(
-    (n) =>
-      n.props.accessibilityRole === 'link' &&
-      n.findAll((h) => h.props.children === texto).length > 0,
-  ).length > 0;
-const enlace = (raiz: Parameters<typeof textosDe>[0], texto: string) =>
-  raiz.root.find(
-    (n) =>
-      n.props.accessibilityRole === 'link' &&
-      n.findAll((h) => h.props.children === texto).length > 0,
-  );
-
-const pestana = (raiz: Parameters<typeof textosDe>[0], etiqueta: string) =>
-  raiz.root.find(
-    (n) =>
-      n.props.accessibilityRole === 'tab' &&
-      n.findAll((h) => h.props.children === etiqueta).length > 0,
-  );
+const hayEnlace = hayBoton;
+const enlace = botonDe;
 
 const error = (status: number, codigo: string) =>
   new ErrorApi({ status, codigo, mensaje: 'técnico' });
@@ -121,7 +102,7 @@ afterEach(() => {
   consola.forEach((e) => e.mockRestore());
 });
 
-describe('enlace "¿Olvidaste tu contraseña?" según las capacidades', () => {
+describe('enlace "Olvidé mi contraseña" según las capacidades', () => {
   it.each([
     ['arrendador', () => <LoginArrendador />],
     ['inquilino', () => <LoginInquilino />],
@@ -244,15 +225,11 @@ describe('login: correo precargado y correo sin verificar', () => {
 });
 
 describe('login del inquilino: activación y código pendiente', () => {
-  it('RD5-2-d: la activación con código es la pestaña «Con código de inquilino» de la misma pantalla', async () => {
+  it('v6: el código se escribe en su propia pantalla, y se llega desde aquí', async () => {
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
-    // Ya no hay enlace a /activar: el selector cambia de pestaña sin navegar.
-    expect(hayEnlace(raiz, 'Tengo un código de activación')).toBe(false);
     expect(campoDe(raiz, 'Código que te dio tu arrendador')).toBeUndefined();
-    await act(async () => pestana(raiz, 'Con código de inquilino').props.onPress());
-    expect(campoDe(raiz, 'Código que te dio tu arrendador')).toBeDefined();
-    expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
-    expect(mockPush).not.toHaveBeenCalled();
+    await pulsar(raiz, 'Entrar con código de inquilino');
+    expect(mockPush).toHaveBeenCalledWith('/activar');
   });
 
   it('con el parámetro `codigo` guarda el código pendiente en memoria y avisa que se agregará', async () => {

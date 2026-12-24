@@ -4,8 +4,8 @@ import { useRef, useState } from 'react';
 import { type ContratoVinculado, vincularContrato } from '@/api/auth';
 import { mensajeDeErrorActivacion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
-import { usePegarCodigo } from '@/componentes/v5/acceso/usePegarCodigo';
+import { CampoTexto } from '@/componentes/CampoTexto';
+import { usePegarCodigo } from '@/componentes/v6/acceso/usePegarCodigo';
 import { useVolver } from '@/componentes/v5/PantallaV5';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
@@ -110,9 +110,9 @@ export default function AgregarContrato() {
       }
     >
       <Grupo>
-        <CampoAcceso
+        <CampoTexto
           etiqueta="Código de acceso"
-          variante="codigo"
+          grande
           placeholder="RC-0000-0000"
           valor={valor}
           onCambio={escribir}

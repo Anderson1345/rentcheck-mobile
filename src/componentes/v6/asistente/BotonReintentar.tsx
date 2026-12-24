@@ -1,5 +1,5 @@
-import { tituloReintento } from '../../asistente/reintento';
-import { useCuentaRegresiva } from '../../utilidades/cuentaRegresiva';
+import { tituloReintento } from '../../../asistente/reintento';
+import { useCuentaRegresiva } from '../../../utilidades/cuentaRegresiva';
 import { Boton } from '../Boton';
 
 interface Props {

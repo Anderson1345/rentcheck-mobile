@@ -78,7 +78,7 @@ describe('Diagnóstico y Galería v6 fuera de desarrollo (A1)', () => {
     it('la bienvenida no muestra los enlaces', async () => {
       const raiz = await montar(<Bienvenida />);
       const textos = textosDe(raiz);
-      expect(textos).toContain('Tus arriendos, en orden');
+      expect(textos).toContain('Tus arriendos, al día');
       expect(textos).not.toContain('Diagnóstico');
       expect(textos).not.toContain('Galería v6');
     });

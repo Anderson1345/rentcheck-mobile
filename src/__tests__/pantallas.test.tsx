@@ -148,15 +148,15 @@ const hayEsperado = (raiz: ReactTestRenderer, esperado: Esperado) =>
     : raiz.root.findAll((n) => n.props.accessibilityLabel === esperado.etiqueta).length > 0;
 
 describe.each<[string, () => ReactElement, boolean, Esperado]>([
-  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Tus arriendos, en orden' }],
+  ['Bienvenida', () => <Bienvenida />, false, { texto: 'Tus arriendos, al día' }],
   ['Diagnóstico', () => <Diagnostico />, false, { texto: 'Conectando con el servidor…' }],
   ['Login del arrendador', () => <LoginArrendador />, false, { texto: 'Entrar' }],
-  ['Registro del arrendador', () => <RegistroArrendador />, false, { etiqueta: 'Teléfono' }],
+  ['Registro del arrendador', () => <RegistroArrendador />, false, { etiqueta: 'Celular' }],
   [
     'Login del inquilino',
     () => <LoginInquilino />,
     false,
-    { texto: 'Entra con tu correo de arrendador' },
+    { texto: 'Entrar con código de inquilino' },
   ],
   ['Revisa tu correo', () => <VerificaCorreo />, false, { etiqueta: 'Código de verificación' }],
   ['Activar (paso 1)', () => <Activar />, false, { etiqueta: 'Código que te dio tu arrendador' }],

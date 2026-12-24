@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
 import { useVolver } from '../v5/PantallaV5';
-import { Boton } from './Boton';
+import { Boton, type PropsBotonV6 } from './Boton';
 import { CabeceraTitulo } from './Cabeceras';
 import { Pantalla } from './Pantalla';
 import { Cuerpo, Seccion } from './Textos';
@@ -18,6 +18,8 @@ interface Props {
     titulo: string;
     detalle?: string;
     tituloCargando?: string;
+    /** El círculo del botón; por defecto confirma. */
+    icono?: PropsBotonV6['icono'];
     onPress: () => void;
     deshabilitada?: boolean;
   };
@@ -56,7 +58,7 @@ export function Formulario({
             titulo={accion.titulo}
             detalle={accion.detalle}
             tituloCargando={accion.tituloCargando ?? 'Guardando…'}
-            icono="visto"
+            icono={accion.icono ?? 'visto'}
             cargando={enviando}
             deshabilitado={accion.deshabilitada}
             onPress={accion.onPress}

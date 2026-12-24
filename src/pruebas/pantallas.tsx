@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { Text, TextInput } from 'react-native';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { crearControladorSesion } from '../sesion/controlador';
 import { SesionProvider } from '../sesion/SesionProvider';
@@ -68,24 +68,25 @@ export const campoDe = (raiz: ReactTestRenderer, etiqueta: string) =>
 /** Botones y filas que abren otra pantalla (enlaces). */
 const esTocable = (rol: unknown) => rol === 'button' || rol === 'link';
 
+const dice = (titulo: string) => (h: ReactTestInstance) =>
+  h.props.children === titulo ||
+  (Array.isArray(h.props.children) && h.props.children.join('') === titulo);
+
+/** Por lo que dice y, si solo lleva un ícono, por su etiqueta («Enviar»). */
 export function botonDe(raiz: ReactTestRenderer, titulo: string) {
+  if (!hayBoton(raiz, titulo)) {
+    return raiz.root.find(
+      (n) => esTocable(n.props.accessibilityRole) && n.props.accessibilityLabel === titulo,
+    );
+  }
   return raiz.root.find(
-    (n) =>
-      esTocable(n.props.accessibilityRole) &&
-      n.findAll(
-        (h) =>
-          h.props.children === titulo ||
-          (Array.isArray(h.props.children) && h.props.children.join('') === titulo),
-      ).length > 0,
+    (n) => esTocable(n.props.accessibilityRole) && n.findAll(dice(titulo)).length > 0,
   );
 }
 
 export const hayBoton = (raiz: ReactTestRenderer, titulo: string) =>
-  raiz.root.findAll(
-    (n) =>
-      esTocable(n.props.accessibilityRole) &&
-      n.findAll((h) => h.props.children === titulo).length > 0,
-  ).length > 0;
+  raiz.root.findAll((n) => esTocable(n.props.accessibilityRole) && n.findAll(dice(titulo)).length > 0)
+    .length > 0;
 
 export async function escribirEn(raiz: ReactTestRenderer, etiqueta: string, texto: string) {
   const campo = campoDe(raiz, etiqueta);

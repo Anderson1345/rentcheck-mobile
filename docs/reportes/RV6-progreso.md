@@ -342,5 +342,50 @@ Enlaces viejos: `mi-contrato/[id]/estado-cuenta` y `/recibos` llevan a Mis pagos
 ### Verificación
 `tsc` y `lint` limpios. En verde, por archivos, todas las pruebas de pantallas del inquilino, asistente, avisos, vinculación, `src/pagos`, `src/inquilino`, `src/mantenimiento` y `src/componentes`. La suite completa toca al cerrar F8. No se ha visto en un teléfono.
 
+## F7 · Entrada y asistente — hecha
+Pantallas 1–8, 12 y 87.
+
+| Pantalla | Archivo | Qué quedó |
+|---|---|---|
+| Bienvenida (1) | `(auth)/index`, `v6/acceso/Bienvenida` | Una escena quieta y tres entradas: «Tengo inmuebles», «Soy inquilino», «Ya tengo cuenta» |
+| Entrar (2) | `login-arrendador`, `login-inquilino`, `v6/acceso/PantallaEntrar` | Una sola pantalla; el rol se elige arriba |
+| Crear cuenta (3) | `registro-arrendador` | Formulario v6 |
+| Recuperar y restablecer (4, 5) | `recuperar-contrasena`, `restablecer-contrasena` | Cabecera con dibujo y pie fijo |
+| Verificar el correo (6) | `verifica-correo` | Seis casillas; se puede pegar y autorrellenar |
+| Código del inquilino (7, 8) | `activar`, `activar/[codigo]`, `v6/acceso/PantallaCodigo` | Código, cuenta nueva o «Ya tengo una cuenta» |
+| Asistente (12, 87) | `asistente-arrendador`, `asistente`, `v6/asistente/` | Cabecera fija, burbujas, borradores en su hoja, gráfica de Ingresos y compositor redondo |
+
+**Emergencia:** manda el campo `emergencia` de la respuesta. Si el servidor no lo trae, se reconoce la frase «llama primero al 123». Un borrador de arreglo marcado como emergencia también muestra el aviso.
+
+### Decisiones y diferencias con la maqueta
+- «Tengo inmuebles» lleva a crear la cuenta. Registro y la pantalla del código agregan «Ya tengo cuenta».
+- Restablecer conserva el campo Correo: la API lo pide y se puede llegar sin él.
+- La cuenta del inquilino conserva «Repite la contraseña» y muestra solo unidad y dirección: el servidor no da arrendador, canon ni foto.
+- Verificar conserva la cuenta regresiva para pedir otro código y el plazo de 10 minutos.
+- El asistente conserva su texto fijo (no envía ni aprueba, no reemplaza a un abogado) y la nota del dictado.
+- «Revisar contrato» y «Guardar borrador» van uno debajo del otro, para que quepan con letra grande.
+- El botón de enviar es un ícono; el lector de pantalla sigue diciendo «Enviar pregunta».
+- La gráfica del asistente es la misma de Ingresos (`ColumnasPorMes`).
+
+### Borrado
+`v5/acceso/`, `v5/asistente/`, `componentes/asistente/`, `CampoCodigoSeisDigitos`, `assets/bienvenida/`.
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `src/__tests__/accesoRediseno` | Reescrita: mapa de entradas, rol por radio y registro. Salen las del carrusel; se comprueba que nada avanza solo | El carrusel ya no existe |
+| `src/__tests__/{acceso,loginE2b,recuperacion,verificacion,apkDemo}` | Textos y botones | Pantallas 1–6 |
+| `src/__tests__/pantallas` | Texto o etiqueta propia de Bienvenida, Registro y Login del inquilino | Pantallas 1–3 |
+| `src/__tests__/activacion` | Textos y pie fijo. Entran Volver, «Ya tengo una cuenta» y sin datos | Pantallas 7 y 8 |
+| `componentes/__tests__/CampoFormulario` | El campo de 6 dígitos tiene otro nombre; entran las casillas y el campo grande | Pantallas 5–7 |
+| `src/__tests__/asistente{Pantalla,Memoria,Reintento,V2}` | «Nueva conversación» es «Empezar de nuevo»; Enviar se busca por su etiqueta; las sugerencias se cuentan por fila | Pantallas 12 y 87 |
+| `src/__tests__/asistenteTarjetas` | Rojo v6, barras v6; se comprueba que no hay dibujo junto a cifras | Pantalla 12 |
+| `src/__tests__/asistentePuntaAPunta` | «Ya tiene contrato» va con la dirección. Entran emergencia por el campo, en sí y en no | Pantallas 12 y 87 |
+| `src/asistente/__tests__/respuesta` | Entran los seis casos de emergencia | Campo nuevo |
+| `src/pruebas/pantallas` | `botonDe` encuentra también botones que solo llevan ícono | Botón de enviar |
+
+### Verificación
+`tsc` y `lint` limpios. En verde, por archivos: todas las pruebas de entrada, asistente, `pantallas`, `layout`, `portalInquilino`, `portalAcciones`, `navegacionArrendador`, `src/asistente`, `src/inicio` y `src/componentes`. No se ha visto en un teléfono.
+
 ## Siguiente paso
-F7: entrada y asistente, pantallas 1–8, 12 y 87.
+F8: cierre. Pasar a v6 lo que quede con piezas viejas, borrar lo que no se use, recorrer el inventario y los errores del LEEME §9, suite completa en dos mitades, expo-doctor, export y reporte `RV6.md`.

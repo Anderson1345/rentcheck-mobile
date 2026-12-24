@@ -4,12 +4,12 @@ import * as Linking from 'expo-linking';
 import { StyleSheet, Text } from 'react-native';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
-import { Papel } from '../componentes/v5/Papel';
-import { PantallaAsistenteV5 } from '../componentes/v5/asistente/PantallaAsistenteV5';
+import { Dibujo } from '../componentes/v6/Dibujo';
+import { PantallaAsistente } from '../componentes/v6/asistente/PantallaAsistente';
 import { crearToken } from '../pruebas/crearToken';
 import { hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
-import { v5 } from '../tema';
+import { v6 } from '../tema';
 
 jest.setTimeout(60_000);
 
@@ -36,11 +36,11 @@ const sesion: DatosSesion = {
 
 async function preguntar(extra: object) {
   mockEnviar.mockResolvedValue({ respuesta: 'Esto encontré.', acciones: [], herramientas_usadas: [], ...extra });
-  const { raiz } = await renderizarPantalla(<PantallaAsistenteV5 rol="arrendador" />, sesion);
+  const { raiz } = await renderizarPantalla(<PantallaAsistente rol="arrendador" />, sesion);
   await act(async () => {
     raiz.root.findByProps({ testID: 'campo-pregunta' }).props.onChangeText('hola');
   });
-  await pulsar(raiz, 'Enviar');
+  await pulsar(raiz, 'Enviar pregunta');
   return raiz;
 }
 const etiquetas = (nodo: ReactTestInstance) =>
@@ -81,13 +81,13 @@ it('LISTA: valores como llegan, tono en palabras y «Se muestran N de M»', asyn
   ]);
 });
 
-it('el ladrillo solo aparece en lo vencido', async () => {
+it('el rojo solo aparece en lo vencido', async () => {
   const raiz = await preguntar({ tarjetas: [LISTA] });
-  const enLadrillo = raiz.root
+  const enRojo = raiz.root
     .findAllByType(Text)
-    .filter((n) => StyleSheet.flatten(n.props.style)?.color === v5.colores.ladrilloTexto)
+    .filter((n) => StyleSheet.flatten(n.props.style)?.color === v6.colores.rojo)
     .map((n) => n.props.children);
-  expect(enLadrillo).toEqual(['$1.500.000', 'Vencido', '$50.000,50']);
+  expect(enRojo).toEqual(['$1.500.000', '$50.000,50', 'Vencido']);
 });
 
 it('la fila con destino abre la pantalla; las demás no son tocables; el botón repetido no sale', async () => {
@@ -102,7 +102,7 @@ it('la fila con destino abre la pantalla; las demás no son tocables; el botón 
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]/estado-cuenta', params: { id: 'c1' } });
 });
 
-it('CIFRAS: la primera en grande y las demás en filas, sobre un solo papel', async () => {
+it('CIFRAS: la primera en grande y las demás en filas, y ninguna con dibujo al lado', async () => {
   const raiz = await preguntar({
     tarjetas: [{
       tipo: 'CIFRAS', titulo: 'Recaudo de octubre',
@@ -116,7 +116,8 @@ it('CIFRAS: la primera en grande y las demás en filas, sobre un solo papel', as
     StyleSheet.flatten(raiz.root.findAllByType(Text).find((n) => n.props.children === texto)?.props.style).fontSize;
   expect(tamano('$3.000.000')).toBeGreaterThanOrEqual(28);
   expect(tamano('$5.000.000')).toBeLessThanOrEqual(24);
-  expect(raiz.root.findAllByType(Papel)).toHaveLength(1);
+  const tarjeta = raiz.root.findAllByProps({ testID: 'tarjeta-asistente' })[0];
+  expect(tarjeta.findAllByType(Dibujo)).toHaveLength(0);
 });
 
 it('BARRAS: cada mes se lee con su año anterior, y al tocarlo se ve en texto', async () => {
@@ -130,7 +131,7 @@ it('BARRAS: cada mes se lee con su año anterior, y al tocarlo se ve en texto', 
       ],
     }],
   });
-  const barras = raiz.root.findAll((n) => n.props.testID === 'barra-periodo' && typeof n.props.onPress === 'function' && n.props.accessibilityRole === 'button');
+  const barras = raiz.root.findAll((n) => n.props.testID === 'barra-mes' && typeof n.props.onPress === 'function' && n.props.accessibilityRole === 'button');
   const descripciones = [...new Set(barras.map((b) => b.props.accessibilityLabel))];
   expect(descripciones).toEqual(['enero: $1.000.000. 2025: $900.000', 'febrero: $2.000.000. 2025: $0']);
   expect(textosDe(raiz)).toEqual(expect.arrayContaining(['2026', '2025', 'febrero: $2.000.000. 2025: $0']));

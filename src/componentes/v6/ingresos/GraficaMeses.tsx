@@ -24,39 +24,53 @@ const MESES_CON_NOMBRE = 6;
 /** Cuánto hay que mover el dedo de lado para que sea un arrastre y no un toque. */
 const UMBRAL = 8;
 
-interface Props {
-  meses: readonly MesIngreso[];
-  elegido: string | null;
-  /** Tocar el mes ya elegido lo suelta (null). */
-  onElegir: (mes: string | null) => void;
+export interface Columna {
+  clave: string;
+  /** «ene»: con muchos meses solo se ve la inicial. */
+  corto: string;
+  centavos: number;
+  /** El mismo mes del año anterior; null si no se sabe. */
+  anteriorCentavos: number | null;
+  /** Lo que lee el lector de pantalla. */
+  descripcion: string;
 }
 
-function descripcion(m: MesIngreso): string {
-  const antes =
-    m.anteriorCentavos === null
-      ? ''
-      : `. Hace un año, ${centavosAPesosTexto(m.anteriorCentavos)}`;
-  return `${mesYAnio(m.mes)}${m.enCurso ? ', en curso' : ''}: ${centavosAPesosTexto(m.ingresosCentavos)}${antes}`;
+interface PropsColumnas {
+  columnas: readonly Columna[];
+  elegida: string | null;
+  /** Tocar la columna ya elegida la suelta (null). */
+  onElegir: (clave: string | null) => void;
+  /** Qué son la columna y la marca («2026» y «2025»). */
+  nombres: { actual: string; anterior: string };
+  promedio?: number | null;
+  testID?: string;
 }
 
-export function GraficaMeses({ meses, elegido, onElegir }: Props) {
+export function ColumnasPorMes({
+  columnas,
+  elegida,
+  onElegir,
+  nombres,
+  promedio = null,
+  testID,
+}: PropsColumnas) {
   const zona = useRef<ViewInstance>(null);
   const inicio = useRef({ x: 0, y: 0 });
   const caja = useRef({ x: 0, ancho: 0 });
 
-  const paso = pasoDelEje(meses);
+  const paso = pasoDelEje(
+    columnas.map((m) => ({ ingresosCentavos: m.centavos, anteriorCentavos: m.anteriorCentavos })),
+  );
   const alto = (centavos: number) => `${(centavos / (paso * 2)) * 100}%` as const;
-  const promedio = promedioDeCerrados(meses);
-  const conAnterior = meses.some((m) => m.anteriorCentavos !== null);
-  const anios = [...new Set(meses.map((m) => m.mes.slice(0, 4)))];
-  const cortas = meses.length > MESES_CON_NOMBRE;
+  const conAnterior = columnas.some((m) => m.anteriorCentavos !== null);
+  const cortas = columnas.length > MESES_CON_NOMBRE;
 
   function elegirEn(pageX: number) {
     const { x, ancho } = caja.current;
     if (ancho <= 0) return;
-    const i = Math.floor(((pageX - x) / ancho) * meses.length);
-    const mes = meses[Math.min(meses.length - 1, Math.max(0, i))];
-    if (mes.mes !== elegido) onElegir(mes.mes);
+    const i = Math.floor(((pageX - x) / ancho) * columnas.length);
+    const { clave } = columnas[Math.min(columnas.length - 1, Math.max(0, i))];
+    if (clave !== elegida) onElegir(clave);
   }
 
   function esArrastre(e: GestureResponderEvent): boolean {
@@ -66,7 +80,7 @@ export function GraficaMeses({ meses, elegido, onElegir }: Props) {
   }
 
   return (
-    <View testID="grafica-ingresos" style={estilos.grupo}>
+    <View testID={testID} style={estilos.grupo}>
       <View style={estilos.marco}>
         <View
           accessibilityElementsHidden
@@ -103,24 +117,23 @@ export function GraficaMeses({ meses, elegido, onElegir }: Props) {
           {[0, 1, 2].map((n) => (
             <View key={n} pointerEvents="none" style={[estilos.guia, { bottom: `${n * 50}%` }]} />
           ))}
-          {meses.map((m) => {
-            const sel = m.mes === elegido;
-            const corto = etiquetaMesCorto(m.mes);
+          {columnas.map((m) => {
+            const sel = m.clave === elegida;
             return (
               <Pressable
-                key={m.mes}
+                key={m.clave}
                 testID="barra-mes"
                 accessibilityRole="button"
-                accessibilityLabel={descripcion(m)}
+                accessibilityLabel={m.descripcion}
                 accessibilityState={{ selected: sel }}
-                onPress={() => onElegir(sel ? null : m.mes)}
+                onPress={() => onElegir(sel ? null : m.clave)}
                 style={estilos.columna}
               >
                 <View
                   style={[
                     estilos.barra,
-                    { height: alto(m.ingresosCentavos) },
-                    elegido !== null && !sel && estilos.apagada,
+                    { height: alto(m.centavos) },
+                    elegida !== null && !sel && estilos.apagada,
                   ]}
                 />
                 {m.anteriorCentavos ? (
@@ -135,7 +148,7 @@ export function GraficaMeses({ meses, elegido, onElegir }: Props) {
                     numberOfLines={1}
                     style={[estilos.mes, sel && { color: c.sobreTinta }]}
                   >
-                    {cortas ? corto.charAt(0).toUpperCase() : corto}
+                    {cortas ? m.corto.charAt(0).toUpperCase() : m.corto}
                   </Text>
                 </View>
               </Pressable>
@@ -153,16 +166,12 @@ export function GraficaMeses({ meses, elegido, onElegir }: Props) {
       <View style={estilos.leyenda}>
         <View style={estilos.clave}>
           <View style={estilos.muestraBarra} />
-          <Text style={estilos.textoClave}>
-            {anios.length === 1 ? anios[0] : 'Lo recibido'}
-          </Text>
+          <Text style={estilos.textoClave}>{nombres.actual}</Text>
         </View>
         {conAnterior ? (
           <View style={estilos.clave}>
             <View style={estilos.muestraAnterior} />
-            <Text style={estilos.textoClave}>
-              {anios.length === 1 ? String(Number(anios[0]) - 1) : 'Hace un año'}
-            </Text>
+            <Text style={estilos.textoClave}>{nombres.anterior}</Text>
           </View>
         ) : null}
         {promedio !== null ? (
@@ -173,6 +182,46 @@ export function GraficaMeses({ meses, elegido, onElegir }: Props) {
         ) : null}
       </View>
     </View>
+  );
+}
+
+interface Props {
+  meses: readonly MesIngreso[];
+  elegido: string | null;
+  /** Tocar el mes ya elegido lo suelta (null). */
+  onElegir: (mes: string | null) => void;
+}
+
+function descripcion(m: MesIngreso): string {
+  const antes =
+    m.anteriorCentavos === null
+      ? ''
+      : `. Hace un año, ${centavosAPesosTexto(m.anteriorCentavos)}`;
+  return `${mesYAnio(m.mes)}${m.enCurso ? ', en curso' : ''}: ${centavosAPesosTexto(m.ingresosCentavos)}${antes}`;
+}
+
+/** La gráfica de Ingresos, con los meses del Panel. */
+export function GraficaMeses({ meses, elegido, onElegir }: Props) {
+  const anios = [...new Set(meses.map((m) => m.mes.slice(0, 4)))];
+  return (
+    <ColumnasPorMes
+      testID="grafica-ingresos"
+      columnas={meses.map((m) => ({
+        clave: m.mes,
+        corto: etiquetaMesCorto(m.mes),
+        centavos: m.ingresosCentavos,
+        anteriorCentavos: m.anteriorCentavos,
+        descripcion: descripcion(m),
+      }))}
+      elegida={elegido}
+      onElegir={onElegir}
+      promedio={promedioDeCerrados(meses)}
+      nombres={
+        anios.length === 1
+          ? { actual: anios[0], anterior: String(Number(anios[0]) - 1) }
+          : { actual: 'Lo recibido', anterior: 'Hace un año' }
+      }
+    />
   );
 }
 

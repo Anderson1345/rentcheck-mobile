@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { claveDeMensaje, type MensajeChat } from '@/asistente/conversacion';
 import { cambiarMensaje, entregar } from '@/asistente/memoria';
 import type { BorradorDeArreglo } from '@/asistente/respuesta';
 
-import { urgenciaArreglo } from '../arreglos/textos';
+import { urgenciaArreglo } from '../../v5/arreglos/textos';
 import { Boton } from '../Boton';
-import { estilosPaso, FilaEleccion } from '../formulario/Controles';
-import { DatoBorrador, estilosBorrador, MarcoBorrador } from './MarcoBorrador';
+import { OpcionConCirculo } from '../Opciones';
+import { Grupo } from '../Pantalla';
+import { Apoyo, Cuerpo } from '../Textos';
+import { DatoBorrador, MarcoBorrador } from './MarcoBorrador';
 
 interface Props {
   mensaje: MensajeChat;
@@ -47,39 +49,34 @@ export function BorradorArregloChat({ mensaje, borrador, reemplazado }: Props) {
             ? 'Reemplazada por una más reciente'
             : 'Aún no se ha enviado'
       }
+      datos={
+        <>
+          {unidad ? <DatoBorrador nombre="Unidad" valor={unidad} /> : null}
+          <DatoBorrador nombre="Qué pasa" valor={borrador.descripcion} />
+          <DatoBorrador nombre="Urgencia" valor={urgenciaArreglo[borrador.urgencia]} />
+        </>
+      }
     >
-      {unidad ? <DatoBorrador nombre="Unidad" valor={unidad} /> : null}
-      <DatoBorrador nombre="Qué pasa" valor={borrador.descripcion} />
-      <DatoBorrador nombre="Urgencia" valor={urgenciaArreglo[borrador.urgencia]} />
       {enviada || reemplazado ? null : (
         <>
           {borrador.contrato_id === null && opciones.length > 0 ? (
-            <View accessibilityRole="radiogroup" testID="opciones-contrato">
-              <Text style={estilosPaso.etiqueta}>
-                {elegida ? 'Unidad elegida' : 'Elige la unidad'}
-              </Text>
-              {opciones.map((o) => (
-                <FilaEleccion
-                  key={o.contrato_id}
-                  elegida={o.contrato_id === mensaje.elegido}
-                  accessibilityLabel={[o.unidad, o.direccion].filter(Boolean).join(', ')}
-                  onElegir={() => cambiarMensaje(mensaje.id, () => ({ elegido: o.contrato_id }))}
-                >
-                  <Text style={estilosPaso.titulo}>{o.unidad}</Text>
-                  {o.direccion ? <Text style={estilosPaso.detalle}>{o.direccion}</Text> : null}
-                </FilaEleccion>
-              ))}
-            </View>
+            <Grupo>
+              <Cuerpo>{elegida ? 'Unidad elegida' : 'Elige la unidad'}</Cuerpo>
+              <View accessibilityRole="radiogroup" testID="opciones-contrato">
+                {opciones.map((o) => (
+                  <OpcionConCirculo
+                    key={o.contrato_id}
+                    titulo={o.unidad}
+                    detalle={o.direccion || undefined}
+                    elegida={o.contrato_id === mensaje.elegido}
+                    onElegir={() => cambiarMensaje(mensaje.id, () => ({ elegido: o.contrato_id }))}
+                  />
+                ))}
+              </View>
+            </Grupo>
           ) : null}
-          <View style={estilosBorrador.botones}>
-            <Boton
-              titulo="Revisar solicitud"
-              variante="ambar"
-              deshabilitado={contratoId === null}
-              onPress={revisar}
-            />
-            <Text style={estilosBorrador.nota}>Ahí puedes agregar una foto antes de enviarla.</Text>
-          </View>
+          <Boton titulo="Revisar solicitud" deshabilitado={contratoId === null} onPress={revisar} />
+          <Apoyo>Ahí puedes agregar una foto antes de enviarla.</Apoyo>
         </>
       )}
     </MarcoBorrador>

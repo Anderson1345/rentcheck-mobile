@@ -4,9 +4,9 @@ import { StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } fro
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { fuentes, v6 } from '../../tema';
-import { CampoCodigoSeisDigitos } from '../CampoCodigoSeisDigitos';
 import { CampoDinero } from '../CampoDinero';
 import { CampoTexto } from '../CampoTexto';
+import { CampoSeisDigitos, CasillasCodigo } from '../v6/acceso/CampoSeisDigitos';
 
 function renderizar(elemento: React.ReactElement): ReactTestRenderer {
   let raiz!: ReactTestRenderer;
@@ -218,12 +218,36 @@ describe('CampoTexto', () => {
 
   it('el código de seis dígitos hereda la estructura (etiqueta fuera) y solo admite números', () => {
     const cambios: string[] = [];
-    const raiz = renderizar(<CampoCodigoSeisDigitos valor="" onCambio={(d) => cambios.push(d)} />);
-    const suCaja = raiz.root.findByProps({ testID: 'campo-acceso-v5' });
-    expect(textos(suCaja)).not.toContain('Código de verificación');
-    expect(textos(raiz.root)).toContain('Código de verificación');
+    const raiz = renderizar(<CampoSeisDigitos valor="" onCambio={(d) => cambios.push(d)} />);
+    expect(textos(caja(raiz))).not.toContain('Código');
+    expect(textos(raiz.root)).toContain('Código');
+    expect(entrada(raiz).props.accessibilityLabel).toBe('Código de verificación');
     act(() => entrada(raiz).props.onChangeText('12a34b56789'));
     expect(cambios).toEqual(['123456']);
+  });
+
+  it('en casillas: un solo campo, un dígito por casilla y el borde en la que sigue', () => {
+    const cambios: string[] = [];
+    const raiz = renderizar(<CasillasCodigo valor="481" onCambio={(d) => cambios.push(d)} />);
+    expect(raiz.root.findAllByType(TextInput)).toHaveLength(1);
+    const fila = raiz.root.findByProps({ testID: 'casillas-codigo' });
+    expect(textos(fila)).toEqual(['4', '8', '1', '', '', '']);
+    // Los dígitos los lee el campo; las casillas se saltan.
+    expect(fila.props.importantForAccessibility).toBe('no-hide-descendants');
+    act(() => entrada(raiz).props.onFocus());
+    const nativa = raiz.root.find((n) => typeof n.type === 'string' && n.props.testID === 'casillas-codigo');
+    const casillas = nativa.children as ReactTestInstance[];
+    expect(casillas.map((c) => estilo(c).borderColor === v6.colores.tinta)).toEqual([
+      false, false, false, true, false, false,
+    ]);
+    act(() => entrada(raiz).props.onChangeText('48 19-26 7'));
+    expect(cambios).toEqual(['481926']);
+  });
+
+  it('grande (códigos): 27 sp, centrado y en una caja de 72', () => {
+    const raiz = renderizar(<CampoTexto etiqueta="Código" valor="" onCambio={() => undefined} grande />);
+    expect(estilo(caja(raiz)).minHeight).toBe(72);
+    expect(estilo(entrada(raiz))).toMatchObject({ fontSize: 27, textAlign: 'center' });
   });
 });
 

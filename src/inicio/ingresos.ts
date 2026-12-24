@@ -115,7 +115,9 @@ export function promedioDeCerrados(meses: readonly MesIngreso[]): number | null 
 const MILLON = 100_000_000;
 
 /** La mitad del eje: 0,25, 0,5, 1, 2,5, 5, 10, 25… millones, el primero que deja caber todo en dos pasos. */
-export function pasoDelEje(meses: readonly MesIngreso[]): number {
+export function pasoDelEje(
+  meses: readonly Pick<MesIngreso, 'ingresosCentavos' | 'anteriorCentavos'>[],
+): number {
   const mayor = Math.max(0, ...meses.flatMap((m) => [m.ingresosCentavos, m.anteriorCentavos ?? 0]));
   let decena = MILLON / 10;
   for (;;) {

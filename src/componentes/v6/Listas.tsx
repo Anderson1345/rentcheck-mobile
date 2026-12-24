@@ -24,6 +24,8 @@ interface PropsFila {
   imagen?: ReactNode;
   /** A la derecha del título, en su misma línea (una cifra). */
   valor?: string;
+  /** El color de la cifra. También va dicho en palabras. */
+  tonoValor?: TonoV6;
   onPress?: () => void;
   accessibilityLabel?: string;
   /** Debajo del texto (una barra de proporción). */
@@ -42,6 +44,7 @@ export function Fila({
   dibujo,
   imagen,
   valor,
+  tonoValor,
   onPress,
   accessibilityLabel,
   children,
@@ -56,7 +59,7 @@ export function Fila({
         <View style={estilos.linea}>
           <Text style={estilos.tituloFila}>{titulo}</Text>
           {valor ? (
-            <Text numberOfLines={1} style={estilos.valor}>
+            <Text numberOfLines={1} style={[estilos.valor, tonoValor && { color: COLOR_TONO[tonoValor] }]}>
               {valor}
             </Text>
           ) : null}

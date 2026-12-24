@@ -28,6 +28,8 @@ interface Props extends Pick<
   | 'placeholder'
 > {
   etiqueta: string;
+  /** Si hace falta decir más que la etiqueta, lo que lee el lector de pantalla. */
+  etiquetaAccesible?: string;
   valor: string;
   onCambio: (texto: string) => void;
   onBlur?: () => void;
@@ -37,6 +39,8 @@ interface Props extends Pick<
   error?: string;
   /** Campo de contraseña: oculta el texto y muestra "Mostrar" / "Ocultar" dentro de la caja, a la derecha. */
   contrasena?: boolean;
+  /** Un código corto que se copia mirando un papel: grande y centrado. */
+  grande?: boolean;
   /** Texto fijo dentro de la caja, a la izquierda del valor ("+57"). */
   prefijo?: string;
   /** Acción a la derecha, dentro de la caja (un botón de texto). La entrada ocupa lo que sobra. */
@@ -58,12 +62,14 @@ interface Props extends Pick<
  */
 export function CampoTexto({
   etiqueta,
+  etiquetaAccesible = etiqueta,
   valor,
   onCambio,
   onBlur,
   ayuda,
   error,
   contrasena = false,
+  grande = false,
   prefijo,
   accion,
   etiquetaDerecha,
@@ -84,6 +90,7 @@ export function CampoTexto({
         style={[
           estilos.caja,
           varias && estilos.cajaVarias,
+          grande && estilos.cajaGrande,
           enfocado && estilos.enfocado,
           error ? estilos.conError : null,
         ]}
@@ -102,11 +109,11 @@ export function CampoTexto({
           secureTextEntry={oculto}
           autoCorrect={false}
           spellCheck={false}
-          accessibilityLabel={etiqueta}
+          accessibilityLabel={etiquetaAccesible}
           placeholderTextColor={v6.colores.apoyo}
           cursorColor={v6.colores.tinta}
           selectionColor={v6.colores.ambar}
-          style={[estilos.entrada, varias && estilos.varias, contrasena ? null : cifras]}
+          style={[estilos.entrada, varias && estilos.varias, contrasena ? null : cifras, grande && estilos.grande]}
         />
         {contrasena ? (
           <Pressable
@@ -170,6 +177,7 @@ export const estilosCampo = StyleSheet.create({
 const estilos = StyleSheet.create({
   ...estilosCampo,
   cajaVarias: { alignItems: 'flex-start' },
+  cajaGrande: { minHeight: 72 },
   filaEtiqueta: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -191,6 +199,7 @@ const estilos = StyleSheet.create({
     color: v6.colores.tinta,
   },
   varias: { minHeight: 96, paddingVertical: 14, textAlignVertical: 'top' },
+  grande: { fontFamily: fuentes.extranegrita, fontSize: 27, letterSpacing: 1, textAlign: 'center' },
   accion: { minWidth: 64, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
   textoAccion: { ...tipografiaV6.etiqueta, textDecorationLine: 'underline', color: v6.colores.tinta },
   error: {

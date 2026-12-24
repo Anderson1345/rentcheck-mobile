@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { claveDeMensaje, type MensajeChat } from '@/asistente/conversacion';
 import { cambiarMensaje, entregar } from '@/asistente/memoria';
@@ -14,12 +14,13 @@ import { guardarBorrador, leerBorrador } from '@/contratos/borrador';
 import { borradorDesdeAsistente } from '@/contratos/borradorAsistente';
 import { hoyBogota } from '@/utilidades/fechas';
 
+import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
-import { BotonTexto } from '../BotonTexto';
-import { estilosPaso, FilaEleccion, MensajeError } from '../formulario/Controles';
-import { useBorradorContrato } from '../../v6/nuevo-contrato/useBorradorContrato';
-import { Titular } from '../Titular';
-import { DatoBorrador, estilosBorrador, MarcoBorrador } from './MarcoBorrador';
+import { useBorradorContrato } from '../nuevo-contrato/useBorradorContrato';
+import { OpcionConCirculo } from '../Opciones';
+import { Grupo } from '../Pantalla';
+import { Apoyo, Cuerpo, Seccion } from '../Textos';
+import { DatoBorrador, ErrorBorrador, MarcoBorrador, Ojo } from './MarcoBorrador';
 
 interface Props {
   mensaje: MensajeChat;
@@ -101,68 +102,59 @@ export function BorradorContratoChat({ mensaje, borrador, reemplazado }: Props) 
             ? 'Reemplazado por uno más reciente'
             : 'Aún no se ha creado'
       }
-    >
-      {datosDelContrato(borrador, elegida).map((dato) => (
+      datos={datosDelContrato(borrador, elegida).map((dato) => (
         <DatoBorrador key={dato.nombre} {...dato} />
       ))}
-
+    >
       {activo ? (
         <>
           {borrador.datos.unidad_id === null && borrador.opciones_unidad.length > 0 && !guardado ? (
-            <View accessibilityRole="radiogroup" testID="opciones-unidad">
-              <Text style={estilosPaso.etiqueta}>
-                {faltaUnidad ? 'Elige la unidad' : 'Unidad elegida'}
-              </Text>
-              {borrador.opciones_unidad.map((opcion) => (
-                <FilaEleccion
-                  key={opcion.unidad_id}
-                  elegida={opcion.unidad_id === mensaje.elegido}
-                  accessibilityLabel={[
-                    opcion.unidad,
-                    opcion.direccion,
-                    opcion.libre ? null : 'Ya tiene contrato',
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                  onElegir={() => cambiarMensaje(mensaje.id, () => ({ elegido: opcion.unidad_id }))}
-                >
-                  <Text style={estilosPaso.titulo}>{opcion.unidad}</Text>
-                  {opcion.direccion ? (
-                    <Text style={estilosPaso.detalle}>{opcion.direccion}</Text>
-                  ) : null}
-                  {opcion.libre ? null : <Text style={estilosBorrador.aviso}>Ya tiene contrato</Text>}
-                </FilaEleccion>
-              ))}
-            </View>
+            <Grupo>
+              <Cuerpo>{faltaUnidad ? 'Elige la unidad' : 'Unidad elegida'}</Cuerpo>
+              <View accessibilityRole="radiogroup" testID="opciones-unidad">
+                {borrador.opciones_unidad.map((opcion) => (
+                  <OpcionConCirculo
+                    key={opcion.unidad_id}
+                    titulo={opcion.unidad}
+                    detalle={
+                      [opcion.direccion, opcion.libre ? null : 'Ya tiene contrato'].filter(Boolean).join(', ') ||
+                      undefined
+                    }
+                    elegida={opcion.unidad_id === mensaje.elegido}
+                    onElegir={() => cambiarMensaje(mensaje.id, () => ({ elegido: opcion.unidad_id }))}
+                  />
+                ))}
+              </View>
+            </Grupo>
           ) : null}
-          {falta ? <Text style={estilosBorrador.nota}>{falta}</Text> : null}
+          {falta ? <Apoyo>{falta}</Apoyo> : null}
           {borrador.avisos.map(({ mensaje: aviso }) => (
-            <Text key={aviso} style={estilosBorrador.aviso}>{`Ojo: ${aviso}`}</Text>
+            <Ojo key={aviso}>{`Ojo: ${aviso}`}</Ojo>
           ))}
-          <View style={estilosBorrador.botones}>
-            <Boton titulo="Revisar contrato" onPress={() => void revisar()} />
-            {guardado ? (
-              <Boton
-                titulo="Guardado en Contratos"
-                icono="aprobar"
-                variante="linea"
-                accessibilityLabel="Guardado en Contratos. Ver"
-                onPress={() => router.push('/contratos-arrendador')}
-              />
-            ) : (
-              <Boton titulo="Guardar borrador" variante="linea" onPress={() => void guardar(false)} />
-            )}
-            {error ? <MensajeError mensaje={error} /> : null}
-            <Text style={estilosBorrador.nota}>
-              Guardarlo lo deja en este teléfono; no crea el contrato.
-            </Text>
-          </View>
+          <Boton titulo="Revisar contrato" onPress={() => void revisar()} />
+          {guardado ? (
+            <Boton
+              titulo="Guardado en Contratos"
+              icono="visto"
+              variante="secundario"
+              accessibilityLabel="Guardado en Contratos. Ver"
+              onPress={() => router.push('/contratos-arrendador')}
+            />
+          ) : (
+            <Boton
+              titulo="Guardar borrador"
+              icono="visto"
+              variante="secundario"
+              onPress={() => void guardar(false)}
+            />
+          )}
+          {error ? <ErrorBorrador mensaje={error} /> : null}
+          <Apoyo>Guardarlo lo deja en este teléfono; no crea el contrato.</Apoyo>
         </>
       ) : uso?.tipo === 'CONTRATO_CREADO' ? (
-        <BotonTexto
+        <Boton
           titulo="Ver contrato"
-          icono="flecha"
-          iconoAlFinal
+          variante="secundario"
           onPress={() => router.push({ pathname: '/contrato/[id]', params: { id: uso.contratoId } })}
         />
       ) : null}
@@ -173,14 +165,14 @@ export function BorradorContratoChat({ mensaje, borrador, reemplazado }: Props) 
           onCerrar={() => setHoja(null)}
           accessibilityLabel="Ya tienes un borrador guardado"
         >
-          <View style={estilosBorrador.hoja}>
-            <Titular nivel="seccion">Ya tienes un borrador guardado</Titular>
+          <Grupo>
+            <Seccion>Ya tienes un borrador guardado</Seccion>
             {hoja === 'revisar' ? (
               <>
-                <Text style={estilosBorrador.nota}>
+                <Cuerpo>
                   Es otro contrato a medias. Si usas el nuevo, el guardado sigue en Contratos mientras no
                   guardes otro encima.
-                </Text>
+                </Cuerpo>
                 <Boton
                   titulo="Usar el nuevo"
                   onPress={() => {
@@ -190,32 +182,29 @@ export function BorradorContratoChat({ mensaje, borrador, reemplazado }: Props) 
                 />
                 <Boton
                   titulo="Continuar el guardado"
-                  variante="linea"
+                  variante="secundario"
                   onPress={() => {
                     setHoja(null);
                     continuarGuardado();
                   }}
                 />
-                <BotonTexto titulo="Cancelar" onPress={() => setHoja(null)} style={estilos.centrado} />
+                <Enlace titulo="Cancelar" onPress={() => setHoja(null)} />
               </>
             ) : (
               <>
-                <Text style={estilosBorrador.nota}>
-                  Solo se guarda uno. Si guardas este, el anterior se borra.
-                </Text>
-                <Boton titulo="Reemplazar el guardado" onPress={() => void guardar(true)} />
+                <Cuerpo>Solo se guarda uno. Si guardas este, el anterior se borra.</Cuerpo>
+                <Boton titulo="Reemplazar el guardado" icono="visto" onPress={() => void guardar(true)} />
                 <Boton
                   titulo="Dejar el que está"
-                  variante="linea"
+                  icono="cerrar"
+                  variante="secundario"
                   onPress={() => setHoja(null)}
                 />
               </>
             )}
-          </View>
+          </Grupo>
         </HojaInferior>
       ) : null}
     </MarcoBorrador>
   );
 }
-
-const estilos = StyleSheet.create({ centrado: { alignSelf: 'center' } });
