@@ -293,3 +293,24 @@ No se ha visto en un teléfono.
 
 ## Siguiente paso
 F6: inquilino, pantallas 68–86 y 88–92 (LEEME §5, «Inquilino»). También toca aquí la versión de solo lectura de `mi-contrato/[id]/{aviso,terminacion}`.
+
+## F6 Inquilino: diseño decidido, sin código todavía
+
+La sesión se cortó por cupo después del commit de F5 (`327c4d1`). El código del inquilino sigue siendo el de la v5, completo y usable. Decisiones para escribir F6 en `src/componentes/v6/inquilino/`:
+
+- **Orden sugerido:** Inicio y `como-pagar`; `reportar-pago`; Mis pagos, `enviados`, `enviado/[id]` y recibo; contrato y sus subpantallas; arreglos; Cuenta, perfil y contratos.
+- **Las tres pestañas** comparten esqueleto, error y «Aún no tienes contratos». Con más de un contrato, arriba va la unidad con «Cambiar» → `/mis-contratos`; con uno solo no se muestra.
+- **Inicio (68):** un caso por estado del mes (por pagar, vencido, parcial, en revisión, rechazado, pagado, programado, finalizado), con la lógica de `mesQueManda` y `v5/inquilino/InicioContrato` (el 404 manda; un solo Reintentar). El cuaderno de cuatro meses pasa a Mis pagos y la entrada del asistente pasa de Cuenta a Inicio.
+- **`como-pagar` (69), ruta nueva:** solo con `puedeVerDatosDePago` (regla 11). Llave, datos de recaudo, referencia y «Ya pagué» → `/reportar-pago`.
+- **`reportar-pago` (70–72):** misma lógica. Tres formas a la vista (tomar foto, elegir foto, subir PDF): diferencia con la maqueta, que muestra dos.
+- **Mis pagos (74):** edificio como en `contrato/[id]/estado-cuenta` del arrendador, con textos propios en `VentanasGrandes` y `LeyendaVentanas`. Un contrato programado no pide nada al servidor.
+- **`enviados` (75) y `enviado/[id]` (73), rutas nuevas:** el pago sale de `useMisPagos` porque no hay endpoint de un solo pago (B-65).
+- **`mi-contrato/[id]/recibo?pagoId=` (76), ruta nueva:** modelo en `pago/[id]/recibo` del arrendador; la caché va sin URL (`sinUrlRecibo`).
+- **Redirecciones:** `mi-contrato/[id]/estado-cuenta` y `/recibos` seleccionan ese contrato y van a `/pagos`; `/recibos?pagoId=` va al recibo. Si el id no está en la lista se muestra «No encontramos este contrato»: nunca los pagos de otro.
+- **Contrato (77–83):** `index`, y rutas nuevas `leer`, `fotos`, `paz-y-salvo` e `irme`; `aviso` y `terminacion` pasan a v6. Se conservan cancelar lo propio y confirmar lo que pidió la otra parte. El asistente lleva el paz y salvo a su pantalla (`src/asistente/acciones.ts`).
+- **Arreglos (84–86):** Abiertos y Terminados. El tipo de daño solo ayuda a escribir y a escoger el dibujo; no se envía.
+- **Cuenta (89–92):** `limpiar()` antes de `cerrarSesion()`; se conserva el interruptor «Leer comprobantes con IA».
+- Registrar las rutas nuevas en `app/(inquilino)/_layout.tsx`. El inquilino nunca ve el tope legal.
+- **Pruebas:** mudar `v5/inquilino/__tests__/{inicio,misPagos,reportar}` a `v6/inquilino/__tests__` sin perder comprobaciones; nuevas para redirecciones, `como-pagar` y el titular de Mis pagos.
+
+**Siguiente paso exacto:** crear `src/componentes/v6/inquilino/` empezando por Inicio (pantalla 68) y `app/(inquilino)/como-pagar.tsx` (69).
