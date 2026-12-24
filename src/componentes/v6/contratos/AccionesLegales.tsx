@@ -141,6 +141,8 @@ const dondeEs = ({ contrato, unidad = contrato.unidad.nombre, persona }: PropsDe
   const quien = persona ?? contrato.inquilino?.nombre;
   return {
     unidad,
+    /** El portal del inquilino no trae `inquilino`: quien decide es la persona que vive ahí. */
+    soyInquilino: contrato.inquilino === undefined,
     quien: quien ? primerNombre(quien) : null,
     contratoDe: [quien ? `Contrato con ${primerNombre(quien)}` : null, unidad]
       .filter(Boolean)
@@ -157,11 +159,11 @@ export function DarAviso({
   const [motivo, setMotivo] = useState('');
   const [marcada, setMarcada] = useState(false);
   const fin = datos.contrato.fecha_fin;
-  const { quien } = dondeEs(datos);
+  const { quien, soyInquilino } = dondeEs(datos);
   return (
     <Marco
-      titulo="Avisar que no se renueva"
-      bajada={`Termina el ${formatearFechaLarga(fin)}`}
+      titulo={soyInquilino ? 'Avisar que no renuevas' : 'Avisar que no se renueva'}
+      bajada={`${soyInquilino ? 'Te vas' : 'Termina'} el ${formatearFechaLarga(fin)}`}
       dibujo="calendario_x"
       respaldo={datos.respaldo}
       accion={accion}
@@ -185,7 +187,9 @@ export function DarAviso({
           pasos={[
             { dibujo: 'campana', cuando: 'Hoy', que: `${quien ?? 'La otra parte'} recibe el aviso` },
             { dibujo: 'casa', cuando: `Hasta ${mesYAnio(fin)}`, que: 'Todo sigue igual' },
-            { dibujo: 'bandera', cuando: 'Ese día', que: 'El contrato se acaba' },
+            soyInquilino
+              ? { dibujo: 'llave', cuando: 'Ese día', que: 'Entregas y el contrato se acaba' }
+              : { dibujo: 'bandera', cuando: 'Ese día', que: 'El contrato se acaba' },
           ]}
         />
         <Cuerpo>Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.</Cuerpo>
@@ -213,7 +217,7 @@ export function SolicitarTerminacion({
   const [fecha, setFecha] = useState(hoy);
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [marcada, setMarcada] = useState(false);
-  const { quien, contratoDe } = dondeEs(datos);
+  const { quien, contratoDe, soyInquilino } = dondeEs(datos);
 
   function enviar() {
     if (!marcada) return;
@@ -228,7 +232,7 @@ export function SolicitarTerminacion({
 
   return (
     <Marco
-      titulo="Terminar antes de tiempo"
+      titulo={soyInquilino ? 'Pedir irte antes' : 'Terminar antes de tiempo'}
       bajada={contratoDe}
       dibujo="caja"
       respaldo={datos.respaldo}
@@ -266,7 +270,7 @@ export function SolicitarTerminacion({
         <Apoyo>{`Hoy va hasta el ${formatearFechaLarga(datos.contrato.fecha_fin)}.`}</Apoyo>
       </Grupo>
       <SelectorFecha
-        etiqueta="Fecha en que termina"
+        etiqueta={soyInquilino ? '¿Qué día entregarías?' : 'Fecha en que termina'}
         valor={fecha}
         hoy={hoy}
         onCambio={(nueva) => {

@@ -3,12 +3,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import {
-  obtenerPazYSalvoInquilino,
-  type PazYSalvo,
-  type PazYSalvoVista,
-} from '../../api/recibos';
-import { usePazYSalvoInquilino } from '../../consultas/recibos';
+import type { PazYSalvo, PazYSalvoVista } from '../../api/recibos';
 import { formatearFechaLarga } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
 import { EsqueletoV2 } from '../v2/EsqueletoV2';
@@ -16,7 +11,7 @@ import { ErrorConReintento } from '../v5/ErrorConReintento';
 import { BotonDoble } from '../v6/Acciones';
 import { Fila } from '../v6/Listas';
 import { Grupo } from '../v6/Pantalla';
-import { Cuerpo, Seccion } from '../v6/Textos';
+import { Cuerpo } from '../v6/Textos';
 import { abrirVerificacion, useDescarga } from './Recibos';
 
 const nombreArchivoPazYSalvo = (etiqueta: string) => `paz-y-salvo-${etiqueta}.pdf`;
@@ -104,21 +99,6 @@ export function ListaPazYSalvo({
       {data.map((doc) => (
         <FilaPazYSalvo key={doc.id} doc={doc} obtener={obtener} />
       ))}
-    </Grupo>
-  );
-}
-
-/** "Paz y salvo" del portal del inquilino: solo lectura (regla 37: el inquilino no lo emite). */
-export function PazYSalvoInquilino({ contratoId }: { contratoId: string }) {
-  const consulta = usePazYSalvoInquilino(contratoId);
-  return (
-    <Grupo testID="seccion-paz-y-salvo">
-      <Seccion>Paz y salvo</Seccion>
-      <ListaPazYSalvo
-        consulta={consulta}
-        obtener={(documentoId) => obtenerPazYSalvoInquilino(contratoId, documentoId)}
-        textoVacio="Tu arrendador puede emitirte un paz y salvo cuando estés al día."
-      />
     </Grupo>
   );
 }

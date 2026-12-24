@@ -291,26 +291,56 @@ Ran all test suites.
 
 No se ha visto en un teléfono.
 
+## F6 · Inquilino — hecha
+Pantallas 68–86 y 88–92.
+
+| Pantalla | Archivo | Qué quedó |
+|---|---|---|
+| Inicio (68) | `(pestanas)/mi-panel`, `v6/inquilino/InicioContrato` | El mes que manda, con un caso por estado; el contrato y «Pregúntale al asistente» |
+| Cómo pagar (69) | `como-pagar` (nueva) | Llave, datos de recaudo y referencia para copiar, en pasos, y «Ya pagué» |
+| Enviar el comprobante (70–72) | `reportar-pago` | Mes y foto; datos leídos o a mano; enviado |
+| Mis pagos (74) | `(pestanas)/pagos`, `MisPagosContrato` | Edificio con un mes por ventana y el detalle del mes |
+| Enviados (75, 73) | `enviados`, `enviado/[id]` (nuevas) | Lo que se envió, con su motivo si no lo aprobaron |
+| Recibo (76) | `mi-contrato/[id]/recibo` (nueva) | En papel, con descargar, comprobar y copiar huella |
+| Contrato (77–83) | `mi-contrato/[id]` y `leer`, `fotos`, `paz-y-salvo`, `irme` (nuevas); `aviso`, `terminacion` | Cada cosa en su pantalla |
+| Arreglos (84–86) | `(pestanas)/solicitudes`, `nueva-solicitud`, `solicitud/[id]` | Abiertos y terminados; pedir; en qué va |
+| Cuenta y contratos (88–92) | `(pestanas)/mas`, `mi-perfil`, `mis-contratos`, `agregar-contrato` | Perfil, contratos, comprobantes con IA y salir |
+
+Enlaces viejos: `mi-contrato/[id]/estado-cuenta` y `/recibos` llevan a Mis pagos de ese contrato; `/recibos?pagoId=`, al recibo. Si el contrato no es de la persona, dicen «No encontramos este contrato».
+
+### Decisiones y diferencias con la maqueta
+- Tres formas a la vista para el comprobante (tomar foto, elegir foto, subir PDF); la maqueta muestra dos.
+- Las fotos de entrega se ven directamente por lugar, sin una pantalla de lugares antes.
+- El tipo de daño solo cambia el ejemplo del campo y, en Gas, muestra el aviso de emergencia. No se envía: el servidor no lo recibe.
+- Los pasos de un arreglo no llevan más fecha que la del pedido, porque el servidor no da las otras. Tampoco sale el nombre del arrendador.
+- La fila de un arreglo dice además si se pidió urgente y si lleva video.
+- El aviso de emergencia conserva su texto exacto.
+- «Reportar pago» sale del contrato: está en Inicio y en Mis pagos.
+- «Lo están revisando» va sin dibujo cuando hay cifra.
+- La puntualidad sale del Inicio, como en la v5.
+- El recibo conserva «Comprobar que es auténtico» y «Copiar huella», que la maqueta no trae.
+
+### Borrado
+`v5/inquilino/`, `v5/pagos/`, `v5/arreglos/{DetalleSolicitud,FilaArreglo,ListaSolicitudes}`, `v5/cuenta/Identidad`, `contratos/FilaAccionContrato`, `pagos/{ReferenciaPago,LlaveArrendador,ComprobantePago}`. En `recibos/Recibos`, la hoja del recibo; en `contratos/LecturaContrato`, la sección de documentos; en `inquilino/misPagos`, `aprobadoDelAnio`, `proximaFechaLimite` y `puntualidadEnCifra`.
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `v6/inquilino/__tests__/{inicio,misPagos,reportar}` (antes en `v5`) | Textos; la llave y los datos se prueban en Cómo pagar, y recibo y enviado en su pantalla. Entran los pasos de Cómo pagar, sin referencia, sin llave ni datos, contrato ajeno, redirecciones y cambio de mes | Pantallas 68–76 |
+| `v5/pagos/__tests__/CuadernoPagos` | Sale con su pieza | Reemplazada por el edificio, que tiene su prueba |
+| `src/__tests__/miPanelInquilino` | Textos; «Pagar» abre Cómo pagar; llave, datos y referencia se prueban allá. Sale el cuaderno: los meses se prueban en `misPagos` | Pantallas 68, 69 y 74 |
+| `src/__tests__/pagosInquilino`, `revisionComprobanteIa` | Textos y botones. Se conservan montos, período, clave de idempotencia, doble toque, lectura con IA y errores | Pantallas 70–75 |
+| `src/__tests__/recibosInquilino`, `miContratoRecibos`, `reciboHistorialInquilino`, `asistenteRecibo` | La lista de recibos es ahora Mis pagos; el recibo y el paz y salvo se prueban en sus pantallas. Se conservan URL fresca, sin URL, 404, caché sin URL y recibo recién creado. Entran «Parte del arriendo» y el pago sin recibo | Pantallas 74–76 y 81 |
+| `src/__tests__/portalInquilino`, `portalAcciones` | Textos y pantallas nuevas del contrato. Una espera fija pasó a esperar la respuesta | Pantallas 77–83 y 88–92 |
+| `src/__tests__/mantenimientoInquilino` | Grupos en lugar de segmentos; textos; «Urgente» y el video se leen en la fila. Se conservan clave, doble toque, 409, 422, video, progreso, cancelar y URL fresca | Pantallas 84–86 |
+| `src/__tests__/asistenteEntrada` | La entrada del inquilino se prueba en Inicio | Pantalla 68 |
+| `src/__tests__/{alertas,pantallas,vinculacionFlujo,asistentePuntaAPunta}`, `v5/__tests__/estadosDeBorde` | Textos; la campana es la píldora «Avisos»; la emergencia es un solo texto y se busca por él | Piezas v6 |
+| `src/asistente/__tests__/acciones` | El paz y salvo del inquilino abre su pantalla | Pantalla nueva |
+| `src/inquilino/__tests__/{misPagos,mesQueManda}`, `src/pagos/__tests__/pagos` | Textos; salen los casos de las funciones borradas; entra el titular de Mis pagos | Ya no se usan |
+| `src/pagos/__tests__/historial` | Entra «primer», «segundo» envío | Pantalla 75 |
+
+### Verificación
+`tsc` y `lint` limpios. En verde, por archivos, todas las pruebas de pantallas del inquilino, asistente, avisos, vinculación, `src/pagos`, `src/inquilino`, `src/mantenimiento` y `src/componentes`. La suite completa toca al cerrar F8. No se ha visto en un teléfono.
+
 ## Siguiente paso
-F6: inquilino, pantallas 68–86 y 88–92 (LEEME §5, «Inquilino»). También toca aquí la versión de solo lectura de `mi-contrato/[id]/{aviso,terminacion}`.
-
-## F6 Inquilino: diseño decidido, sin código todavía
-
-La sesión se cortó por cupo después del commit de F5 (`327c4d1`). El código del inquilino sigue siendo el de la v5, completo y usable. Decisiones para escribir F6 en `src/componentes/v6/inquilino/`:
-
-- **Orden sugerido:** Inicio y `como-pagar`; `reportar-pago`; Mis pagos, `enviados`, `enviado/[id]` y recibo; contrato y sus subpantallas; arreglos; Cuenta, perfil y contratos.
-- **Las tres pestañas** comparten esqueleto, error y «Aún no tienes contratos». Con más de un contrato, arriba va la unidad con «Cambiar» → `/mis-contratos`; con uno solo no se muestra.
-- **Inicio (68):** un caso por estado del mes (por pagar, vencido, parcial, en revisión, rechazado, pagado, programado, finalizado), con la lógica de `mesQueManda` y `v5/inquilino/InicioContrato` (el 404 manda; un solo Reintentar). El cuaderno de cuatro meses pasa a Mis pagos y la entrada del asistente pasa de Cuenta a Inicio.
-- **`como-pagar` (69), ruta nueva:** solo con `puedeVerDatosDePago` (regla 11). Llave, datos de recaudo, referencia y «Ya pagué» → `/reportar-pago`.
-- **`reportar-pago` (70–72):** misma lógica. Tres formas a la vista (tomar foto, elegir foto, subir PDF): diferencia con la maqueta, que muestra dos.
-- **Mis pagos (74):** edificio como en `contrato/[id]/estado-cuenta` del arrendador, con textos propios en `VentanasGrandes` y `LeyendaVentanas`. Un contrato programado no pide nada al servidor.
-- **`enviados` (75) y `enviado/[id]` (73), rutas nuevas:** el pago sale de `useMisPagos` porque no hay endpoint de un solo pago (B-65).
-- **`mi-contrato/[id]/recibo?pagoId=` (76), ruta nueva:** modelo en `pago/[id]/recibo` del arrendador; la caché va sin URL (`sinUrlRecibo`).
-- **Redirecciones:** `mi-contrato/[id]/estado-cuenta` y `/recibos` seleccionan ese contrato y van a `/pagos`; `/recibos?pagoId=` va al recibo. Si el id no está en la lista se muestra «No encontramos este contrato»: nunca los pagos de otro.
-- **Contrato (77–83):** `index`, y rutas nuevas `leer`, `fotos`, `paz-y-salvo` e `irme`; `aviso` y `terminacion` pasan a v6. Se conservan cancelar lo propio y confirmar lo que pidió la otra parte. El asistente lleva el paz y salvo a su pantalla (`src/asistente/acciones.ts`).
-- **Arreglos (84–86):** Abiertos y Terminados. El tipo de daño solo ayuda a escribir y a escoger el dibujo; no se envía.
-- **Cuenta (89–92):** `limpiar()` antes de `cerrarSesion()`; se conserva el interruptor «Leer comprobantes con IA».
-- Registrar las rutas nuevas en `app/(inquilino)/_layout.tsx`. El inquilino nunca ve el tope legal.
-- **Pruebas:** mudar `v5/inquilino/__tests__/{inicio,misPagos,reportar}` a `v6/inquilino/__tests__` sin perder comprobaciones; nuevas para redirecciones, `como-pagar` y el titular de Mis pagos.
-
-**Siguiente paso exacto:** crear `src/componentes/v6/inquilino/` empezando por Inicio (pantalla 68) y `app/(inquilino)/como-pagar.tsx` (69).
+F7: entrada y asistente, pantallas 1–8, 12 y 87.

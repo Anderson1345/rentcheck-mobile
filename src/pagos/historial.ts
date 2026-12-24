@@ -53,3 +53,21 @@ export function plegarReemplazados<T extends PagoHistorial>(
 export function textoReemplazados(cantidad: number): string {
   return cantidad === 1 ? '1 comprobante reemplazado' : `${cantidad} comprobantes reemplazados`;
 }
+
+const ORDINALES = ['primer', 'segundo', 'tercer', 'cuarto', 'quinto'];
+
+/** «primer», «segundo»… cuando un mes tiene varios envíos sin reemplazar; el último no lo lleva. */
+export function ordinalDeEnvio<T extends PagoHistorial>(
+  pago: T,
+  pagos: readonly T[],
+): string | null {
+  if (pago.estado === 'REEMPLAZADO') return null;
+  const delMes = pagos
+    .filter(
+      (p) => p.estado !== 'REEMPLAZADO' && p.periodo.slice(0, 10) === pago.periodo.slice(0, 10),
+    )
+    .sort((a, b) => a.creado_en.localeCompare(b.creado_en));
+  const puesto = delMes.findIndex((p) => p.id === pago.id);
+  if (puesto === -1 || puesto === delMes.length - 1) return null;
+  return ORDINALES[puesto] ?? `${puesto + 1}.º`;
+}

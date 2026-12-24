@@ -155,6 +155,7 @@ interface PropsCelda {
   /** Si se escoge entre varias; sin él, la celda es un botón que abre algo. */
   elegida?: boolean;
   onPress: () => void;
+  deshabilitada?: boolean;
   accessibilityLabel?: string;
   /** Una segunda palabra debajo («Debe 3 meses»). */
   senal?: { texto: string; tono: TonoV6 };
@@ -171,6 +172,7 @@ export function Celda({
   fondo = c.relleno,
   elegida,
   onPress,
+  deshabilitada = false,
   accessibilityLabel,
   senal,
   testID,
@@ -183,9 +185,18 @@ export function Celda({
       accessibilityLabel={
         accessibilityLabel ?? [titulo, detalle, senal?.texto].filter(Boolean).join(', ')
       }
-      accessibilityState={seElige ? { checked: elegida } : undefined}
+      accessibilityState={
+        seElige || deshabilitada
+          ? { ...(seElige ? { checked: elegida } : null), disabled: deshabilitada }
+          : undefined
+      }
+      disabled={deshabilitada}
       onPress={onPress}
-      style={({ pressed }) => [estilos.celda, pressed && estilos.presionada]}
+      style={({ pressed }) => [
+        estilos.celda,
+        pressed && estilos.presionada,
+        deshabilitada && estilos.apagado,
+      ]}
     >
       <View
         style={[

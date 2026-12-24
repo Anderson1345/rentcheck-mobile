@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { tipografiaV6, v6 } from '../../tema';
 import {
   type AdjuntoElegido,
   describirDuracion,
@@ -12,10 +13,13 @@ import {
 } from '../../utilidades/adjuntoSolicitud';
 import { describirTamano } from '../../utilidades/comprobante';
 import { elegirFoto, mensajeDeResultadoFoto, type OrigenFoto } from '../../utilidades/foto';
-import { colores, espaciado, radios, tintaAlfa } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { Texto } from '../Texto';
+import { Enlace } from '../v6/Acciones';
+import { Boton } from '../v6/Boton';
+import { Dibujo } from '../v6/Dibujo';
+import { Celda, Cuadricula } from '../v6/Listas';
+import { Grupo } from '../v6/Pantalla';
+import { Apoyo } from '../v6/Textos';
 
 interface Props {
   valor: AdjuntoElegido | null;
@@ -23,19 +27,19 @@ interface Props {
   deshabilitado?: boolean;
 }
 
-/** "Video · 0:12 · 8,0 MB": lo que se sabe del video antes de enviarlo. */
+/** "Video, 0:12, 8,0 MB": lo que se sabe del video antes de enviarlo. */
 function resumenDeVideo(adjunto: AdjuntoElegido): string {
   const partes = ['Video'];
   const duracion = describirDuracion(adjunto.duracionMs);
   if (duracion) partes.push(duracion);
   if (adjunto.tamanoBytes !== undefined) partes.push(describirTamano(adjunto.tamanoBytes));
-  return partes.join(' · ');
+  return partes.join(', ');
 }
 
 /**
- * Adjunto de la solicitud: UNA foto o UN video MP4, con cámara o galería. Elegir otro reemplaza al
- * anterior. La foto se reduce una vez al elegirla; el video no se toca (no hay compresión posible en
- * Expo Go), por eso se muestra su tamaño y se bloquea lo que pase de 20 MB.
+ * Adjunto de un arreglo (v6, pantalla 85): UNA foto o UN video MP4, con cámara o galería. Elegir otro reemplaza al
+ * anterior. La foto se reduce una vez al elegirla; el video no se toca (no hay compresión posible en Expo Go), por
+ * eso se muestra su tamaño y se bloquea lo que pase de 20 MB.
  */
 export function SelectorAdjunto({ valor, onCambio, deshabilitado = false }: Props) {
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -86,7 +90,7 @@ export function SelectorAdjunto({ valor, onCambio, deshabilitado = false }: Prop
 
   const bloqueado = deshabilitado || trabajando;
   return (
-    <View style={estilos.grupo}>
+    <Grupo>
       {valor ? (
         <View style={estilos.elegido}>
           {valor.tipo === 'IMAGEN' ? (
@@ -98,82 +102,100 @@ export function SelectorAdjunto({ valor, onCambio, deshabilitado = false }: Prop
               accessible
               style={estilos.miniatura}
             />
-          ) : null}
+          ) : (
+            <Dibujo nombre="camara" />
+          )}
           <View style={estilos.textos}>
-            <Texto variante="cuerpoFuerte" numberOfLines={1}>
-              {valor.tipo === 'IMAGEN' ? 'Foto lista para enviar' : valor.nombreVisible}
-            </Texto>
-            {valor.tipo === 'VIDEO' ? (
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                {resumenDeVideo(valor)}
-              </Texto>
-            ) : null}
+            <Text numberOfLines={1} style={estilos.nombre}>
+              {valor.tipo === 'IMAGEN' ? 'Foto lista' : valor.nombreVisible}
+            </Text>
+            {valor.tipo === 'VIDEO' ? <Apoyo>{resumenDeVideo(valor)}</Apoyo> : null}
           </View>
-          <Boton
-            titulo="Quitar adjunto"
-            variante="secundario"
+          <Enlace
+            titulo="Quitar"
+            accessibilityLabel="Quitar adjunto"
+            color={v6.colores.rojo}
             deshabilitado={bloqueado}
             onPress={() => onCambio(null)}
           />
         </View>
       ) : null}
-
-      <Boton
-        titulo="Tomar foto"
-        icono="camara"
-        variante="secundario"
-        ancho="completo"
-        deshabilitado={bloqueado}
-        onPress={() => void deFoto('camara')}
-      />
-      <Boton
-        titulo="Elegir foto de la galería"
-        variante="secundario"
-        ancho="completo"
-        deshabilitado={bloqueado}
-        onPress={() => void deFoto('galeria')}
-      />
-      <Boton
-        titulo="Grabar video"
-        icono="camara"
-        variante="secundario"
-        ancho="completo"
-        deshabilitado={bloqueado}
-        onPress={() => void deVideo('camara')}
-      />
-      <Boton
-        titulo="Elegir video de la galería"
-        variante="secundario"
-        ancho="completo"
-        deshabilitado={bloqueado}
-        onPress={() => void deVideo('galeria')}
-      />
+      <Cuadricula columnas={2}>
+        {[
+          <Medio
+            key="camara"
+            titulo="Tomar foto"
+            etiqueta="Tomar foto"
+            dibujo="camara"
+            deshabilitado={bloqueado}
+            onPress={() => void deFoto('camara')}
+          />,
+          <Medio
+            key="galeria"
+            titulo="Elegir foto"
+            etiqueta="Elegir foto de la galería"
+            dibujo="celular"
+            deshabilitado={bloqueado}
+            onPress={() => void deFoto('galeria')}
+          />,
+          <Medio
+            key="grabar"
+            titulo="Grabar video"
+            etiqueta="Grabar video"
+            dibujo="camara"
+            deshabilitado={bloqueado}
+            onPress={() => void deVideo('camara')}
+          />,
+          <Medio
+            key="video"
+            titulo="Elegir video"
+            etiqueta="Elegir video de la galería"
+            dibujo="celular"
+            deshabilitado={bloqueado}
+            onPress={() => void deVideo('galeria')}
+          />,
+        ]}
+      </Cuadricula>
       {mensaje ? <Aviso mensaje={mensaje} tono="advertencia" /> : null}
       {verAjustes ? (
         <Boton
           titulo="Abrir ajustes"
           variante="secundario"
-          ancho="completo"
           onPress={() => void Linking.openSettings().catch(() => undefined)}
         />
       ) : null}
-    </View>
+    </Grupo>
+  );
+}
+
+function Medio({
+  titulo,
+  etiqueta,
+  dibujo,
+  deshabilitado,
+  onPress,
+}: {
+  titulo: string;
+  etiqueta: string;
+  dibujo: 'camara' | 'celular';
+  deshabilitado: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Celda
+      titulo={titulo}
+      accessibilityLabel={etiqueta}
+      dibujo={dibujo}
+      fondo={v6.colores.menta}
+      deshabilitada={deshabilitado}
+      onPress={onPress}
+    />
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.xs },
-  elegido: {
-    gap: espaciado.xs,
-    padding: espaciado.sm,
-    borderRadius: radios.medio,
-    backgroundColor: tintaAlfa(0.05),
-  },
-  miniatura: {
-    width: '100%',
-    height: 160,
-    borderRadius: radios.medio,
-    backgroundColor: tintaAlfa(0.06),
-  },
-  textos: { gap: 2 },
+  elegido: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: v6.medidas.fila },
+  miniatura: { width: 62, height: 62, borderRadius: 17, backgroundColor: v6.colores.gris },
+  textos: { flex: 1, minWidth: 0, gap: 2 },
+  nombre: { ...tipografiaV6.fila, color: v6.colores.tinta },
 });

@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { ErrorSinConexion, ErrorTimeout } from '@/api/cliente';
 import { detalleTecnico, mensajeDeErrorFoto } from '@/api/errores';
 import type { ArchivoFoto } from '@/api/inmuebles';
-import { type FotoInventario, type Momento, subirFotoInventario } from '@/api/inventario';
+import { type Momento, subirFotoInventario } from '@/api/inventario';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
@@ -17,6 +17,7 @@ import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { FotosPorZona, textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
 import type { NombreDibujo } from '@/componentes/v6/dibujos';
 import { AvisoV6, Celda, Cuadricula, Fila } from '@/componentes/v6/Listas';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
@@ -26,8 +27,6 @@ import { useContrato } from '@/consultas/contratos';
 import { useFotosInventario } from '@/consultas/inventario';
 import { validarZona, ZONAS, type ZonaChip } from '@/contratos/zonas';
 import { primerNombre } from '@/pagos/presentacion';
-import { tipografiaV6, v6 } from '@/tema';
-import { formatearFechaCorta } from '@/utilidades/fechas';
 
 type EstadoFoto = 'pendiente' | 'subiendo' | 'subida' | 'error' | 'incierta';
 
@@ -66,17 +65,6 @@ const DIBUJO_ZONA: Record<ZonaChip, NombreDibujo> = {
   Fachada: 'edificio',
   Otra: 'camara',
 };
-
-const textoFotos = (cuantas: number) => (cuantas === 1 ? '1 foto' : `${cuantas} fotos`);
-
-/** Las fotos subidas, por zona, en el orden en que aparece cada zona en la lista del servidor. */
-function agruparPorZona(
-  fotos: readonly FotoInventario[],
-): { zona: string; fotos: FotoInventario[] }[] {
-  const grupos = new Map<string, FotoInventario[]>();
-  for (const foto of fotos) grupos.set(foto.zona, [...(grupos.get(foto.zona) ?? []), foto]);
-  return [...grupos.entries()].map(([zona, deLaZona]) => ({ zona, fotos: deLaZona }));
-}
 
 // Fotos de entrega y de devolución (v6, pantalla 41): cada lugar es un dibujo que se escoge antes de la foto. Las que faltan por subir van en filas;
 // las subidas, por zona en una cuadrícula ampliable (si la URL firmada ya venció, se vuelve a pedir la lista
@@ -332,33 +320,10 @@ export default function InventarioContrato() {
           <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
         ) : null}
         {lista.data !== undefined && subidas.length === 0 ? <Cuerpo>Aún no hay fotos.</Cuerpo> : null}
-        {agruparPorZona(subidas).map((grupo) => (
-          <View
-            key={grupo.zona}
-            testID="grupo-zona"
-            accessibilityLabel={`${grupo.zona}, ${textoFotos(grupo.fotos.length)}`}
-            style={estilos.grupoZona}
-          >
-            <Text accessibilityRole="header" style={estilos.zona}>
-              {grupo.zona}
-            </Text>
-            <View style={estilos.cuadricula}>
-              {grupo.fotos.map((foto) => (
-                <View key={foto.id} style={estilos.celda}>
-                  <PortadaInmueble
-                    url={foto.foto_url}
-                    variante="cuadro"
-                    inmuebleId={`inventario:${foto.id}`}
-                    descripcion={`Foto de inventario: ${foto.zona}`}
-                    alFallarUrl={() => void lista.refetch({ cancelRefetch: false })}
-                    ampliable
-                  />
-                  <Text style={estilos.fecha}>{formatearFechaCorta(foto.creado_en)}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ))}
+        <FotosPorZona
+          fotos={subidas}
+          onRenovar={() => void lista.refetch({ cancelRefetch: false })}
+        />
       </Grupo>
       <AvisoV6
         dibujo="escudo"
@@ -372,9 +337,4 @@ export default function InventarioContrato() {
 const estilos = StyleSheet.create({
   cola: { gap: 12 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22 },
-  zona: { ...tipografiaV6.etiqueta, color: v6.colores.tinta },
-  grupoZona: { gap: 8 },
-  cuadricula: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 12 },
-  celda: { width: '32%', gap: 4 },
-  fecha: { ...tipografiaV6.chica, color: v6.colores.apoyo },
 });

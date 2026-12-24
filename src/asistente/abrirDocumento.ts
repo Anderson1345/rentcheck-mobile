@@ -8,7 +8,7 @@ export const MENSAJE_DOCUMENTO_NO_DISPONIBLE = 'El documento no está disponible
 export const MENSAJE_DOCUMENTO_NO_ABRIO = 'No se pudo abrir el documento. Inténtalo de nuevo.';
 
 /**
- * Abre un documento del contrato con el mismo mecanismo de siempre (SeccionDocumentos): la URL firmada
+ * Abre un documento del contrato con el mismo mecanismo de siempre (useVerDocumento): la URL firmada
  * caduca, así que se pide la lista del contrato justo al tocar y se descarga con esa URL recién pedida;
  * nunca se guarda ni se registra. Devuelve false si el documento ya no aparece o no trae URL.
  * Los errores de red o de descarga se lanzan: la pantalla los traduce.

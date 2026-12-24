@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
-import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { PantallaConectando } from '../../PantallaConectando';
 import { AvisoEmergencia, TEXTO_EMERGENCIA } from '../AvisoEmergencia';
@@ -27,14 +27,8 @@ describe('AvisoEmergencia', () => {
       '¿Huele a gas, hay fuego o se está inundando? Llama primero al 123, o al 164 si es gas.';
     expect(TEXTO_EMERGENCIA).toBe(exacto);
     const raiz = montar(<AvisoEmergencia />);
-    // Los números van en negrita (Text anidados): se juntan las hojas en orden de lectura.
-    const hojas = (nodo: ReactTestInstance | string): string[] =>
-      typeof nodo === 'string' ? [nodo] : nodo.children.flatMap(hojas);
-    const visible = hojas(raiz.root.findAllByType(Text)[0]).join('');
-    expect(visible).toBe(exacto);
-    expect(raiz.root.findAll((n) => n.props.accessibilityLabel === exacto).length).toBeGreaterThan(
-      0,
-    );
+    // Un solo texto con la frase entera: el lector de pantalla no la parte.
+    expect(raiz.root.findAllByType(Text).map((n) => n.props.children)).toEqual([exacto]);
   });
 });
 

@@ -87,14 +87,37 @@ export interface Clausula {
   texto: string;
 }
 
-/** Todos los datos del contrato, en el orden en que se leen. Lo que el servidor no da, no sale. */
+/** Lo que se lee en la hoja. Lo que el portal del inquilino no trae (`undefined`) no sale. */
+export type DatosDeLaHoja = Pick<
+  ContratoDetalle,
+  'canon_centavos' | 'dia_pago' | 'forma_pago' | 'fecha_inicio' | 'fecha_fin' | 'incrementos_ipc'
+> &
+  Partial<
+    Pick<ContratoDetalle, 'tipo_plantilla' | 'datos_fiador_o_poliza' | 'condicionesParticularesTexto'>
+  > & {
+    unidad: { nombre?: string };
+    inquilino: Partial<ContratoDetalle['inquilino']> & { nombre: string };
+    deposito_centavos?: number | null;
+    datos_recaudo?: string | null;
+  };
+
+/**
+ * Todos los datos del contrato, en el orden en que se leen. Lo que el servidor no da, no sale; `soloLoQueTrae` es
+ * para el portal del inquilino, que no trae el respaldo ni las reglas: no se dice que no hay.
+ */
 export function clausulasDelContrato(
-  c: ContratoDetalle,
-  { arrendador, direccion }: { arrendador?: string | null; direccion?: string | null },
+  c: DatosDeLaHoja,
+  {
+    arrendador,
+    direccion,
+    soloLoQueTrae = false,
+  }: { arrendador?: string | null; direccion?: string | null; soloLoQueTrae?: boolean },
 ): Clausula[] {
   const { nombre, cedula, telefono, correo } = c.inquilino;
   const deposito =
-    !esPlantillaVivienda(c.tipo_plantilla) && c.deposito_centavos ? c.deposito_centavos : null;
+    !(c.tipo_plantilla && esPlantillaVivienda(c.tipo_plantilla)) && c.deposito_centavos
+      ? c.deposito_centavos
+      : null;
   const quien = [
     cedula ? `con cédula ${cedula}` : null,
     telefono ? `celular ${telefono}` : null,
@@ -129,11 +152,15 @@ export function clausulasDelContrato(
       nombre: subidas.length > 1 ? 'Subidas' : 'Última subida',
       texto: subidas.length > 0 ? subidas.join('\n') : 'Aún no ha tenido.',
     },
-    { nombre: 'Respaldo', texto: c.datos_fiador_o_poliza || 'Sin codeudor, fiador ni póliza.' },
-    {
-      nombre: 'Reglas',
-      texto: c.condicionesParticularesTexto || 'Las normales de la plantilla.',
-    },
+    soloLoQueTrae
+      ? null
+      : { nombre: 'Respaldo', texto: c.datos_fiador_o_poliza || 'Sin codeudor, fiador ni póliza.' },
+    soloLoQueTrae
+      ? null
+      : {
+          nombre: 'Reglas',
+          texto: c.condicionesParticularesTexto || 'Las normales de la plantilla.',
+        },
   ];
   return clausulas.filter((x): x is Clausula => x !== null);
 }

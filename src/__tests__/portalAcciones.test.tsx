@@ -1,4 +1,4 @@
-// Portal del inquilino, acciones y perfil (E6-B, rediseño R4-B): "Gestionar contrato" en filas,
+// Portal del inquilino, acciones y perfil (E6-B, rediseño R4-B): «Me quiero ir»,
 // terminación anticipada, aviso de no renovación, verificación tras "sin respuesta", 409, y Mi perfil
 // (nombre, teléfono y foto de cédula). Las acciones principales van en la barra fija.
 import { Image } from 'expo-image';
@@ -10,6 +10,7 @@ import MasInquilino from '../../app/(inquilino)/(pestanas)/mas';
 import AvisoInquilino from '../../app/(inquilino)/mi-contrato/[id]/aviso';
 import MiContrato from '../../app/(inquilino)/mi-contrato/[id]/index';
 import TerminacionInquilino from '../../app/(inquilino)/mi-contrato/[id]/terminacion';
+import MeQuieroIr from '../../app/(inquilino)/mi-contrato/[id]/irme';
 import MiPerfilInquilino from '../../app/(inquilino)/mi-perfil';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import type { ContratoInquilinoDetalle, PerfilInquilino } from '../api/inquilino';
@@ -276,50 +277,69 @@ beforeEach(() => {
 
 // ---------------------------------------------------------------------------------------------
 
-describe('Mi contrato: "Gestionar contrato" según los booleanos del servidor', () => {
-  it('ACTIVO sin solicitud: "Solicitar terminación" y "Dar aviso de no renovación"', async () => {
-    const { raiz } = await montar(<MiContrato />);
-    expect(todo(raiz)).toContain('Gestionar contrato');
-    expect(hayBoton(raiz, 'Solicitar terminación')).toBe(true);
-    expect(hayBoton(raiz, 'Dar aviso de no renovación')).toBe(true);
-    for (const t of ['Confirmar terminación', 'Cancelar mi solicitud', 'Cancelar aviso']) {
-      expect(hayBoton(raiz, t)).toBe(false);
+describe('«Me quiero ir» y lo que está en curso, según los booleanos del servidor', () => {
+  it('ACTIVO sin solicitud: avisar que no se renueva y pedir irse antes', async () => {
+    const contrato = await montar(<MiContrato />);
+    expect(hayBoton(contrato.raiz, 'Me quiero ir')).toBe(true);
+    const { raiz } = await montar(<MeQuieroIr />);
+    expect(hayBoton(raiz, 'Cuando se acabe')).toBe(true);
+    expect(hayBoton(raiz, 'Antes de esa fecha')).toBe(true);
+    for (const pantalla of [contrato.raiz, raiz]) {
+      for (const t of ['Revisar la solicitud', 'Cancelar mi solicitud', 'Cancelar mi aviso']) {
+        expect(hayBoton(pantalla, t)).toBe(false);
+      }
     }
   });
 
-  it('solicitud del ARRENDADOR: "Confirmar terminación"; no se ofrece cancelar ni solicitar otra', async () => {
-    datos.detalle = detalle({ terminacion_anticipada: SOLICITADA_POR_ARRENDADOR });
-    const { raiz } = await montar(<MiContrato />);
-    expect(hayBoton(raiz, 'Confirmar terminación')).toBe(true);
-    expect(hayBoton(raiz, 'Cancelar mi solicitud')).toBe(false);
-    expect(hayBoton(raiz, 'Solicitar terminación')).toBe(false);
-    // La información de la solicitud sigue visible.
-    expect(todo(raiz)).toContain('Terminación anticipada solicitada por el arrendador');
-  });
+  it.each([
+    ['Mi contrato', () => <MiContrato />],
+    ['Me quiero ir', () => <MeQuieroIr />],
+  ])(
+    'solicitud del ARRENDADOR en %s: revisarla; no se ofrece cancelar ni solicitar otra',
+    async (_nombre, pantalla) => {
+      datos.detalle = detalle({ terminacion_anticipada: SOLICITADA_POR_ARRENDADOR });
+      const { raiz } = await montar(pantalla());
+      expect(hayBoton(raiz, 'Revisar la solicitud')).toBe(true);
+      expect(hayBoton(raiz, 'Cancelar mi solicitud')).toBe(false);
+      expect(hayBoton(raiz, 'Antes de esa fecha')).toBe(false);
+      // La información de la solicitud sigue visible.
+      expect(todo(raiz)).toContain('Terminación anticipada solicitada por el arrendador');
+    },
+  );
 
-  it('solicitud PROPIA: "Cancelar mi solicitud"; nunca confirmar la propia', async () => {
-    datos.detalle = detalle({ terminacion_anticipada: SOLICITADA_POR_INQUILINO });
-    const { raiz } = await montar(<MiContrato />);
-    expect(hayBoton(raiz, 'Cancelar mi solicitud')).toBe(true);
-    expect(hayBoton(raiz, 'Confirmar terminación')).toBe(false);
-    expect(hayBoton(raiz, 'Solicitar terminación')).toBe(false);
-  });
+  it.each([
+    ['Mi contrato', () => <MiContrato />],
+    ['Me quiero ir', () => <MeQuieroIr />],
+  ])(
+    'solicitud PROPIA en %s: "Cancelar mi solicitud"; nunca confirmar la propia',
+    async (_nombre, pantalla) => {
+      datos.detalle = detalle({ terminacion_anticipada: SOLICITADA_POR_INQUILINO });
+      const { raiz } = await montar(pantalla());
+      expect(hayBoton(raiz, 'Cancelar mi solicitud')).toBe(true);
+      expect(hayBoton(raiz, 'Revisar la solicitud')).toBe(false);
+      expect(hayBoton(raiz, 'Antes de esa fecha')).toBe(false);
+    },
+  );
 
-  it('R4-B: cada acción es una fila con su explicación', async () => {
-    const { raiz } = await montar(<MiContrato />);
+  it('cada opción lleva su explicación', async () => {
+    const { raiz } = await montar(<MeQuieroIr />);
     const t = textosDe(raiz);
-    expect(t).toContain('Pide terminar antes de la fecha de fin, de mutuo acuerdo.');
-    expect(t).toContain('Avisa que el contrato no se renovará al terminar.');
+    expect(t).toContain('Avisas que no renuevas');
+    expect(t).toContain('Marta debe aceptar');
+    expect(t).toContain('Si no avisas, se renueva solo por el mismo tiempo que tenía.');
     datos.detalle = detalle({ terminacion_anticipada: SOLICITADA_POR_ARRENDADOR });
     const otra = await montar(<MiContrato />);
-    expect(textosDe(otra.raiz)).toContain('Tu arrendador la pidió. Es irreversible.');
+    expect(textosDe(otra.raiz)).toContain('Tú decides si la aceptas');
   });
 
-  it('aviso propio vigente: "Cancelar aviso" y no "Dar aviso"', async () => {
+  it.each([
+    ['Mi contrato', () => <MiContrato />],
+    ['Me quiero ir', () => <MeQuieroIr />],
+  ])('aviso propio vigente en %s: cancelarlo y no dar otro', async (_nombre, pantalla) => {
     datos.detalle = detalle({ aviso_no_renovacion: AVISO_PROPIO });
-    const { raiz } = await montar(<MiContrato />);
-    expect(hayBoton(raiz, 'Cancelar aviso')).toBe(true);
-    expect(hayBoton(raiz, 'Dar aviso de no renovación')).toBe(false);
+    const { raiz } = await montar(pantalla());
+    expect(hayBoton(raiz, 'Cancelar mi aviso')).toBe(true);
+    expect(hayBoton(raiz, 'Cuando se acabe')).toBe(false);
   });
 
   it('terminación CONFIRMADA: solo información, sin acciones de terminación', async () => {
@@ -332,45 +352,56 @@ describe('Mi contrato: "Gestionar contrato" según los booleanos del servidor', 
         puede_confirmar: false,
       },
     });
-    const { raiz } = await montar(<MiContrato />);
-    expect(todo(raiz)).toContain('Terminación anticipada confirmada por el inquilino');
-    for (const t of ['Confirmar terminación', 'Cancelar mi solicitud', 'Solicitar terminación']) {
-      expect(hayBoton(raiz, t)).toBe(false);
+    for (const pantalla of [<MiContrato key="c" />, <MeQuieroIr key="i" />]) {
+      const { raiz } = await montar(pantalla);
+      expect(todo(raiz)).toContain('Terminación anticipada confirmada por el inquilino');
+      for (const t of ['Revisar la solicitud', 'Cancelar mi solicitud', 'Antes de esa fecha']) {
+        expect(hayBoton(raiz, t)).toBe(false);
+      }
+      expect(todo(raiz)).not.toMatch(/acta|liquidaci/i);
     }
-    expect(todo(raiz)).not.toMatch(/acta|liquidaci/i);
   });
 
   it.each(['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'PROGRAMADO'] as const)(
-    '%s: no hay sección de acciones (aunque los booleanos vengan en true)',
+    '%s: no hay acciones (aunque los booleanos vengan en true)',
     async (estado) => {
       datos.detalle = detalle({
         estado,
         terminacion_anticipada: SOLICITADA_POR_ARRENDADOR,
         aviso_no_renovacion: { ...AVISO_PROPIO, puede_dar: true },
       });
-      const { raiz } = await montar(<MiContrato />);
-      expect(textosDe(raiz)).not.toContain('Gestionar contrato');
-      for (const t of [
-        'Solicitar terminación',
-        'Confirmar terminación',
-        'Dar aviso de no renovación',
-        'Cancelar aviso',
-      ]) {
-        expect(hayBoton(raiz, t)).toBe(false);
+      for (const pantalla of [<MiContrato key="c" />, <MeQuieroIr key="i" />]) {
+        const { raiz } = await montar(pantalla);
+        for (const t of [
+          'Me quiero ir',
+          'Cuando se acabe',
+          'Antes de esa fecha',
+          'Revisar la solicitud',
+          'Cancelar mi solicitud',
+          'Cancelar mi aviso',
+        ]) {
+          expect(hayBoton(raiz, t)).toBe(false);
+        }
+        // La información de terminación sigue visible.
+        expect(todo(raiz)).toContain('Terminación anticipada solicitada');
       }
-      // La información de terminación sigue visible.
-      expect(todo(raiz)).toContain('Terminación anticipada solicitada');
     },
   );
 
-  it('"Solicitar terminación" y "Dar aviso" abren sus pantallas', async () => {
-    const { raiz } = await montar(<MiContrato />);
-    await pulsar(raiz, 'Solicitar terminación');
+  it('del contrato a «Me quiero ir», y de ahí a pedir irse antes o a avisar', async () => {
+    const contrato = await montar(<MiContrato />);
+    await pulsar(contrato.raiz, 'Me quiero ir');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/mi-contrato/[id]/irme',
+      params: { id: 'c1' },
+    });
+    const { raiz } = await montar(<MeQuieroIr />);
+    await pulsar(raiz, 'Antes de esa fecha');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]/terminacion',
       params: { id: 'c1' },
     });
-    await pulsar(raiz, 'Dar aviso de no renovación');
+    await pulsar(raiz, 'Cuando se acabe');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]/aviso',
       params: { id: 'c1' },
@@ -382,7 +413,7 @@ describe('Confirmar la terminación (mesa de decisión)', () => {
   it('Mi contrato lleva a la pantalla de confirmar, sin enviar nada', async () => {
     datos.detalle = detalle({ terminacion_anticipada: SOLICITADA_POR_ARRENDADOR });
     const { raiz } = await montar(<MiContrato />);
-    await pulsar(raiz, 'Confirmar terminación');
+    await pulsar(raiz, 'Revisar la solicitud');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]/terminacion',
       params: { id: 'c1' },
@@ -507,7 +538,7 @@ describe('Cancelar el aviso (desde Mi contrato)', () => {
   it('confirmación, POST sin cuerpo y mensaje', async () => {
     datos.detalle = detalle({ aviso_no_renovacion: AVISO_PROPIO });
     const { raiz } = await montar(<MiContrato />);
-    await pulsar(raiz, 'Cancelar aviso');
+    await pulsar(raiz, 'Cancelar mi aviso');
     datos.detalle = detalle();
     await confirmarAlerta();
     expect(mockPost).toHaveBeenCalledWith('/inquilino/contratos/c1/cancelar-aviso-no-renovacion');
@@ -525,7 +556,7 @@ describe('Cancelar el aviso (desde Mi contrato)', () => {
       }),
     );
     const { raiz } = await montar(<MiContrato />);
-    await pulsar(raiz, 'Cancelar aviso');
+    await pulsar(raiz, 'Cancelar mi aviso');
     await confirmarAlerta();
     expect(todo(raiz)).toContain('el contrato termina el 31/12/2026');
   });
@@ -542,7 +573,7 @@ describe('Pantalla de terminación: solicitar', () => {
   it('R4-B: "Enviar solicitud" en la barra fija; Motivo y fecha con etiqueta fuera', async () => {
     const { raiz } = await montar(<TerminacionInquilino />);
     expect(enBarraFija(raiz, 'Enviar solicitud')).toBe(true);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Motivo', 'Fecha en que termina']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Motivo', '¿Qué día entregarías?']));
   });
 
   it('sin motivo no se envía, aunque se marque la casilla', async () => {
@@ -574,7 +605,7 @@ describe('Pantalla de terminación: solicitar', () => {
       '/inquilino/contratos/c1/solicitar-terminacion-anticipada',
       { motivo: 'Me mudo de ciudad', fecha_efectiva: hoyBogota() },
     );
-    expect(todo(raiz)).toMatch(/Solicitud enviada.*Marta Ríos debe confirmarla/);
+    expect(todo(raiz)).toMatch(/Tu solicitud ya quedó.*Marta Ríos debe aceptarla/);
   });
 
   it('doble toque en la confirmación: una sola llamada', async () => {
@@ -620,7 +651,7 @@ describe('Pantalla de terminación: solicitar', () => {
     await decidir(raiz, 'Enviar solicitud');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(llamadasA('/inquilino/contratos/c1')).toBeGreaterThan(antes);
-    expect(todo(raiz)).toMatch(/Solicitud enviada.*Marta Ríos debe confirmarla/);
+    expect(todo(raiz)).toMatch(/Tu solicitud ya quedó.*Marta Ríos debe aceptarla/);
   });
 
   it('no se ofrece solicitar si el contrato no está ACTIVO o ya hay una solicitud', async () => {
@@ -688,7 +719,7 @@ describe('Pantalla de aviso de no renovación', () => {
     expect(mockPost).toHaveBeenCalledWith('/inquilino/contratos/c1/aviso-no-renovacion', {
       motivo: 'Me mudo',
     });
-    expect(todo(raiz)).toContain('Aviso de no renovación dado');
+    expect(todo(raiz)).toContain('Ya diste el aviso');
   });
 
   it('sin motivo: el POST no lleva cuerpo', async () => {
@@ -737,7 +768,7 @@ describe('Pantalla de aviso de no renovación', () => {
     datos.detalle = detalle({ aviso_no_renovacion: AVISO_PROPIO });
     await decidir(raiz, 'Dar el aviso');
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(todo(raiz)).toContain('Aviso de no renovación dado');
+    expect(todo(raiz)).toContain('Ya diste el aviso');
   });
 });
 
@@ -778,16 +809,15 @@ describe('Mi perfil del inquilino', () => {
   it('R4-B: "Guardar cambios" en la barra fija; cédula y correo como filas de solo lectura', async () => {
     const { raiz } = await montar(<MiPerfilInquilino />);
     expect(enBarraFija(raiz, 'Guardar cambios')).toBe(true);
-    const filas = raiz.root
-      .findAll((n) => typeof n.type === 'string' && n.props.testID === 'dato-perfil')
-      .map((f) =>
-        f
-          .findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string')
-          .map((n) => n.props.children),
-      );
-    expect(filas).toEqual([
-      ['Cédula', '1020304050'],
-      ['Correo', 'camilo@ejemplo.com'],
+    const fijos = raiz.root
+      .find((n) => typeof n.type === 'string' && n.props.testID === 'datos-fijos')
+      .findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string')
+      .map((n) => n.props.children);
+    expect(fijos.slice(0, 4)).toEqual([
+      'Cédula',
+      '1020304050',
+      'Correo',
+      'camilo@ejemplo.com',
     ]);
   });
 
@@ -795,15 +825,15 @@ describe('Mi perfil del inquilino', () => {
     const { raiz } = await montar(<MiPerfilInquilino />);
     expect(mockGet).toHaveBeenCalledWith('/inquilino/perfil');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Camilo Pardo');
-    expect(campoDe(raiz, 'Teléfono')?.props.value).toBe('3001234567');
+    expect(campoDe(raiz, 'Celular')?.props.value).toBe('3001234567');
     expect(campoDe(raiz, 'Cédula')).toBeUndefined();
     expect(campoDe(raiz, 'Correo')).toBeUndefined();
     const t = textosDe(raiz);
     expect(t).toContain('1020304050');
     expect(t).toContain('camilo@ejemplo.com');
-    expect(t.join(' | ')).toContain('no se pueden cambiar aquí');
+    expect(t.join(' | ')).toContain('no se cambian aquí');
     expect(t).toContain(
-      'Tus contratos conservan los datos que tu arrendador escribió; este cambio no los modifica.',
+      'Tus contratos conservan los datos que ya tenían',
     );
   });
 
@@ -816,7 +846,7 @@ describe('Mi perfil del inquilino', () => {
 
   it('envía solo lo que cambió (recortado)', async () => {
     const { raiz } = await montar(<MiPerfilInquilino />);
-    await escribirEn(raiz, 'Teléfono', ' 3109998888 ');
+    await escribirEn(raiz, 'Celular', ' 3109998888 ');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/inquilino/perfil', { telefono: '3109998888' });
@@ -833,7 +863,7 @@ describe('Mi perfil del inquilino', () => {
 
   it('teléfono vacío: se bloquea', async () => {
     const { raiz } = await montar(<MiPerfilInquilino />);
-    await escribirEn(raiz, 'Teléfono', '');
+    await escribirEn(raiz, 'Celular', '');
     await guardar(raiz);
     expect(mockPatch).not.toHaveBeenCalled();
     expect(todo(raiz)).toContain('Escribe tu teléfono.');
@@ -842,7 +872,7 @@ describe('Mi perfil del inquilino', () => {
   it('sin respuesta: avisa y se puede reintentar directo (el PATCH es idempotente)', async () => {
     mockPatch.mockRejectedValueOnce(new ErrorSinConexion()).mockResolvedValueOnce(PERFIL);
     const { raiz } = await montar(<MiPerfilInquilino />);
-    await escribirEn(raiz, 'Teléfono', '3109998888');
+    await escribirEn(raiz, 'Celular', '3109998888');
     await guardar(raiz);
     expect(todo(raiz)).toMatch(/No hay conexión/);
     await guardar(raiz);
@@ -856,7 +886,7 @@ describe('Mi perfil del inquilino', () => {
   ])('400 %s: mensaje claro', async (codigo, mensaje) => {
     mockPatch.mockRejectedValueOnce(new ErrorApi({ status: 400, codigo, mensaje: 'x' }));
     const { raiz } = await montar(<MiPerfilInquilino />);
-    await escribirEn(raiz, 'Teléfono', '3109998888');
+    await escribirEn(raiz, 'Celular', '3109998888');
     await guardar(raiz);
     expect(todo(raiz)).toContain(mensaje);
   });
@@ -864,7 +894,7 @@ describe('Mi perfil del inquilino', () => {
   it('doble toque en "Guardar cambios": una sola llamada', async () => {
     mockPatch.mockReturnValue(new Promise(() => undefined));
     const { raiz } = await montar(<MiPerfilInquilino />);
-    await escribirEn(raiz, 'Teléfono', '3109998888');
+    await escribirEn(raiz, 'Celular', '3109998888');
     const boton = botonDe(raiz, 'Guardar cambios');
     await act(async () => {
       boton.props.onPress();

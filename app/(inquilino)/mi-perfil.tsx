@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState } from 'react';
 import { Controller, type Resolver, useForm } from 'react-hook-form';
-import { type TextInputInstance, View } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import { detalleTecnico, mensajeDeError } from '@/api/errores';
@@ -9,16 +9,18 @@ import type { PerfilInquilino } from '@/api/inquilino';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
-import { Boton } from '@/componentes/v5/Boton';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { FilaDato } from '@/componentes/v5/FilaDato';
-import { Ayuda } from '@/componentes/v5/formulario/Controles';
+import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { Dato } from '@/componentes/v6/Listas';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Apoyo } from '@/componentes/v6/Textos';
 import {
   useActualizarPerfilInquilino,
   usePerfilInquilino,
@@ -33,25 +35,31 @@ import {
 const TITULO = 'Mi perfil';
 const RESPALDO = '/mas';
 
-// Mi perfil del inquilino (v5, como el del arrendador, sin llave Bre-B): nombre y teléfono se editan; cédula y
+// Mi perfil del inquilino (v6, pantalla 90): nombre y celular se editan; cédula y
 // correo son filas de solo lectura. El cambio NO modifica los contratos: conservan lo que escribió el
 // arrendador. «Guardar cambios» (con sus avisos) va fijo abajo.
 export default function MiPerfilInquilino() {
   const { data: perfil, isPending, error, refetch } = usePerfilInquilino();
+  const volver = useVolver(RESPALDO);
 
   if (perfil === undefined) {
     return (
-      <PantallaV5 titulo={TITULO} respaldo={RESPALDO}>
+      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
         {isPending ? (
-          <EsqueletoCarga filas={3} />
+          <EsqueletoV2 filas={3} />
         ) : error instanceof ErrorApi && error.status === 404 ? (
-          <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil.">
-            <Boton titulo="Reintentar" variante="linea" onPress={() => void refetch()} />
-          </EstadoMensaje>
+          <Grupo>
+            <EstadoVacio
+              dibujo="cedula"
+              titulo="No encontrado"
+              detalle="No pudimos encontrar tu perfil."
+            />
+            <Boton titulo="Reintentar" variante="secundario" onPress={() => void refetch()} />
+          </Grupo>
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}
-      </PantallaV5>
+      </Pantalla>
     );
   }
 
@@ -112,6 +120,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
   return (
     <Formulario
       titulo={TITULO}
+      bajada="Tus contratos conservan los datos que ya tenían"
       respaldo={RESPALDO}
       accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
       enviando={isSubmitting}
@@ -147,7 +156,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
           name="telefono"
           render={({ field }) => (
             <CampoTexto
-              etiqueta="Teléfono"
+              etiqueta="Celular"
               valor={field.value}
               onCambio={field.onChange}
               onBlur={field.onBlur}
@@ -159,26 +168,14 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
             />
           )}
         />
-        <Ayuda>
-          Tus contratos conservan los datos que tu arrendador escribió; este cambio no los modifica.
-        </Ayuda>
       </GrupoCampos>
-      <View>
-        <DatoPerfil etiqueta="Cédula" valor={perfil.cedula ?? 'No registrada'} />
-        <DatoPerfil etiqueta="Correo" valor={perfil.correo ?? 'No registrado'} />
-        <Ayuda>La cédula y el correo no se pueden cambiar aquí.</Ayuda>
-      </View>
       <FotoCedula perfil={perfil} />
+      <Grupo testID="datos-fijos">
+        <Dato nombre="Cédula" valor={perfil.cedula ?? 'No registrada'} />
+        <Dato nombre="Correo" valor={perfil.correo ?? 'No registrado'} />
+        <Apoyo>La cédula y el correo no se cambian aquí.</Apoyo>
+      </Grupo>
     </Formulario>
-  );
-}
-
-/** Un dato de solo lectura. */
-function DatoPerfil(props: { etiqueta: string; valor: string }) {
-  return (
-    <View testID="dato-perfil">
-      <FilaDato {...props} />
-    </View>
   );
 }
 
@@ -196,9 +193,9 @@ function FotoCedula({ perfil }: { perfil: PerfilInquilino }) {
       titulo="Foto de tu cédula"
       url={perfil.foto_cedula_url}
       cachePolicy="memory"
-      icono="documento"
+      dibujo="cedula"
       descripcion="Foto de tu cédula"
-      nota="Es un documento privado: solo se usa para tus contratos."
+      nota="Es privada, solo para tus contratos."
       subida={subida}
       onElegida={(foto) => void subida.elegir(foto)}
       alFallarUrl={() => void refetch({ cancelRefetch: false })}

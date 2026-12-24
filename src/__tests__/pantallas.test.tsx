@@ -195,8 +195,8 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    // R3-B: la cabecera saluda (maqueta PanelInquilino) en lugar del título "Mi panel".
-    { texto: 'Hola, Marta Ríos' },
+    // La cabecera saluda con el primer nombre (v6, pantalla 68).
+    { texto: 'Hola, Marta' },
   ],
   [
     'Pagos del inquilino',
@@ -228,7 +228,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    { texto: 'Solicitudes' },
+    { texto: 'Arreglos' },
   ],
   [
     'Más del inquilino',
@@ -248,7 +248,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
       </Proveedor>
     ),
     true,
-    { texto: 'Cargando tus contratos…' },
+    { texto: 'Mis contratos' },
   ],
   [
     'Agregar contrato con código',

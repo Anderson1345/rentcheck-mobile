@@ -136,7 +136,7 @@ describe('puedeVerDatosDePago (regla 11)', () => {
 describe('fraseContraLoQueFalta', () => {
   it('compara lo escrito con lo que falta, sin marcas de verificación', () => {
     expect(fraseContraLoQueFalta(150_000_000, 150_000_000, 'diciembre')).toBe(
-      'Es igual a lo que falta de diciembre.',
+      'Coincide con lo que te toca en diciembre.',
     );
     expect(fraseContraLoQueFalta(140_000_000, 150_000_000, 'diciembre')).toBe(
       'Son $100.000 menos de lo que falta.',

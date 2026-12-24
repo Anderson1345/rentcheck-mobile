@@ -1,6 +1,6 @@
 // Historial de pagos del inquilino (R4-A): orden para mostrar y comprobantes reemplazados plegados por
 // período. Solo presentación: el estado de cada pago es el del servidor.
-import { plegarReemplazados, textoReemplazados } from '../historial';
+import { ordinalDeEnvio, plegarReemplazados, textoReemplazados } from '../historial';
 
 type Estado = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REEMPLAZADO';
 const pago = (id: string, mes: string, estado: Estado, creado: string) => ({
@@ -59,5 +59,21 @@ describe('textoReemplazados', () => {
   it('singular y plural', () => {
     expect(textoReemplazados(1)).toBe('1 comprobante reemplazado');
     expect(textoReemplazados(3)).toBe('3 comprobantes reemplazados');
+  });
+});
+
+describe('ordinalDeEnvio', () => {
+  const primero = pago('a', '10', 'RECHAZADO', '10-01');
+  const segundo = pago('b', '10', 'RECHAZADO', '10-03');
+  const ultimo = pago('c', '10', 'PENDIENTE', '10-05');
+  const pagos = [ultimo, pago('r', '10', 'REEMPLAZADO', '10-02'), segundo, pago('z', '09', 'APROBADO', '09-01'), primero];
+
+  it('cuenta los envíos del mes por fecha, sin los reemplazados; el último no lleva número', () => {
+    expect(pagos.map((p) => ordinalDeEnvio(p, pagos))).toEqual([null, null, 'segundo', null, 'primer']);
+  });
+
+  it('un solo envío en el mes, o uno que no está en la lista: sin número', () => {
+    expect(ordinalDeEnvio(primero, [primero])).toBeNull();
+    expect(ordinalDeEnvio(primero, [segundo])).toBeNull();
   });
 });

@@ -25,7 +25,18 @@ function Rayas({ id }: { id: string }) {
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%` as const;
 
 /** Cuánto va del contrato: de cuándo a cuándo, dónde vamos y desde cuándo se puede alargar. */
-export function Plazo({ inicio, fin, hoy }: { inicio: string; fin: string; hoy: string }) {
+export function Plazo({
+  inicio,
+  fin,
+  hoy,
+  quienAlarga,
+}: {
+  inicio: string;
+  fin: string;
+  hoy: string;
+  /** Si quien mira no puede alargarlo (el inquilino), quién sí. */
+  quienAlarga?: string;
+}) {
   const { avance, desdeAlargar } = plazoDeContrato(inicio, fin, hoy);
   const falta = textoFalta(hoy, fin);
   return (
@@ -65,7 +76,11 @@ export function Plazo({ inicio, fin, hoy }: { inicio: string; fin: string; hoy: 
         <View style={estilos.muestra}>
           <Rayas id="rayas-muestra" />
         </View>
-        <Apoyo style={estilos.textoNota}>En los últimos 3 meses puedes alargarlo.</Apoyo>
+        <Apoyo style={estilos.textoNota}>
+          {quienAlarga
+            ? `En los últimos 3 meses ${quienAlarga} puede alargarlo.`
+            : 'En los últimos 3 meses puedes alargarlo.'}
+        </Apoyo>
       </View>
     </View>
   );

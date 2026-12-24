@@ -1,9 +1,10 @@
-// Mi contrato del inquilino (N1-A): en la sección de documentos, la fila "Mis recibos" y la sección
-// "Paz y salvo" (solo lectura: el inquilino no emite).
+// Paz y salvo del inquilino (N1-A; v6): se abre desde «Tu contrato» y es solo lectura (el inquilino no lo crea). Los
+// recibos viven en «Mis pagos», mes por mes.
 import type { ReactNode } from 'react';
 import { act } from 'react-test-renderer';
 
 import MiContrato from '../../app/(inquilino)/mi-contrato/[id]/index';
+import PazYSalvoDelInquilino from '../../app/(inquilino)/mi-contrato/[id]/paz-y-salvo';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -96,25 +97,24 @@ beforeEach(() => {
 });
 afterEach(() => restaurarReloj());
 
-describe('Mi contrato: recibos y paz y salvo', () => {
-  it('la fila "Mis recibos" abre la pantalla de recibos del contrato', async () => {
+describe('Paz y salvo del inquilino', () => {
+  it('la fila «Paz y salvo» abre la pantalla del paz y salvo de ese contrato', async () => {
     const { raiz } = await montar(<MiContrato />);
-    expect(textosDe(raiz)).toContain('Mis recibos');
     await act(async () => {
-      botonDe(raiz, 'Mis recibos').props.onPress();
+      botonDe(raiz, 'Paz y salvo').props.onPress();
     });
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/mi-contrato/[id]/recibos',
+      pathname: '/mi-contrato/[id]/paz-y-salvo',
       params: { id: 'c1' },
     });
   });
 
-  it('paz y salvo vacío: mensaje, y el inquilino no tiene "Emitir"', async () => {
-    const { raiz } = await montar(<MiContrato />);
+  it('paz y salvo vacío: mensaje, y el inquilino no tiene cómo crearlo', async () => {
+    const { raiz } = await montar(<PazYSalvoDelInquilino />);
     const t = textosDe(raiz);
     expect(t).toContain('Paz y salvo');
-    expect(t).toContain('Tu arrendador puede emitirte un paz y salvo cuando estés al día.');
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(false);
+    expect(t).toContain('Tu arrendador puede crearte uno cuando estés al día.');
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(false);
   });
 
   it('con paz y salvo emitidos los lista con su fecha de corte', async () => {
@@ -132,7 +132,7 @@ describe('Mi contrato: recibos y paz y salvo', () => {
         anulado: false,
       },
     ];
-    const { raiz } = await montar(<MiContrato />);
+    const { raiz } = await montar(<PazYSalvoDelInquilino />);
     const t = textosDe(raiz);
     expect(t).toContain('PS-000045');
     expect(t).toContain('Hasta el 2 de octubre de 2026');

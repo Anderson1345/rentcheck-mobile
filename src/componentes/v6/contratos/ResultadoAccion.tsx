@@ -9,15 +9,18 @@ import { Dibujo } from '../Dibujo';
 import type { NombreDibujo } from '../dibujos';
 import { Cuerpo } from '../Textos';
 
-/** Cómo quedó un cambio (v6, pantalla 51): solo lo que respondió el servidor, y volver al contrato. */
+/** Cómo quedó un cambio o un envío (v6, pantallas 51, 72 y 83): solo lo que respondió el servidor, y volver al contrato. */
 export function ResultadoAccion({
   dibujo,
   titulo,
   children,
+  acciones,
 }: {
   dibujo: NombreDibujo;
   titulo: string;
   children?: ReactNode;
+  /** En vez de «Volver al contrato». */
+  acciones?: ReactNode;
 }) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
@@ -34,7 +37,7 @@ export function ResultadoAccion({
         {children}
       </ScrollView>
       <View style={[estilos.pie, { paddingBottom: Math.max(bottom, 14) + 4 }]}>
-        <Boton titulo="Volver al contrato" onPress={() => router.back()} />
+        {acciones ?? <Boton titulo="Volver al contrato" onPress={() => router.back()} />}
       </View>
     </View>
   );
@@ -57,6 +60,7 @@ const estilos = StyleSheet.create({
   titulo: { ...tipografiaV6.titulo, textAlign: 'center', color: v6.colores.tinta },
   linea: { textAlign: 'center' },
   pie: {
+    gap: 8,
     paddingTop: 12,
     paddingHorizontal: v6.medidas.margen,
     backgroundColor: v6.colores.fondo,

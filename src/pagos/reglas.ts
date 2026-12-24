@@ -7,9 +7,9 @@ import type { CuerpoRechazo, MotivoRechazoPago, PeriodoCuentaPago } from '../api
 import { BorradorIdempotente as BorradorGenerico } from '../utilidades/borradorIdempotente';
 
 export const AVISO_PARCIAL =
-  'Este monto es menor al canon: el período quedará como pago parcial al aprobarse.';
+  'Es menos de lo que toca. Cuando lo aprueben, el mes quedará pagado en parte.';
 export const AVISO_MAYOR =
-  'Un monto mayor no cubre otros meses; cada período se reporta por separado.';
+  'Lo que sobra no paga otros meses: cada mes se envía aparte.';
 export const AVISO_REEMPLAZO =
   'Ya enviaste un comprobante para este mes. Si envías otro, reemplaza al anterior.';
 

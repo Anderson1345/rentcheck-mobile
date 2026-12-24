@@ -1,11 +1,11 @@
-// Entrada al asistente (ASIS-A1): «Pregúntale al asistente» en el Inicio del arrendador (v6, pantalla 9) y la fila
-// "Asistente" de "Más" del inquilino solo existen si capacidades.ia.activa es true; con false, sin el campo, con la
-// consulta fallida o cargando, no aparecen, y lo demás de la pantalla sí está.
+// Entrada al asistente (ASIS-A1): «Pregúntale al asistente» en el Inicio del arrendador (v6, pantalla 9) y en
+// el del inquilino (pantalla 68) solo existe si capacidades.ia.activa es true; con false, sin el campo, con la
+// consulta fallida o cargando, no aparece, y lo demás de la pantalla sí está.
 import type { ReactNode } from 'react';
 import { act } from 'react-test-renderer';
 
 import InicioArrendador from '../../app/(arrendador)/(pestanas)/panel';
-import MasInquilino from '../../app/(inquilino)/(pestanas)/mas';
+import InicioInquilino from '../../app/(inquilino)/(pestanas)/mi-panel';
 import { ErrorSinConexion } from '../api/cliente';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
@@ -51,10 +51,26 @@ const sesionInquilino: DatosSesion = {
 const montarArrendador = () => renderizarPantalla(<InicioArrendador />, sesionArrendador);
 const montarInquilino = () =>
   renderizarPantalla(
-    (<ContratoSeleccionadoProvider>{(<MasInquilino />) as ReactNode}</ContratoSeleccionadoProvider>),
+    (<ContratoSeleccionadoProvider>{(<InicioInquilino />) as ReactNode}</ContratoSeleccionadoProvider>),
     sesionInquilino,
   );
 
+const CONTRATO = {
+  id: 'c1',
+  estado: 'PROGRAMADO',
+  fecha_inicio: '2027-02-01T00:00:00.000Z',
+  fecha_fin: '2028-01-31T00:00:00.000Z',
+  unidad: { id: 'u1', nombre: 'Apto 302', tipo: 'APARTAMENTO' },
+  inmueble: { direccion: 'Calle 45 # 12-30', ciudad: 'Bogotá' },
+  estado_pago: null,
+};
+const PROGRAMADO = {
+  contratoFinalizado: false,
+  programado: true,
+  estado: 'PROGRAMADO',
+  fecha_inicio: CONTRATO.fecha_inicio,
+  fecha_fin: CONTRATO.fecha_fin,
+};
 const CORREO = { verificacion_correo: false, recuperacion_contrasena: false };
 
 beforeEach(() => {
@@ -62,6 +78,8 @@ beforeEach(() => {
   mockPush.mockReset();
   mockGet.mockReset();
   mockGet.mockImplementation(async (ruta: string) => {
+    if (ruta === '/inquilino/contratos') return [CONTRATO];
+    if (ruta === '/inquilino/contratos/c1/panel') return PROGRAMADO;
     if (!ruta.includes('/panel')) throw new ErrorSinConexion();
     const base = panelEjemplo();
     return { ...base, ocupacion: { ...base.ocupacion, unidades: 1, libres: 1 } };
@@ -72,7 +90,7 @@ const ENTRADA_INICIO = 'Pregúntale al asistente';
 
 describe.each([
   ['Inicio del arrendador', montarArrendador, ENTRADA_INICIO, 'Hoy te toca', '/asistente-arrendador'],
-  ['Más del inquilino', montarInquilino, 'Asistente', 'Cerrar sesión', '/asistente'],
+  ['Inicio del inquilino', montarInquilino, ENTRADA_INICIO, 'Tu contrato', '/asistente'],
 ] as const)('%s', (_pantalla, montar, entrada, lodemas, ruta) => {
   it('con ia.activa=true muestra la entrada y abre su pantalla', async () => {
     mockCapacidades.mockResolvedValue({ ...CORREO, ia: { activa: true } });

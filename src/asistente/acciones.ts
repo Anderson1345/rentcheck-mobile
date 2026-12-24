@@ -54,10 +54,10 @@ const ruta = (href: Href): AccionDeRuta => ({ tipo: 'ruta', href });
  *
  * Rutas existentes de cada rol (los dos grupos no pueden compartir URL):
  *  - arrendador: /contrato/[id], /contrato/[id]/estado-cuenta, /pago/[id] (aquí vive también el recibo
- *    del pago), /contrato/[id]/documentos (aquí vive el paz y salvo);
- *  - inquilino: /mi-contrato/[id], /mi-contrato/[id]/estado-cuenta, /mi-contrato/[id]/recibos y
- *    /mi-contrato/[id]?seccion=documentos (aquí vive el paz y salvo). El inquilino NO tiene detalle de un
- *    pago (B-65): PAGO no existe para él.
+ *    del pago), /contrato/[id]/documentos, /contrato/[id]/paz-y-salvo;
+ *  - inquilino: /mi-contrato/[id], /mi-contrato/[id]/paz-y-salvo y los enlaces viejos
+ *    /mi-contrato/[id]/estado-cuenta y /mi-contrato/[id]/recibos, que llevan a Mis pagos o al recibo. El
+ *    inquilino NO tiene detalle de un pago (B-65): PAGO no existe para él.
  */
 export function destinoDeAccion(accion: AccionAsistente, rol: RolSesion): DestinoEjecutable | null {
   const destino = (accion?.destino ?? {}) as Partial<Destino>;
@@ -102,10 +102,10 @@ export function destinoDeAccion(accion: AccionAsistente, rol: RolSesion): Destin
       return ruta(
         arrendador
           ? { pathname: '/contrato/[id]/paz-y-salvo', params: { id: contratoId } }
-          : {
-              pathname: '/mi-contrato/[id]',
-              params: { id: contratoId, seccion: 'documentos' },
-            },
+          : ({
+              pathname: '/mi-contrato/[id]/paz-y-salvo',
+              params: { id: contratoId },
+            } as unknown as Href),
       );
 
     case 'DOCUMENTO_CONTRATO':

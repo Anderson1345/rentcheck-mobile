@@ -1,82 +1,169 @@
-import { CabeceraContrato } from '@/componentes/v5/inquilino/CabeceraContrato';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Boton } from '@/componentes/v5/Boton';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import type { ContratoInquilinoResumen } from '@/api/inquilino';
+import type { SolicitudInquilino } from '@/api/mantenimiento';
+import { Aviso } from '@/componentes/Aviso';
+import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { Titular } from '@/componentes/v5/Titular';
-import { ListaSolicitudes } from '@/componentes/v5/arreglos/ListaSolicitudes';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { enDosLineas, ImagenDeArreglo } from '@/componentes/v6/arreglos/FilaDeArreglo';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import {
+  ContratoALaVista,
+  SinContrato,
+  useArrastrarInquilino,
+} from '@/componentes/v6/inquilino/Compartido';
+import { diaYMes } from '@/componentes/v6/inquilino/formato';
+import { Fila } from '@/componentes/v6/Listas';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { clavesInquilino } from '@/consultas/inquilino';
+import { useMisSolicitudes } from '@/consultas/mantenimiento';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
-import { espaciado, v5 } from '@/tema';
+import {
+  filtrarSegmento,
+  puedeCrearSolicitud,
+  textoSinCrear,
+} from '@/mantenimiento/reglas';
 
-// Solicitudes de mantenimiento del inquilino, del contrato seleccionado: lista por "Abiertas" y
-// "Resueltas", y "Nueva solicitud" solo con contrato ACTIVO. El cambio de estado avisa por la campana
-// (B-18), pero la lista no se actualiza sola: se vuelve a pedir al abrir, al volver a enfocar y al arrastrar.
+// Los arreglos del contrato elegido (v6, pantalla 84): los abiertos arriba y los terminados debajo. «Pedir un arreglo»
+// solo con contrato ACTIVO. El cambio de estado avisa por la campana (B-18), pero la lista no se actualiza sola: se
+// vuelve a pedir al abrir, al volver a enfocar y al arrastrar.
 export default function SolicitudesInquilino() {
-  const router = useRouter();
-  const cliente = useQueryClient();
-  const { top, bottom } = useSafeAreaInsets();
   const { lista, contrato } = useContratoSeleccionado();
-  const [refrescando, setRefrescando] = useState(false);
+  const arrastre = useArrastrarInquilino();
   useRefrescarAlEnfocar(lista);
-
-  async function arrastrar() {
-    setRefrescando(true);
-    try {
-      await cliente.invalidateQueries({ queryKey: clavesInquilino.todos });
-    } finally {
-      setRefrescando(false);
-    }
+  if (contrato !== null) {
+    return <Arreglos key={contrato.id} contrato={contrato} {...arrastre} />;
   }
-
   return (
-    <View style={estilos.pantalla}>
-      <View style={[estilos.cabecera, { paddingTop: top + 20 }]}>
-        {contrato ? <CabeceraContrato contrato={contrato} /> : null}
-        <Titular>Solicitudes</Titular>
-      </View>
-      <View style={estilos.cuerpo}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-          contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
-        >
-          <AvisoSinConexion hayDatos={contrato !== null} />
-          {lista.data === undefined && lista.isPending ? (
-            <EsqueletoCarga filas={3} />
-          ) : lista.data === undefined ? (
-            <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
-          ) : contrato === null ? (
-            <EstadoMensaje
-              titulo="Aún no tienes contratos"
-              mensaje="Agrega tu contrato con el código que te dio tu arrendador."
-            >
-              <Boton
-                titulo="Agregar contrato con código"
-                onPress={() => router.push('/agregar-contrato')}
-              />
-            </EstadoMensaje>
-          ) : (
-            <ListaSolicitudes key={contrato.id} contrato={contrato} />
-          )}
-        </ScrollView>
-      </View>
-    </View>
+    <Pantalla
+      enPestana
+      {...arrastre}
+      cabecera={<CabeceraMomento tema="durazno" raiz="Arreglos" dibujo="herramientas" />}
+    >
+      <AvisoSinConexion hayDatos={false} />
+      <SinContrato />
+    </Pantalla>
   );
 }
 
-const estilos = StyleSheet.create({
-  cabecera: { paddingHorizontal: 22, gap: 4 },
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  cuerpo: { flex: 1, paddingHorizontal: 22, paddingTop: 16 },
-  contenido: { gap: espaciado.md, flexGrow: 1 },
-});
+const enCamino = (abiertos: number) =>
+  abiertos === 0 ? 'No tienes ninguno en camino' : `Tienes ${abiertos} en camino`;
+
+function Arreglos({
+  contrato,
+  refrescando,
+  onRefrescar,
+}: {
+  contrato: ContratoInquilinoResumen;
+  refrescando: boolean;
+  onRefrescar: () => void;
+}) {
+  const router = useRouter();
+  const consulta = useMisSolicitudes(contrato.id);
+  useRefrescarAlEnfocar(consulta);
+  const motivoSinCrear = textoSinCrear(contrato.estado);
+  const datos = consulta.data;
+  const abiertos = filtrarSegmento(datos ?? [], 'abiertas');
+  const terminados = filtrarSegmento(datos ?? [], 'resueltas');
+
+  const fila = (s: SolicitudInquilino) => (
+    <FilaPedido
+      key={s.id}
+      pedido={s}
+      renovar={() => void consulta.refetch({ cancelRefetch: false })}
+      onPress={() => router.push({ pathname: '/solicitud/[id]', params: { id: s.id } })}
+    />
+  );
+  return (
+    <Pantalla
+      enPestana
+      refrescando={refrescando}
+      onRefrescar={onRefrescar}
+      cabecera={
+        <CabeceraMomento
+          tema="durazno"
+          raiz="Arreglos"
+          titulo={datos ? enCamino(abiertos.length) : undefined}
+          bajada={contrato.unidad.nombre}
+          dibujo="herramientas"
+        />
+      }
+    >
+      <AvisoSinConexion hayDatos={datos !== undefined} />
+      <ContratoALaVista contrato={contrato} />
+      {puedeCrearSolicitud(contrato.estado) ? (
+        <Boton
+          titulo="Pedir un arreglo"
+          detalle="Con foto o video, si quieres"
+          icono="mas"
+          onPress={() => router.push('/nueva-solicitud')}
+        />
+      ) : motivoSinCrear ? (
+        <Aviso tono="informacion" mensaje={motivoSinCrear} />
+      ) : null}
+      {datos === undefined ? (
+        consulta.isPending ? (
+          <EsqueletoV2 filas={3} />
+        ) : (
+          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        )
+      ) : datos.length === 0 ? (
+        <Cuerpo testID="solicitudes-vacias">
+          Cuando algo se dañe, pídelo aquí y mira cómo va.
+        </Cuerpo>
+      ) : (
+        <>
+          {abiertos.length > 0 ? (
+            <Grupo testID="arreglos-abiertos">
+              <Seccion>Abiertos</Seccion>
+              {abiertos.map(fila)}
+            </Grupo>
+          ) : null}
+          {terminados.length > 0 ? (
+            <Grupo testID="arreglos-terminados">
+              <Seccion>Terminados</Seccion>
+              {terminados.map(fila)}
+            </Grupo>
+          ) : null}
+        </>
+      )}
+      <AvisoEmergencia />
+    </Pantalla>
+  );
+}
+
+const ESTADO = {
+  PENDIENTE: 'Enviado, sin empezar',
+  EN_PROCESO: 'Ya lo están arreglando',
+  RESUELTO: 'Quedó listo',
+} as const;
+
+/** Un arreglo pedido. Con foto o sin ella, la imagen ocupa lo mismo: las filas no cambian de sangría. */
+function FilaPedido({
+  pedido: s,
+  renovar,
+  onPress,
+}: {
+  pedido: SolicitudInquilino;
+  renovar: () => void;
+  onPress: () => void;
+}) {
+  const urgente = s.estado !== 'RESUELTO' && s.urgencia === 'ALTO' ? 'urgente ' : '';
+  const conVideo = s.adjunto_tipo === 'VIDEO' ? ', con video' : '';
+  const detalle = `${ESTADO[s.estado]}\nLo pediste ${urgente}el ${diaYMes(s.creado_en)}${conVideo}`;
+  return (
+    <Fila
+      testID="fila-arreglo"
+      titulo={enDosLineas(s.descripcion)}
+      detalle={detalle}
+      tono={s.estado === 'EN_PROCESO' ? 'azul' : s.estado === 'RESUELTO' ? 'verde' : 'apoyo'}
+      accessibilityLabel={`${s.descripcion}, ${detalle.replace('\n', ', ')}`}
+      imagen={<ImagenDeArreglo arreglo={s} renovar={renovar} />}
+      onPress={onPress}
+    />
+  );
+}

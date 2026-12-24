@@ -1,33 +1,29 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Text } from 'react-native';
 
 import { type ContratoVinculado, vincularContrato } from '@/api/auth';
 import { mensajeDeErrorActivacion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
-import { ESTADOS_CONTRATO } from '@/componentes/estados';
 import { CampoAcceso } from '@/componentes/v5/acceso/CampoAcceso';
 import { usePegarCodigo } from '@/componentes/v5/acceso/usePegarCodigo';
-import { Boton } from '@/componentes/v5/Boton';
-import { Ceja } from '@/componentes/v5/Ceja';
-import { Cifra } from '@/componentes/v5/Cifra';
-import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
-import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
-import { Papel } from '@/componentes/v5/Papel';
-import { Titular } from '@/componentes/v5/Titular';
+import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { useRefrescarContratosInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { formatearCodigoEscrito, validarCodigo } from '@/sesion/codigo';
-import { formatearFechaCorta } from '@/utilidades/fechas';
+import { formatearFechaLarga } from '@/utilidades/fechas';
 
 const MENSAJE_FORMATO = 'Revisa el código: tiene el formato RC-XXXX-XXXX.';
 const RESPALDO = '/mis-contratos';
 
-// Agregar un contrato con el código del arrendador (v5: el código primero, con «Pegar código»). La ruta es
+// Agregar un contrato con el código del arrendador (v6, pantalla 92: el código primero, con «Pegar el código»). La ruta es
 // idempotente para la misma cuenta, así que tras un fallo sin respuesta se puede reintentar directo.
 export default function AgregarContrato() {
   const router = useRouter();
+  const volver = useVolver(RESPALDO);
   const { seleccionar } = useContratoSeleccionado();
   const refrescarLista = useRefrescarContratosInquilino();
   const [valor, setValor] = useState('');
@@ -72,42 +68,48 @@ export default function AgregarContrato() {
   }
 
   if (agregado) {
-    const estado = ESTADOS_CONTRATO[agregado.estado as keyof typeof ESTADOS_CONTRATO];
+    const { unidad, inmueble, fecha_inicio, fecha_fin, estado } = agregado;
     return (
-      <PantallaV5
+      <ResultadoAccion
+        dibujo="llave"
         titulo="Contrato agregado"
-        respaldo={RESPALDO}
-        pie={<Boton titulo="Ver mi panel" variante="ambar" onPress={() => router.dismissAll()} />}
+        acciones={<Boton titulo="Ver mi inicio" onPress={() => router.dismissAll()} />}
       >
-        <Papel>
-          {estado ? <Ceja>{estado.etiqueta}</Ceja> : null}
-          <Titular nivel="seccion">{agregado.unidad.nombre}</Titular>
-          <Text style={estilosInquilino.parrafo}>{agregado.inmueble.direccion}</Text>
-          <Text style={estilosInquilino.nota}>{agregado.inmueble.ciudad}</Text>
-          <Cifra tamano={13}>
-            {`${formatearFechaCorta(agregado.fecha_inicio)} – ${formatearFechaCorta(agregado.fecha_fin)}`}
-          </Cifra>
-        </Papel>
-        {agregado.estado === 'PROGRAMADO' ? (
-          <Aviso tono="informacion" mensaje="Verás los datos de pago cuando el contrato empiece." />
+        <LineaResultado>{`${unidad.nombre}, ${inmueble.direccion}, ${inmueble.ciudad}.`}</LineaResultado>
+        <LineaResultado>
+          {`Del ${formatearFechaLarga(fecha_inicio)} al ${formatearFechaLarga(fecha_fin)}.`}
+        </LineaResultado>
+        {estado === 'PROGRAMADO' ? (
+          <LineaResultado>Verás los datos de pago cuando el contrato empiece.</LineaResultado>
         ) : null}
-      </PantallaV5>
+      </ResultadoAccion>
     );
   }
 
   return (
-    <Formulario
-      titulo="Agregar un contrato"
-      respaldo={RESPALDO}
-      accion={{
-        titulo: 'Agregar contrato',
-        tituloCargando: 'Agregando…',
-        onPress: () => void agregar(),
-      }}
-      enviando={enviando}
-      error={errorServidor}
+    <Pantalla
+      cabecera={
+        <CabeceraMomento
+          tema="menta"
+          titulo="Agrega otro contrato"
+          bajada="Con el código que te dieron"
+          dibujo="llave"
+          onVolver={volver}
+        />
+      }
+      pie={
+        <>
+          {errorServidor ? <Aviso mensaje={errorServidor} /> : null}
+          <Boton
+            titulo="Agregar"
+            tituloCargando="Agregando…"
+            cargando={enviando}
+            onPress={() => void agregar()}
+          />
+        </>
+      }
     >
-      <GrupoCampos>
+      <Grupo>
         <CampoAcceso
           etiqueta="Código de acceso"
           variante="codigo"
@@ -123,13 +125,13 @@ export default function AgregarContrato() {
           onSubmitEditing={() => void agregar()}
         />
         <Boton
-          titulo="Pegar código"
+          titulo="Pegar el código"
           icono="copiar"
-          variante="linea"
+          variante="secundario"
           deshabilitado={enviando}
           onPress={() => void pegar()}
         />
-      </GrupoCampos>
-    </Formulario>
+      </Grupo>
+    </Pantalla>
   );
 }

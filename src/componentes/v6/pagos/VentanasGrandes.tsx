@@ -15,10 +15,17 @@ interface Props {
   /** Con `onElegir`, cada mes es un botón que cambia lo que se ve debajo del edificio. */
   elegido?: string;
   onElegir?: (clave: string) => void;
+  /** Cómo se dice cada estado; el inquilino lo lee en segunda persona. */
+  textos?: Record<ClaseVentana, string>;
 }
 
 /** Los meses en ventanas de tres en fila, con su nombre debajo. El mes elegido lleva su nombre en ámbar. */
-export function VentanasGrandes({ meses, elegido, onElegir }: Props) {
+export function VentanasGrandes({
+  meses,
+  elegido,
+  onElegir,
+  textos = TEXTO_VENTANA,
+}: Props) {
   return (
     <View testID="ventanas-grandes" style={estilos.grilla}>
       {meses.map((m) => {
@@ -36,7 +43,7 @@ export function VentanasGrandes({ meses, elegido, onElegir }: Props) {
             </View>
           </>
         );
-        const etiqueta = `${m.nombre}: ${TEXTO_VENTANA[m.clase]}`;
+        const etiqueta = `${m.nombre}: ${textos[m.clase]}`;
         return onElegir ? (
           <Pressable
             key={m.clave}

@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { tipografiaV6, v6 } from '../../tema';
 import {
   type Comprobante,
   describirTamano,
@@ -10,11 +11,13 @@ import {
   prepararFoto,
 } from '../../utilidades/comprobante';
 import { elegirFoto, mensajeDeResultadoFoto, type OrigenFoto } from '../../utilidades/foto';
-import { colores, espaciado, radios, tintaAlfa } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { Icono, type NombreIcono } from '../iconos/Icono';
-import { Texto } from '../Texto';
+import { Enlace } from '../v6/Acciones';
+import { Boton } from '../v6/Boton';
+import { Dibujo } from '../v6/Dibujo';
+import { Celda, Cuadricula } from '../v6/Listas';
+import { Grupo } from '../v6/Pantalla';
+import { Apoyo } from '../v6/Textos';
 import { ImagenAmpliable } from '../VisorImagen';
 
 interface Props {
@@ -25,38 +28,8 @@ interface Props {
   error?: string;
 }
 
-/** Una de las tres opciones (maqueta Formulario): mosaico de 92 dp con su icono y su nombre. */
-function Opcion({
-  titulo,
-  icono,
-  deshabilitado,
-  onPress,
-}: {
-  titulo: string;
-  icono: NombreIcono;
-  deshabilitado: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: deshabilitado }}
-      disabled={deshabilitado}
-      onPress={onPress}
-      style={({ pressed }) => [
-        estilos.opcion,
-        deshabilitado && estilos.apagada,
-        pressed && estilos.presionada,
-      ]}
-    >
-      <Icono nombre={icono} tamano={24} grosor={1.7} />
-      <Texto variante="etiqueta">{titulo}</Texto>
-    </Pressable>
-  );
-}
-
 /**
- * Comprobante del pago (R4-A, maqueta Formulario): Cámara, Galería o PDF. La foto se reduce antes de
+ * Comprobante del pago (v6, pantalla 70): tomar la foto, escogerla o subir el PDF. La foto se reduce antes de
  * subir. Lo elegido se ve en una fila con la vista previa (la foto se amplía al tocarla), el nombre, el
  * peso y "Quitar". Si falta el permiso de la cámara o la galería se explica y, si se negó para siempre,
  * se ofrece abrir los ajustes.
@@ -113,31 +86,39 @@ export function SelectorComprobante({ valor, onCambio, deshabilitado = false, er
         esFoto ? 'toca para ampliar' : null,
       ]
         .filter(Boolean)
-        .join(' · ')
+        .join(', ')
     : '';
 
   return (
-    <View style={estilos.grupo}>
-      <View style={estilos.opciones}>
-        <Opcion
-          titulo="Cámara"
-          icono="camara"
-          deshabilitado={bloqueado}
-          onPress={() => void deFoto('camara')}
-        />
-        <Opcion
-          titulo="Galería"
-          icono="anadir"
-          deshabilitado={bloqueado}
-          onPress={() => void deFoto('galeria')}
-        />
-        <Opcion
-          titulo="PDF"
-          icono="documento"
-          deshabilitado={bloqueado}
-          onPress={() => void dePdf()}
-        />
-      </View>
+    <Grupo>
+      <Cuadricula columnas={3}>
+        {[
+          <Celda
+            key="camara"
+            titulo="Tomar foto"
+            dibujo="camara"
+            fondo={v6.colores.menta}
+            deshabilitada={bloqueado}
+            onPress={() => void deFoto('camara')}
+          />,
+          <Celda
+            key="galeria"
+            titulo="Elegir foto"
+            dibujo="celular"
+            fondo={v6.colores.menta}
+            deshabilitada={bloqueado}
+            onPress={() => void deFoto('galeria')}
+          />,
+          <Celda
+            key="pdf"
+            titulo="Subir PDF"
+            dibujo="recibosolo"
+            fondo={v6.colores.menta}
+            deshabilitada={bloqueado}
+            onPress={() => void dePdf()}
+          />,
+        ]}
+      </Cuadricula>
       {valor ? (
         <View style={estilos.elegido}>
           {esFoto ? (
@@ -156,32 +137,21 @@ export function SelectorComprobante({ valor, onCambio, deshabilitado = false, er
               />
             </ImagenAmpliable>
           ) : (
-            <View style={[estilos.miniatura, estilos.icono]}>
-              <Icono nombre="documento" tamano={24} grosor={1.7} />
-            </View>
+            <Dibujo nombre="recibosolo" />
           )}
           <View style={estilos.textos}>
-            <Texto variante="filaTitulo" numberOfLines={1}>
+            <Text numberOfLines={1} style={estilos.nombre}>
               {valor.nombreVisible}
-            </Texto>
-            {detalle ? (
-              <Texto variante="secundario" color={colores.textoSecundario}>
-                {detalle}
-              </Texto>
-            ) : null}
+            </Text>
+            {detalle ? <Apoyo>{detalle}</Apoyo> : null}
           </View>
-          <Pressable
-            accessibilityRole="button"
+          <Enlace
+            titulo="Quitar"
             accessibilityLabel="Quitar comprobante"
-            accessibilityState={{ disabled: bloqueado }}
-            disabled={bloqueado}
+            color={v6.colores.rojo}
+            deshabilitado={bloqueado}
             onPress={() => onCambio(null)}
-            style={estilos.quitar}
-          >
-            <Texto variante="etiqueta" color={colores.peligroTexto}>
-              Quitar
-            </Texto>
-          </Pressable>
+          />
         </View>
       ) : null}
       {preparando ? <Aviso tono="informacion" mensaje="Preparando el comprobante…" /> : null}
@@ -190,43 +160,17 @@ export function SelectorComprobante({ valor, onCambio, deshabilitado = false, er
         <Boton
           titulo="Abrir ajustes"
           variante="secundario"
-          ancho="completo"
           onPress={() => void Linking.openSettings().catch(() => undefined)}
         />
       ) : null}
       {error ? <Aviso mensaje={error} /> : null}
-    </View>
+    </Grupo>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: 10 },
-  opciones: { flexDirection: 'row', gap: 10 },
-  opcion: {
-    flex: 1,
-    height: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaciado.xs,
-    borderRadius: radios.medio,
-    borderWidth: 1,
-    borderColor: tintaAlfa(0.12),
-    backgroundColor: colores.superficie,
-  },
-  apagada: { opacity: 0.45 },
-  presionada: { backgroundColor: tintaAlfa(0.04) },
-  elegido: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: espaciado.sm,
-    padding: 10,
-    borderRadius: radios.medio,
-    borderWidth: 1,
-    borderColor: tintaAlfa(0.08),
-    backgroundColor: colores.superficie,
-  },
-  miniatura: { width: 56, height: 56, borderRadius: 12 },
-  icono: { backgroundColor: tintaAlfa(0.06), alignItems: 'center', justifyContent: 'center' },
+  elegido: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: v6.medidas.fila },
+  miniatura: { width: 62, height: 62, borderRadius: 17, backgroundColor: v6.colores.gris },
   textos: { flex: 1, minWidth: 0, gap: 2 },
-  quitar: { minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: espaciado.sm },
+  nombre: { ...tipografiaV6.fila, color: v6.colores.tinta },
 });

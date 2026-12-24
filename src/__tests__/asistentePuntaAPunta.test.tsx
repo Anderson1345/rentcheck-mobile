@@ -593,9 +593,9 @@ describe('arreglo preparado', () => {
     await tocar(raiz, 'Revisar solicitud');
     expect(mockNav.pila[1]).toEqual({ pathname: '/nueva-solicitud', params: { desde: 'asistente' } });
     expect(leerEntrega('ARREGLO')).toBeNull();
-    expect(campoDe(raiz, 'Descripción')?.props.value).toBe('Gotea la llave');
+    expect(campoDe(raiz, 'Cuéntale a tu arrendador')?.props.value).toBe('Gotea la llave');
     expect(mockSubir).not.toHaveBeenCalled();
-    await tocar(raiz, 'Enviar solicitud');
+    await tocar(raiz, 'Enviar');
     expect(mockSubir).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(mockSubir.mock.calls[0])).toContain('u-c2');
     await tocar(raiz, 'Volver al asistente');
@@ -619,8 +619,9 @@ describe('arreglo preparado', () => {
     const { raiz } = await abrir('/asistente', INQUILINO);
     await preguntar(raiz);
     const orden = raiz.root
-      .findAll((n) => typeof n.type === 'string' && typeof n.props.accessibilityLabel === 'string')
-      .map((n) => n.props.accessibilityLabel as string);
+      .findAll((n) => typeof n.type === 'string')
+      .map((n) => n.props.accessibilityLabel ?? n.props.children)
+      .filter((x): x is string => typeof x === 'string');
     const aviso = orden.indexOf(TEXTO_EMERGENCIA);
     expect(aviso).toBeGreaterThan(-1);
     expect(aviso).toBeLessThan(orden.findIndex((e) => e.startsWith('Asistente: ')));

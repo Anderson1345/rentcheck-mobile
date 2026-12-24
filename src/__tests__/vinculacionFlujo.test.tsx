@@ -198,7 +198,7 @@ describe('"ya tengo cuenta": del login a la vinculación, con el layout real', (
     expect(mockVincular).toHaveBeenCalledTimes(1);
     expect(mockVincular).toHaveBeenCalledWith('RC-AB3D-9KPX');
     const visibles = t.textos().join(' | ');
-    expect(visibles).toContain('Contrato agregado: Apto 302 · Calle 45 # 12-30.');
+    expect(visibles).toContain('Contrato agregado: Apto 302, Calle 45 # 12-30.');
     expect(visibles).not.toContain('Agregando tu contrato…');
     expect(t.m.pendiente.hayCodigoPendiente()).toBe(false);
   });

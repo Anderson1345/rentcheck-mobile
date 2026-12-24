@@ -4,7 +4,7 @@ import { OPCIONES_STACK } from '@/componentes/navegacion/opcionesStack';
 import { ContratoSeleccionadoProvider } from '@/inquilino/ContratoSeleccionado';
 
 // El acceso por rol lo protege el layout raíz (Stack.Protected). Las pestañas viven en (pestanas);
-// el resto va en la pila y pone su propia cabecera v5 (título y volver). El contrato seleccionado se comparte
+// el resto va en la pila y pone su propia cabecera (título y volver). El contrato seleccionado se comparte
 // con todas las pantallas del grupo y se pierde al salir de él.
 export default function LayoutInquilino() {
   return (
@@ -16,12 +16,20 @@ export default function LayoutInquilino() {
         <Stack.Screen name="mi-contrato/[id]/index" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/estado-cuenta" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/recibos" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/recibo" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/leer" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/fotos" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/paz-y-salvo" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/irme" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/terminacion" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/aviso" options={{ headerShown: false }} />
         <Stack.Screen name="mi-perfil" options={{ headerShown: false }} />
         <Stack.Screen name="asistente" options={{ headerShown: false }} />
         <Stack.Screen name="alertas" options={{ headerShown: false }} />
+        <Stack.Screen name="como-pagar" options={{ headerShown: false }} />
         <Stack.Screen name="reportar-pago" options={{ headerShown: false }} />
+        <Stack.Screen name="enviados" options={{ headerShown: false }} />
+        <Stack.Screen name="enviado/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="nueva-solicitud" options={{ headerShown: false }} />
         <Stack.Screen name="solicitud/[id]" options={{ headerShown: false }} />
       </Stack>

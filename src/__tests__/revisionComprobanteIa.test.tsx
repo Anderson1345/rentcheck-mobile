@@ -1,4 +1,4 @@
-// RP20-B (v5, RD5-7): la lectura con IA en Reportar pago. Es informativa (POST /pagos/leer-comprobante):
+// RP20-B (v6, pantallas 70 a 72): la lectura con IA en Reportar pago. Es informativa (POST /pagos/leer-comprobante):
 // se pide sola al elegir una foto, muestra el semáforo del servidor, llena lo que la persona no ha
 // escrito y nunca bloquea ni envía el reporte (POST /pagos).
 import type { ReactNode } from 'react';
@@ -30,6 +30,9 @@ import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
 import type { DatosSesion } from '../sesion/tipos';
 
 jest.setTimeout(60_000);
+
+/** Sin el nombre del arrendador en estas respuestas, la pantalla dice «tu arrendador». */
+const ENVIAR = 'Enviar a tu arrendador';
 
 const mockGet = jest.fn();
 const mockSubir = jest.fn();
@@ -211,7 +214,7 @@ const elegirFoto = (raiz: Raiz) => {
       saveAsync: jest.fn().mockResolvedValue({ uri, width: 800, height: 600 }),
     }),
   });
-  return pulsar(raiz, 'Galería');
+  return pulsar(raiz, 'Elegir foto');
 };
 const elegirPdf = (raiz: Raiz) => {
   mockDocumento.mockResolvedValue({
@@ -226,7 +229,7 @@ const elegirPdf = (raiz: Raiz) => {
       },
     ],
   });
-  return pulsar(raiz, 'PDF');
+  return pulsar(raiz, 'Subir PDF');
 };
 const fechaDelFormulario = (raiz: Raiz) => raiz.root.findAllByType(SelectorFecha)[0].props.valor;
 const cambiarFecha = (raiz: Raiz, fecha: string) =>
@@ -238,12 +241,9 @@ const hayTarjeta = (raiz: Raiz) =>
     .length > 0;
 
 /** Reporta el pago con lo que haya en el formulario. */
-const reportar = (raiz: Raiz) => pulsar(raiz, 'Enviar comprobante');
+const reportar = (raiz: Raiz) => pulsar(raiz, ENVIAR);
 const enviarDeshabilitado = (raiz: Raiz) =>
-  raiz.root.findAll(
-    (n) =>
-      n.props.accessibilityLabel === 'Enviar comprobante' && typeof n.props.onPress === 'function',
-  )[0].props.accessibilityState?.disabled;
+  botonDe(raiz, ENVIAR).props.accessibilityState?.disabled;
 
 beforeEach(() => {
   fijarReloj();
@@ -280,10 +280,10 @@ describe('RP20-B: la foto se lee sola', () => {
     expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(0);
 
     // PDF → foto (se lee) → PDF (no se vuelve a leer).
-    await pulsar(raiz, 'Cambiar archivo');
+    await pulsar(raiz, 'Cambiar el archivo');
     await elegirFoto(raiz);
     expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Cambiar la foto');
     await elegirPdf(raiz);
     expect(llamadasA('/pagos/leer-comprobante')).toHaveLength(1);
     expect(hayTarjeta(raiz)).toBe(false);
@@ -311,8 +311,8 @@ describe('RP20-B: la foto se lee sola', () => {
   it('sin monto escrito no manda monto_centavos', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirPdf(raiz);
-    await escribirEn(raiz, 'Monto pagado', '');
-    await pulsar(raiz, 'Cambiar archivo');
+    await escribirEn(raiz, 'Cuánto pagaste', '');
+    await pulsar(raiz, 'Cambiar el archivo');
     await elegirFoto(raiz);
     const extras = llamadasA('/pagos/leer-comprobante')[0][3];
     expect(extras).not.toHaveProperty('monto_centavos');
@@ -325,11 +325,7 @@ describe('RP20-B: la foto se lee sola', () => {
     await elegirFoto(raiz);
     respuestaLectura = () => new Promise((r) => (resolver = r));
     await act(async () => {
-      const volver = raiz.root.findAll(
-        (n) =>
-          n.props.accessibilityLabel === 'Volver a leer la foto' &&
-          typeof n.props.onPress === 'function',
-      )[0];
+      const volver = botonDe(raiz, 'Volver a leer la foto');
       volver.props.onPress();
       volver.props.onPress();
     });
@@ -442,7 +438,7 @@ describe('RP20-B: tarjeta del resultado', () => {
     await elegirFoto(raiz);
     expect(hayTarjeta(raiz)).toBe(true);
     respuestaLectura = () => new Promise(() => undefined);
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Cambiar la foto');
     await elegirFoto(raiz);
     expect(hayTarjeta(raiz)).toBe(false);
     expect(todo(raiz)).not.toContain('Todo coincide');
@@ -451,9 +447,9 @@ describe('RP20-B: tarjeta del resultado', () => {
   it('soltar la foto borra el resultado y el botón de envío', async () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Cambiar la foto');
     expect(hayTarjeta(raiz)).toBe(false);
-    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(false);
+    expect(hayBoton(raiz, ENVIAR)).toBe(false);
   });
 
   it('una respuesta que llega tarde para la foto anterior no se muestra', async () => {
@@ -461,8 +457,8 @@ describe('RP20-B: tarjeta del resultado', () => {
     respuestaLectura = () => new Promise((r) => (resolver = r));
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
-    await pulsar(raiz, 'Escribir los datos a mano');
-    await pulsar(raiz, 'Cambiar foto');
+    await pulsar(raiz, 'Prefiero escribirlos yo');
+    await pulsar(raiz, 'Cambiar la foto');
     await elegirFoto(raiz);
     await act(async () => resolver(lecturaBase));
     await esperar();
@@ -484,27 +480,27 @@ describe('RP20-B: los datos leídos quedan prellenados', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
     expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
-    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.400.000');
+    expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.400.000');
     expect(fechaDelFormulario(raiz)).toBe('2026-10-01');
     // Nada se envía solo.
     expect(alerta).not.toHaveBeenCalled();
     expect(llamadasA('/pagos')).toHaveLength(0);
 
     // La persona puede corregirlos.
-    await escribirEn(raiz, 'Monto pagado', '1450000');
-    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.450.000');
+    await escribirEn(raiz, 'Cuánto pagaste', '1450000');
+    expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.450.000');
   });
 
   it('no pisa lo que la persona escribió: monto y fecha escritos se quedan', async () => {
     respuestaLectura = () => Promise.resolve(leida);
     const { raiz } = await montar(<ReportarPago />);
     await elegirPdf(raiz);
-    await escribirEn(raiz, 'Monto pagado', '1450000');
+    await escribirEn(raiz, 'Cuánto pagaste', '1450000');
     await cambiarFecha(raiz, '2026-09-30');
-    await pulsar(raiz, 'Cambiar archivo');
+    await pulsar(raiz, 'Cambiar el archivo');
     await elegirFoto(raiz);
     expect(hayTarjeta(raiz)).toBe(true);
-    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.450.000');
+    expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.450.000');
     expect(fechaDelFormulario(raiz)).toBe('2026-09-30');
   });
 
@@ -512,10 +508,10 @@ describe('RP20-B: los datos leídos quedan prellenados', () => {
     respuestaLectura = () => Promise.resolve(leida);
     const { raiz } = await montar(<ReportarPago />);
     await elegirPdf(raiz);
-    await escribirEn(raiz, 'Monto pagado', '1450000');
-    await pulsar(raiz, 'Cambiar archivo');
+    await escribirEn(raiz, 'Cuánto pagaste', '1450000');
+    await pulsar(raiz, 'Cambiar el archivo');
     await elegirFoto(raiz);
-    expect(campoDe(raiz, 'Monto pagado')?.props.value).toBe('1.450.000');
+    expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.450.000');
     expect(fechaDelFormulario(raiz)).toBe('2026-10-01');
   });
 
@@ -552,7 +548,7 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
     );
     await reportar(raiz);
     expect(llamadasA('/pagos')).toHaveLength(1);
-    expect(todo(raiz)).toContain('Comprobante enviado');
+    expect(todo(raiz)).toContain('Listo, ya lo enviaste');
   });
 
   it('429 sin espera (cuota agotada): mensaje general', async () => {
@@ -611,6 +607,6 @@ describe('RP20-B: errores de la revisión (el reporte sigue disponible)', () => 
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
     expect(textosDe(raiz)).toContain(mensaje);
-    expect(hayBoton(raiz, 'Enviar comprobante')).toBe(true);
+    expect(hayBoton(raiz, ENVIAR)).toBe(true);
   });
 });

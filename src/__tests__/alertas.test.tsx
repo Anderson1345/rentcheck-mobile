@@ -583,8 +583,7 @@ describe('la campana está en la cabecera de cada rol', () => {
       sesionInquilino,
     );
     await esperar();
-    const campana = raiz.root.findByType(BotonIcono);
-    expect(campana.props.icono).toBe('alerta');
-    expect(campana.props.conPunto).toBe(true);
+    expect(botonDe(raiz, 'Avisos').props.accessibilityLabel).toBe('Avisos, hay sin leer');
+    expect(raiz.root.findAll((n) => n.props.testID === 'punto-avisos').length).toBeGreaterThan(0);
   });
 });

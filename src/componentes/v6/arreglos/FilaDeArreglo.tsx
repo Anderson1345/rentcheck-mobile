@@ -19,7 +19,7 @@ export function ImagenDeArreglo({
   renovar,
   tamano = 62,
 }: {
-  arreglo: SolicitudArrendador;
+  arreglo: Pick<SolicitudArrendador, 'descripcion' | 'adjunto_tipo' | 'adjunto_url'>;
   renovar: () => void;
   tamano?: 62 | 72;
 }) {

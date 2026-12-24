@@ -1,92 +1,53 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { CabeceraContrato } from '@/componentes/v5/inquilino/CabeceraContrato';
-import { Boton } from '@/componentes/v5/Boton';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import {
-  AvisoVinculacionPendiente,
-  EsqueletoMiPanel,
-} from '@/componentes/inquilino/PortalInquilino';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { CampanaAlertas } from '@/componentes/alertas/CampanaAlertas';
+import { useAvisoVinculacionPendiente } from '@/componentes/inquilino/PortalInquilino';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { InicioContrato } from '@/componentes/v5/inquilino/InicioContrato';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { SinContrato, useArrastrarInquilino } from '@/componentes/v6/inquilino/Compartido';
+import { InicioContrato } from '@/componentes/v6/inquilino/InicioContrato';
+import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { clavesInquilino } from '@/consultas/inquilino';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
+import { primerNombre } from '@/pagos/presentacion';
 import { useSesion } from '@/sesion/SesionProvider';
-import { espaciado, v5 } from '@/tema';
 
-// Entrada del inquilino (v5, RD5-7): el contrato elegido y la campana; debajo, cómo va su mes y qué
-// hacer (ver InicioContrato).
+// Inicio del inquilino (v6, pantalla 68): cómo va su mes y qué hacer (ver InicioContrato).
 export default function MiPanel() {
-  const router = useRouter();
-  const cliente = useQueryClient();
-  const { top, bottom } = useSafeAreaInsets();
   const { usuario } = useSesion();
-  const { lista, contratoId, contrato } = useContratoSeleccionado();
-  const [refrescando, setRefrescando] = useState(false);
+  const { lista, contrato } = useContratoSeleccionado();
+  const { refrescando, onRefrescar } = useArrastrarInquilino();
+  const vinculacion = useAvisoVinculacionPendiente();
   useRefrescarAlEnfocar(lista);
 
-  async function arrastrar() {
-    setRefrescando(true);
-    try {
-      // "inquilino" incluye panel, detalle, estado de cuenta, pagos, recibos y alertas del inquilino.
-      await cliente.invalidateQueries({ queryKey: clavesInquilino.todos });
-    } finally {
-      setRefrescando(false);
-    }
+  const nombre = primerNombre(usuario?.nombre ?? '');
+  const saludo = nombre ? `Hola, ${nombre}` : 'Hola';
+  if (contrato !== null) {
+    return (
+      <InicioContrato
+        key={contrato.id}
+        contrato={contrato}
+        saludo={saludo}
+        arriba={vinculacion}
+        refrescando={refrescando}
+        onRefrescar={onRefrescar}
+      />
+    );
   }
-
   return (
-    <View style={estilos.pantalla}>
-      <View style={[estilos.cabecera, { paddingTop: top + 20 }]}>
-        <CabeceraContrato contrato={contrato} nombre={usuario?.nombre} mostrarCampana />
-      </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-        contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + espaciado.xl }]}
-      >
-        <View style={estilos.margen}>
-          <AvisoSinConexion hayDatos={contrato !== null} />
-          <AvisoVinculacionPendiente />
-        </View>
-        {lista.data === undefined && lista.isPending ? (
-          <View style={estilos.margen}>
-            <EsqueletoMiPanel />
-          </View>
-        ) : lista.data === undefined ? (
-          <View style={estilos.margen}>
-            <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
-          </View>
-        ) : contratoId === null || contrato === null ? (
-          <View style={estilos.margen}>
-            <EstadoMensaje
-              titulo="Aún no tienes contratos"
-              mensaje="Agrega tu contrato con el código que te dio tu arrendador."
-            >
-              <Boton
-                titulo="Agregar contrato con código"
-                onPress={() => router.push('/agregar-contrato')}
-              />
-            </EstadoMensaje>
-          </View>
-        ) : (
-          <InicioContrato key={contratoId} contrato={contrato} />
-        )}
-      </ScrollView>
-    </View>
+    <Pantalla
+      enPestana
+      refrescando={refrescando}
+      onRefrescar={onRefrescar}
+      cabecera={
+        <CabeceraMomento
+          tema="ambar"
+          raiz={saludo}
+          derecha={<CampanaAlertas rol="inquilino" variante="pildora" />}
+        />
+      }
+    >
+      <AvisoSinConexion hayDatos={false} />
+      {vinculacion}
+      <SinContrato />
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({
-  cabecera: { paddingHorizontal: 22, paddingBottom: 12, gap: 4 },
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { gap: espaciado.lg, flexGrow: 1 },
-  margen: { paddingHorizontal: 22 },
-});
