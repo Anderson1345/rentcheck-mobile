@@ -90,6 +90,56 @@ export function BarraOpciones<C extends string>({
   );
 }
 
+interface PropsOpciones<C extends string> {
+  opciones: readonly { clave: C; etiqueta: string; detalle?: string }[];
+  elegida: C | null;
+  onElegir: (clave: C) => void;
+  /** Qué se está eligiendo («¿Cuánto tiempo más?»). */
+  accessibilityLabel: string;
+  testID?: string;
+}
+
+/** Pocas opciones, de a dos por fila; cada una puede explicarse en una segunda línea. */
+export function Opciones<C extends string>({
+  opciones,
+  elegida,
+  onElegir,
+  accessibilityLabel,
+  testID = 'opciones',
+}: PropsOpciones<C>) {
+  return (
+    <View
+      testID={testID}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
+      style={estilos.sueltas}
+    >
+      {opciones.map((o) => {
+        const activa = o.clave === elegida;
+        return (
+          <Pressable
+            key={o.clave}
+            testID={`${testID}-${o.clave}`}
+            accessibilityRole="radio"
+            accessibilityLabel={o.etiqueta}
+            accessibilityHint={o.detalle}
+            accessibilityState={{ checked: activa }}
+            onPress={() => onElegir(o.clave)}
+            style={[estilos.suelta, estilos.dePares, activa && estilos.sueltaElegida]}
+          >
+            <Text style={[estilos.textoParte, activa && { color: c.sobreTinta }]}>{o.etiqueta}</Text>
+            {o.detalle ? (
+              <Text style={[estilos.detalleOpcion, activa && { color: c.sobreTinta }]}>
+                {o.detalle}
+              </Text>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 interface PropsRadio {
   titulo: string;
   detalle?: string;
@@ -231,6 +281,8 @@ const estilos = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: c.relleno,
   },
+  dePares: { flexBasis: '45%' },
+  detalleOpcion: { ...tipografiaV6.chica, textAlign: 'center', color: c.apoyo },
   sueltaElegida: { backgroundColor: c.tinta },
   textoParte: { ...tipografiaV6.etiqueta, textAlign: 'center', color: '#3C4743' },
   radio: {

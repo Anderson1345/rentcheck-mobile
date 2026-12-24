@@ -1,9 +1,9 @@
-// «Cambiar o terminar» (v5): un botón que abre la hoja con las opciones de siempre (opcionesContrato). Las que
-// tienen formulario llevan a su pantalla; cancelar el aviso se confirma con la alerta de siempre; cancelar un
-// contrato programado pide la casilla en la misma hoja.
+// «Cambiar o terminar» (v6, pantalla 44): una fila que abre la hoja con lo que el servidor permite hoy
+// (opcionesContrato). Lo que tiene formulario lleva a su pantalla; cancelar el aviso se confirma con la alerta de
+// siempre; cancelar un contrato por empezar pide la casilla en la misma hoja.
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   cancelarAvisoNoRenovacion,
@@ -17,16 +17,16 @@ import {
   TEXTO_CANCELAR_PROGRAMADO,
 } from '../../../contratos/opcionesV5';
 import { useAccionContrato } from '../../../contratos/useAccionContrato';
-import { fuentes, v5 } from '../../../tema';
+import { enumerar } from '../../../pagos/presentacion';
 import { Aviso } from '../../Aviso';
 import { confirmarAccion, MensajeAccion } from '../../contratos/AccionesContrato';
 import { HojaInferior } from '../../v2/HojaInferior';
 import { Boton } from '../Boton';
-import { BotonTexto } from '../BotonTexto';
-import { Ceja } from '../Ceja';
-import { IconoV5 } from '../iconos/IconoV5';
-import { Titular } from '../Titular';
-import { PieAcuerdo } from './PieDecision';
+import type { NombreDibujo } from '../dibujos';
+import { AvisoV6, Fila } from '../Listas';
+import { Grupo } from '../Pantalla';
+import { Cuerpo, Seccion } from '../Textos';
+import { PieDecision } from './PieDecision';
 
 const RUTAS = {
   incremento: '/contrato/[id]/incremento',
@@ -36,6 +36,30 @@ const RUTAS = {
   corregir: '/contrato/[id]/corregir',
   corregirInquilino: '/contrato/[id]/corregir-inquilino',
 } as const;
+
+const DIBUJO: Record<ClaveOpcion, NombreDibujo> = {
+  incremento: 'subir',
+  prorroga: 'calendario',
+  darAviso: 'calendario_x',
+  cancelarAviso: 'calendario_ok',
+  solicitarTerminacion: 'caja',
+  confirmarTerminacion: 'caja',
+  cancelarTerminacion: 'caja',
+  corregir: 'lapiz',
+  corregirInquilino: 'cedula',
+  cancelarProgramado: 'calendario_x',
+};
+
+/** Lo que dice la fila que abre la hoja: solo lo que de verdad se puede hoy. */
+const EN_CORTO: Partial<Record<ClaveOpcion, string>> = {
+  incremento: 'subir',
+  prorroga: 'alargar',
+  corregir: 'corregir',
+  darAviso: 'no renovar',
+  solicitarTerminacion: 'terminar',
+  cancelarAviso: 'cancelar el aviso',
+  cancelarProgramado: 'cancelar',
+};
 
 const navega = (clave: ClaveOpcion): clave is keyof typeof RUTAS => clave in RUTAS;
 
@@ -56,6 +80,8 @@ export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
   const opciones = opcionesContrato(contrato).filter((o) => o.donde === 'hoja');
   const cambios = opciones.filter((o) => !o.legal);
   const legales = opciones.filter((o) => o.legal);
+  const enCorto = opciones.flatMap((o) => EN_CORTO[o.clave] ?? []);
+  const resumen = enumerar(enCorto.slice(0, 3));
 
   function cerrar() {
     setAbierta(false);
@@ -82,7 +108,15 @@ export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
   }
 
   return (
-    <View style={estilos.grupo}>
+    <>
+      {opciones.length > 0 ? (
+        <Fila
+          dibujo="calendario"
+          titulo="Cambiar o terminar"
+          detalle={resumen.charAt(0).toUpperCase() + resumen.slice(1)}
+          onPress={() => setAbierta(true)}
+        />
+      ) : null}
       {[aviso, programado].map((accion, indice) => (
         <MensajeAccion
           key={indice}
@@ -94,23 +128,20 @@ export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
         />
       ))}
       {aviso.fase === 'exito' ? <Aviso tono="exito" mensaje="Aviso cancelado." /> : null}
-      {opciones.length > 0 ? (
-        <Boton titulo="Cambiar o terminar" variante="linea" onPress={() => setAbierta(true)} />
-      ) : null}
       <HojaInferior
         testID="hoja-cambiar"
         visible={abierta && opciones.length > 0}
         onCerrar={cerrar}
-        accessibilityLabel="Cambiar o terminar el contrato"
+        accessibilityLabel="¿Qué quieres hacer?"
       >
         {porCancelar ? (
-          <View style={estilos.grupo}>
-            <Ceja color={v5.colores.ladrilloTexto}>Tiene efecto legal</Ceja>
-            <Titular nivel="seccion">Cancelar contrato</Titular>
-            <Text style={estilos.explicacion}>{TEXTO_CANCELAR_PROGRAMADO}</Text>
-            <PieAcuerdo
+          <Grupo>
+            <Seccion>¿Cancelar este contrato?</Seccion>
+            <Cuerpo>{TEXTO_CANCELAR_PROGRAMADO}</Cuerpo>
+            <PieDecision
               titulo="Cancelar este contrato"
-              variante="ladrillo"
+              variante="rojo"
+              icono="cerrar"
               marcada={marcada}
               onMarcar={setMarcada}
               enviando={ocupado(programado.fase)}
@@ -120,34 +151,45 @@ export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
                 void programado.iniciar(() => cancelarProgramado(contrato.id));
               }}
             />
-            <BotonTexto titulo="Volver a las opciones" onPress={() => setPorCancelar(false)} />
-          </View>
+            <Boton
+              titulo="Volver a las opciones"
+              variante="secundario"
+              icono="atras"
+              onPress={() => setPorCancelar(false)}
+            />
+          </Grupo>
         ) : (
           <View style={estilos.grupos}>
             {cambios.length > 0 ? (
-              <Grupo
+              <Opciones
                 testID="cambiar-contrato"
-                titulo="Cambiar el contrato"
+                titulo="Seguir con cambios"
                 opciones={cambios}
                 onElegir={elegir}
               />
             ) : null}
             {legales.length > 0 ? (
-              <Grupo
-                testID="accion-legal"
-                titulo="Acción con efecto legal"
-                opciones={legales}
-                onElegir={elegir}
-              />
+              <>
+                <Opciones
+                  testID="accion-legal"
+                  titulo="Terminar"
+                  opciones={legales}
+                  onElegir={elegir}
+                />
+                <AvisoV6
+                  dibujo="escudo"
+                  texto="Terminar tiene efecto legal. Antes de confirmar te mostramos qué va a pasar."
+                />
+              </>
             ) : null}
           </View>
         )}
       </HojaInferior>
-    </View>
+    </>
   );
 }
 
-function Grupo({
+function Opciones({
   testID,
   titulo,
   opciones,
@@ -159,44 +201,24 @@ function Grupo({
   onElegir: (clave: ClaveOpcion) => void;
 }) {
   return (
-    <View testID={testID}>
-      <Ceja color={opciones[0].legal ? v5.colores.ladrilloTexto : undefined}>{titulo}</Ceja>
-      {opciones.map((o) => (
-        <Pressable
-          key={o.clave}
-          testID={`opcion-${o.clave}`}
-          accessibilityRole="button"
-          accessibilityLabel={o.titulo}
-          accessibilityHint={o.explicacion}
-          onPress={() => onElegir(o.clave)}
-          style={({ pressed }) => [estilos.opcion, pressed && estilos.presionada]}
-        >
-          <View style={estilos.textos}>
-            <Text style={[estilos.titulo, o.legal && estilos.legal]}>{o.titulo}</Text>
-            <Text style={estilos.explicacion}>{o.explicacion}</Text>
-          </View>
-          <IconoV5 nombre="adelante" tamano={18} />
-        </Pressable>
-      ))}
-    </View>
+    <Grupo testID={testID}>
+      <Seccion>{titulo}</Seccion>
+      <View>
+        {opciones.map((o) => (
+          <Fila
+            key={o.clave}
+            testID={`opcion-${o.clave}`}
+            dibujo={DIBUJO[o.clave]}
+            titulo={o.titulo}
+            detalle={o.explicacion}
+            onPress={() => onElegir(o.clave)}
+          />
+        ))}
+      </View>
+    </Grupo>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { gap: 10 },
-  grupos: { gap: 20 },
-  opcion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 60,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: v5.colores.divisor,
-  },
-  presionada: { opacity: 0.7 },
-  textos: { flex: 1, minWidth: 0 },
-  titulo: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },
-  legal: { color: v5.colores.ladrilloTexto },
-  explicacion: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
+  grupos: { gap: 24 },
 });

@@ -1,10 +1,11 @@
-// Contratos v5: el estado de pago en texto de la lista, y en el documento: sin depósito en vivienda,
+// Contratos v6: la línea de cada fila de la lista, y en el contrato: sin depósito en vivienda,
 // «Confirmar» y «Cancelar» solo con su permiso, y la hoja «Cambiar o terminar».
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import Lista from '../../../../../app/(arrendador)/(pestanas)/contratos-arrendador';
+import Documentos from '../../../../../app/(arrendador)/contrato/[id]/documentos';
 import Detalle from '../../../../../app/(arrendador)/contrato/[id]/index';
 import type {
   ContratoDetalle,
@@ -14,7 +15,7 @@ import type {
 import { contratoListaEjemplo } from '../../../../pruebas/datosContratos';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../../../../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../../../../pruebas/reloj';
-import { v5 } from '../../../../tema';
+import { v6 } from '../../../../tema';
 
 jest.setTimeout(60_000);
 
@@ -130,7 +131,7 @@ describe('Lista de contratos', () => {
       ...extra,
     });
 
-  it('estado de pago en texto, vigencia, canon, dirección y «aún no entra con su código»', async () => {
+  it('una línea por contrato: unidad y hasta cuándo; solo la mora va en rojo', async () => {
     lista = [
       fila('a', { estado_pago: 'AL_DIA' }, 'Ana Gil'),
       fila('b', { estado_pago: 'EN_MORA' }, 'Beto Ruiz'),
@@ -138,50 +139,38 @@ describe('Lista de contratos', () => {
       fila('d', { estado_pago: 'PENDIENTE', vinculado: false }, 'Dora Paz'),
     ];
     const { raiz } = await montar(<Lista />);
-    const estados = porTestID(raiz, 'estado-fila');
-    expect(estados.map((n) => n.props.children)).toEqual([
-      'Al día',
-      'Con saldo vencido',
-      'Sin cobros todavía',
-    ]);
-    expect(estados.map((n) => StyleSheet.flatten(n.props.style).color)).toEqual([
-      v5.colores.textoTer,
-      v5.colores.ladrilloTexto,
-      v5.colores.textoTer,
-    ]);
-    const textos = textosDe(raiz);
-    expect(textos).not.toContain('Aún no entra con su código');
-    expect(textos).toContain('4 contratos');
-    expect(textos).toContain('ene 2026 → dic 2026');
-    expect(textos).toContain('$2.500.000');
-    expect(textos).toContain('Apto 302 · Calle 45 #12-30');
+    const color = (texto: string) =>
+      StyleSheet.flatten(
+        raiz.root.findAll((n) => typeof n.type === 'string' && n.props.children === texto)[0].props
+          .style,
+      ).color;
+    expect(textosDe(raiz)).toContain('4 activos');
+    expect(color('Apto 302. Tiene saldo vencido')).toBe(v6.colores.rojo);
+    expect(color('Apto 302, hasta diciembre de 2026')).toBe(v6.colores.apoyo);
+    expect(textosDe(raiz)).toContain('Apto 302, hasta diciembre de 2026. Aún no ha entrado');
+    const lector = porTestID(raiz, 'fila-contrato').map((n) => n.props.accessibilityLabel);
+    expect(lector).toHaveLength(4);
+    for (const texto of lector) expect(texto).toContain('$2.500.000 al mes');
     expect(mockGet.mock.calls.map((c) => c[0])).not.toContain('/contratos/a/estado-cuenta');
-
-    await act(async () =>
-      raiz.root
-        .find((n) => n.props.accessibilityLabel === 'Sin vincular, 1' && !!n.props.onPress)
-        .props.onPress(),
-    );
-    expect(textosDe(raiz)).toContain('Aún no entra con su código');
   });
 });
 
 describe('Documento del contrato', () => {
   it('vivienda: nunca muestra depósito; local: solo si es mayor que 0', async () => {
     detalle = { ...DETALLE, deposito_centavos: 500_000_000 };
-    let { raiz } = await montar(<Detalle />);
+    let { raiz } = await montar(<Documentos />);
     expect(textosDe(raiz).join('|')).not.toContain('Depósito');
 
     detalle = { ...DETALLE, tipo_plantilla: 'LOCAL_COMERCIAL', deposito_centavos: 500_000_000 };
-    ({ raiz } = await montar(<Detalle />));
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Depósito', '$5.000.000']));
+    ({ raiz } = await montar(<Documentos />));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Depósito', '$5.000.000.']));
 
     detalle = { ...DETALLE, tipo_plantilla: 'LOCAL_COMERCIAL', deposito_centavos: 0 };
-    ({ raiz } = await montar(<Detalle />));
+    ({ raiz } = await montar(<Documentos />));
     expect(textosDe(raiz).join('|')).not.toContain('Depósito');
   });
 
-  it('terminación en curso: «Confirmar» y «Cancelar» solo con su permiso', async () => {
+  it('terminación en curso: «Revisar» y «Cancelar» solo con su permiso', async () => {
     const hay = (raiz: Raiz) => [
       porTestID(raiz, 'confirmar-terminacion').length > 0,
       porTestID(raiz, 'cancelar-terminacion').length > 0,
@@ -195,7 +184,7 @@ describe('Documento del contrato', () => {
     detalle = conTerminacion({ puede_confirmar: true });
     ({ raiz } = await montar(<Detalle />));
     expect(hay(raiz)).toEqual([true, false]);
-    await pulsar(raiz, 'Confirmar terminación');
+    await pulsar(raiz, 'Revisar la solicitud');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/terminacion',
       params: { id: 'c1' },

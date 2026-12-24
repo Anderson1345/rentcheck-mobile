@@ -176,5 +176,55 @@ Nuevas: `precioSugerido`, `precio/precio`, `mantenimiento/presentacion`, `v6/con
 ### Verificación
 `tsc` y `lint` limpios. Pruebas de lo tocado, en verde: 82 suites de `src/` (1324 pruebas) y las de pantallas de inmuebles, unidades, precio, arreglos, cuenta, contratos, portal, asistente e Inicio. La suite completa toca al cerrar F5. No se ha visto en un teléfono.
 
+## F4 · Contratos — hecha
+Pantallas 37–53.
+
+| Pantalla | Archivo | Qué quedó |
+|---|---|---|
+| Contratos (37) | `(pestanas)/contratos-arrendador` | Activos, por empezar y terminados, sin pestañas; «Tienes uno a medias»; buscador. `?filtro=` sigue sirviendo y ofrece «Ver todos los contratos» |
+| Un contrato (38) y terminado (43) | `contrato/[id]` | Cuánto paga y hasta qué día, el avance del plazo, llamar y escribir, y las filas a pagos, contrato, código, fotos, paz y salvo y cambios |
+| El contrato (39) | `contrato/[id]/documentos` | Todos los datos en papel, el PDF, los otrosíes y generar lo que falte |
+| Código para entrar (40) | `contrato/[id]/acceso` | Código, QR, enviar, copiar y crear uno nuevo |
+| Fotos (41) | `contrato/[id]/inventario` | Al entregar y al devolver, por lugares |
+| Paz y salvo (42) | `contrato/[id]/paz-y-salvo` (nueva) | Con deuda lleva a lo que debe; si no, se crea |
+| Cambiar o terminar (44) | hoja en `contrato/[id]` | Seguir con cambios y Terminar |
+| Subir, alargar, no renovar, terminar, aceptar (45–50) | `incremento`, `prorroga`, `aviso`, `terminacion` | Qué va a pasar, en pasos, antes de decidir |
+| Corregir (51, 52) y resultados (53) | `corregir`, `corregir-inquilino`, `v6/contratos/ResultadoAccion` | Los mismos campos y reglas |
+
+### Decisiones y diferencias con la maqueta
+- «Cambiar o terminar» es una hoja y no una pantalla nueva: así no hay una ruta más que mantener y se conserva la confirmación de cancelar un contrato por empezar.
+- La casilla «Entiendo lo que esto significa» se conserva también en subir y alargar, aunque la maqueta solo la pone en los pasos legales: ya existía.
+- El PDF tiene un solo botón, «Ver o enviar el PDF»: el teléfono lo abre desde el mismo menú con el que se comparte.
+- El recordatorio de cobro sale del contrato: «Escribir» lleva a Cobrar si la persona debe (horario, una vez al día y número válido se aplican allá).
+- Se agrega la fila «Pagos y recibos», que la maqueta no trae y era una función.
+- El paz y salvo creado se avisa en la misma pantalla, con su fila para enviarlo.
+- Partes, garantías, reglas, cómo se paga y subidas salen del detalle: ahora se leen en el contrato en papel.
+- `terminacion` y `aviso` del inquilino comparten estas piezas y ya tienen el aspecto v6; su versión de solo lectura toca en F6.
+
+### Error que salió al revisar (corregido)
+- El asistente llevaba «Ver paz y salvo» a los documentos del contrato, donde ya no está. Ahora abre su pantalla. Lo cubre `asistente/acciones`.
+
+### Borrado
+`v5/contratos/` completo (`MesaDecision`, `textos`; lo demás se mudó a `v6/contratos/`), `v5/nuevo-contrato/TarjetaCodigo`, `FilaPeriodo`. En `contratos/lectura`: `FILTROS`, `conteosFiltros`, `filtroInicial`, `proximosPagos`. En `contratos/acciones`: `textoResumenSolicitud`.
+
+### Pruebas existentes modificadas
+| Archivo | Cambio | Motivo |
+|---|---|---|
+| `src/__tests__/contratosLectura` | Grupos en lugar de pestañas. Los datos del contrato se comprueban en papel. Del recordatorio queda a dónde lleva «Escribir»; mensaje, horario, una vez al día y número válido siguen en `cobrarArrendador` y `recordatorioCobro` | Pantallas 37–40, 43 |
+| `src/__tests__/accionesContrato`, `accionesContratoRediseno`, `vistasPrevias` | Títulos nuevos; el resumen se lee de los pasos y la cabecera. Se conservan cuerpos enviados, casilla, tope legal, carrera de vistas previas, doble toque, 409, 403, 404 y sin respuesta | Pantallas 44–47 |
+| `src/__tests__/terminacionCorreccion` | «Revisar la solicitud», «Cancelar mi solicitud», «Aceptar» y campos nuevos. El motivo se comprueba en su campo | Pantallas 48–52 |
+| `src/__tests__/pazYSalvoArrendador` | Se muda a su pantalla; entran con deuda, por revisar y cuenta que no carga | Pantalla 42 |
+| `src/__tests__/inventarioContrato` | Títulos; las fotos se cuentan por su dirección, porque los lugares ahora son dibujos | Pantalla 41 |
+| `src/__tests__/portalAcciones`, `miContratoRecibos`, `recibosInquilino` | Textos | Piezas compartidas con el inquilino |
+| `src/__tests__/asistenteContrato`, `navegacionArrendador` | Un texto cada una | Código para entrar y botón de Contratos |
+| `src/asistente/__tests__/acciones` | Destino del paz y salvo | Pantalla nueva |
+| `v6/contratos/__tests__/*` (antes en `v5`) | Textos, «resultado» en lugar de «sello», depósito en el papel. Los 240 casos de opciones no cambian | Se mudaron con sus piezas |
+| `src/contratos/__tests__/lectura`, `src/inquilino/__tests__/portal` | Salen los casos de las funciones borradas | Ya no se usan |
+
+Nuevas: `contratos/presentacion`, `v6/contratos/piezasContrato`.
+
+### Verificación
+`tsc` y `lint` limpios. En verde, por archivos: las pruebas de `src/contratos`, `src/inquilino`, `src/asistente` y `src/componentes/v6`, y las de pantallas de contratos, paz y salvo, fotos, portal, asistente y navegación. La suite completa toca al cerrar F5. No se ha visto en un teléfono.
+
 ## Siguiente paso
-F4: contratos, pantallas 37–53. Los textos legales se copian exactos del código.
+F5: nuevo contrato, pantallas 54–67 (LEEME §6). El cuerpo de `POST /contratos` no cambia.

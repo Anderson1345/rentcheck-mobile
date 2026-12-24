@@ -15,8 +15,8 @@ import {
   ConfirmarTerminacion,
   SolicitarTerminacion,
   textoConfirmada,
-} from '@/componentes/v5/contratos/AccionesLegales';
-import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
+} from '@/componentes/v6/contratos/AccionesLegales';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
 import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
@@ -77,7 +77,7 @@ function Solicitar({ contrato }: { contrato: ContratoInquilinoDetalle }) {
   const arrendador = contrato.arrendador?.nombre;
   if (accion.fase === 'exito') {
     return (
-      <ResultadoAccion titulo="Solicitud enviada">
+      <ResultadoAccion dibujo="sobre" titulo="Solicitud enviada">
         <LineaResultado>
           {`${arrendador ?? 'Tu arrendador'} debe confirmarla. Hasta entonces el contrato sigue igual.`}
         </LineaResultado>
@@ -107,7 +107,11 @@ function Confirmar({ contrato }: { contrato: ContratoInquilinoDetalle }) {
   );
   const unidad = useNombreDeUnidad(id);
   if (accion.fase === 'exito') {
-    return <ResultadoAccion sello titulo={textoConfirmada(accion.despues, contrato)} />;
+    return (
+      <ResultadoAccion dibujo="caja" titulo="Aceptaste la solicitud">
+        <LineaResultado>{textoConfirmada(accion.despues, contrato)}</LineaResultado>
+      </ResultadoAccion>
+    );
   }
   return (
     <ConfirmarTerminacion

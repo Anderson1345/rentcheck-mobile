@@ -1,11 +1,11 @@
-// Paz y salvo del arrendador (N1-A): lista en Documentos del contrato, emisión con confirmación
+// Paz y salvo del arrendador (N1-A; en la v6 tiene su propia pantalla): lista, emisión con confirmación
 // (201 nuevo, 200 ya existía), cada 409 con su mensaje, doble toque = una petición y "sin respuesta"
 // que vuelve a leer la lista antes de dejar reintentar. La app no decide si procede: lo dice el servidor.
 import * as Linking from 'expo-linking';
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
-import Documentos from '../../app/(arrendador)/contrato/[id]/documentos';
+import PazYSalvo from '../../app/(arrendador)/contrato/[id]/paz-y-salvo';
 import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -73,11 +73,20 @@ const doc = (id: string, etiqueta: string, extra: Record<string, unknown> = {}) 
   ...extra,
 });
 
-const datos: { estado: string; lista: unknown[]; fresco: unknown } = {
+const datos: { estado: string; lista: unknown[]; fresco: unknown; cuenta: unknown } = {
   estado: 'ACTIVO',
   lista: [],
   fresco: null,
+  cuenta: null,
 };
+const periodo = (mes: string, estado: string) => ({
+  id: `p-${mes}`,
+  periodo: `${mes}-01T00:00:00.000Z`,
+  fecha_limite: `${mes}-05T00:00:00.000Z`,
+  canonVigenteCentavos: 150_000_000,
+  montoAprobadoCentavos: 0,
+  estado,
+});
 
 function responder(url: string): Promise<unknown> {
   let valor: unknown;
@@ -88,7 +97,7 @@ function responder(url: string): Promise<unknown> {
       unidad: { nombre: 'Apto 302' },
       inquilino: { nombre: 'Camilo Pardo' },
     };
-  } else if (url === '/contratos/c1/documentos') valor = [];
+  } else if (url === '/contratos/c1/estado-cuenta') valor = datos.cuenta;
   else if (url === '/contratos/c1/paz-y-salvo') valor = [...datos.lista];
   else if (url === '/contratos/c1/paz-y-salvo/d1') valor = datos.fresco;
   else valor = new Error(`Ruta inesperada: ${url}`);
@@ -96,7 +105,13 @@ function responder(url: string): Promise<unknown> {
 }
 const llamadasA = (ruta: string) => mockGet.mock.calls.filter(([u]) => u === ruta).length;
 
-const montar = () => renderizarPantalla(<Documentos />, sesion);
+const montar = async () => {
+  const r = await renderizarPantalla(<PazYSalvo />, sesion);
+  // Primero llega el contrato y después su estado de cuenta y la lista.
+  await esperar();
+  await esperar();
+  return r;
+};
 type Raiz = Awaited<ReturnType<typeof montar>>['raiz'];
 const esperar = () =>
   act(async () => {
@@ -130,11 +145,11 @@ const confirmar = async (n = 0) => {
 const esperarHasta = async (condicion: () => boolean) => {
   for (let i = 0; i < 100 && !condicion(); i++) await esperar();
 };
-/** Toca "Emitir paz y salvo", confirma el aviso y espera a que la emisión (y la relectura) termine. */
+/** Toca «Crear paz y salvo», confirma el aviso y espera a que la emisión (y la relectura) termine. */
 const emitir = async (raiz: Raiz) => {
-  await pulsar(raiz, 'Emitir paz y salvo');
+  await pulsar(raiz, 'Crear paz y salvo');
   await confirmar(alerta.mock.calls.length - 1);
-  await esperarHasta(() => !/Emitiendo…|Verificando…/.test(todo(raiz)));
+  await esperarHasta(() => !/Creando…|Verificando…/.test(todo(raiz)));
 };
 const conflicto = (detalles: unknown) =>
   new ErrorApi({ status: 409, codigo: 'PAZ_Y_SALVO_NO_PROCEDE', mensaje: 'x', detalles });
@@ -153,27 +168,36 @@ beforeEach(() => {
   mockBorrar.mockResolvedValue(undefined);
   datos.estado = 'ACTIVO';
   datos.lista = [];
+  datos.cuenta = { estadoPago: 'al_dia', periodos: [periodo('2026-10', 'PAGADO')] };
   datos.fresco = doc('d1', 'PS-000045', { url_firmada: 'https://b.test/s/ps.pdf?token=FRESCO' });
   alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 });
 
-describe('sección "Paz y salvo" en Documentos del contrato', () => {
-  it('lista etiqueta, fecha de corte y chip "Anulado"; el vacío lo explica', async () => {
+describe('los que ya hay', () => {
+  it('lista etiqueta, fecha de corte y «Anulado»; sin ninguno, explica qué es', async () => {
     const vacio = await montar();
-    expect(todo(vacio.raiz)).toContain('Paz y salvo');
-    expect(todo(vacio.raiz)).toContain('Aún no has emitido paz y salvo.');
+    expect(todo(vacio.raiz)).toContain(
+      'El paz y salvo es el papel que dice que ya no te deben nada.',
+    );
+    expect(vacio.raiz.root.findAll((n) => n.props.testID === 'lista-paz-y-salvo')).toHaveLength(0);
 
     datos.lista = [doc('d1', 'PS-000045'), doc('d0', 'PS-000044', { anulado: true })];
     const { raiz } = await montar();
     const t = textosDe(raiz);
-    expect(t).toEqual(expect.arrayContaining(['PS-000045', 'PS-000044', 'Anulado']));
-    expect(t.filter((x) => x.includes('02/10/2026'))).toHaveLength(2);
+    expect(t).toEqual(
+      expect.arrayContaining([
+        'PS-000045',
+        'Hasta el 2 de octubre de 2026',
+        'PS-000044',
+        'Hasta el 2 de octubre de 2026. Anulado',
+      ]),
+    );
   });
 
   it('descargar pide el documento de nuevo (URL fresca) y lo comparte como paz y salvo', async () => {
     datos.lista = [doc('d1', 'PS-000045')];
     const { raiz, cliente } = await montar();
-    await tocar(raiz, 'Descargar PS-000045');
+    await tocar(raiz, 'Enviar o descargar PS-000045');
     expect(llamadasA('/contratos/c1/paz-y-salvo/d1')).toBe(1);
     expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/ps.pdf?token=FRESCO');
     expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/paz-y-salvo-PS-000045.pdf');
@@ -191,7 +215,7 @@ describe('sección "Paz y salvo" en Documentos del contrato', () => {
     datos.lista = [doc('d1', 'PS-000045')];
     datos.fresco = doc('d1', 'PS-000045', { url_firmada: null });
     const { raiz } = await montar();
-    await tocar(raiz, 'Descargar PS-000045');
+    await tocar(raiz, 'Enviar o descargar PS-000045');
     expect(todo(raiz)).toContain(
       'Archivo no disponible por ahora. Intenta de nuevo en unos minutos.',
     );
@@ -201,38 +225,77 @@ describe('sección "Paz y salvo" en Documentos del contrato', () => {
   it('verificar abre url_verificacion', async () => {
     datos.lista = [doc('d1', 'PS-000045')];
     const { raiz } = await montar();
-    await tocar(raiz, 'Verificar PS-000045');
+    await tocar(raiz, 'Comprobar que PS-000045 es auténtico');
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://api.test/verificar/paz-y-salvo/PS-000045',
     );
   });
 });
 
-describe('quién ve "Emitir paz y salvo"', () => {
+describe('quién ve «Crear paz y salvo»', () => {
   it.each(['ACTIVO', 'VENCIDO', 'TERMINADO_ANTICIPADAMENTE'])('contrato %s: sí', async (estado) => {
     datos.estado = estado;
     const { raiz } = await montar();
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(true);
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(true);
   });
 
   it.each(['PROGRAMADO', 'CANCELADO'])('contrato %s: no', async (estado) => {
     datos.estado = estado;
     const { raiz } = await montar();
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(false);
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(false);
   });
 });
 
-describe('emitir', () => {
+describe('según el estado de cuenta', () => {
+  it('al día: lo dice y deja crearlo', async () => {
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Camilo está al día', 'Ya puedes darle el paz y salvo']),
+    );
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(true);
+  });
+
+  it('si debe: «Todavía no se puede» y el botón lleva a lo que debe, sin pedir nada al servidor', async () => {
+    datos.cuenta = {
+      estadoPago: 'en_mora',
+      periodos: [periodo('2026-08', 'VENCIDO'), periodo('2026-09', 'PARCIAL')],
+    };
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Todavía no se puede', 'Camilo debe 2 meses']),
+    );
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(false);
+    await pulsar(raiz, 'Ver lo que debe');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/[id]/estado-cuenta',
+      params: { id: 'c1' },
+    });
+    expect(mockPostConEstado).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['con un pago por revisar', { estadoPago: 'al_dia', periodos: [periodo('2026-10', 'EN_REVISION')] }],
+    ['si no carga', new ErrorSinConexion()],
+  ])('%s no afirma que esté al día; decide el servidor', async (_nombre, cuenta) => {
+    datos.cuenta = cuenta;
+    const { raiz } = await montar();
+    expect(todo(raiz)).not.toContain('está al día');
+    expect(todo(raiz)).not.toContain('Todavía no se puede');
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(true);
+  });
+});
+
+describe('crear', () => {
   it('pide confirmación con lo que certifica y lo que no; cancelar no emite', async () => {
     const { raiz } = await montar();
-    await pulsar(raiz, 'Emitir paz y salvo');
+    await pulsar(raiz, 'Crear paz y salvo');
     expect(alerta).toHaveBeenCalledTimes(1);
-    expect(alerta.mock.calls[0][0]).toBe('Emitir paz y salvo');
+    expect(alerta.mock.calls[0][0]).toBe('Crear paz y salvo');
     expect(alerta.mock.calls[0][1]).toBe(AVISO);
     expect(mockPostConEstado).not.toHaveBeenCalled();
   });
 
-  it('201: "Paz y salvo PS-000045 emitido" y se agrega a la lista', async () => {
+  it('201: "Paz y salvo PS-000045 creado" y se agrega a la lista', async () => {
     const nuevo = doc('d1', 'PS-000045');
     mockPostConEstado.mockImplementation(async () => {
       datos.lista = [nuevo];
@@ -241,19 +304,19 @@ describe('emitir', () => {
     const { raiz } = await montar();
     await emitir(raiz);
     expect(mockPostConEstado).toHaveBeenCalledWith('/contratos/c1/paz-y-salvo');
-    expect(todo(raiz)).toContain('Paz y salvo PS-000045 emitido');
+    expect(todo(raiz)).toContain('Paz y salvo PS-000045 creado');
     expect(textosDe(raiz)).toContain('PS-000045');
     expect(llamadasA('/contratos/c1/paz-y-salvo')).toBe(2);
   });
 
-  it('200: "Ya emitiste el paz y salvo de hoy" y se muestra ese', async () => {
+  it('200: "Ya creaste el paz y salvo de hoy" y se muestra ese', async () => {
     const existente = doc('d1', 'PS-000045');
     datos.lista = [existente];
     mockPostConEstado.mockResolvedValue({ status: 200, cuerpo: existente });
     const { raiz } = await montar();
     await emitir(raiz);
-    expect(todo(raiz)).toContain('Ya emitiste el paz y salvo de hoy');
-    expect(todo(raiz)).not.toContain('emitido');
+    expect(todo(raiz)).toContain('Ya creaste el paz y salvo de hoy');
+    expect(todo(raiz)).not.toContain('PS-000045 creado');
     expect(textosDe(raiz).filter((x) => x === 'PS-000045')).toHaveLength(1);
   });
 
@@ -266,12 +329,12 @@ describe('emitir', () => {
     expect(todo(raiz)).toContain('No se puede emitir: hay 2 períodos vencidos por $3.000.000');
   });
 
-  it('409 PAGO_EN_REVISION: pide revisar el comprobante y lleva a Validar pagos', async () => {
+  it('409 PAGO_EN_REVISION: pide revisar el comprobante y lleva a revisar pagos', async () => {
     mockPostConEstado.mockRejectedValue(conflicto({ motivo: 'PAGO_EN_REVISION' }));
     const { raiz } = await montar();
     await emitir(raiz);
     expect(todo(raiz)).toContain('Primero revisa el comprobante pendiente');
-    await pulsar(raiz, 'Ir a Validar pagos');
+    await pulsar(raiz, 'Ir a revisar pagos');
     expect(mockPush).toHaveBeenCalledWith('/pagos-arrendador');
   });
 
@@ -293,8 +356,8 @@ describe('emitir', () => {
     let terminar!: (v: unknown) => void;
     mockPostConEstado.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await montar();
-    await pulsar(raiz, 'Emitir paz y salvo');
-    // El mismo "Emitir" del aviso confirmado dos veces seguidas.
+    await pulsar(raiz, 'Crear paz y salvo');
+    // El mismo «Crear» del aviso confirmado dos veces seguidas.
     await act(async () => {
       alerta.mock.calls[0][2][1].onPress();
       alerta.mock.calls[0][2][1].onPress();
@@ -329,13 +392,13 @@ describe('emitir', () => {
       expect(llamadasA('/contratos/c1/paz-y-salvo')).toBe(2);
       expect(textosDe(raiz)).toContain('PS-000045');
       expect(todo(raiz)).toContain('No pudimos confirmar si se emitió');
-      expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(true);
+      expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(true);
 
       // Reintentar es seguro: el servidor devuelve el de hoy con 200.
       mockPostConEstado.mockResolvedValueOnce({ status: 200, cuerpo: doc('d1', 'PS-000045') });
       await emitir(raiz);
       expect(mockPostConEstado).toHaveBeenCalledTimes(2);
-      expect(todo(raiz)).toContain('Ya emitiste el paz y salvo de hoy');
+      expect(todo(raiz)).toContain('Ya creaste el paz y salvo de hoy');
     },
   );
 
@@ -347,9 +410,9 @@ describe('emitir', () => {
     );
     await emitir(raiz);
     expect(hayBoton(raiz, 'Verificar')).toBe(true);
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(false);
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(false);
     mockGet.mockImplementation(responder);
     await pulsar(raiz, 'Verificar');
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(true);
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(true);
   });
 });

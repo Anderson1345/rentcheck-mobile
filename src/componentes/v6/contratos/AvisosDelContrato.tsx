@@ -1,7 +1,6 @@
-// Los avisos del documento: no renovación y terminación anticipada en curso, con «Confirmar» o «Cancelar»
-// solo cuando el servidor lo permite (puede_confirmar, puede_cancelar).
+// Los avisos del contrato: no renovación y terminación anticipada en curso, con «Revisar la solicitud» o
+// «Cancelar mi solicitud» solo cuando el servidor lo permite (puede_confirmar, puede_cancelar).
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 
 import { cancelarTerminacion, type ContratoDetalle } from '../../../api/contratos';
 import { opcionesContrato } from '../../../contratos/opcionesV5';
@@ -10,6 +9,7 @@ import { Aviso } from '../../Aviso';
 import { confirmarAccion, MensajeAccion } from '../../contratos/AccionesContrato';
 import { AvisosContrato } from '../../contratos/LecturaContrato';
 import { Boton } from '../Boton';
+import { Grupo } from '../Pantalla';
 
 export function AvisosDelContrato({ contrato }: { contrato: ContratoDetalle }) {
   const router = useRouter();
@@ -18,9 +18,13 @@ export function AvisosDelContrato({ contrato }: { contrato: ContratoDetalle }) {
     .filter((o) => o.donde === 'aviso')
     .map((o) => o.clave);
   const ocupado = cancelacion.fase === 'enviando' || cancelacion.fase === 'verificando';
+  const hayAviso =
+    contrato.aviso_no_renovacion?.estado === 'DADO' ||
+    (contrato.terminacion_anticipada?.estado ?? 'NINGUNA') !== 'NINGUNA';
+  if (!hayAviso && cancelacion.fase === 'inactivo' && !cancelacion.error) return null;
 
   return (
-    <View style={estilos.grupo}>
+    <Grupo testID="avisos-contrato">
       <AvisosContrato
         aviso={contrato.aviso_no_renovacion}
         terminacion={contrato.terminacion_anticipada}
@@ -28,8 +32,8 @@ export function AvisosDelContrato({ contrato }: { contrato: ContratoDetalle }) {
       {claves.includes('confirmarTerminacion') ? (
         <Boton
           testID="confirmar-terminacion"
-          titulo="Confirmar terminación"
-          variante="ladrillo"
+          titulo="Revisar la solicitud"
+          detalle="Tú decides si la aceptas"
           onPress={() =>
             router.push({ pathname: '/contrato/[id]/terminacion', params: { id: contrato.id } })
           }
@@ -38,9 +42,10 @@ export function AvisosDelContrato({ contrato }: { contrato: ContratoDetalle }) {
       {claves.includes('cancelarTerminacion') ? (
         <Boton
           testID="cancelar-terminacion"
-          titulo="Cancelar solicitud"
+          titulo="Cancelar mi solicitud"
           tituloCargando="Enviando…"
-          variante="linea"
+          variante="secundario"
+          icono="cerrar"
           cargando={ocupado}
           onPress={() =>
             confirmarAccion(
@@ -62,10 +67,6 @@ export function AvisosDelContrato({ contrato }: { contrato: ContratoDetalle }) {
       {cancelacion.fase === 'exito' ? (
         <Aviso tono="exito" mensaje="Solicitud cancelada." />
       ) : null}
-    </View>
+    </Grupo>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: 10 },
-});

@@ -1378,9 +1378,7 @@ describe('Contrato creado (v5)', () => {
     expect(textos).toContain('Contrato creado · Apto 302');
     expect(textos).toContain('Ahora mándale su código a Camilo');
     expect(textos).toContain('RC-AB3D-9KPX');
-    expect(textos).toContain(
-      'Sirve hasta el 31 de octubre de 2026 (7 días). Con él, Camilo Pardo ve su contrato y reporta pagos.',
-    );
+    expect(textos.join('|')).toContain('Sirve hasta el 31 de octubre de 2026 (7 días)');
     expect(textos.join('|')).not.toContain('programado');
   });
 

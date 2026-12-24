@@ -252,8 +252,14 @@ export interface PasoV6 {
   apagado?: boolean;
 }
 
-/** Lo que pasa en orden: «Qué va a pasar», «Cómo va». */
-export function Pasos({ pasos }: { pasos: readonly PasoV6[] }) {
+/** Lo que pasa en orden: «Qué va a pasar», «Cómo va». Con `sueltos`, datos sin orden: sin camino entre ellos. */
+export function Pasos({
+  pasos,
+  sueltos = false,
+}: {
+  pasos: readonly PasoV6[];
+  sueltos?: boolean;
+}) {
   return (
     <View>
       {pasos.map((p, i) => (
@@ -265,7 +271,7 @@ export function Pasos({ pasos }: { pasos: readonly PasoV6[] }) {
         >
           <View style={estilos.columnaPaso}>
             <Dibujo nombre={p.dibujo} />
-            {i < pasos.length - 1 ? <View style={estilos.camino} /> : null}
+            {!sueltos && i < pasos.length - 1 ? <View style={estilos.camino} /> : null}
           </View>
           <View style={[estilos.textos, estilos.textosPaso]}>
             <Text style={estilos.cuando}>{p.cuando}</Text>
@@ -279,7 +285,7 @@ export function Pasos({ pasos }: { pasos: readonly PasoV6[] }) {
 
 interface PropsAviso {
   dibujo: NombreDibujo;
-  titulo: string;
+  titulo?: string;
   texto?: string;
   /** Sin tono solo informa. `rojo` y `ambar` piden atención: franja de lado a lado. */
   tono?: 'rojo' | 'ambar';
@@ -299,7 +305,7 @@ export function AvisoV6({ dibujo, titulo, texto, tono, children, testID }: Props
     >
       <Dibujo nombre={dibujo} tamano={52} />
       <View style={estilos.textos}>
-        <Text style={estilos.tituloAviso}>{titulo}</Text>
+        {titulo ? <Text style={estilos.tituloAviso}>{titulo}</Text> : null}
         {texto ? <Text style={estilos.textoAviso}>{texto}</Text> : null}
         {children}
       </View>

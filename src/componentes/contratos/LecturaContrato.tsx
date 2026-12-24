@@ -1,37 +1,28 @@
 // Piezas de lectura de un contrato que comparten el arrendador (E5) y el inquilino (E6): la lista de
 // documentos con "Ver y compartir" y el estado de cuenta. Cada rol pasa su consulta y su ruta.
 
-import { type ReactNode, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type {
   DocumentoContrato,
-  PeriodoCuenta,
   ResumenAviso,
   ResumenTerminacionContrato,
   RolContrato,
 } from '../../api/contratos';
-import { detalleTecnico } from '../../api/errores';
-import { ETIQUETA_DOCUMENTO, nombreArchivoDocumento } from '../../contratos/lectura';
-import { mesDePeriodo } from '../../contratos/acciones';
+import { ETIQUETA_DOCUMENTO } from '../../contratos/lectura';
 import { fuentes, v5 } from '../../tema';
-import { centavosAPesosTexto } from '../../utilidades/dinero';
-import { descargarYCompartir } from '../../utilidades/documentos';
 import { formatearFechaCorta } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
-import { ESTADOS_PERIODO } from '../estados';
 import { DetalleTecnico } from '../DetalleTecnico';
 import { EsqueletoCarga } from '../EsqueletoCarga';
 import { Ceja } from '../v5/Ceja';
-import { Cifra } from '../v5/Cifra';
-import { Ayuda, estilosPaso } from '../v5/formulario/Controles';
 import { ErrorConReintento } from '../v5/ErrorConReintento';
 import { EstadoVacio } from '../v5/EstadoVacio';
 import { IconoV5 } from '../v5/iconos/IconoV5';
 import { Papel } from '../v5/Papel';
 import { Titular } from '../v5/Titular';
-
-type EstadoDoc = 'descargando' | 'noDisponible' | 'error';
+import { useVerDocumento } from './useVerDocumento';
 
 interface PropsDocumentos {
   contratoId: string;
@@ -65,50 +56,15 @@ export function ordenarDocumentos(documentos: readonly DocumentoContrato[]) {
  */
 export function SeccionDocumentos({ contratoId, consulta, pedirLista, pie }: PropsDocumentos) {
   const documentos = consulta;
-  const [estados, setEstados] = useState<Record<string, EstadoDoc | undefined>>({});
-  const [fallos, setFallos] = useState<Record<string, string | null>>({});
-  // Un documento que se está descargando no se vuelve a pedir.
-  const enVuelo = useRef(new Set<string>());
-
-  const poner = (docId: string, estado: EstadoDoc | undefined) =>
-    setEstados((actual) => ({ ...actual, [docId]: estado }));
-
-  /** La URL firmada caduca: se pide la lista fresca justo antes de descargar. No se guarda ni se registra. */
-  async function verYCompartir(doc: DocumentoContrato) {
-    if (enVuelo.current.has(doc.id)) return;
-    enVuelo.current.add(doc.id);
-    poner(doc.id, 'descargando');
-    setFallos((f) => ({ ...f, [doc.id]: null }));
-    try {
-      const fresca = (await pedirLista(contratoId)).find((d) => d.id === doc.id);
-      if (!fresca?.url_firmada) {
-        poner(doc.id, 'noDisponible');
-        return;
-      }
-      await descargarYCompartir(
-        fresca.url_firmada,
-        nombreArchivoDocumento(contratoId, doc.version),
-      );
-      poner(doc.id, undefined);
-    } catch (falla) {
-      poner(doc.id, 'error');
-      setFallos((f) => ({
-        ...f,
-        [doc.id]: detalleTecnico(falla),
-      }));
-    } finally {
-      enVuelo.current.delete(doc.id);
-    }
-  }
-
+  const { ver, estadoDe, falloDe } = useVerDocumento(contratoId, pedirLista);
   const { vigente, demas } = ordenarDocumentos(documentos.data ?? []);
   const linea = (doc: DocumentoContrato) =>
     `Versión ${doc.version} · ${formatearFechaCorta(doc.generado_en)}`;
 
   /** La acción de un documento: descargar, reintentar o decir que el archivo no está. */
   function accion(doc: DocumentoContrato) {
-    const estado = estados[doc.id];
-    if (doc.url_firmada === null || estado === 'noDisponible') {
+    const estado = estadoDe(doc);
+    if (estado === 'noDisponible') {
       return <Text style={estilos.nota}>Archivo no disponible</Text>;
     }
     const descargando = estado === 'descargando';
@@ -122,7 +78,7 @@ export function SeccionDocumentos({ contratoId, consulta, pedirLista, pie }: Pro
         {estado === 'error' ? (
           <>
             <Aviso mensaje="No pudimos descargar el documento. Inténtalo de nuevo." />
-            <DetalleTecnico detalle={fallos[doc.id] ?? null} />
+            <DetalleTecnico detalle={falloDe(doc)} />
           </>
         ) : null}
         <Pressable
@@ -130,7 +86,7 @@ export function SeccionDocumentos({ contratoId, consulta, pedirLista, pie }: Pro
           accessibilityLabel={`${titulo}: ${ETIQUETA_DOCUMENTO[doc.tipo]}, versión ${doc.version}`}
           accessibilityState={{ busy: descargando, disabled: descargando }}
           disabled={descargando}
-          onPress={() => void verYCompartir(doc)}
+          onPress={() => void ver(doc)}
           style={estilos.abrir}
         >
           <IconoV5 nombre="descarga" tamano={18} />
@@ -212,44 +168,8 @@ export function AvisosContrato({
   );
 }
 
-/** Un mes por pagar: hasta cuándo, cómo va y cuánto vale. Ladrillo solo si está vencido. */
-export function FilaPeriodo({ p }: { p: PeriodoCuenta }) {
-  const vencido = p.estado === 'VENCIDO';
-  return (
-    <View testID="fila-periodo" style={estilos.periodo}>
-      <View style={estilos.periodoTextos}>
-        <Text style={estilosPaso.titulo}>{mesDePeriodo(p.periodo)}</Text>
-        <Ayuda>{`Fecha límite ${formatearFechaCorta(p.fechaLimite)}`}</Ayuda>
-        <Text style={[estilos.estado, vencido && estilos.vencido]}>
-          {ESTADOS_PERIODO[p.estado].etiqueta}
-        </Text>
-        {p.estado === 'PARCIAL' ? (
-          <Ayuda>
-            {`Aprobado ${centavosAPesosTexto(p.montoAprobadoCentavos)} de ${centavosAPesosTexto(p.canonVigenteCentavos)}`}
-          </Ayuda>
-        ) : null}
-      </View>
-      <Cifra tamano={16} fuerte>
-        {centavosAPesosTexto(p.canonVigenteCentavos)}
-      </Cifra>
-    </View>
-  );
-}
-
 const estilos = StyleSheet.create({
-  periodo: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: v5.colores.divisor,
-  },
-  periodoTextos: { flex: 1, minWidth: 0, gap: 2 },
-  estado: { fontFamily: fuentes.negrita, fontSize: 14, color: v5.colores.texto },
-  vencido: { color: v5.colores.ladrilloTexto },
   grupo: { gap: 16 },
-  detalle: { gap: 4, flexShrink: 1 },
   papel: { gap: 6 },
   fila: { gap: 2, paddingVertical: 12, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
   tituloFila: { fontFamily: fuentes.extranegrita, fontSize: 16, color: v5.colores.tinta },

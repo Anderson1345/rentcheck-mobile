@@ -182,9 +182,12 @@ const ventanasDe = (raiz: Raiz) =>
     .findAll((n) => typeof n.type === 'string' && /^mes-\d{4}/.test(String(n.props.testID ?? '')))
     .map((n) => n.props.accessibilityLabel as string);
 
-/** Filas del resumen de lo que va a pasar, como las lee el lector: "Etiqueta: valor". */
+/** Lo que va a pasar, como lo lee el lector: «Empieza: El 2 de octubre de 2026». */
 const filasResumen = (raiz: Raiz) =>
-  porTestID(raiz, 'fila-cambio').map((n) => n.props.accessibilityLabel as string);
+  raiz.root
+    .findAll((n) => typeof n.type === 'string' && n.props.accessible === true)
+    .map((n) => String(n.props.accessibilityLabel ?? ''))
+    .filter((t) => t.includes(': '));
 
 const montar = async (pantalla: ReactElement) => {
   const r = await renderizarPantalla(pantalla);
@@ -302,21 +305,21 @@ const PANTALLAS: {
   {
     nombre: 'Incremento',
     elemento: () => <Incremento />,
-    accion: 'Aplicar incremento',
+    accion: 'Subir el arriendo',
     casilla: true,
     noPermitido: { ...BASE, estado: 'PROGRAMADO' },
   },
   {
     nombre: 'Prórroga',
     elemento: () => <Prorroga />,
-    accion: 'Prorrogar',
+    accion: 'Alargar el contrato',
     casilla: true,
     noPermitido: { ...BASE, estado: 'VENCIDO' },
   },
   {
     nombre: 'Aviso de no renovación',
     elemento: () => <AvisoPantalla />,
-    accion: 'Dar aviso',
+    accion: 'Dar el aviso',
     casilla: true,
     noPermitido: {
       ...BASE,
@@ -326,7 +329,7 @@ const PANTALLAS: {
   {
     nombre: 'Terminación anticipada',
     elemento: () => <Terminacion />,
-    accion: 'Solicitar terminación',
+    accion: 'Enviar solicitud',
     casilla: true,
     noPermitido: {
       ...BASE,
@@ -336,13 +339,13 @@ const PANTALLAS: {
   {
     nombre: 'Corregir contrato',
     elemento: () => <Corregir />,
-    accion: 'Guardar correcciones',
+    accion: 'Guardar',
     noPermitido: { ...BASE, vinculado: true },
   },
   {
     nombre: 'Corregir inquilino',
     elemento: () => <CorregirInquilino />,
-    accion: 'Guardar correcciones',
+    accion: 'Guardar',
     noPermitido: { ...BASE, estado: 'TERMINADO_ANTICIPADAMENTE' },
   },
 ];
@@ -389,29 +392,37 @@ describe.each(PANTALLAS)('$nombre: estados de la pantalla (R4-E)', (p) => {
 describe('Incremento: resumen y avisos (R4-E)', () => {
   it('resumen correcto antes de confirmar: canon actual → nuevo (lo calcula el servidor, con la vista previa)', async () => {
     const { raiz } = await montar(<Incremento />);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining([
+        'Camilo pasaría a pagar',
+        '$1.040.000',
+        'Hoy paga $1.000.000. Son $40.000 más.',
+      ]),
+    );
     expect(filasResumen(raiz)).toEqual([
-      'Canon actual: $1.000.000',
-      'Incremento: 4 %',
-      'Canon nuevo: $1.040.000',
-      'Rige desde: 2 de octubre de 2026',
+      'Sube: 4 %',
+      'Empieza: El 2 de octubre de 2026',
+      'Queda por escrito: Se genera un otrosí',
     ]);
 
     await tocar(raiz, 'Otro porcentaje');
-    expect(filasResumen(raiz)).toContain('Incremento: Escribe el porcentaje');
+    // Sin un porcentaje legible no se dice ninguna cifra nueva.
+    expect(textosDe(raiz)).toContain('Escribe un porcentaje para ver cuánto pagaría.');
+    expect(filasResumen(raiz)).toHaveLength(0);
     await escribirEn(raiz, 'Porcentaje', '5,5');
-    expect(filasResumen(raiz)).toContain('Incremento: 5,5 %');
+    expect(textosDe(raiz)).toContain('Calculando cuánto pagaría…');
   });
 
   it('conserva los avisos: períodos pagados con el canon anterior y el tope del IPC en vivienda', async () => {
     const { raiz } = await montar(<Incremento />);
     const textos = textosDe(raiz);
     expect(textos).toContain(
-      'Los períodos futuros que ya estén pagados por adelantado con el canon anterior quedarán debiendo la diferencia.',
+      'Si ya pagó por adelantado meses que vienen, esos quedarán debiendo la diferencia.',
     );
-    expect(textos).toContain('No puede superar el IPC del año anterior.');
+    expect(textos).toContain('En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.');
   });
 
-  it('éxito: sello y «Volver al contrato»', async () => {
+  it('éxito: lo dice y «Volver al contrato»', async () => {
     mockPost.mockResolvedValue({
       incremento_ipc: {
         id: 'i1',
@@ -422,9 +433,10 @@ describe('Incremento: resumen y avisos (R4-E)', () => {
     });
     const { raiz } = await montar(<Incremento />);
     await tocar(raiz, 'Entiendo lo que esto significa');
-    await pulsar(raiz, 'Aplicar incremento');
-    expect(textosDe(raiz)).toContain('Incremento aplicado');
-    expect(porTestID(raiz, 'sello')).not.toHaveLength(0);
+    await pulsar(raiz, 'Subir el arriendo');
+    expect(textosDe(raiz)).toContain('Quedó la subida');
+    expect(porTestID(raiz, 'resultado-accion')).not.toHaveLength(0);
+    expect(textosDe(raiz)).toContain('Pasa de $1.000.000 a $1.050.000 al mes.');
     await pulsar(raiz, 'Volver al contrato');
     expect(mockBack).toHaveBeenCalled();
   });
@@ -433,26 +445,39 @@ describe('Incremento: resumen y avisos (R4-E)', () => {
 describe('Prórroga: resumen (R4-E)', () => {
   it('fecha de fin actual → nueva (la calcula el servidor, con la vista previa) y el canon no cambia', async () => {
     const { raiz } = await montar(<Prorroga />);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining([
+        'Iría hasta septiembre de 2028',
+        'Hoy termina el 30 de septiembre de 2027',
+      ]),
+    );
     expect(filasResumen(raiz)).toEqual([
-      'Fecha de fin actual: 30 de septiembre de 2027',
-      'Prórroga: 12 meses',
-      'Nueva fecha de fin: 30 de septiembre de 2028',
-      'Canon: no cambia',
+      'Nueva fecha final: El 30 de septiembre de 2028',
+      'Se alarga: 12 meses',
+      'Arriendo: $1.000.000, no cambia',
+      'Queda por escrito: Se genera un otrosí',
     ]);
-    await tocar(raiz, '12 meses');
-    expect(filasResumen(raiz)).toContain('Prórroga: 12 meses');
     await tocar(raiz, 'Otro');
+    // Sin meses legibles no se inventa una fecha.
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: Escribe los meses');
     await escribirEn(raiz, 'Meses', '18');
-    expect(filasResumen(raiz)).toContain('Prórroga: 18 meses');
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: Calculando…');
   });
 });
 
 describe('Aviso de no renovación: resumen (R4-E)', () => {
   it('fecha de fin y lo que pasa al llegar; el motivo con la etiqueta afuera', async () => {
     const { raiz } = await montar(<AvisoPantalla />);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining([
+        'Termina el 30 de septiembre de 2027',
+        'Al llegar la fecha de fin, el contrato vencerá y no se prorrogará.',
+      ]),
+    );
     expect(filasResumen(raiz)).toEqual([
-      'Fecha de fin: 30 de septiembre de 2027',
-      'Al llegar esa fecha: el contrato vence y no se prorroga',
+      'Hoy: Camilo recibe el aviso',
+      'Hasta septiembre de 2027: Todo sigue igual',
+      'Ese día: El contrato se acaba',
     ]);
     expect(campoDe(raiz, 'Motivo (opcional)')).toBeDefined();
     expect(textosDe(raiz)).toContain('Motivo (opcional)');
@@ -469,20 +494,21 @@ describe('Terminación anticipada: advertencia y resumen (R4-E)', () => {
 
   it('resumen: fecha de fin actual → fecha efectiva elegida, y la otra parte confirma', async () => {
     const { raiz } = await montar(<Terminacion />);
+    expect(textosDe(raiz)).toContain('Hoy va hasta el 30 de septiembre de 2027.');
     expect(filasResumen(raiz)).toEqual([
-      'Fecha de fin actual: 30 de septiembre de 2027',
-      `Fecha efectiva: ${formatearFechaLarga(HOY_PRUEBAS)}`,
-      'Después: la otra parte debe confirmarla',
+      'Primero: Camilo recibe tu solicitud',
+      'Después: Debe aceptarla',
+      `Al final: El contrato termina el ${formatearFechaLarga(HOY_PRUEBAS)}`,
     ]);
-    await elegirFecha(raiz, 'Fecha efectiva', new Date(2026, 11, 15));
-    expect(filasResumen(raiz)).toContain('Fecha efectiva: 15 de diciembre de 2026');
+    await elegirFecha(raiz, 'Fecha en que termina', new Date(2026, 11, 15));
+    expect(filasResumen(raiz)).toContain('Al final: El contrato termina el 15 de diciembre de 2026');
   });
 });
 
 describe('Corregir contrato (R4-E)', () => {
   it('sin cambios: no llama al servidor', async () => {
     const { raiz } = await montar(<Corregir />);
-    await pulsar(raiz, 'Guardar correcciones');
+    await pulsar(raiz, 'Guardar');
     expect(mockPatch).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('No hiciste ningún cambio.');
   });
@@ -495,7 +521,7 @@ describe('Corregir contrato (R4-E)', () => {
       )
       .map((n) => n.props.children);
     expect(encabezados).toEqual(
-      expect.arrayContaining(['Pago', 'Fechas', 'Garantía y condiciones']),
+      expect.arrayContaining(['El arriendo', 'Fechas', 'Respaldo y reglas']),
     );
     expect(campoDe(raiz, 'Depósito (opcional)')).toBeUndefined();
     raiz.unmount();
@@ -509,7 +535,7 @@ describe('Corregir contrato (R4-E)', () => {
     mockPatch.mockResolvedValue({ contrato: BASE, documento: { version: 2 } });
     const { raiz } = await montar(<Corregir />);
     await escribirEn(raiz, 'Forma de pago', 'Efectivo');
-    await pulsar(raiz, 'Guardar correcciones');
+    await pulsar(raiz, 'Guardar');
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/contratos/c1', { forma_pago: 'Efectivo' });
   });
@@ -519,13 +545,13 @@ describe('Corregir inquilino (R4-E)', () => {
   it('avisa a la vista que cambiar la cédula invalida el código anterior', async () => {
     const { raiz } = await montar(<CorregirInquilino />);
     expect(textosDe(raiz)).toContain(
-      'Si cambias el documento, el código de acceso anterior deja de servir y se genera uno nuevo.',
+      'Si la cambias, se crea un código nuevo y el anterior deja de servir.',
     );
   });
 
   it('sin cambios: no llama al servidor', async () => {
     const { raiz } = await montar(<CorregirInquilino />);
-    await pulsar(raiz, 'Guardar correcciones');
+    await pulsar(raiz, 'Guardar');
     expect(mockPatch).not.toHaveBeenCalled();
     expect(textosDe(raiz)).toContain('No hiciste ningún cambio.');
   });

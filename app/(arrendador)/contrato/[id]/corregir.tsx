@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { ErrorApi } from '@/api/cliente';
@@ -13,11 +13,10 @@ import {
 } from '@/componentes/contratos/AccionesContrato';
 import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
-import { Boton } from '@/componentes/v5/Boton';
-import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
-import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
+import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { AvisoV6 } from '@/componentes/v6/Listas';
 import { puedeCorregir } from '@/contratos/acciones';
 import {
   camposCambiadosContrato,
@@ -30,11 +29,12 @@ import {
 import { numeroDe } from '@/contratos/detallesError';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { useEnvioReintentable } from '@/contratos/useAccionContrato';
+import { primerNombre } from '@/pagos/presentacion';
 import { hoyBogota } from '@/utilidades/fechas';
 
 const TITULO = 'Corregir el contrato';
 
-// Corregir datos del contrato (v5): grupos Pago, Fechas y Garantía y condiciones; solo se envía lo que
+// Corregir datos del contrato (v6, pantalla 47): el arriendo, las fechas y el respaldo y reglas; solo se envía lo que
 // cambió y, sin cambios, no se llama al servidor; el depósito solo fuera de vivienda. Solo sin vincular y
 // PROGRAMADO o ACTIVO, como en el detalle (puedeCorregir). Si el arriendo nuevo supera el tope legal, se
 // advierte y se pide confirmación (D-23), igual que al crear.
@@ -48,7 +48,6 @@ export default function CorregirContrato() {
 }
 
 function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
-  const router = useRouter();
   const hoy = useMemo(() => hoyBogota(), []);
   const [valores, setValores] = useState<ValoresCorreccion>(() => valoresDeContrato(contrato));
   const [errores, setErrores] = useState<ErroresCorreccion>({});
@@ -64,14 +63,9 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
 
   if (envio.fase === 'exito' && envio.resultado) {
     return (
-      <PantallaV5
-        ceja={contrato.unidad.nombre}
-        titulo="Datos corregidos"
-        respaldo="/contratos-arrendador"
-        pie={<Boton titulo="Listo" onPress={() => router.back()} />}
-      >
+      <ResultadoAccion dibujo="contrato" titulo="Datos corregidos">
         <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
-      </PantallaV5>
+      </ResultadoAccion>
     );
   }
 
@@ -109,10 +103,10 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
 
   return (
     <Formulario
-      bajada={`${contrato.unidad.nombre} · ${contrato.inquilino.nombre}`}
+      bajada={`${contrato.inquilino.nombre}, ${contrato.unidad.nombre}`}
       titulo={TITULO}
       respaldo="/contratos-arrendador"
-      accion={{ titulo: 'Guardar correcciones', onPress: guardar }}
+      accion={{ titulo: 'Guardar', detalle: 'Se hace una versión nueva', onPress: guardar }}
       enviando={envio.fase === 'enviando'}
       sobreElBoton={
         <>
@@ -127,11 +121,13 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
         </>
       }
     >
-      <GrupoCampos
-        explicacion={`Puedes corregirlo porque ${primerNombre(contrato.inquilino.nombre)} todavía no ha vinculado el contrato con su código. Después de eso, un cambio se hace con un otrosí. Cada corrección genera una versión nueva del contrato.`}
+      <AvisoV6
+        dibujo="candado"
+        titulo="Todavía puedes corregir"
+        texto={`Cuando ${primerNombre(contrato.inquilino.nombre)} entre con su código, estos datos quedan fijos.`}
       />
 
-      <GrupoCampos titulo="Pago">
+      <GrupoCampos titulo="El arriendo">
         <CampoDinero
           etiqueta="Canon mensual"
           valorCentavos={valores.canonCentavos}
@@ -157,7 +153,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
           returnKeyType="next"
         />
         <CampoTexto
-          etiqueta="Datos de recaudo"
+          etiqueta="A dónde te pagan"
           valor={valores.datosRecaudo}
           onCambio={(datosRecaudo) => poner({ datosRecaudo })}
           error={errores.datosRecaudo}
@@ -184,7 +180,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
           onCambio={(fechaInicio) => poner({ fechaInicio })}
         />
         <SelectorFecha
-          etiqueta="Fecha de fin"
+          etiqueta="Fecha final"
           valor={valores.fechaFin}
           hoy={hoy}
           error={errores.fechaFin}
@@ -192,7 +188,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
         />
       </GrupoCampos>
 
-      <GrupoCampos titulo="Garantía y condiciones">
+      <GrupoCampos titulo="Respaldo y reglas">
         <CampoTexto
           etiqueta="Fiador, codeudor o póliza"
           valor={valores.datosFiador}
@@ -202,7 +198,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
           returnKeyType="next"
         />
         <CampoTexto
-          etiqueta="Condiciones particulares"
+          etiqueta="Reglas especiales"
           valor={valores.condiciones}
           onCambio={(condiciones) => poner({ condiciones })}
           keyboardType="default"

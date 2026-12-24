@@ -61,10 +61,10 @@ describe('destinoDeAccion: cada objeto, por rol', () => {
     });
   });
 
-  it('PAZ_Y_SALVO → documentos del contrato (arrendador) o la sección de documentos de Mi contrato (inquilino)', () => {
+  it('PAZ_Y_SALVO → su pantalla (arrendador) o la sección de documentos de Mi contrato (inquilino)', () => {
     expect(destinoDeAccion(accion('PAZ_Y_SALVO', { contratoId: 'c1' }), 'arrendador')).toEqual({
       tipo: 'ruta',
-      href: { pathname: '/contrato/[id]/documentos', params: { id: 'c1' } },
+      href: { pathname: '/contrato/[id]/paz-y-salvo', params: { id: 'c1' } },
     });
     expect(destinoDeAccion(accion('PAZ_Y_SALVO', { contratoId: 'c1' }), 'inquilino')).toEqual({
       tipo: 'ruta',

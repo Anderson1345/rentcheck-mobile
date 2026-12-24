@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { aplicarIncremento } from '@/api/contratos';
 import { ErrorApi } from '@/api/cliente';
@@ -9,48 +9,35 @@ import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
+  CargaContrato,
   MensajeAccion,
-  ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
-import { ControlSegmentado } from '@/componentes/ControlSegmentado';
-import { Titular } from '@/componentes/v5/Titular';
-import { Ayuda } from '@/componentes/v5/formulario/Controles';
-import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
-import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
-import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
 import { HojaTope } from '@/componentes/v5/nuevo-contrato/Hojas';
+import { useVolver } from '@/componentes/v5/PantallaV5';
+import { CabeceraCifra } from '@/componentes/v6/Cabeceras';
+import { PieDecision } from '@/componentes/v6/contratos/PieDecision';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
+import { AvisoV6, Pasos } from '@/componentes/v6/Listas';
+import { Opciones } from '@/componentes/v6/Opciones';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Seccion } from '@/componentes/v6/Textos';
 import { useVistaPreviaIncremento } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, formatearPorcentaje, parsearPorcentaje } from '@/contratos/acciones';
 import { numeroDe } from '@/contratos/detallesError';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
-import { espaciado } from '@/tema';
+import { primerNombre } from '@/pagos/presentacion';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
-const OPCIONES = [
-  { valor: 'ipc', etiqueta: 'IPC del año anterior' },
-  { valor: 'otro', etiqueta: 'Otro porcentaje' },
-] as const;
-
-/** Lo que dice la fila "Incremento" del resumen según lo elegido, mientras no hay vista previa. */
-function textoIncremento(modo: 'ipc' | 'otro', texto: string): string {
-  if (modo === 'ipc') return 'IPC del año anterior';
-  if (texto.trim() === '') return 'Escribe el porcentaje';
-  const resultado = parsearPorcentaje(texto);
-  return 'error' in resultado
-    ? 'Revisa el porcentaje'
-    : `${formatearPorcentaje(resultado.valor)} %`;
-}
-
-// Incremento anual (v5, mesa de decisión; vista previa P1-A2): el contrato arriba, el resumen (canon
-// actual, el incremento y el canon nuevo con la fecha desde la que rige, que calcula el servidor antes de
-// confirmar), la opción y el porcentaje, los avisos de siempre y el pie fijo con la casilla. Mientras la
-// vista previa carga, o si el servidor la rechaza, no se puede confirmar. Solo con el contrato ACTIVO, como
-// en el detalle (accionesDisponibles). El POST no cambia.
+// Subir el arriendo (v6, pantalla 45): cuánto pasaría a pagar, desde cuándo y cuánto es, que calcula el servidor
+// antes de confirmar; la opción y el porcentaje, los avisos de siempre y el pie fijo con la casilla. Mientras la
+// vista previa carga, o si el servidor la rechaza, no se puede confirmar. Solo con el contrato ACTIVO, como en el
+// detalle (accionesDisponibles). El POST no cambia.
 export default function IncrementoContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const volver = useVolver('/contratos-arrendador');
   const accion = useAccionContrato<Awaited<ReturnType<typeof aplicarIncremento>>>(id, 'incremento');
   const [modo, setModo] = useState<'ipc' | 'otro'>('ipc');
   const [texto, setTexto] = useState('');
@@ -84,7 +71,7 @@ export default function IncrementoContrato() {
   const ocupado = accion.fase === 'enviando' || accion.fase === 'verificando';
 
   return (
-    <CargaDecision id={id}>
+    <CargaContrato id={id} titulo="Subir el arriendo">
       {(contrato) => {
         if (accion.fase === 'exito') {
           const incremento = accion.resultado?.incremento_ipc;
@@ -92,14 +79,14 @@ export default function IncrementoContrato() {
           const nuevo = incremento?.canon_nuevo_centavos ?? accion.despues?.canon_centavos;
           const porcentaje = formatearPorcentaje(incremento?.porcentaje_ipc_aplicado);
           return (
-            <ResultadoAccion sello titulo="Incremento aplicado">
+            <ResultadoAccion dibujo="subir" titulo="Quedó la subida">
               {anterior !== undefined && nuevo !== undefined ? (
                 <LineaResultado>
-                  {`${centavosAPesosTexto(anterior)} → ${centavosAPesosTexto(nuevo)}`}
+                  {`Pasa de ${centavosAPesosTexto(anterior)} a ${centavosAPesosTexto(nuevo)} al mes.`}
                 </LineaResultado>
               ) : null}
               {porcentaje ? (
-                <LineaResultado>{`Porcentaje aplicado: ${porcentaje} %`}</LineaResultado>
+                <LineaResultado>{`Subió ${porcentaje} %.`}</LineaResultado>
               ) : null}
               <LineaResultado>
                 Se generó un otrosí: lo verás en los documentos del contrato.
@@ -150,36 +137,38 @@ export default function IncrementoContrato() {
           );
         }
 
-        const filas = [
-          { etiqueta: 'Canon actual', valor: centavosAPesosTexto(contrato.canon_centavos) },
-          previa
-            ? { etiqueta: 'Incremento', valor: `${formatearPorcentaje(previa.porcentaje)} %` }
-            : { etiqueta: 'Incremento', valor: textoIncremento(modo, texto) },
-          {
-            etiqueta: 'Canon nuevo',
-            valor: previa
-              ? centavosAPesosTexto(previa.canon_nuevo_centavos)
-              : calculando
-                ? 'Calculando…'
-                : errorVista
-                  ? 'No disponible'
-                  : 'Se calcula al elegir el porcentaje',
-          },
-          ...(previa
-            ? [{ etiqueta: 'Rige desde', valor: formatearFechaLarga(previa.fecha_efectiva) }]
-            : []),
-        ];
-
+        const nombre = primerNombre(contrato.inquilino.nombre);
+        const hoyPaga = centavosAPesosTexto(contrato.canon_centavos);
+        const mas = previa ? previa.canon_nuevo_centavos - contrato.canon_centavos : 0;
         return (
-          <MesaDecision
-            contrato={contrato}
-            ceja="Cambiar el contrato"
-            titulo="Incremento anual"
+          <Pantalla
+            cabecera={
+              previa ? (
+                <CabeceraCifra
+                  frase={`${nombre} pasaría a pagar`}
+                  cifra={centavosAPesosTexto(previa.canon_nuevo_centavos)}
+                  explicacion={`Hoy paga ${hoyPaga}. Son ${centavosAPesosTexto(mas)} más.`}
+                  onVolver={volver}
+                />
+              ) : (
+                <CabeceraCifra
+                  frase={`${nombre} paga hoy`}
+                  cifra={hoyPaga}
+                  explicacion={
+                    calculando
+                      ? 'Calculando cuánto pagaría…'
+                      : errorVista
+                        ? 'No pudimos calcular cuánto pagaría.'
+                        : 'Escribe un porcentaje para ver cuánto pagaría.'
+                  }
+                  onVolver={volver}
+                />
+              )
+            }
             pie={
-              accion.fase === 'incierto' ? null : (
+              accion.fase === 'incierto' ? undefined : (
                 <PieDecision
-                  titulo="Aplicar incremento"
-                  variante="tinta"
+                  titulo="Subir el arriendo"
                   marcada={marcada}
                   onMarcar={setMarcada}
                   enviando={ocupado}
@@ -189,23 +178,30 @@ export default function IncrementoContrato() {
               )
             }
           >
-            <ResumenCambio filas={filas} />
-            {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
-
-            <View style={estilos.grupo}>
-              <Titular nivel="seccion">Incremento</Titular>
-              <ControlSegmentado
-                opciones={OPCIONES}
-                valor={modo}
-                onCambio={(nuevo) => {
+            <Grupo>
+              <Seccion>¿Cuánto quieres subir?</Seccion>
+              <Opciones
+                accessibilityLabel="¿Cuánto quieres subir?"
+                opciones={[
+                  {
+                    clave: 'ipc',
+                    etiqueta: 'IPC del año anterior',
+                    detalle: vivienda ? 'El máximo' : 'Lo que subieron los precios',
+                  },
+                  {
+                    clave: 'otro',
+                    etiqueta: 'Otro porcentaje',
+                    detalle: vivienda ? 'Menos que eso' : 'Lo escribes tú',
+                  },
+                ]}
+                elegida={modo}
+                onElegir={(nuevo) => {
                   // Cambió lo que se acepta: hay que volver a marcar.
                   setMarcada(false);
                   setModo(nuevo);
                 }}
               />
-              {modo === 'ipc' ? (
-                <Ayuda>IPC del año anterior (lo calcula el servidor)</Ayuda>
-              ) : (
+              {modo === 'otro' ? (
                 <CampoTexto
                   etiqueta="Porcentaje"
                   valor={texto}
@@ -218,14 +214,43 @@ export default function IncrementoContrato() {
                   returnKeyType="done"
                   ayuda="Hasta 2 decimales, mayor que 0 y máximo 100."
                 />
-              )}
-              {vivienda ? <Ayuda>No puede superar el IPC del año anterior.</Ayuda> : null}
-              <Ayuda>Se genera un otrosí.</Ayuda>
-            </View>
+              ) : null}
+              {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
+            </Grupo>
 
+            {previa ? (
+              <View testID="vista-previa">
+                <Pasos
+                  sueltos
+                  pasos={[
+                    {
+                      dibujo: 'subir',
+                      cuando: 'Sube',
+                      que: `${formatearPorcentaje(previa.porcentaje)} %`,
+                    },
+                    {
+                      dibujo: 'calendario',
+                      cuando: 'Empieza',
+                      que: `El ${formatearFechaLarga(previa.fecha_efectiva)}`,
+                    },
+                    {
+                      dibujo: 'contrato',
+                      cuando: 'Queda por escrito',
+                      que: 'Se genera un otrosí',
+                    },
+                  ]}
+                />
+              </View>
+            ) : null}
+            {vivienda ? (
+              <AvisoV6
+                dibujo="escudo"
+                texto="En vivienda no puede subir más que el IPC del año anterior. La app lo calcula."
+              />
+            ) : null}
             <Aviso
               tono="advertencia"
-              mensaje="Los períodos futuros que ya estén pagados por adelantado con el canon anterior quedarán debiendo la diferencia."
+              mensaje="Si ya pagó por adelantado meses que vienen, esos quedarán debiendo la diferencia."
             />
             <MensajeAccion
               fase={accion.fase}
@@ -249,13 +274,9 @@ export default function IncrementoContrato() {
                 onCerrar={() => setTope(null)}
               />
             ) : null}
-          </MesaDecision>
+          </Pantalla>
         );
       }}
-    </CargaDecision>
+    </CargaContrato>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.sm },
-});

@@ -1,63 +1,64 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ContratoResumen } from '@/api/contratos';
-import { mensajeDeError } from '@/api/errores';
-import { Aviso } from '@/componentes/Aviso';
-import { BotonTexto } from '@/componentes/v5/BotonTexto';
+import { CampoTexto } from '@/componentes/CampoTexto';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
 import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { Boton } from '@/componentes/v5/Boton';
-import { Ceja } from '@/componentes/v5/Ceja';
-import { FilaBorradorV5, FilaContratoV5 } from '@/componentes/v5/contratos/FilaContratoV5';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
 import { useBorradorContrato } from '@/componentes/v5/nuevo-contrato/useBorradorContrato';
-import { Segmento } from '@/componentes/v5/Segmento';
-import { Titular } from '@/componentes/v5/Titular';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { FilaContrato } from '@/componentes/v6/contratos/FilaContrato';
+import { Fila } from '@/componentes/v6/Listas';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import {
   buscarContratos,
-  conteosFiltros,
-  FILTROS,
-  filtroInicial,
-  type FiltroContratos,
+  esActivo,
+  esCerrado,
   filtrarContratos,
+  type FiltroContratos,
 } from '@/contratos/lectura';
-import { fuentes, v5 } from '@/tema';
+import { resumenDeContratos } from '@/contratos/presentacion';
 
-const VACIO: Record<FiltroContratos, string> = {
-  ACTIVOS: 'No hay contratos activos.',
-  EN_MORA: 'No hay contratos en mora.',
-  SIN_VINCULAR: 'No hay contratos sin vincular.',
-  PROGRAMADOS: 'No hay contratos programados.',
-  FINALIZADOS: 'No hay contratos finalizados.',
+/** Los enlaces que traen ?filtro= muestran solo ese grupo. */
+const SOLO: Record<FiltroContratos, { titulo: string; vacio: string }> = {
+  ACTIVOS: { titulo: 'Activos', vacio: 'No hay contratos activos.' },
+  EN_MORA: { titulo: 'Con saldo vencido', vacio: 'Ningún contrato tiene saldo vencido.' },
+  SIN_VINCULAR: {
+    titulo: 'Aún no han entrado',
+    vacio: 'Todos los inquilinos ya entraron con su código.',
+  },
+  PROGRAMADOS: { titulo: 'Por empezar', vacio: 'No hay contratos por empezar.' },
+  FINALIZADOS: { titulo: 'Terminados', vacio: 'No hay contratos terminados.' },
 };
 
-// Contratos v5 (RD5-6): «N contratos», «Nuevo», búsqueda, los grupos de siempre en una barra (Activos, Sin
-// vincular, Programados, Finalizados; «En mora» solo si hay) y una fila por contrato, sin pedir el estado de
-// cuenta de cada uno. «Ver cartera» del Panel llega con ?filtro=EN_MORA.
+/** Con más terminados que estos, el resto espera detrás de un enlace. */
+const TERMINADOS_A_LA_VISTA = 5;
+
+// Contratos (v6, pantalla 37): uno nuevo o el que quedó a medias, buscar, y todos por grupos: activos, por empezar
+// y terminados. No pide el estado de cuenta de cada uno.
 export default function ContratosArrendador() {
   const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
   const consulta = useContratos();
-  const { data, isPending, isError, error, refetch } = consulta;
-  // Solo para decir la dirección de cada unidad; sin ella la fila dice la unidad.
+  const { data, isPending, error, refetch } = consulta;
+  // Solo para la foto de cada unidad; sin ella la fila lleva su dibujo.
   const inmuebles = useInmuebles();
-  // Un filtro que llega por la ruta manda sobre el elegido antes; luego se puede cambiar como siempre.
   const { filtro: filtroRuta } = useLocalSearchParams<{ filtro?: string }>();
-  const deRuta = FILTROS.find((f) => f.valor === filtroRuta)?.valor;
-  const [eleccion, setEleccion] = useState<{ filtro: FiltroContratos | null; ruta?: string }>(
-    () => ({
-      filtro: deRuta ?? null,
-      ruta: filtroRuta,
-    }),
-  );
-  const setFiltro = (nuevo: FiltroContratos) => setEleccion({ filtro: nuevo, ruta: filtroRuta });
+  // Un filtro que llega por la ruta manda hasta que la persona pide ver todos.
+  const [quitado, setQuitado] = useState<string | undefined>(undefined);
+  const solo =
+    filtroRuta && filtroRuta in SOLO && filtroRuta !== quitado
+      ? (filtroRuta as FiltroContratos)
+      : null;
   const [busqueda, setBusqueda] = useState('');
+  const [todosLosTerminados, setTodosLosTerminados] = useState(false);
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(consulta);
   const { borrador } = useBorradorContrato();
@@ -71,157 +72,156 @@ export default function ContratosArrendador() {
     }
   }
 
+  const unidadDe = (id: string | null | undefined) => {
+    for (const i of inmuebles.data ?? []) {
+      const orden = i.unidades?.findIndex((u) => u.id === id) ?? -1;
+      if (orden >= 0) return { datos: i.unidades![orden], orden };
+    }
+    return undefined;
+  };
+  const filas = (lista: ContratoResumen[]) =>
+    lista.map((c) => (
+      <FilaContrato
+        key={c.id}
+        contrato={c}
+        unidad={unidadDe(c.unidad_id)}
+        renovar={async () =>
+          (await inmuebles.refetch()).data
+            ?.flatMap((i) => i.unidades ?? [])
+            .find((u) => u.id === c.unidad_id)?.foto_principal_url ?? null
+        }
+        onPress={() => router.push({ pathname: '/contrato/[id]', params: { id: c.id } })}
+      />
+    ));
+
   const nuevo = () => router.push('/contrato/nuevo');
-  const abrir = (c: ContratoResumen) =>
-    router.push({ pathname: '/contrato/[id]', params: { id: c.id } });
   const contratos = data ?? [];
   const encontrados = buscarContratos(contratos, busqueda);
-  const conteos = conteosFiltros(encontrados);
-  const filtro: FiltroContratos =
-    deRuta && eleccion.ruta !== filtroRuta
-      ? deRuta
-      : (eleccion.filtro ?? filtroInicial(conteosFiltros(contratos)));
-  const visibles = filtrarContratos(encontrados, filtro);
-  const direccionDe = (unidadId: string) =>
-    inmuebles.data?.find((i) => i.unidades?.some((u) => u.id === unidadId))?.direccion;
-  const unidadDelBorrador = inmuebles.data
-    ?.flatMap((i) => i.unidades ?? [])
-    .find((u) => u.id === borrador?.datos.unidadId)?.nombre;
-  const pestanas = FILTROS.filter(
-    (f) => f.valor !== 'EN_MORA' || conteos.EN_MORA > 0 || filtro === 'EN_MORA',
-  ).map((f) => ({
-    clave: f.valor,
-    etiqueta: `${f.etiqueta} · ${conteos[f.valor]}`,
-    etiquetaAccesible: `${f.etiqueta}, ${conteos[f.valor]}`,
-  }));
+  const activos = encontrados.filter(esActivo);
+  const porEmpezar = encontrados.filter((c) => c.estado === 'PROGRAMADO');
+  const terminados = encontrados.filter(esCerrado);
+  const buscado = busqueda.trim();
+  const recortar = !todosLosTerminados && !buscado && terminados.length > TERMINADOS_A_LA_VISTA;
+  const unidadDelBorrador = unidadDe(borrador?.datos.unidadId)?.datos.nombre;
+
+  let lista = null;
+  if (data === undefined) {
+    lista = isPending ? (
+      <EsqueletoV2 filas={4} />
+    ) : (
+      <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+    );
+  } else if (contratos.length === 0) {
+    lista = (
+      <EstadoVacio
+        dibujo="contrato"
+        titulo="Aún no tienes contratos"
+        detalle="Haz el primero para arrendar una de tus unidades."
+      />
+    );
+  } else {
+    const deUnGrupo = solo ? filtrarContratos(encontrados, solo) : null;
+    lista = (
+      <>
+        <CampoTexto
+          etiqueta="Buscar"
+          placeholder="Persona o unidad"
+          valor={busqueda}
+          onCambio={setBusqueda}
+          keyboardType="default"
+          returnKeyType="search"
+        />
+        {solo && deUnGrupo ? (
+          <Grupo testID="solo-un-grupo">
+            <Seccion>{SOLO[solo].titulo}</Seccion>
+            {deUnGrupo.length > 0 ? (
+              filas(deUnGrupo)
+            ) : (
+              <Cuerpo>{buscado ? `Nada coincide con «${buscado}».` : SOLO[solo].vacio}</Cuerpo>
+            )}
+            <Enlace
+              alInicio
+              titulo="Ver todos los contratos"
+              onPress={() => setQuitado(filtroRuta)}
+            />
+          </Grupo>
+        ) : encontrados.length === 0 ? (
+          <Cuerpo>{`Nada coincide con «${buscado}».`}</Cuerpo>
+        ) : (
+          <>
+            {activos.length > 0 ? (
+              <Grupo testID="contratos-activos">
+                <Seccion>Activos</Seccion>
+                {filas(activos)}
+              </Grupo>
+            ) : null}
+            {porEmpezar.length > 0 ? (
+              <Grupo testID="contratos-por-empezar">
+                <Seccion>Por empezar</Seccion>
+                {filas(porEmpezar)}
+              </Grupo>
+            ) : null}
+            {terminados.length > 0 ? (
+              <Grupo testID="contratos-terminados">
+                <Seccion>Terminados</Seccion>
+                {filas(recortar ? terminados.slice(0, TERMINADOS_A_LA_VISTA) : terminados)}
+                {recortar ? (
+                  <Enlace
+                    alInicio
+                    titulo={`Ver los ${terminados.length} terminados`}
+                    onPress={() => setTodosLosTerminados(true)}
+                  />
+                ) : null}
+              </Grupo>
+            ) : null}
+          </>
+        )}
+      </>
+    );
+  }
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      style={estilos.pantalla}
-      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={[
-        estilos.contenido,
-        { paddingTop: top + 24, paddingBottom: bottom + 32 },
-      ]}
+    <Pantalla
+      enPestana
+      refrescando={refrescando}
+      onRefrescar={() => void arrastrar()}
+      cabecera={
+        <CabeceraTitulo
+          titulo="Contratos"
+          bajada={
+            contratos.length > 0
+              ? resumenDeContratos(
+                  contratos.filter(esActivo).length,
+                  contratos.filter((c) => c.estado === 'PROGRAMADO').length,
+                )
+              : undefined
+          }
+        />
+      }
     >
-      <View style={estilos.titulo}>
-        <View style={estilos.textosTitulo}>
-          {data ? (
-            <Ceja>{`${contratos.length} ${contratos.length === 1 ? 'contrato' : 'contratos'}`}</Ceja>
-          ) : null}
-          <Titular tamano={40}>Contratos</Titular>
-        </View>
-        {contratos.length > 0 ? (
-          <Boton testID="nuevo-contrato" titulo="Nuevo" onPress={nuevo} />
-        ) : null}
-      </View>
-
-      {borrador ? (
-        <FilaBorradorV5
-          unidad={unidadDelBorrador}
-          paso={borrador.paso + 1}
-          onPress={() => router.push({ pathname: '/contrato/nuevo', params: { continuar: '1' } })}
+      <Grupo>
+        <Boton
+          testID="nuevo-contrato"
+          titulo="Hacer un contrato nuevo"
+          icono="mas"
+          onPress={nuevo}
         />
-      ) : null}
-
-      <AvisoSinConexion hayDatos={data !== undefined} style={estilos.sinSenal} />
-      {data === undefined && isPending ? (
-        <View style={estilos.bloque}>
-          <EsqueletoV2 filas={4} />
-        </View>
-      ) : data === undefined && isError ? (
-        <View style={[estilos.bloque, estilos.grupo]}>
-          <Aviso mensaje={mensajeDeError(error)} />
-          <BotonTexto titulo="Reintentar" onPress={() => void refetch()} />
-        </View>
-      ) : contratos.length === 0 ? (
-        <EstadoVacio
-          style={estilos.bloque}
-          titulo="Aún no tienes contratos"
-          detalle="Crea el primero para arrendar una de tus unidades."
-          accion={{ titulo: 'Nuevo contrato', onPress: nuevo }}
-        />
-      ) : (
-        <>
-          <TextInput
-            accessibilityLabel="Buscar contrato"
-            placeholder="Buscar por unidad o inquilino"
-            placeholderTextColor={v5.colores.textoTer}
-            value={busqueda}
-            onChangeText={setBusqueda}
-            autoCorrect={false}
-            returnKeyType="search"
-            style={estilos.busqueda}
+        {borrador ? (
+          <Fila
+            testID="fila-borrador"
+            dibujo="lapiz"
+            titulo="Tienes uno a medias"
+            detalle={[
+              unidadDelBorrador ? `Para ${unidadDelBorrador}, vas` : 'Vas',
+              `en el paso ${borrador.paso + 1}`,
+            ].join(' ')}
+            tono="azul"
+            onPress={() => router.push({ pathname: '/contrato/nuevo', params: { continuar: '1' } })}
           />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={estilos.pestanas}
-            contentContainerStyle={estilos.pestanasContenido}
-          >
-            <Segmento<FiltroContratos>
-              accessibilityLabel="Grupo de contratos"
-              style={estilos.segmento}
-              opciones={pestanas}
-              activa={filtro}
-              onCambiar={setFiltro}
-            />
-          </ScrollView>
-          {visibles.length === 0 ? (
-            <Text style={estilos.vacio}>
-              {busqueda.trim()
-                ? `Ningún contrato coincide con «${busqueda.trim()}».`
-                : VACIO[filtro]}
-            </Text>
-          ) : (
-            <View testID={filtro === 'FINALIZADOS' ? 'seccion-cerrados' : 'lista-contratos'}>
-              {visibles.map((c) => (
-                <FilaContratoV5
-                  key={c.id}
-                  contrato={c}
-                  direccion={direccionDe(c.unidad_id)}
-                  onPress={() => abrir(c)}
-                />
-              ))}
-            </View>
-          )}
-        </>
-      )}
-    </ScrollView>
+        ) : null}
+      </Grupo>
+      <AvisoSinConexion hayDatos={data !== undefined} />
+      {lista}
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { paddingHorizontal: 22, flexGrow: 1 },
-  titulo: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    gap: 12,
-  },
-  textosTitulo: { flex: 1, minWidth: 0, gap: 4 },
-  bloque: { marginTop: 20 },
-  sinSenal: { marginTop: 14 },
-  grupo: { gap: 8 },
-  busqueda: {
-    marginTop: 16,
-    minHeight: v5.medidas.areaTactil,
-    borderBottomWidth: 1,
-    borderBottomColor: v5.colores.campoBorde,
-    fontFamily: fuentes.media,
-    fontSize: 15,
-    color: v5.colores.tinta,
-  },
-  pestanas: { marginTop: 12, flexGrow: 0 },
-  pestanasContenido: { flexGrow: 1 },
-  segmento: { flexGrow: 1 },
-  vacio: {
-    marginTop: 24,
-    fontFamily: fuentes.media,
-    fontSize: 15,
-    color: v5.colores.textoTer,
-  },
-});

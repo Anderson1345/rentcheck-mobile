@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { prorrogar } from '@/api/contratos';
 import { mensajeDeErrorAccion } from '@/api/errores';
@@ -8,50 +8,45 @@ import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import {
   AccionNoDisponible,
+  CargaContrato,
   MensajeAccion,
-  OpcionesRadio,
-  ResumenCambio,
 } from '@/componentes/contratos/AccionesContrato';
-import { Titular } from '@/componentes/v5/Titular';
-import { Ayuda } from '@/componentes/v5/formulario/Controles';
-import { CargaDecision, MesaDecision } from '@/componentes/v5/contratos/MesaDecision';
-import { PieDecision } from '@/componentes/v5/contratos/PieDecision';
-import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
+import { useVolver } from '@/componentes/v5/PantallaV5';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { PieDecision } from '@/componentes/v6/contratos/PieDecision';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
+import { AvisoV6, Pasos } from '@/componentes/v6/Listas';
+import { Opciones } from '@/componentes/v6/Opciones';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Seccion } from '@/componentes/v6/Textos';
 import { useVistaPreviaProrroga } from '@/consultas/vistasPrevias';
 import { accionesDisponibles, parsearMeses } from '@/contratos/acciones';
+import { mesYAnio } from '@/contratos/presentacion';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
-import { espaciado } from '@/tema';
+import { primerNombre } from '@/pagos/presentacion';
+import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
 const OPCIONES = [
-  { valor: 'inicial', etiqueta: 'Mismo término inicial' },
-  { valor: '6', etiqueta: '6 meses' },
-  { valor: '12', etiqueta: '12 meses' },
-  { valor: '24', etiqueta: '24 meses' },
-  { valor: 'otro', etiqueta: 'Otro' },
+  { clave: 'inicial', etiqueta: 'Lo mismo que al inicio' },
+  { clave: '6', etiqueta: '6 meses' },
+  { clave: '12', etiqueta: '12 meses' },
+  { clave: '24', etiqueta: '24 meses' },
+  { clave: 'otro', etiqueta: 'Otro' },
 ] as const;
 
-type Opcion = (typeof OPCIONES)[number]['valor'];
+type Opcion = (typeof OPCIONES)[number]['clave'];
 
 const textoMeses = (meses: number) => (meses === 1 ? '1 mes' : `${meses} meses`);
 
-/** Lo que dice la fila "Prórroga" del resumen según lo elegido. */
-function textoProrroga(opcion: Opcion, texto: string): string {
-  if (opcion === 'inicial') return 'Mismo término inicial';
-  if (opcion !== 'otro') return textoMeses(Number(opcion));
-  if (texto.trim() === '') return 'Escribe los meses';
-  const resultado = parsearMeses(texto);
-  return 'error' in resultado ? 'Revisa los meses' : textoMeses(resultado.valor);
-}
-
-// Prórroga (v5, mesa de decisión; vista previa P1-A2): el contrato arriba, el resumen (fecha de fin actual,
-// la duración y la nueva fecha de fin, que calcula el servidor antes de confirmar; el canon no cambia), las
-// opciones y el pie fijo con la casilla. Al escribir los meses se vuelve a pedir la vista previa con un
-// pequeño retraso; mientras carga, o si el servidor la rechaza, no se puede confirmar. Solo con el contrato
-// ACTIVO, como en el detalle (accionesDisponibles). El POST no cambia.
+// Alargar el contrato (v6, pantalla 46): hasta cuándo iría, que calcula el servidor antes de confirmar (el canon no
+// cambia), las opciones y el pie fijo con la casilla. Al escribir los meses se vuelve a pedir la vista previa con un
+// pequeño retraso; mientras carga, o si el servidor la rechaza, no se puede confirmar. Solo con el contrato ACTIVO,
+// como en el detalle (accionesDisponibles). El POST no cambia.
 export default function ProrrogaContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const volver = useVolver('/contratos-arrendador');
   const accion = useAccionContrato<Awaited<ReturnType<typeof prorrogar>>>(id, 'prorroga');
   const [opcion, setOpcion] = useState<Opcion>('inicial');
   const [texto, setTexto] = useState('');
@@ -82,14 +77,14 @@ export default function ProrrogaContrato() {
   const sinVistaPrevia = legible && (calculando || errorVista !== null);
 
   return (
-    <CargaDecision id={id}>
+    <CargaContrato id={id} titulo="Alargar el contrato">
       {(contrato) => {
         if (accion.fase === 'exito') {
           const fin = accion.resultado?.prorroga.fecha_fin_nueva ?? accion.despues?.fecha_fin;
           return (
-            <ResultadoAccion sello titulo="Contrato prorrogado">
+            <ResultadoAccion dibujo="calendario_ok" titulo="El contrato quedó alargado">
               {fin ? (
-                <LineaResultado>{`Nueva fecha de fin: ${formatearFechaLarga(fin)}`}</LineaResultado>
+                <LineaResultado>{`Ahora va hasta el ${formatearFechaLarga(fin)}.`}</LineaResultado>
               ) : null}
               <LineaResultado>
                 Se generó un otrosí: lo verás en los documentos del contrato.
@@ -121,16 +116,25 @@ export default function ProrrogaContrato() {
           void accion.iniciar(() => prorrogar(id, meses));
         }
 
+        const nombre = primerNombre(contrato.inquilino.nombre);
         return (
-          <MesaDecision
-            contrato={contrato}
-            ceja="Cambiar el contrato"
-            titulo="Prórroga"
+          <Pantalla
+            cabecera={
+              <CabeceraMomento
+                tema="cielo"
+                titulo={
+                  previa ? `Iría hasta ${mesYAnio(previa.fecha_fin_nueva)}` : 'Alargar el contrato'
+                }
+                bajada={`Hoy termina el ${formatearFechaLarga(contrato.fecha_fin)}`}
+                dibujo="calendario"
+                onVolver={volver}
+              />
+            }
             pie={
-              accion.fase === 'incierto' ? null : (
+              accion.fase === 'incierto' ? undefined : (
                 <PieDecision
-                  titulo="Prorrogar"
-                  variante="tinta"
+                  titulo="Alargar el contrato"
+                  detalle={`Con ${nombre}`}
                   marcada={marcada}
                   onMarcar={setMarcada}
                   enviando={ocupado}
@@ -140,34 +144,13 @@ export default function ProrrogaContrato() {
               )
             }
           >
-            <ResumenCambio
-              filas={[
-                { etiqueta: 'Fecha de fin actual', valor: formatearFechaLarga(contrato.fecha_fin) },
-                {
-                  etiqueta: 'Prórroga',
-                  valor: previa ? textoMeses(previa.meses) : textoProrroga(opcion, texto),
-                },
-                {
-                  etiqueta: 'Nueva fecha de fin',
-                  valor: previa
-                    ? formatearFechaLarga(previa.fecha_fin_nueva)
-                    : calculando
-                      ? 'Calculando…'
-                      : errorVista
-                        ? 'No disponible'
-                        : 'Se calcula al elegir los meses',
-                },
-                { etiqueta: 'Canon', valor: 'no cambia' },
-              ]}
-            />
-            {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
-
-            <View style={estilos.grupo}>
-              <Titular nivel="seccion">Duración</Titular>
-              <OpcionesRadio
+            <Grupo>
+              <Seccion>¿Cuánto tiempo más?</Seccion>
+              <Opciones
+                accessibilityLabel="¿Cuánto tiempo más?"
                 opciones={OPCIONES}
-                valor={opcion}
-                onCambio={(nueva) => {
+                elegida={opcion}
+                onElegir={(nueva) => {
                   // Cambió lo que se acepta: hay que volver a marcar.
                   setMarcada(false);
                   setOpcion(nueva);
@@ -188,8 +171,43 @@ export default function ProrrogaContrato() {
                   ayuda="De 1 a 60 meses."
                 />
               ) : null}
-              <Ayuda>Se genera un otrosí; el canon no cambia.</Ayuda>
+              {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
+            </Grupo>
+
+            <View testID="vista-previa">
+              <Pasos
+                sueltos
+                pasos={[
+                  {
+                    dibujo: 'bandera',
+                    cuando: 'Nueva fecha final',
+                    que: previa
+                      ? `El ${formatearFechaLarga(previa.fecha_fin_nueva)}`
+                      : calculando
+                        ? 'Calculando…'
+                        : errorVista
+                          ? 'No disponible'
+                          : 'Escribe los meses',
+                  },
+                  ...(previa
+                    ? [
+                        {
+                          dibujo: 'calendario',
+                          cuando: 'Se alarga',
+                          que: textoMeses(previa.meses),
+                        } as const,
+                      ]
+                    : []),
+                  {
+                    dibujo: 'billetes',
+                    cuando: 'Arriendo',
+                    que: `${centavosAPesosTexto(contrato.canon_centavos)}, no cambia`,
+                  },
+                  { dibujo: 'contrato', cuando: 'Queda por escrito', que: 'Se genera un otrosí' },
+                ]}
+              />
             </View>
+            <AvisoV6 dibujo="reloj" texto="Se puede en los últimos 3 meses del contrato." />
             <MensajeAccion
               fase={accion.fase}
               error={accion.error}
@@ -197,13 +215,9 @@ export default function ProrrogaContrato() {
               recargable={accion.recargable}
               onRecargar={() => void accion.recargar()}
             />
-          </MesaDecision>
+          </Pantalla>
         );
       }}
-    </CargaDecision>
+    </CargaContrato>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupo: { gap: espaciado.sm },
-});

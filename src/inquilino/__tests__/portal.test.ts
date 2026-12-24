@@ -10,7 +10,6 @@ import {
   huboCambio,
   puedeSolicitarTerminacion,
   textoConfirmarTerminacion,
-  textoResumenSolicitud,
 } from '../../contratos/acciones';
 import { camposCambiadosPerfilInquilino, esquemaPerfilInquilino } from '../../perfil/esquemas';
 import {
@@ -599,11 +598,5 @@ describe('textos compartidos de la terminación', () => {
       'Esta acción es irreversible: si la fecha efectiva es hoy, el contrato termina de inmediato; si es futura, sigue activo hasta esa fecha. Fecha efectiva: 30 de noviembre de 2026.',
     );
     expect(textoConfirmarTerminacion(null)).not.toContain('Fecha efectiva');
-  });
-
-  it('resumen de la solicitud', () => {
-    expect(textoResumenSolicitud('2026-11-30', 'Me mudo')).toBe(
-      'Fecha efectiva: 30 de noviembre de 2026. Motivo: Me mudo. La otra parte debe confirmarla.',
-    );
   });
 });

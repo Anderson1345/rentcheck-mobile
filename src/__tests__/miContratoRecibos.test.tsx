@@ -135,6 +135,6 @@ describe('Mi contrato: recibos y paz y salvo', () => {
     const { raiz } = await montar(<MiContrato />);
     const t = textosDe(raiz);
     expect(t).toContain('PS-000045');
-    expect(t).toContain('Corte 02/10/2026');
+    expect(t).toContain('Hasta el 2 de octubre de 2026');
   });
 });

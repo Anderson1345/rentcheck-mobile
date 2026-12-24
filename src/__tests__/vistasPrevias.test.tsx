@@ -119,7 +119,9 @@ const montar = async (pantalla: React.ReactElement) => {
 const porTestID = (raiz: Raiz, id: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === id);
 const filasResumen = (raiz: Raiz) =>
-  porTestID(raiz, 'fila-cambio').map((n) => n.props.accessibilityLabel as string);
+  porTestID(raiz, 'vista-previa')
+    .flatMap((v) => v.findAll((n) => typeof n.type === 'string' && n.props.accessible === true))
+    .map((n) => n.props.accessibilityLabel as string);
 const tocar = (raiz: Raiz, etiqueta: string) =>
   act(async () => {
     raiz.root
@@ -172,14 +174,16 @@ describe('Incremento: vista previa (B-90)', () => {
     programar('/contratos/c1/incremento/vista-previa', VP_INCREMENTO);
     const { raiz } = await montar(<Incremento />);
     expect(rutasVistaPrevia()).toEqual(['/contratos/c1/incremento/vista-previa']);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['$1.051.000', 'Hoy paga $1.000.000. Son $51.000 más.']),
+    );
     expect(filasResumen(raiz)).toEqual([
-      'Canon actual: $1.000.000',
-      'Incremento: 5,1 %',
-      'Canon nuevo: $1.051.000',
-      'Rige desde: 2 de octubre de 2026',
+      'Sube: 5,1 %',
+      'Empieza: El 2 de octubre de 2026',
+      'Queda por escrito: Se genera un otrosí',
     ]);
     await marcar(raiz);
-    expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
+    expect(desactivado(raiz, 'Subir el arriendo')).toBe(false);
   });
 
   it('con otro porcentaje: lo pide con ?porcentaje= después del retraso (no en cada tecla)', async () => {
@@ -196,20 +200,22 @@ describe('Incremento: vista previa (B-90)', () => {
     await escribirEn(raiz, 'Porcentaje', '4,5');
     // Antes del retraso, el botón no deja confirmar un valor que aún no se calculó.
     await marcar(raiz);
-    expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
+    expect(desactivado(raiz, 'Subir el arriendo')).toBe(true);
     await pasarRetraso();
     expect(rutasVistaPrevia()).toEqual([
       '/contratos/c1/incremento/vista-previa',
       '/contratos/c1/incremento/vista-previa?porcentaje=4.5',
     ]);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['$1.045.000', 'Hoy paga $1.000.000. Son $45.000 más.']),
+    );
     expect(filasResumen(raiz)).toEqual([
-      'Canon actual: $1.000.000',
-      'Incremento: 4,5 %',
-      'Canon nuevo: $1.045.000',
-      'Rige desde: 2 de octubre de 2026',
+      'Sube: 4,5 %',
+      'Empieza: El 2 de octubre de 2026',
+      'Queda por escrito: Se genera un otrosí',
     ]);
     await marcar(raiz);
-    expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
+    expect(desactivado(raiz, 'Subir el arriendo')).toBe(false);
   });
 
   it('un porcentaje que no se puede leer no pide nada y al tocar el botón el campo dice qué corregir', async () => {
@@ -219,10 +225,11 @@ describe('Incremento: vista previa (B-90)', () => {
     await escribirEn(raiz, 'Porcentaje', 'abc');
     await pasarRetraso();
     expect(rutasVistaPrevia()).toEqual(['/contratos/c1/incremento/vista-previa']);
-    expect(filasResumen(raiz)).toContain('Incremento: Revisa el porcentaje');
-    expect(filasResumen(raiz).join(' | ')).not.toContain('Calculando');
+    expect(textosDe(raiz)).toContain('Escribe un porcentaje para ver cuánto pagaría.');
+    expect(filasResumen(raiz)).toEqual([]);
+    expect(textosDe(raiz).join(' | ')).not.toContain('Calculando');
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
+    await act(async () => botonDe(raiz, 'Subir el arriendo').props.onPress());
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -230,18 +237,19 @@ describe('Incremento: vista previa (B-90)', () => {
     const lenta = pendiente<typeof VP_INCREMENTO>();
     programar('/contratos/c1/incremento/vista-previa', lenta.promesa);
     const { raiz } = await montar(<Incremento />);
-    expect(filasResumen(raiz)).toContain('Canon nuevo: Calculando…');
+    expect(textosDe(raiz)).toContain('Calculando cuánto pagaría…');
+    expect(filasResumen(raiz)).toEqual([]);
     await marcar(raiz);
-    expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
+    expect(desactivado(raiz, 'Subir el arriendo')).toBe(true);
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
+    await act(async () => botonDe(raiz, 'Subir el arriendo').props.onPress());
     expect(mockPost).not.toHaveBeenCalled();
 
     await act(async () => lenta.resolver(VP_INCREMENTO));
     await esperar();
-    expect(filasResumen(raiz)).toContain('Canon nuevo: $1.051.000');
+    expect(textosDe(raiz)).toContain('$1.051.000');
     await marcar(raiz);
-    expect(desactivado(raiz, 'Aplicar incremento')).toBe(false);
+    expect(desactivado(raiz, 'Subir el arriendo')).toBe(false);
   });
 
   it.each([
@@ -264,13 +272,15 @@ describe('Incremento: vista previa (B-90)', () => {
       expect(textosDe(raiz)).toContain(mensaje);
       if (literal) expect(mensaje).toBe(literal);
       await marcar(raiz);
-      expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
+      expect(desactivado(raiz, 'Subir el arriendo')).toBe(true);
       await marcar(raiz);
-      await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
+      await act(async () => botonDe(raiz, 'Subir el arriendo').props.onPress());
       expect(mockPost).not.toHaveBeenCalled();
       expect(mockPost).not.toHaveBeenCalled();
-      // Las filas no inventan un canon nuevo.
-      expect(filasResumen(raiz).join(' | ')).not.toContain('Rige desde: 2 de octubre');
+      // No se inventa un canon nuevo.
+      expect(filasResumen(raiz)).toEqual([]);
+      expect(textosDe(raiz)).toContain('No pudimos calcular cuánto pagaría.');
+      expect(textosDe(raiz)).not.toContain('Camilo pasaría a pagar');
     },
   );
 
@@ -293,16 +303,16 @@ describe('Incremento: vista previa (B-90)', () => {
     });
     const { raiz } = await montar(<Incremento />);
     // Sin marcar la casilla no se envía nada.
-    expect(desactivado(raiz, 'Aplicar incremento')).toBe(true);
-    await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
+    expect(desactivado(raiz, 'Subir el arriendo')).toBe(true);
+    await act(async () => botonDe(raiz, 'Subir el arriendo').props.onPress());
     expect(mockPost).not.toHaveBeenCalled();
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
+    await act(async () => botonDe(raiz, 'Subir el arriendo').props.onPress());
     await esperar();
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/aplicar-incremento', undefined, {
       tiempo: 60_000,
     });
-    expect(textosDe(raiz)).toContain('Incremento aplicado');
+    expect(textosDe(raiz)).toContain('Quedó la subida');
   });
 
   it('confirmar con otro porcentaje envía ese porcentaje', async () => {
@@ -325,7 +335,7 @@ describe('Incremento: vista previa (B-90)', () => {
     await escribirEn(raiz, 'Porcentaje', '4,5');
     await pasarRetraso();
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Aplicar incremento').props.onPress());
+    await act(async () => botonDe(raiz, 'Subir el arriendo').props.onPress());
     await esperar();
     expect(mockPost).toHaveBeenCalledWith(
       '/contratos/c1/aplicar-incremento',
@@ -341,13 +351,14 @@ describe('Prórroga: vista previa (B-90)', () => {
     const { raiz } = await montar(<Prorroga />);
     expect(rutasVistaPrevia()).toEqual(['/contratos/c1/prorroga/vista-previa']);
     expect(filasResumen(raiz)).toEqual([
-      'Fecha de fin actual: 30 de septiembre de 2027',
-      'Prórroga: 12 meses',
-      'Nueva fecha de fin: 30 de septiembre de 2028',
-      'Canon: no cambia',
+      'Nueva fecha final: El 30 de septiembre de 2028',
+      'Se alarga: 12 meses',
+      'Arriendo: $1.000.000, no cambia',
+      'Queda por escrito: Se genera un otrosí',
     ]);
+    expect(textosDe(raiz)).toContain('Hoy termina el 30 de septiembre de 2027');
     await marcar(raiz);
-    expect(desactivado(raiz, 'Prorrogar')).toBe(false);
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(false);
   });
 
   it('una opción fija (6 meses) pide ?meses=6 enseguida, sin esperar el retraso', async () => {
@@ -360,19 +371,19 @@ describe('Prórroga: vista previa (B-90)', () => {
     await tocar(raiz, '6 meses');
     await esperar();
     expect(rutasVistaPrevia()).toContain('/contratos/c1/prorroga/vista-previa?meses=6');
-    expect(filasResumen(raiz)).toContain('Nueva fecha de fin: 30 de marzo de 2028');
-    expect(filasResumen(raiz)).toContain('Prórroga: 6 meses');
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: El 30 de marzo de 2028');
+    expect(filasResumen(raiz)).toContain('Se alarga: 6 meses');
   });
 
   it('mientras carga: "Calculando…" y no se puede confirmar', async () => {
     const lenta = pendiente<ReturnType<typeof vpProrroga>>();
     programar('/contratos/c1/prorroga/vista-previa', lenta.promesa);
     const { raiz } = await montar(<Prorroga />);
-    expect(filasResumen(raiz)).toContain('Nueva fecha de fin: Calculando…');
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: Calculando…');
     await marcar(raiz);
-    expect(desactivado(raiz, 'Prorrogar')).toBe(true);
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(true);
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
+    await act(async () => botonDe(raiz, 'Alargar el contrato').props.onPress());
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -390,7 +401,7 @@ describe('Prórroga: vista previa (B-90)', () => {
     const rutas = rutasVistaPrevia();
     expect(rutas).toContain('/contratos/c1/prorroga/vista-previa?meses=18');
     expect(rutas).not.toContain('/contratos/c1/prorroga/vista-previa?meses=1');
-    expect(filasResumen(raiz)).toContain('Nueva fecha de fin: 30 de marzo de 2029');
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: El 30 de marzo de 2029');
   });
 
   it('carrera: la respuesta vieja (6 meses) que llega tarde NO pisa la nueva (18 meses)', async () => {
@@ -412,12 +423,12 @@ describe('Prórroga: vista previa (B-90)', () => {
     await act(async () => vieja.resolver(vpProrroga(6, '2028-03-30T00:00:00.000Z')));
     await esperar();
 
-    expect(filasResumen(raiz)).toContain('Prórroga: 18 meses');
-    expect(filasResumen(raiz)).toContain('Nueva fecha de fin: 30 de marzo de 2029');
+    expect(filasResumen(raiz)).toContain('Se alarga: 18 meses');
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: El 30 de marzo de 2029');
     expect(filasResumen(raiz).join(' | ')).not.toContain('2028-03');
     expect(filasResumen(raiz).join(' | ')).not.toContain('30 de marzo de 2028');
     await marcar(raiz);
-    expect(desactivado(raiz, 'Prorrogar')).toBe(false);
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(false);
   });
 
   it('carrera con error: un error viejo que llega tarde no tapa la vista previa nueva', async () => {
@@ -436,9 +447,9 @@ describe('Prórroga: vista previa (B-90)', () => {
     await pasarRetraso();
     await act(async () => vieja.rechazar(api(409, 'PRORROGA_FUERA_DE_VENTANA')));
     await esperar();
-    expect(filasResumen(raiz)).toContain('Nueva fecha de fin: 30 de marzo de 2029');
+    expect(filasResumen(raiz)).toContain('Nueva fecha final: El 30 de marzo de 2029');
     await marcar(raiz);
-    expect(desactivado(raiz, 'Prorrogar')).toBe(false);
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(false);
   });
 
   it('PRORROGA_FUERA_DE_VENTANA: muestra las fechas de los detalles y no deja confirmar', async () => {
@@ -453,9 +464,9 @@ describe('Prórroga: vista previa (B-90)', () => {
     expect(mensaje).toContain('29/09/2026');
     expect(textosDe(raiz)).toContain(mensaje);
     await marcar(raiz);
-    expect(desactivado(raiz, 'Prorrogar')).toBe(true);
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(true);
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
+    await act(async () => botonDe(raiz, 'Alargar el contrato').props.onPress());
     expect(mockPost).not.toHaveBeenCalled();
   });
 
@@ -464,7 +475,7 @@ describe('Prórroga: vista previa (B-90)', () => {
     const { raiz } = await montar(<Prorroga />);
     expect(textosDe(raiz)).toContain('El contrato no está activo.');
     await marcar(raiz);
-    expect(desactivado(raiz, 'Prorrogar')).toBe(true);
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(true);
   });
 
   it('confirmar sigue llamando al POST como antes', async () => {
@@ -481,13 +492,13 @@ describe('Prórroga: vista previa (B-90)', () => {
     });
     const { raiz } = await montar(<Prorroga />);
     // Sin marcar la casilla no se envía nada.
-    expect(desactivado(raiz, 'Prorrogar')).toBe(true);
-    await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
+    expect(desactivado(raiz, 'Alargar el contrato')).toBe(true);
+    await act(async () => botonDe(raiz, 'Alargar el contrato').props.onPress());
     expect(mockPost).not.toHaveBeenCalled();
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
+    await act(async () => botonDe(raiz, 'Alargar el contrato').props.onPress());
     await esperar();
     expect(mockPost).toHaveBeenCalledWith('/contratos/c1/prorrogar', undefined, { tiempo: 60_000 });
-    expect(textosDe(raiz)).toContain('Contrato prorrogado');
+    expect(textosDe(raiz)).toContain('El contrato quedó alargado');
   });
 });

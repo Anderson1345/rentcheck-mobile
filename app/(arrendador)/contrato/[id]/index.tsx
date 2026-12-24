@@ -1,437 +1,258 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { type ReactNode, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import type { ContratoDetalle } from '@/api/contratos';
-import { mensajeDeError } from '@/api/errores';
-import type { Inmueble } from '@/api/inmuebles';
-import { Aviso } from '@/componentes/Aviso';
-import { BotonRecordatorio, NotaRecordatorio } from '@/componentes/cobro/BotonRecordatorio';
-import { FilaAccionContrato } from '@/componentes/contratos/FilaAccionContrato';
-import { FilaPeriodo } from '@/componentes/contratos/LecturaContrato';
-import { ESTADOS_CONTRATO } from '@/componentes/estados';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
 import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { TextoV2 } from '@/componentes/v2/TextoV2';
-import { BotonTexto } from '@/componentes/v5/BotonTexto';
-import { Ceja } from '@/componentes/v5/Ceja';
-import { Cifra } from '@/componentes/v5/Cifra';
-import { AvisosDelContrato } from '@/componentes/v5/contratos/AvisosDelContrato';
-import { CambiarOTerminar } from '@/componentes/v5/contratos/CambiarOTerminar';
-import { textoEstadoPago } from '@/componentes/v5/contratos/textos';
-import { FranjaFoto } from '@/componentes/v5/FranjaFoto';
-import { BotonAtras } from '@/componentes/v5/inicio/BotonAtras';
-import { Titular } from '@/componentes/v5/Titular';
+import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { useVolver } from '@/componentes/v5/PantallaV5';
+import { CabeceraLugar, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { Contacto } from '@/componentes/v6/Contacto';
+import { AvisosDelContrato } from '@/componentes/v6/contratos/AvisosDelContrato';
+import { CambiarOTerminar } from '@/componentes/v6/contratos/CambiarOTerminar';
+import { Plazo } from '@/componentes/v6/contratos/Plazo';
+import { Fila, Pasos } from '@/componentes/v6/Listas';
+import { dibujoDeUnidad } from '@/componentes/v6/lugares';
+import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo, Monto, Seccion } from '@/componentes/v6/Textos';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { clavesInmuebles } from '@/consultas/inmuebles';
-import { avanceContrato, proximosPagos, textoDiasRestantes } from '@/contratos/lectura';
-import { deudaDeEstadoCuenta } from '@/cobro/recordatorio';
-import { ETIQUETA_PLANTILLA, esPlantillaVivienda } from '@/contratos/plantilla';
-import { useSesion } from '@/sesion/SesionProvider';
-import { fuentes, v2, v5 } from '@/tema';
+import { claveFotoUnidad } from '@/consultas/inmuebles';
+import { codigoExpirado, esCerrado } from '@/contratos/lectura';
+import { admitePazYSalvo } from '@/contratos/pazYSalvo';
+import { rutaCobrar } from '@/inicio/cola';
+import { claveCachePortada } from '@/inmuebles/claveImagen';
+import { resumenPeriodosUnidad } from '@/inmuebles/periodosUnidad';
+import { primerNombre, textoDebe } from '@/pagos/presentacion';
+import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
-import { formatearFechaCorta, hoyBogota } from '@/utilidades/fechas';
+import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
+/** Cómo terminó, en el título de un contrato que ya no cambia. */
+const TITULO_CERRADO: Partial<Record<ContratoDetalle['estado'], string>> = {
+  VENCIDO: 'Contrato terminado',
+  TERMINADO_ANTICIPADAMENTE: 'Contrato terminado antes',
+  CANCELADO: 'Contrato cancelado',
+};
+
+// Un contrato (v6, pantallas 38, 52 y 53): cuánto paga, cuánto falta, sus documentos y lo que se puede cambiar.
+// Todos sus datos (partes, garantías, condiciones y subidas) se leen en «Leer o enviar el contrato».
 export default function DetalleContrato() {
-  const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const volver = useVolver('/contratos-arrendador');
   const consulta = useContrato(id);
-  const { data: contrato, isPending, isError, error, refetch } = consulta;
+  const { data: contrato, isPending, error, refetch } = consulta;
+  const cuenta = useEstadoCuenta(id);
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(consulta);
-
-  function volver() {
-    if (router.canGoBack()) router.back();
-    else router.replace('/contratos-arrendador');
-  }
 
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await refetch();
+      await Promise.all([refetch(), cuenta.refetch()]);
     } finally {
       setRefrescando(false);
     }
   }
 
   if (contrato === undefined) {
-    let cuerpo: ReactNode;
-    if (isPending) {
-      cuerpo = <EsqueletoV2 filas={4} />;
-    } else if (isError && error instanceof ErrorApi && error.status === 404) {
-      cuerpo = (
-        <EstadoMensaje
-          titulo="Contrato no encontrado"
-          mensaje="Este contrato no existe o no tienes acceso a él."
-        />
-      );
-    } else {
-      cuerpo = (
-        <View style={estilos.grupo}>
-          <Aviso mensaje={mensajeDeError(error)} />
-          <BotonTexto titulo="Reintentar" onPress={() => void refetch()} />
-        </View>
-      );
-    }
+    const noExiste = error instanceof ErrorApi && error.status === 404;
     return (
-      <View style={[estilos.pantalla, { paddingTop: top + 8, paddingHorizontal: 22 }]}>
-        <BotonAtras onPress={volver} />
-        <View style={estilos.bloque}>{cuerpo}</View>
-      </View>
+      <Pantalla cabecera={<CabeceraTitulo titulo="Contrato" onVolver={volver} />}>
+        {isPending ? (
+          <EsqueletoV2 filas={4} />
+        ) : noExiste ? (
+          <EstadoVacio
+            dibujo="contrato"
+            titulo="Contrato no encontrado"
+            detalle="Este contrato no existe o no tienes acceso a él."
+          />
+        ) : (
+          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+        )}
+      </Pantalla>
     );
   }
 
-  const ir = (
-    pathname:
-      | '/contrato/[id]/estado-cuenta'
-      | '/contrato/[id]/documentos'
-      | '/contrato/[id]/acceso'
-      | '/contrato/[id]/inventario',
-  ) => router.push({ pathname, params: { id: contrato.id } });
-
-  const pago = contrato.estado_pago ? textoEstadoPago(contrato).texto : undefined;
-
+  const nombre = contrato.inquilino.nombre;
+  const unidad = contrato.unidad;
+  const foto = unidad.foto_principal_url ?? null;
+  const cerrado = esCerrado(contrato);
+  const periodos = cuenta.data?.periodos;
   return (
-    <ScrollView
-      style={estilos.pantalla}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refrescando} onRefresh={arrastrar} />}
-      contentContainerStyle={{ paddingBottom: bottom + 40 }}
+    <Pantalla
+      refrescando={refrescando}
+      onRefrescar={() => void arrastrar()}
+      cabecera={
+        cerrado ? (
+          <CabeceraTitulo
+            titulo={TITULO_CERRADO[contrato.estado] ?? 'Contrato terminado'}
+            bajada={`${nombre}, ${unidad.nombre}`}
+            onVolver={volver}
+          />
+        ) : (
+          <CabeceraLugar
+            tema="ambarSuave"
+            titulo={`Contrato de ${primerNombre(nombre)}`}
+            bajada={
+              contrato.estado === 'PROGRAMADO'
+                ? `${unidad.nombre}. Aún no ha empezado`
+                : unidad.nombre
+            }
+            uri={foto}
+            claveCache={claveCachePortada(claveFotoUnidad(unidad.id), foto)}
+            dibujo={dibujoDeUnidad(unidad.tipo)}
+            descripcion={`Foto de ${unidad.nombre}`}
+            renovar={async () => (await refetch()).data?.unidad.foto_principal_url ?? null}
+            onVolver={volver}
+          />
+        )
+      }
     >
-      <FranjaFoto
-        uri={contrato.unidad.foto_principal_url ?? null}
-        alto={170}
-        descripcion={`Foto de ${contrato.unidad.nombre}`}
-        renovarUri={async () => (await refetch()).data?.unidad.foto_principal_url}
-        onAtras={volver}
-        etiquetaAtras="Volver a Contratos"
-      />
-      <View style={estilos.contenido}>
-        <Cabecera contrato={contrato} />
-        <AvisosDelContrato contrato={contrato} />
-        <Partes contrato={contrato} />
-        <RecordatorioCobro contrato={contrato} />
-        <Arriendo contrato={contrato} />
-        <Garantias contrato={contrato} />
-        <Incrementos contrato={contrato} />
-        <View testID="documentos-contrato">
-          <FilaAccionContrato
-            titulo="Pagos"
-            explicacion={pago}
-            onPress={() => ir('/contrato/[id]/estado-cuenta')}
-          />
-          <FilaAccionContrato titulo="Documentos" onPress={() => ir('/contrato/[id]/documentos')} />
-          <FilaAccionContrato
-            titulo="Código de acceso"
-            onPress={() => ir('/contrato/[id]/acceso')}
-          />
-          <FilaAccionContrato titulo="Inventario" onPress={() => ir('/contrato/[id]/inventario')} />
-        </View>
-        <ProximosPagos contratoId={contrato.id} />
-        <CambiarOTerminar contrato={contrato} />
-      </View>
-    </ScrollView>
-  );
-}
-
-/** Dirección del inmueble de la unidad, si ya está en la caché (no se pide nada solo para esto). */
-function useDireccionEnCache(inmuebleId: string | undefined): string | null {
-  const cliente = useQueryClient();
-  if (!inmuebleId) return null;
-  const detalle = cliente.getQueryData<Inmueble>(clavesInmuebles.detalle(inmuebleId));
-  const lista = cliente.getQueryData<Inmueble[]>(clavesInmuebles.lista);
-  return detalle?.direccion ?? lista?.find((i) => i.id === inmuebleId)?.direccion ?? null;
-}
-
-/** Lo que reemplaza a "Faltan N días" cuando el contrato no está activo. */
-function textoSinDias(c: ContratoDetalle): string {
-  switch (c.estado) {
-    case 'PROGRAMADO':
-      return `Empieza el ${formatearFechaCorta(c.fecha_inicio)}`;
-    case 'VENCIDO':
-      return `Finalizó el ${formatearFechaCorta(c.fecha_fin)}`;
-    case 'TERMINADO_ANTICIPADAMENTE':
-      return 'Terminado anticipadamente';
-    case 'CANCELADO':
-      return 'Cancelado';
-    default:
-      return '';
-  }
-}
-
-/** «Faltan 43 días» (plural y singular; el número lo calcula avanceContrato con el día de Bogotá). */
-const textoFaltan = (dias: number) => (dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`);
-
-/** El encabezado del documento: tipo y estado, «Unidad · Inquilino», dirección y el avance del plazo. */
-function Cabecera({ contrato: c }: { contrato: ContratoDetalle }) {
-  const direccion = useDireccionEnCache(c.unidad.inmueble_id);
-  const activo = c.estado === 'ACTIVO';
-  const avance = avanceContrato(c.fecha_inicio, c.fecha_fin, hoyBogota());
-  const porcentaje = Math.round(avance.fraccion * 100);
-  return (
-    <View style={estilos.grupo}>
-      <Ceja testID="estado-contrato">
-        {`${ETIQUETA_PLANTILLA[c.tipo_plantilla]} · ${ESTADOS_CONTRATO[c.estado].etiqueta}`}
-      </Ceja>
-      <Titular tamano={30}>{`${c.unidad.nombre} · ${c.inquilino.nombre}`}</Titular>
-      {direccion ? <Text style={estilos.secundario}>{direccion}</Text> : null}
-      <View style={estilos.avance}>
-        <View style={estilos.filaDias}>
-          <TextoV2 variante="filaTitulo" cifras style={estilos.dias} testID="dias-restantes">
-            {activo ? textoFaltan(avance.diasRestantes) : textoSinDias(c)}
-          </TextoV2>
-          {activo ? (
-            <TextoV2 variante="accionFila" color={v2.colores.ladrilloTexto} cifras>
-              {`Vence ${formatearFechaCorta(c.fecha_fin)}`}
-            </TextoV2>
-          ) : null}
-        </View>
-        <View
-          style={estilos.pista}
-          accessibilityRole="progressbar"
-          accessibilityLabel="Avance del contrato"
-          accessibilityValue={{ min: 0, max: 100, now: porcentaje }}
-        >
-          <View style={[estilos.relleno, { width: `${porcentaje}%` }]} />
-          {activo ? (
-            <View testID="marca-hoy" style={[estilos.marca, { left: `${porcentaje}%` }]} />
-          ) : null}
-        </View>
-        <View style={estilos.filaFechas}>
-          <Cifra tamano={13} color={v5.colores.textoTer}>
-            {formatearFechaCorta(c.fecha_inicio)}
-          </Cifra>
-          {activo ? (
-            <Text style={estilos.restantes}>{textoDiasRestantes(avance.diasRestantes)}</Text>
-          ) : null}
-          <Cifra tamano={13} color={v5.colores.textoTer}>
-            {formatearFechaCorta(c.fecha_fin)}
-          </Cifra>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** Una sección del documento, separada por una línea (sin tarjetas). */
-function Seccion({
-  titulo,
-  testID,
-  children,
-}: {
-  titulo: string;
-  testID?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View testID={testID} style={estilos.seccion}>
-      <Titular nivel="seccion" tamano={20}>
-        {titulo}
-      </Titular>
-      {children}
-    </View>
-  );
-}
-
-/** Un renglón «etiqueta: valor» del documento. */
-function Dato({
-  etiqueta,
-  valor,
-  cifra = false,
-}: {
-  etiqueta: string;
-  valor: string;
-  cifra?: boolean;
-}) {
-  return (
-    <View style={estilos.dato}>
-      <Text style={estilos.secundario}>{etiqueta}</Text>
-      {cifra ? (
-        <Cifra tamano={16} fuerte>
-          {valor}
-        </Cifra>
+      <AvisoSinConexion hayDatos />
+      <AvisosDelContrato contrato={contrato} />
+      {cerrado ? (
+        <Cuerpo>
+          {contrato.estado === 'CANCELADO'
+            ? 'Se canceló antes de empezar. Está guardado y ya no se puede cambiar.'
+            : 'Está guardado y ya no se puede cambiar. Sus recibos y documentos siguen aquí.'}
+        </Cuerpo>
       ) : (
-        <Text style={estilos.valor}>{valor}</Text>
+        <ComoVa contrato={contrato} />
       )}
-    </View>
-  );
-}
-
-/** Arrendador (quien tiene la sesión) e inquilino, con si ya entró con su código. */
-function Partes({ contrato: c }: { contrato: ContratoDetalle }) {
-  const { usuario } = useSesion();
-  const { nombre, cedula, telefono, correo } = c.inquilino;
-  return (
-    <Seccion titulo="Partes" testID="inquilino-contrato">
-      {usuario?.nombre ? <Dato etiqueta="Arrendador" valor={usuario.nombre} /> : null}
-      <Dato etiqueta="Inquilino" valor={nombre} />
-      <Text style={estilos.secundario}>
-        {c.vinculado ? 'Ya entró con su código' : 'Aún no entra con su código'}
-      </Text>
-      {cedula ? <Text style={estilos.secundario}>{`Cédula ${cedula}`}</Text> : null}
-      {telefono ? <Dato etiqueta="Teléfono del inquilino" valor={telefono} /> : null}
-      {correo ? <Dato etiqueta="Correo del inquilino" valor={correo} /> : null}
-      {telefono ? (
-        <BotonTexto titulo="Llamar" onPress={() => void Linking.openURL(`tel:${telefono}`)} />
-      ) : null}
-    </Seccion>
-  );
-}
-
-function Arriendo({ contrato: c }: { contrato: ContratoDetalle }) {
-  return (
-    <Seccion titulo="Arriendo" testID="cifras-contrato">
-      <Dato etiqueta="Canon" valor={centavosAPesosTexto(c.canon_centavos)} cifra />
-      {c.dia_pago !== undefined ? (
-        <Dato etiqueta="Paga el" valor={`${c.dia_pago} de cada mes`} />
-      ) : null}
-      <Dato
-        etiqueta="Vigencia"
-        valor={`${formatearFechaCorta(c.fecha_inicio)} → ${formatearFechaCorta(c.fecha_fin)}`}
+      <Filas
+        contrato={contrato}
+        cerrado={cerrado}
+        cuenta={periodos ? resumenPeriodosUnidad(periodos) : undefined}
       />
-      {c.forma_pago ? <Dato etiqueta="Forma de pago" valor={c.forma_pago} /> : null}
-      {c.datos_recaudo ? <Dato etiqueta="Datos de recaudo" valor={c.datos_recaudo} /> : null}
-    </Seccion>
+    </Pantalla>
   );
 }
 
-/** Depósito (solo fuera de vivienda), fiador o póliza y las condiciones particulares, plegables. */
-function Garantias({ contrato: c }: { contrato: ContratoDetalle }) {
-  const [abiertas, setAbiertas] = useState(false);
-  const deposito =
-    !esPlantillaVivienda(c.tipo_plantilla) && c.deposito_centavos && c.deposito_centavos > 0
-      ? c.deposito_centavos
-      : null;
-  const fiador = c.datos_fiador_o_poliza;
-  const condiciones = c.condicionesParticularesTexto;
-  if (deposito === null && !fiador && !condiciones) return null;
+/** Cuánto paga y cuánto falta; si no ha empezado, desde y hasta cuándo. */
+function ComoVa({ contrato: c }: { contrato: ContratoDetalle }) {
+  const programado = c.estado === 'PROGRAMADO';
   return (
-    <Seccion titulo="Garantías y condiciones" testID="condiciones-contrato">
-      {deposito !== null ? (
-        <Dato etiqueta="Depósito" valor={centavosAPesosTexto(deposito)} cifra />
-      ) : null}
-      {fiador ? <Dato etiqueta="Fiador o póliza" valor={fiador} /> : null}
-      {condiciones ? (
-        <>
-          <BotonTexto
-            titulo={abiertas ? 'Ocultar condiciones particulares' : 'Ver condiciones particulares'}
-            onPress={() => setAbiertas(!abiertas)}
-          />
-          {abiertas ? <Text style={estilos.valor}>{condiciones}</Text> : null}
-        </>
-      ) : null}
-    </Seccion>
-  );
-}
-
-/**
- * "Recordar por WhatsApp" (P1-A2) cuando el contrato tiene períodos en mora (VENCIDO o PARCIAL en el
- * estado de cuenta, de la misma consulta que usa "Estado de cuenta"). Si el estado de cuenta no carga, no
- * hay botón: no se inventan montos ni fechas.
- */
-function RecordatorioCobro({ contrato: c }: { contrato: ContratoDetalle }) {
-  const cuenta = useEstadoCuenta(c.id);
-  const direccion = useDireccionEnCache(c.unidad.inmueble_id);
-  const deuda = cuenta.data ? deudaDeEstadoCuenta(cuenta.data.periodos) : null;
-  if (!deuda) return null;
-  return (
-    <View testID="recordatorio-cobro" style={estilos.grupo}>
-      <BotonRecordatorio
-        contratoId={c.id}
-        telefono={c.inquilino.telefono}
-        datos={{
-          nombreInquilino: c.inquilino.nombre,
-          lugar: direccion ? `${c.unidad.nombre}, ${direccion}` : c.unidad.nombre,
-          ...deuda,
-        }}
-      />
-      <NotaRecordatorio />
-    </View>
-  );
-}
-
-/**
- * Hasta 3 períodos sin pagar, de la MISMA consulta que usa "Estado de cuenta" (se reutiliza su caché al
- * abrirla). Si no carga, la sección no se muestra: nunca se inventan fechas ni montos.
- */
-function ProximosPagos({ contratoId }: { contratoId: string }) {
-  const cuenta = useEstadoCuenta(contratoId);
-  if (!cuenta.data) return null;
-  const pendientes = proximosPagos(cuenta.data.periodos);
-  return (
-    <View testID="proximos-pagos">
-      <Titular nivel="seccion">Próximos pagos</Titular>
-      {pendientes.length === 0 ? (
-        <TextoV2 variante="cuerpo" color={v2.colores.textoTer} style={estilos.vacio}>
-          No hay pagos pendientes.
-        </TextoV2>
+    <>
+      <View testID="cifras-contrato">
+        <Cuerpo color={v6.colores.apoyo}>
+          {programado ? 'Pagará al mes' : `${primerNombre(c.inquilino.nombre)} paga al mes`}
+        </Cuerpo>
+        <Monto>{centavosAPesosTexto(c.canon_centavos)}</Monto>
+        {c.dia_pago !== undefined ? (
+          <Cuerpo color={v6.colores.apoyo}>{`A más tardar el ${c.dia_pago}`}</Cuerpo>
+        ) : null}
+      </View>
+      {programado ? (
+        <Pasos
+          pasos={[
+            {
+              dibujo: 'calendario',
+              cuando: 'Empieza',
+              que: `El ${formatearFechaLarga(c.fecha_inicio)}`,
+            },
+            { dibujo: 'bandera', cuando: 'Termina', que: `El ${formatearFechaLarga(c.fecha_fin)}` },
+          ]}
+        />
       ) : (
-        pendientes.map((p) => <FilaPeriodo key={p.periodo} p={p} />)
+        <Plazo inicio={c.fecha_inicio} fin={c.fecha_fin} hoy={hoyBogota()} />
       )}
-    </View>
+    </>
   );
 }
 
-function Incrementos({ contrato: c }: { contrato: ContratoDetalle }) {
-  const lista = c.incrementos_ipc ?? [];
-  if (lista.length === 0) return null;
+function Filas({
+  contrato: c,
+  cerrado,
+  cuenta,
+}: {
+  contrato: ContratoDetalle;
+  cerrado: boolean;
+  /** El resumen del estado de cuenta; sin él no se dice nada de los pagos. */
+  cuenta: ReturnType<typeof resumenPeriodosUnidad> | undefined;
+}) {
+  const router = useRouter();
+  const nombre = primerNombre(c.inquilino.nombre);
+  const abrir = (pantalla: string) =>
+    router.push({
+      pathname: `/contrato/[id]/${pantalla}`,
+      params: { id: c.id },
+    } as unknown as Href);
+  const meses = cuenta?.vencidos.length ?? 0;
+  const debe = meses > 0;
+  const proximo = cuenta?.proximo;
+  const alDia = cuenta !== undefined && !debe && proximo?.estado !== 'EN_REVISION';
+  const vencido =
+    !c.vinculado && c.codigo_acceso ? codigoExpirado(c.codigo_acceso.expira_en) : false;
   return (
-    <Seccion titulo="Incrementos de IPC">
-      {lista.map((i) => (
-        <View key={i.id} style={estilos.dato}>
-          <Cifra tamano={15} fuerte>
-            {`${centavosAPesosTexto(i.canon_anterior_centavos)} → ${centavosAPesosTexto(i.canon_nuevo_centavos)}`}
-          </Cifra>
-          <Text style={estilos.secundario}>
-            {`${formatearFechaCorta(i.fecha_aplicacion)} · IPC ${i.porcentaje_ipc_aplicado}%`}
-          </Text>
-        </View>
-      ))}
-    </Seccion>
+    <>
+      {!cerrado || debe ? (
+        <Contacto
+          nombre={c.inquilino.nombre}
+          telefono={c.inquilino.telefono}
+          onEscribir={debe ? () => router.push(rutaCobrar(c.id)) : undefined}
+        />
+      ) : null}
+      <Grupo testID="documentos-contrato">
+        {cerrado ? null : <Seccion>Documentos</Seccion>}
+        <Fila
+          dibujo="contrato"
+          titulo="Leer o enviar el contrato"
+          detalle="Con todos los datos"
+          onPress={() => abrir('documentos')}
+        />
+        <Fila
+          dibujo="billetes"
+          titulo="Pagos y recibos"
+          detalle={
+            debe
+              ? textoDebe(meses)
+              : proximo?.estado === 'EN_REVISION'
+                ? 'Hay un pago por revisar'
+                : proximo && !cerrado
+                  ? `El próximo es el ${formatearFechaLarga(proximo.fechaLimite)}`
+                  : 'Mes a mes'
+          }
+          tono={debe ? 'rojo' : proximo?.estado === 'EN_REVISION' ? 'azul' : undefined}
+          onPress={() => abrir('estado-cuenta')}
+        />
+        <Fila
+          dibujo="camara"
+          titulo="Fotos de entrega"
+          detalle="Cómo se entregó y cómo se devuelve"
+          onPress={() => abrir('inventario')}
+        />
+        {admitePazYSalvo(c.estado) ? (
+          <Fila
+            dibujo="medalla"
+            titulo="Paz y salvo"
+            detalle={alDia ? 'Ya lo puedes crear' : 'Cuando esté al día'}
+            onPress={() => abrir('paz-y-salvo')}
+          />
+        ) : null}
+      </Grupo>
+      {!cerrado || !c.vinculado ? (
+        <Grupo testID="administrar-contrato">
+          <Seccion>Administrar</Seccion>
+          <Fila
+            dibujo="llave"
+            titulo="Código para entrar"
+            detalle={
+              c.vinculado
+                ? `${nombre} ya lo usó`
+                : vencido
+                  ? 'Se venció. Crea uno nuevo'
+                  : `${nombre} aún no lo ha usado`
+            }
+            tono={c.vinculado ? undefined : 'azul'}
+            onPress={() => abrir('acceso')}
+          />
+          <CambiarOTerminar contrato={c} />
+        </Grupo>
+      ) : null}
+    </>
   );
 }
-
-const estilos = StyleSheet.create({
-  pantalla: { flex: 1, backgroundColor: v5.colores.crema },
-  contenido: { paddingHorizontal: 22, gap: 22 },
-  grupo: { gap: 8 },
-  bloque: { marginTop: 20 },
-  avance: { marginTop: 6 },
-  filaDias: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  dias: { fontSize: 22, fontFamily: v2.fuentes.tituloFuerte },
-  pista: { height: 10, marginTop: 10, borderRadius: 5, backgroundColor: v5.colores.divisor },
-  relleno: { height: 10, borderRadius: 5, backgroundColor: v5.colores.tinta },
-  marca: {
-    position: 'absolute',
-    top: -6,
-    width: 3,
-    height: 22,
-    marginLeft: -1.5,
-    borderRadius: 2,
-    backgroundColor: v5.colores.ladrillo,
-  },
-  filaFechas: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 6,
-    marginTop: 6,
-  },
-  restantes: { fontFamily: fuentes.negrita, fontSize: 13, color: v5.colores.ladrilloTexto },
-  seccion: { gap: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: v5.colores.divisor },
-  dato: { gap: 2 },
-  secundario: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20, color: v5.colores.texto },
-  valor: { fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 22, color: v5.colores.tinta },
-  vacio: { marginTop: 8 },
-});

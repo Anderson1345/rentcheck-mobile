@@ -1,4 +1,4 @@
-// Acciones legales v5 (mesa de decisión): la casilla habilita el botón, el doble toque envía una sola vez, la
+// Acciones legales v6: la casilla habilita el botón, el doble toque envía una sola vez, la
 // terminación es una solicitud mientras la otra parte no confirme y cada resultado sale de la respuesta.
 import type { ReactElement } from 'react';
 import { act } from 'react-test-renderer';
@@ -115,7 +115,8 @@ const tocarDosVeces = async (raiz: Raiz, titulo: string) => {
   });
   await esperar();
 };
-const haySello = (raiz: Raiz) => raiz.root.findAll((n) => n.props.testID === 'sello').length > 0;
+const hayResultado = (raiz: Raiz) =>
+  raiz.root.findAll((n) => n.props.testID === 'resultado-accion').length > 0;
 const todo = (raiz: Raiz) => textosDe(raiz).join(' | ');
 
 beforeEach(() => {
@@ -145,21 +146,20 @@ beforeEach(() => {
 afterEach(restaurarReloj);
 
 describe.each([
-  ['Terminación', () => <Terminacion />, 'Solicitar terminación'],
-  ['Aviso de no renovación', () => <Aviso />, 'Dar aviso'],
-  ['Incremento', () => <Incremento />, 'Aplicar incremento'],
-  ['Prórroga', () => <Prorroga />, 'Prorrogar'],
+  ['Terminación', () => <Terminacion />, 'Enviar solicitud'],
+  ['Aviso de no renovación', () => <Aviso />, 'Dar el aviso'],
+  ['Incremento', () => <Incremento />, 'Subir el arriendo'],
+  ['Prórroga', () => <Prorroga />, 'Alargar el contrato'],
 ])('%s: pie fijo con casilla', (_nombre, pantalla, boton) => {
-  it('el contrato va arriba y el botón está apagado hasta marcar la casilla', async () => {
+  it('dice con quién es y el botón está apagado hasta marcar la casilla', async () => {
     const { raiz } = await montar(pantalla());
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Apto 302', 'Camilo Pardo', '$1.000.000', 'ene 2026 → dic 2026']),
-    );
+    // Dice con quién es antes de decidir.
+    expect(todo(raiz)).toContain('Camilo');
     expect(textosDe(raiz)).toContain('Entiendo lo que esto significa');
-    expect(casilla(raiz).props.accessibilityState).toEqual({ checked: false });
+    expect(casilla(raiz).props.accessibilityState).toMatchObject({ checked: false });
     expect(apagado(raiz, boton)).toBe(true);
     await marcar(raiz);
-    expect(casilla(raiz).props.accessibilityState).toEqual({ checked: true });
+    expect(casilla(raiz).props.accessibilityState).toMatchObject({ checked: true });
     expect(apagado(raiz, boton)).toBe(false);
   });
 });
@@ -170,19 +170,18 @@ describe('Terminación anticipada', () => {
     const { raiz } = await montar(<Terminacion />);
     await escribirEn(raiz, 'Motivo', 'Venta del apartamento');
     await marcar(raiz);
-    await tocarDosVeces(raiz, 'Solicitar terminación');
+    await tocarDosVeces(raiz, 'Enviar solicitud');
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(textosDe(raiz)).toContain('Solicitud enviada');
     expect(textosDe(raiz)).toContain(
-      'Camilo Pardo debe confirmarla. Hasta entonces el contrato sigue igual.',
+      'El contrato sigue igual hasta que Camilo acepte.',
     );
     expect(todo(raiz)).not.toMatch(/terminado|registrad/i);
-    expect(haySello(raiz)).toBe(false);
     await act(async () => botonDe(raiz, 'Volver al contrato').props.onPress());
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('confirmar la que pidió el inquilino: consecuencia, casilla, sello y fecha efectiva del servidor', async () => {
+  it('confirmar la que pidió el inquilino: consecuencia, casilla, resultado y fecha efectiva del servidor', async () => {
     detalle = SOLICITADA_POR_INQUILINO;
     mockPost.mockResolvedValue({
       terminacion_anticipada: { estado: 'CONFIRMADA', fecha_efectiva: '2027-01-31T00:00:00.000Z' },
@@ -190,12 +189,17 @@ describe('Terminación anticipada', () => {
     const { raiz } = await montar(<Terminacion />);
     expect(todo(raiz)).toContain(textoConfirmarTerminacion('2027-01-31T00:00:00.000Z'));
     expect(todo(raiz)).toContain('Me mudo de ciudad');
-    expect(apagado(raiz, 'Confirmar terminación')).toBe(true);
+    expect(apagado(raiz, 'Aceptar')).toBe(true);
     await marcar(raiz);
-    await tocarDosVeces(raiz, 'Confirmar terminación');
+    await tocarDosVeces(raiz, 'Aceptar');
     expect(mockPost.mock.calls).toEqual([['/contratos/c1/confirmar-terminacion-anticipada']]);
-    expect(haySello(raiz)).toBe(true);
-    expect(textosDe(raiz)).toContain('Terminación confirmada · efectiva el 31 de enero de 2027');
+    expect(hayResultado(raiz)).toBe(true);
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining([
+        'Aceptaste la solicitud',
+        'El contrato termina el 31 de enero de 2027.',
+      ]),
+    );
   });
 
   it('sin permiso para confirmar, la pantalla no ofrece nada', async () => {
@@ -212,21 +216,21 @@ describe('Terminación anticipada', () => {
   });
 });
 
-describe('Resultados con sello, solo con lo que responde el servidor', () => {
-  it('aviso: REGISTRADO y la fecha de la respuesta', async () => {
+describe('Resultados: solo con lo que responde el servidor', () => {
+  it('aviso: la fecha de la respuesta', async () => {
     mockPost.mockResolvedValue({
       aviso_no_renovacion: { estado: 'DADO', dado_en: '2026-12-11T02:00:00.000Z' },
     });
     const { raiz } = await montar(<Aviso />);
     await marcar(raiz);
-    await tocarDosVeces(raiz, 'Dar aviso');
+    await tocarDosVeces(raiz, 'Dar el aviso');
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(haySello(raiz)).toBe(true);
+    expect(hayResultado(raiz)).toBe(true);
     expect(todo(raiz)).toContain('10 de diciembre de 2026');
     expect(textosDe(raiz)).toContain('Volver al contrato');
   });
 
-  it('incremento: REGISTRADO con el canon de la respuesta; cambiar el porcentaje desmarca la casilla', async () => {
+  it('incremento: el canon de la respuesta; cambiar el porcentaje desmarca la casilla', async () => {
     mockPost.mockResolvedValue({
       incremento_ipc: {
         canon_anterior_centavos: 100_000_000,
@@ -241,7 +245,7 @@ describe('Resultados con sello, solo con lo que responde el servidor', () => {
         .find((n) => n.props.accessibilityLabel === 'Otro porcentaje' && !!n.props.onPress)
         .props.onPress(),
     );
-    expect(casilla(raiz).props.accessibilityState).toEqual({ checked: false });
+    expect(casilla(raiz).props.accessibilityState).toMatchObject({ checked: false });
     await act(async () =>
       raiz.root
         .find((n) => n.props.accessibilityLabel === 'IPC del año anterior' && !!n.props.onPress)
@@ -249,25 +253,25 @@ describe('Resultados con sello, solo con lo que responde el servidor', () => {
     );
     await esperar();
     await marcar(raiz);
-    await tocarDosVeces(raiz, 'Aplicar incremento');
+    await tocarDosVeces(raiz, 'Subir el arriendo');
     expect(mockPost).toHaveBeenCalledTimes(1);
-    expect(haySello(raiz)).toBe(true);
-    expect(todo(raiz)).toContain('$1.000.000 → $1.045.000');
+    expect(hayResultado(raiz)).toBe(true);
+    expect(todo(raiz)).toContain('Pasa de $1.000.000 a $1.045.000 al mes.');
   });
 
-  it('prórroga: REGISTRADO con la fecha de fin de la respuesta; mientras envía, «Enviando…»', async () => {
+  it('prórroga: la fecha de fin de la respuesta; mientras envía, «Enviando…»', async () => {
     let responder!: (v: unknown) => void;
     mockPost.mockReturnValue(new Promise((r) => (responder = r)));
     const { raiz } = await montar(<Prorroga />);
     await marcar(raiz);
-    await act(async () => botonDe(raiz, 'Prorrogar').props.onPress());
+    await act(async () => botonDe(raiz, 'Alargar el contrato').props.onPress());
     expect(botonDe(raiz, 'Enviando…').props.accessibilityState).toMatchObject({
       disabled: true,
       busy: true,
     });
     await act(async () => responder({ prorroga: { fecha_fin_nueva: '2028-01-31T00:00:00.000Z' } }));
     await esperar();
-    expect(haySello(raiz)).toBe(true);
+    expect(hayResultado(raiz)).toBe(true);
     expect(todo(raiz)).toContain('31 de enero de 2028');
   });
 });

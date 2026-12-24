@@ -2,7 +2,7 @@
 // "incierta" y lista del servidor. El cliente de API y el selector de fotos se simulan.
 import { Image } from 'expo-image';
 import { Alert } from 'react-native';
-import { act } from 'react-test-renderer';
+import { act, type ReactTestInstance } from 'react-test-renderer';
 
 import Inventario from '../../app/(arrendador)/contrato/[id]/inventario';
 import { ErrorApi, ErrorArchivo, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
@@ -66,6 +66,12 @@ const guardada = (extra: Partial<FotoInventario> = {}): FotoInventario => ({
   ...extra,
 });
 let lista: FotoInventario[] = [];
+/** Lo que responde el servidor: el contrato (para el nombre de la cabecera) y las fotos. */
+const responder = async (ruta: string) =>
+  ruta === '/contratos/c1' ? { id: 'c1', inquilino: { nombre: 'Camilo Pardo' } } : lista;
+/** Las fotos del servidor: los dibujos de cada lugar también son imágenes, pero sin dirección. */
+const fotosDe = (nodo: ReactTestInstance) =>
+  nodo.findAllByType(Image).filter((n) => String(n.props.source?.uri ?? '').startsWith('http'));
 
 const esperar = () =>
   act(async () => {
@@ -109,7 +115,7 @@ beforeEach(() => {
   jest.restoreAllMocks();
   for (const m of [mockGet, mockSubir, mockBack, mockReplace, mockElegir]) m.mockReset();
   lista = [];
-  mockGet.mockImplementation(async () => lista);
+  mockGet.mockImplementation(responder);
   mockSubir.mockResolvedValue(guardada());
 });
 
@@ -117,7 +123,7 @@ describe('Inventario: pantalla', () => {
   it('pide las fotos de ENTREGA por defecto y muestra el título, las zonas y "Terminar"', async () => {
     const { raiz } = await montar();
     expect(mockGet).toHaveBeenCalledWith('/contratos/c1/fotos-inventario?momento=ENTREGA');
-    expect(textosDe(raiz)).toContain('Inventario de entrega');
+    expect(textosDe(raiz)).toContain('Fotos de entrega');
     for (const zona of ['Sala', 'Cocina', 'Baño', 'Habitación', 'Fachada', 'Otra']) {
       expect(porEtiqueta(raiz, zona)).toBeDefined();
     }
@@ -127,7 +133,7 @@ describe('Inventario: pantalla', () => {
   it('con momento DEVOLUCION funciona igual (lo usará E5)', async () => {
     const { raiz } = await montar({ momento: 'DEVOLUCION' });
     expect(mockGet).toHaveBeenCalledWith('/contratos/c1/fotos-inventario?momento=DEVOLUCION');
-    expect(textosDe(raiz)).toContain('Inventario de devolución');
+    expect(textosDe(raiz)).toContain('Fotos de devolución');
     await elegirZona(raiz, 'Sala');
     await agregar(raiz, FOTOS[0]);
     await pulsar(raiz, 'Subir fotos');
@@ -138,14 +144,14 @@ describe('Inventario: pantalla', () => {
     const { raiz } = await montar();
     await elegirZona(raiz, 'Sala');
     await agregar(raiz, FOTOS[0]);
-    await act(async () => porEtiqueta(raiz, 'Devolución').props.onPress());
+    await act(async () => porEtiqueta(raiz, 'Al devolver').props.onPress());
     await esperar();
     expect(mockGet).toHaveBeenLastCalledWith('/contratos/c1/fotos-inventario?momento=DEVOLUCION');
-    expect(textosDe(raiz)).toContain('Inventario de devolución');
+    expect(textosDe(raiz)).toContain('Fotos de devolución');
     expect(nativos(raiz, 'cola-fotos')).toHaveLength(0);
     expect(hayBoton(raiz, 'Subir fotos')).toBe(false);
 
-    await act(async () => porEtiqueta(raiz, 'Entrega').props.onPress());
+    await act(async () => porEtiqueta(raiz, 'Al entregar').props.onPress());
     await esperar();
     await pulsar(raiz, 'Subir fotos');
     expect(mockSubir).toHaveBeenCalledTimes(1);
@@ -157,23 +163,30 @@ describe('Inventario: pantalla', () => {
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('Sala');
     expect(textosDe(raiz)).toContain('Cocina');
-    expect(raiz.root.findAllByType(Image)).toHaveLength(2);
+    expect(fotosDe(raiz.root)).toHaveLength(2);
   });
 
   it('si la URL firmada de una foto falla al cargar, refresca la lista UNA vez', async () => {
     lista = [guardada()];
     const { raiz } = await montar();
     const antes = mockGet.mock.calls.length;
-    await act(async () => raiz.root.findAllByType(Image)[0].props.onError({}));
+    await act(async () => fotosDe(raiz.root)[0].props.onError({}));
     await esperar();
     expect(mockGet.mock.calls.length).toBe(antes + 1);
-    await act(async () => raiz.root.findAllByType(Image)[0]?.props.onError?.({}));
+    await act(async () => fotosDe(raiz.root)[0]?.props.onError?.({}));
     await esperar();
     expect(mockGet.mock.calls.length).toBe(antes + 1);
   });
 
   it('error al cargar la lista: mensaje y Reintentar', async () => {
-    mockGet.mockRejectedValueOnce(new ErrorSinConexion());
+    let falla = true;
+    mockGet.mockImplementation(async (ruta: string) => {
+      if (falla && ruta.includes('fotos-inventario')) {
+        falla = false;
+        throw new ErrorSinConexion();
+      }
+      return responder(ruta);
+    });
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain(
       'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
@@ -214,7 +227,7 @@ describe('Inventario: pantalla', () => {
     const { raiz } = await montar();
     const grupos = nativos(raiz, 'grupo-zona').map((g) => ({
       zona: g.props.accessibilityLabel,
-      fotos: g.findAllByType(Image).length,
+      fotos: fotosDe(g).length,
     }));
     expect(grupos).toEqual([
       { zona: 'Sala, 2 fotos', fotos: 2 },
@@ -247,15 +260,15 @@ describe('Inventario: zona', () => {
   it('"Otra": campo de texto libre validado (vacío o demasiado largo no sirven)', async () => {
     const { raiz } = await montar();
     await elegirZona(raiz, 'Otra');
-    expect(campoDe(raiz, 'Nombre de la zona')).toBeDefined();
+    expect(campoDe(raiz, '¿Qué lugar es?')).toBeDefined();
     await pulsar(raiz, 'Elegir de la galería');
     expect(textosDe(raiz)).toContain('Escribe cuál es la zona.');
-    await act(async () => campoDe(raiz, 'Nombre de la zona')?.props.onChangeText('x'.repeat(61)));
+    await act(async () => campoDe(raiz, '¿Qué lugar es?')?.props.onChangeText('x'.repeat(61)));
     await pulsar(raiz, 'Elegir de la galería');
     expect(textosDe(raiz).join('|')).toContain('hasta 60 caracteres');
     expect(mockElegir).not.toHaveBeenCalled();
 
-    await act(async () => campoDe(raiz, 'Nombre de la zona')?.props.onChangeText(' Terraza '));
+    await act(async () => campoDe(raiz, '¿Qué lugar es?')?.props.onChangeText(' Terraza '));
     await agregar(raiz, FOTOS[0]);
     await pulsar(raiz, 'Subir fotos');
     expect(mockSubir.mock.calls[0][3]).toEqual({ momento: 'ENTREGA', zona: 'Terraza' });

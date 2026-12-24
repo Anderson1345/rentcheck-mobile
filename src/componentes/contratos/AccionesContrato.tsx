@@ -1,27 +1,24 @@
-// Piezas compartidas de las acciones sobre un contrato: confirmación, mensajes de una acción en curso,
-// opciones excluyentes y la carga del contrato para las pantallas de formulario. Las acciones del detalle
-// del arrendador viven en v5/contratos/CambiarOTerminar. R4-E: el resumen de lo que va a pasar (ResumenCambio)
-// y los estados "no encontrado" y "no disponible" de las pantallas de acción del arrendador.
-import { type Href } from 'expo-router';
+// Piezas compartidas de las acciones sobre un contrato: confirmación, mensajes de una acción en curso y la carga
+// del contrato para las pantallas de formulario, con sus estados «no encontrado» y «no disponible». Las acciones
+// del detalle viven en v6/contratos/CambiarOTerminar.
 import type { UseQueryResult } from '@tanstack/react-query';
+import { type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert } from 'react-native';
 
-import type { ContratoDetalle } from '../../api/contratos';
 import { ErrorApi } from '../../api/cliente';
+import type { ContratoDetalle } from '../../api/contratos';
 import { useContrato } from '../../consultas/contratos';
 import { type FaseAccion, MENSAJE_VERIFICANDO } from '../../contratos/useAccionContrato';
-import { colores, fuentes, v2, v5 } from '../../tema';
 import { Aviso } from '../Aviso';
-import { Boton } from '../Boton';
-import { EsqueletoCarga } from '../EsqueletoCarga';
-import { EstadoMensaje } from '../EstadoMensaje';
-import { Titular } from '../v5/Titular';
-import { TextoV2 } from '../v2/TextoV2';
-import { Boton as BotonV5 } from '../v5/Boton';
+import { EsqueletoV2 } from '../v2/EsqueletoV2';
 import { ErrorConReintento } from '../v5/ErrorConReintento';
-import { PantallaV5, useVolver } from '../v5/PantallaV5';
-import { Texto } from '../Texto';
+import { EstadoVacio } from '../v5/EstadoVacio';
+import { useVolver } from '../v5/PantallaV5';
+import { Boton } from '../v6/Boton';
+import { CabeceraTitulo } from '../v6/Cabeceras';
+import { Pantalla } from '../v6/Pantalla';
+import { Apoyo, Cuerpo } from '../v6/Textos';
 
 /** Confirmación final con el resumen de lo que se hará (Alert nativo). */
 export function confirmarAccion(
@@ -37,7 +34,7 @@ export function confirmarAccion(
   ]);
 }
 
-/** Estado de una acción en curso: verificando, error o "Verificar" si no se pudo comprobar. */
+/** Estado de una acción en curso: verificando, error o «Verificar» si no se pudo comprobar. */
 export function MensajeAccion({
   fase,
   error,
@@ -57,77 +54,25 @@ export function MensajeAccion({
       {fase === 'verificando' ? <Aviso tono="informacion" mensaje={MENSAJE_VERIFICANDO} /> : null}
       {error ? <Aviso mensaje={error} /> : null}
       {fase === 'incierto' ? (
-        <Boton titulo="Verificar" variante="secundario" ancho="completo" onPress={onVerificar} />
+        <Boton titulo="Verificar" icono="visto" variante="secundario" onPress={onVerificar} />
       ) : null}
       {recargable && onRecargar ? (
         <>
-          <Texto variante="secundario" color={colores.textoSecundario}>
-            Puede que el contrato haya cambiado: recárgalo para ver su estado actual.
-          </Texto>
-          <Boton
-            titulo="Recargar contrato"
-            variante="secundario"
-            ancho="completo"
-            onPress={onRecargar}
-          />
+          <Apoyo>Puede que el contrato haya cambiado: recárgalo para ver su estado actual.</Apoyo>
+          <Boton titulo="Recargar contrato" variante="secundario" onPress={onRecargar} />
         </>
       ) : null}
     </>
   );
 }
 
-/** Una fila del resumen: qué cambia y cómo queda ("Canon actual", "$ 1.000.000"). */
-export interface FilaCambio {
-  etiqueta: string;
-  /** Lo que se lee después de la etiqueta; en pantalla empieza con mayúscula. */
-  valor: string;
-}
-
-const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
-
-/**
- * Resumen arriba de lo que va a pasar (R4-E): filas de un mismo contenedor, etiqueta a la izquierda y
- * valor a la derecha. Solo muestra datos del contrato y lo que eligió la persona; lo que calcula el
- * servidor (canon nuevo, nueva fecha de fin) se dice así, la app no lo calcula.
- */
-export function ResumenCambio({
-  titulo = 'Qué va a pasar',
-  filas,
-}: {
-  titulo?: string;
-  filas: readonly FilaCambio[];
-}) {
-  return (
-    <View style={estilos.grupo}>
-      <Titular nivel="seccion">{titulo}</Titular>
-      <View style={estilos.resumen}>
-        {filas.map((fila) => (
-          <View
-            key={fila.etiqueta}
-            testID="fila-cambio"
-            accessible
-            accessibilityLabel={`${fila.etiqueta}: ${fila.valor}`}
-            style={estilos.filaCambio}
-          >
-            <TextoV2 variante="filaSubtitulo" color={v2.colores.textoTer} style={estilos.etiqueta}>
-              {fila.etiqueta}
-            </TextoV2>
-            <TextoV2 variante="filaTitulo" cifras style={estilos.valor}>
-              {conMayuscula(fila.valor)}
-            </TextoV2>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** 404 de una pantalla de acción del arrendador: el contrato no existe o no es suyo. */
+/** 404 de una pantalla del arrendador: el contrato no existe o no es suyo. */
 export function NoEncontradoContrato() {
   return (
-    <EstadoMensaje
+    <EstadoVacio
+      dibujo="contrato"
       titulo="No encontrado"
-      mensaje="Este contrato no existe o no tienes acceso a él."
+      detalle="Este contrato no existe o no tienes acceso a él."
     />
   );
 }
@@ -139,49 +84,15 @@ export function NoEncontradoContrato() {
 export function AccionNoDisponible() {
   const volver = useVolver('/contratos-arrendador');
   return (
-    <PantallaV5
-      titulo="Esta acción no está disponible"
-      respaldo="/contratos-arrendador"
-      pie={<BotonV5 titulo="Volver al contrato" onPress={volver} />}
+    <Pantalla
+      cabecera={<CabeceraTitulo titulo="Esta acción no está disponible" onVolver={volver} />}
+      pie={<Boton titulo="Volver al contrato" onPress={volver} />}
     >
-      <Text style={estilos.texto}>
+      <Cuerpo>
         El contrato cambió o su estado ya no la permite. Vuelve al contrato para ver qué puedes
         hacer.
-      </Text>
-    </PantallaV5>
-  );
-}
-
-/** Opciones excluyentes con área táctil de 48 dp (una sola a la vez). */
-export function OpcionesRadio<T extends string>({
-  opciones,
-  valor,
-  onCambio,
-}: {
-  opciones: readonly { valor: T; etiqueta: string }[];
-  valor: T;
-  onCambio: (valor: T) => void;
-}) {
-  return (
-    <View accessibilityRole="radiogroup" style={estilos.opciones}>
-      {opciones.map((o) => {
-        const activa = o.valor === valor;
-        return (
-          <Pressable
-            key={o.valor}
-            accessibilityRole="radio"
-            accessibilityLabel={o.etiqueta}
-            accessibilityState={{ selected: activa }}
-            onPress={() => onCambio(o.valor)}
-            style={[estilos.opcion, activa && estilos.opcionActiva]}
-          >
-            <TextoV2 variante="accionFila" color={activa ? v2.colores.yeso : v2.colores.tinta}>
-              {o.etiqueta}
-            </TextoV2>
-          </Pressable>
-        );
-      })}
-    </View>
+      </Cuerpo>
+    </Pantalla>
   );
 }
 
@@ -199,7 +110,7 @@ export function CargaContrato<D = ContratoDetalle>({
   noEncontrado = () => <NoEncontradoContrato />,
 }: {
   id: string;
-  /** El titular mientras carga o si falla: el mismo que tendrá la pantalla. */
+  /** El título mientras carga o si falla. */
   titulo: string;
   respaldo?: Href;
   children: (contrato: D) => ReactNode;
@@ -207,45 +118,18 @@ export function CargaContrato<D = ContratoDetalle>({
   noEncontrado?: () => ReactNode;
 }) {
   const { data, isPending, error, refetch } = usar(id);
+  const volver = useVolver(respaldo);
   const noExiste = error instanceof ErrorApi && error.status === 404;
   if (data !== undefined && !noExiste) return <>{children(data)}</>;
   return (
-    <PantallaV5 titulo={titulo} respaldo={respaldo}>
+    <Pantalla cabecera={<CabeceraTitulo titulo={titulo} onVolver={volver} />}>
       {noExiste ? (
         noEncontrado()
       ) : isPending ? (
-        <EsqueletoCarga filas={3} />
+        <EsqueletoV2 filas={3} />
       ) : (
         <ErrorConReintento error={error} onReintentar={() => void refetch()} />
       )}
-    </PantallaV5>
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({
-  texto: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 22, color: v5.colores.texto },
-  grupo: { gap: 6 },
-  resumen: { borderTopWidth: v2.medidas.lineaGruesa, borderTopColor: v2.colores.tinta },
-  filaCambio: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 48,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: v2.colores.linea,
-  },
-  etiqueta: { flex: 1 },
-  valor: { flex: 1, textAlign: 'right' },
-  opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  opcion: {
-    minHeight: 48,
-    paddingHorizontal: 18,
-    borderRadius: 24,
-    borderWidth: v2.medidas.lineaGruesa,
-    borderColor: v2.colores.tinta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  opcionActiva: { backgroundColor: v2.colores.tinta },
-});

@@ -225,16 +225,16 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
     return r.raiz;
   };
   const TITULOS = [
-    'Solicitar terminación anticipada',
-    'Cancelar solicitud',
-    'Confirmar terminación',
+    'Terminar de común acuerdo',
+    'Cancelar mi solicitud',
+    'Revisar la solicitud',
   ];
   const visibles = (raiz: Raiz) => TITULOS.filter((t) => hayBoton(raiz, t));
 
   it('ACTIVO sin solicitud: "Solicitar terminación anticipada" lleva a su pantalla', async () => {
     const raiz = await montar(BASE);
-    expect(visibles(raiz)).toEqual(['Solicitar terminación anticipada']);
-    await opcion(raiz, 'Solicitar terminación anticipada');
+    expect(visibles(raiz)).toEqual(['Terminar de común acuerdo']);
+    await opcion(raiz, 'Terminar de común acuerdo');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/[id]/terminacion',
       params: { id: 'c1' },
@@ -246,7 +246,7 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
     expect(visibles(await montar({ ...BASE, estado: 'VENCIDO' }))).toEqual([]);
   });
 
-  it('SOLICITADA con puede_confirmar: "Confirmar terminación" y NO cancelar', async () => {
+  it('SOLICITADA con puede_confirmar: «Revisar la solicitud» y NO cancelar', async () => {
     const raiz = await montar(
       conTerminacion({
         estado: 'SOLICITADA',
@@ -257,18 +257,18 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
         puede_confirmar: true,
       }),
     );
-    expect(visibles(raiz)).toEqual(['Confirmar terminación']);
+    expect(visibles(raiz)).toEqual(['Revisar la solicitud']);
     const todo = textosDe(raiz).join('|');
     expect(todo).toContain('Terminación anticipada solicitada por el inquilino');
     expect(todo).toContain('Me mudo');
     expect(todo).toContain('30/11/2026');
   });
 
-  it('SOLICITADA con puede_cancelar: "Cancelar solicitud" y NO confirmar', async () => {
+  it('SOLICITADA con puede_cancelar: «Cancelar mi solicitud» y NO confirmar', async () => {
     const raiz = await montar(
       conTerminacion({ estado: 'SOLICITADA', solicitada_por: 'ARRENDADOR', puede_cancelar: true }),
     );
-    expect(visibles(raiz)).toEqual(['Cancelar solicitud']);
+    expect(visibles(raiz)).toEqual(['Cancelar mi solicitud']);
   });
 
   it('SOLICITADA sin ninguno de los dos booleanos: ningún botón (nunca se deduce)', async () => {
@@ -306,7 +306,7 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
     };
     const confirmarEnLaMesa = async (raiz: Raiz) => {
       await marcar(raiz);
-      await pulsar(raiz, 'Confirmar terminación');
+      await pulsar(raiz, 'Aceptar');
     };
     const solicitada = conTerminacion({
       estado: 'SOLICITADA',
@@ -317,7 +317,7 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
 
     it('el botón del detalle lleva a la mesa de decisión sin llamar al servidor', async () => {
       const raiz = await montar(solicitada);
-      await pulsar(raiz, 'Confirmar terminación');
+      await pulsar(raiz, 'Revisar la solicitud');
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/contrato/[id]/terminacion',
         params: { id: 'c1' },
@@ -334,19 +334,19 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
       expect(mensaje).toContain('si la fecha efectiva es hoy, el contrato termina de inmediato');
       expect(mensaje).toContain('si es futura, sigue activo hasta esa fecha');
       // Un toque suelto no confirma: hace falta marcar la casilla.
-      expect(apagado(raiz, 'Confirmar terminación')).toBe(true);
-      await pulsar(raiz, 'Confirmar terminación');
+      expect(apagado(raiz, 'Aceptar')).toBe(true);
+      await pulsar(raiz, 'Aceptar');
       expect(mockPost).not.toHaveBeenCalled();
 
       await marcar(raiz);
-      await dosToques(raiz, 'Confirmar terminación');
+      await dosToques(raiz, 'Aceptar');
       expect(mockPost).toHaveBeenCalledTimes(1);
       expect(mockPost).toHaveBeenCalledWith('/contratos/c1/confirmar-terminacion-anticipada');
 
       datos.detalle = conTerminacion({ estado: 'CONFIRMADA', confirmada_por: 'ARRENDADOR' });
       await act(async () => terminar({}));
       await esperar();
-      expect(hayBoton(raiz, 'Confirmar terminación')).toBe(false);
+      expect(hayBoton(raiz, 'Aceptar')).toBe(false);
     });
 
     it('error del servidor y aviso de recargar si el estado cambió', async () => {
@@ -371,8 +371,8 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
       datos.detalle = conTerminacion({ estado: 'CONFIRMADA', confirmada_por: 'ARRENDADOR' });
       await confirmarEnLaMesa(raiz);
       expect(mockPost).toHaveBeenCalledTimes(1);
-      expect(hayBoton(raiz, 'Confirmar terminación')).toBe(false);
-      expect(textosDe(raiz)).toContain('Terminación confirmada');
+      expect(hayBoton(raiz, 'Aceptar')).toBe(false);
+      expect(textosDe(raiz)).toContain('Aceptaste la solicitud');
     });
 
     it('sin respuesta y nada cambió: permite reintentar', async () => {
@@ -380,7 +380,7 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
       const raiz = await montarMesa(solicitada);
       await confirmarEnLaMesa(raiz);
       expect(textosDe(raiz)).toContain('No se aplicó. Puedes intentarlo de nuevo.');
-      expect(apagado(raiz, 'Confirmar terminación')).toBe(false);
+      expect(apagado(raiz, 'Aceptar')).toBe(false);
     });
   });
 
@@ -395,7 +395,7 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
       const alerta = alertaFalsa();
       mockPost.mockReturnValue(new Promise(() => undefined));
       const raiz = await montar(propia);
-      await pulsar(raiz, 'Cancelar solicitud');
+      await pulsar(raiz, 'Cancelar mi solicitud');
       expect(alerta.mock.calls[0][0]).toBe('Cancelar solicitud');
       await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
       await act(async () => alerta.mock.calls[0][2]?.[1].onPress?.());
@@ -408,18 +408,18 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
       mockPost.mockRejectedValue(new ErrorTimeout());
       const raiz = await montar(propia);
       datos.detalle = BASE;
-      await pulsar(raiz, 'Cancelar solicitud');
+      await pulsar(raiz, 'Cancelar mi solicitud');
       await confirmar(alerta);
-      expect(hayBoton(raiz, 'Cancelar solicitud')).toBe(false);
+      expect(hayBoton(raiz, 'Cancelar mi solicitud')).toBe(false);
       await abrirHoja(raiz);
-      expect(hayBoton(raiz, 'Solicitar terminación anticipada')).toBe(true);
+      expect(hayBoton(raiz, 'Terminar de común acuerdo')).toBe(true);
     });
 
     it('403 de solicitud ajena: mensaje', async () => {
       const alerta = alertaFalsa();
       mockPost.mockRejectedValue(api(403, 'NO_PUEDE_CANCELAR_SOLICITUD_AJENA'));
       const raiz = await montar(propia);
-      await pulsar(raiz, 'Cancelar solicitud');
+      await pulsar(raiz, 'Cancelar mi solicitud');
       await confirmar(alerta);
       expect(textosDe(raiz)).toContain('Solo quien hizo la solicitud puede cancelarla.');
     });
@@ -429,7 +429,7 @@ describe('Detalle: terminación anticipada (botones según los booleanos del ser
 describe('Solicitar terminación anticipada (pantalla)', () => {
   const solicitar = async (raiz: Raiz) => {
     await marcar(raiz);
-    await pulsar(raiz, 'Solicitar terminación');
+    await pulsar(raiz, 'Enviar solicitud');
   };
   const montar = async () => {
     const r = await renderizarPantalla(<Terminacion />);
@@ -459,11 +459,11 @@ describe('Solicitar terminación anticipada (pantalla)', () => {
     mockPost.mockResolvedValue({});
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'Venta del inmueble');
-    await elegirFecha(raiz, 'Fecha efectiva', new Date(2027, 0, 15, 12));
+    await elegirFecha(raiz, 'Fecha en que termina', new Date(2027, 0, 15, 12));
     const resumen = textosDe(raiz).join('|');
     expect(resumen).toContain('15 de enero de 2027');
-    expect(resumen).toContain('Venta del inmueble');
-    expect(apagado(raiz, 'Solicitar terminación')).toBe(true);
+    expect(campoDe(raiz, 'Motivo')?.props.value).toBe('Venta del inmueble');
+    expect(apagado(raiz, 'Enviar solicitud')).toBe(true);
     expect(mockPost).not.toHaveBeenCalled();
 
     datos.detalle = conTerminacion({ estado: 'SOLICITADA', solicitada_por: 'ARRENDADOR' });
@@ -475,7 +475,7 @@ describe('Solicitar terminación anticipada (pantalla)', () => {
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
         'Solicitud enviada',
-        'Camilo Pardo debe confirmarla. Hasta entonces el contrato sigue igual.',
+        'El contrato sigue igual hasta que Camilo acepte.',
       ]),
     );
   });
@@ -493,7 +493,7 @@ describe('Solicitar terminación anticipada (pantalla)', () => {
     const { raiz } = await montar();
     await escribirEn(raiz, 'Motivo', 'x');
     await marcar(raiz);
-    await dosToques(raiz, 'Solicitar terminación');
+    await dosToques(raiz, 'Enviar solicitud');
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
@@ -547,8 +547,8 @@ describe('Detalle: corregir (visibilidad)', () => {
   it('sin vincular y ACTIVO o PROGRAMADO: "Corregir datos" y "Corregir datos del inquilino"', async () => {
     for (const estado of ['ACTIVO', 'PROGRAMADO'] as const) {
       const raiz = await montar({ ...BASE, estado });
-      expect(hayBoton(raiz, 'Corregir datos')).toBe(true);
-      expect(hayBoton(raiz, 'Corregir datos del inquilino')).toBe(true);
+      expect(hayBoton(raiz, 'Corregir el contrato')).toBe(true);
+      expect(hayBoton(raiz, 'Corregir los datos de la persona')).toBe(true);
     }
   });
 
@@ -559,19 +559,19 @@ describe('Detalle: corregir (visibilidad)', () => {
       { estado: 'CANCELADO' as const },
     ]) {
       const raiz = await montar({ ...BASE, ...extra });
-      expect(hayBoton(raiz, 'Corregir datos')).toBe(false);
-      expect(hayBoton(raiz, 'Corregir datos del inquilino')).toBe(false);
+      expect(hayBoton(raiz, 'Corregir el contrato')).toBe(false);
+      expect(hayBoton(raiz, 'Corregir los datos de la persona')).toBe(false);
     }
   });
 
   it('los botones llevan a sus pantallas', async () => {
     const raiz = await montar(BASE);
-    await opcion(raiz, 'Corregir datos');
+    await opcion(raiz, 'Corregir el contrato');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/corregir',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'Corregir datos del inquilino');
+    await opcion(raiz, 'Corregir los datos de la persona');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/corregir-inquilino',
       params: { id: 'c1' },
@@ -586,7 +586,7 @@ describe('Corregir datos del contrato', () => {
     await esperar();
     return r;
   };
-  const guardar = async (raiz: Raiz) => pulsar(raiz, 'Guardar correcciones');
+  const guardar = async (raiz: Raiz) => pulsar(raiz, 'Guardar');
   const RESPUESTA = {
     ...BASE,
     canon_centavos: 260_000_000,
@@ -598,7 +598,7 @@ describe('Corregir datos del contrato', () => {
     expect(campoDe(raiz, 'Canon mensual')?.props.value).toBe('2.500.000');
     expect(campoDe(raiz, 'Día de pago (1 a 31)')?.props.value).toBe('5');
     expect(campoDe(raiz, 'Forma de pago')?.props.value).toBe('Transferencia');
-    expect(campoDe(raiz, 'Datos de recaudo')?.props.value).toBe('Bancolombia 123');
+    expect(campoDe(raiz, 'A dónde te pagan')?.props.value).toBe('Bancolombia 123');
     expect(campoDe(raiz, 'Depósito (opcional)')?.props.value).toBe('5.000.000');
   });
 
@@ -625,7 +625,7 @@ describe('Corregir datos del contrato', () => {
   it('cambia una fecha: se envía AAAA-MM-DD', async () => {
     mockPatch.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
-    await elegirFecha(raiz, 'Fecha de fin', new Date(2028, 1, 29, 12));
+    await elegirFecha(raiz, 'Fecha final', new Date(2028, 1, 29, 12));
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledWith('/contratos/c1', { fecha_fin: '2028-02-29' });
   });
@@ -675,7 +675,7 @@ describe('Corregir datos del contrato', () => {
   it('datos_recaudo null: campo vacío, no se envía si no se editó y no bloquea el guardado', async () => {
     mockPatch.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar({ ...BASE, datos_recaudo: null });
-    expect(campoDe(raiz, 'Datos de recaudo')?.props.value).toBe('');
+    expect(campoDe(raiz, 'A dónde te pagan')?.props.value).toBe('');
     await escribirEn(raiz, 'Día de pago (1 a 31)', '12');
     await guardar(raiz);
     expect(mockPatch.mock.calls[0][1]).toEqual({ dia_pago: 12 });
@@ -799,14 +799,14 @@ describe('Corregir datos del contrato', () => {
   });
 });
 
-describe('Corregir datos del inquilino', () => {
+describe('Corregir los datos de la persona', () => {
   const montar = async () => {
     datos.detalle = BASE;
     const r = await renderizarPantalla(<CorregirInquilino />);
     await esperar();
     return r;
   };
-  const guardar = (raiz: Raiz) => pulsar(raiz, 'Guardar correcciones');
+  const guardar = (raiz: Raiz) => pulsar(raiz, 'Guardar');
   const RESPUESTA = { ...BASE, documento: { id: 'd2', tipo: 'CONTRATO_ORIGINAL', version: 2 } };
 
   it('precarga y envía solo lo que cambió (nombre): sin advertencia del código', async () => {
@@ -814,7 +814,7 @@ describe('Corregir datos del inquilino', () => {
     mockPatch.mockResolvedValue(RESPUESTA);
     const { raiz } = await montar();
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Camilo Pardo');
-    expect(campoDe(raiz, 'Documento de identidad')?.props.value).toBe('1020304050');
+    expect(campoDe(raiz, 'Cédula')?.props.value).toBe('1020304050');
     await escribirEn(raiz, 'Nombre completo', ' Camilo P. ');
     await guardar(raiz);
     expect(alerta).not.toHaveBeenCalled();
@@ -831,8 +831,8 @@ describe('Corregir datos del inquilino', () => {
   it('validación del asistente: nombre, teléfono y documento de 5 a 20', async () => {
     const { raiz } = await montar();
     await escribirEn(raiz, 'Nombre completo', ' ');
-    await escribirEn(raiz, 'Teléfono', '');
-    await escribirEn(raiz, 'Documento de identidad', '12');
+    await escribirEn(raiz, 'Celular', '');
+    await escribirEn(raiz, 'Cédula', '12');
     await guardar(raiz);
     expect(mockPatch).not.toHaveBeenCalled();
     const todo = textosDe(raiz).join('|');
@@ -848,7 +848,7 @@ describe('Corregir datos del inquilino', () => {
       codigo_acceso: { codigo: 'RC-NEW1-2222', expira_en: '2099-11-01T12:00:00.000Z' },
     });
     const { raiz } = await montar();
-    await escribirEn(raiz, 'Documento de identidad', '9.999.999-1');
+    await escribirEn(raiz, 'Cédula', '9.999.999-1');
     await guardar(raiz);
     expect(alerta.mock.calls[0][1]).toContain(
       'El código de acceso anterior dejará de servir y se genera uno nuevo.',
@@ -872,7 +872,7 @@ describe('Corregir datos del inquilino', () => {
     const texto = 'La cédula debe tener entre 5 y 20 caracteres alfanuméricos.';
     mockPatch.mockRejectedValue(api(400, 'SOLICITUD_INVALIDA', texto));
     const { raiz } = await montar();
-    await escribirEn(raiz, 'Documento de identidad', '99999991');
+    await escribirEn(raiz, 'Cédula', '99999991');
     await guardar(raiz);
     await confirmar(alerta);
     expect(textosDe(raiz)).toContain(texto);
@@ -915,7 +915,7 @@ describe('Corregir datos del inquilino', () => {
       codigo_acceso: { codigo: 'RC-NEW1-2222', expira_en: '2099-11-01T12:00:00.000Z' },
     });
     const { raiz } = await montar();
-    await escribirEn(raiz, 'Documento de identidad', '99999991');
+    await escribirEn(raiz, 'Cédula', '99999991');
     await guardar(raiz);
     await confirmar(alerta);
     expect(JSON.stringify(espias.flatMap((e) => e.mock.calls))).not.toMatch(

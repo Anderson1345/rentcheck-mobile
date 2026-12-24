@@ -353,7 +353,7 @@ describe('Paz y salvo del inquilino', () => {
     expect(todo(raiz)).toContain(
       'Tu arrendador puede emitirte un paz y salvo cuando estés al día.',
     );
-    expect(hayBoton(raiz, 'Emitir paz y salvo')).toBe(false);
+    expect(hayBoton(raiz, 'Crear paz y salvo')).toBe(false);
   });
 
   it('lista etiqueta, fecha de corte y chip "Anulado"; descarga con la URL fresca y verifica', async () => {
@@ -361,16 +361,22 @@ describe('Paz y salvo del inquilino', () => {
     datos.frescos.d1 = doc({ url_firmada: 'https://b.test/s/ps.pdf?token=FRESCO-PS' });
     const { raiz } = await montar(<PazYSalvoInquilino contratoId="c1" />);
     const t = textosDe(raiz);
-    expect(t).toEqual(expect.arrayContaining(['PS-000045', 'PS-000044', 'Anulado']));
-    expect(t.filter((x) => x.includes('02/10/2026'))).toHaveLength(2);
+    expect(t).toEqual(
+      expect.arrayContaining([
+        'PS-000045',
+        'Hasta el 2 de octubre de 2026',
+        'PS-000044',
+        'Hasta el 2 de octubre de 2026. Anulado',
+      ]),
+    );
 
-    await tocar(raiz, 'Descargar PS-000045');
+    await tocar(raiz, 'Enviar o descargar PS-000045');
     expect(llamadasA('/inquilino/contratos/c1/paz-y-salvo/d1')).toBe(1);
     expect(mockDescargar.mock.calls[0][0]).toBe('https://b.test/s/ps.pdf?token=FRESCO-PS');
     expect(mockDescargar.mock.calls[0][1]).toBe('file:///cache/paz-y-salvo-PS-000045.pdf');
     expect(mockCompartir.mock.calls[0][1]).toMatchObject({ dialogTitle: 'Compartir paz y salvo' });
 
-    await tocar(raiz, 'Verificar PS-000045');
+    await tocar(raiz, 'Comprobar que PS-000045 es auténtico');
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://api.test/verificar/paz-y-salvo/ABCDEFGHJKLMNPQRSTUV',
     );
@@ -380,7 +386,7 @@ describe('Paz y salvo del inquilino', () => {
     datos.pazYSalvo = [doc()];
     datos.frescos.d1 = doc({ url_firmada: null });
     const { raiz } = await montar(<PazYSalvoInquilino contratoId="c1" />);
-    await tocar(raiz, 'Descargar PS-000045');
+    await tocar(raiz, 'Enviar o descargar PS-000045');
     expect(todo(raiz)).toContain(SIN_ARCHIVO);
     expect(mockDescargar).not.toHaveBeenCalled();
   });

@@ -101,7 +101,7 @@ export function destinoDeAccion(accion: AccionAsistente, rol: RolSesion): Destin
       if (!contratoId) return null;
       return ruta(
         arrendador
-          ? { pathname: '/contrato/[id]/documentos', params: { id: contratoId } }
+          ? { pathname: '/contrato/[id]/paz-y-salvo', params: { id: contratoId } }
           : {
               pathname: '/mi-contrato/[id]',
               params: { id: contratoId, seccion: 'documentos' },

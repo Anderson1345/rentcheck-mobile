@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { type ContratoDetalle, corregirInquilino, type RespuestaCorreccion } from '@/api/contratos';
@@ -12,10 +12,9 @@ import {
 } from '@/componentes/contratos/AccionesContrato';
 import { CodigoAcceso } from '@/componentes/contratos/CodigoAcceso';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
-import { Boton } from '@/componentes/v5/Boton';
+import { ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
-import { primerNombre } from '@/componentes/v5/nuevo-contrato/textos';
-import { PantallaV5 } from '@/componentes/v5/PantallaV5';
+import { AvisoV6 } from '@/componentes/v6/Listas';
 import { puedeCorregir } from '@/contratos/acciones';
 import {
   camposCambiadosInquilino,
@@ -23,10 +22,11 @@ import {
   type ValoresInquilino,
 } from '@/contratos/correccion';
 import { useEnvioReintentable } from '@/contratos/useAccionContrato';
+import { primerNombre } from '@/pagos/presentacion';
 
-const TITULO = 'Corregir los datos del inquilino';
+const TITULO = 'Corregir los datos de la persona';
 
-// Corregir datos del inquilino (v5): solo lo que cambió y, sin cambios, ninguna llamada. Cambiar la cédula
+// Corregir los datos de la persona (v6, pantalla 47): solo lo que cambió y, sin cambios, ninguna llamada. Cambiar la cédula
 // invalida el código anterior: se avisa junto al campo y se confirma antes de enviar. Solo sin vincular y
 // PROGRAMADO o ACTIVO, como en el detalle (puedeCorregir).
 export default function CorregirInquilino() {
@@ -39,7 +39,6 @@ export default function CorregirInquilino() {
 }
 
 function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
-  const router = useRouter();
   const original: ValoresInquilino = {
     nombre: contrato.inquilino.nombre,
     telefono: contrato.inquilino.telefono ?? '',
@@ -54,24 +53,13 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
   if (envio.fase === 'exito' && envio.resultado) {
     const nuevo = envio.resultado.codigo_acceso;
     return (
-      <PantallaV5
-        ceja={contrato.unidad.nombre}
-        titulo="Datos del inquilino corregidos"
-        respaldo="/contratos-arrendador"
-        pie={
-          <Boton
-            titulo="Listo"
-            variante={nuevo ? 'linea' : 'tinta'}
-            onPress={() => router.back()}
-          />
-        }
-      >
+      <ResultadoAccion dibujo="contrato" titulo="Datos corregidos">
         <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
         {nuevo ? (
           // Solo el código nuevo: el anterior ya no sirve y no se vuelve a mostrar.
           <CodigoAcceso acceso={nuevo} nombreInquilino={valores.nombre.trim() || original.nombre} />
         ) : null}
-      </PantallaV5>
+      </ResultadoAccion>
     );
   }
 
@@ -106,7 +94,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
       bajada={contrato.unidad.nombre}
       titulo={TITULO}
       respaldo="/contratos-arrendador"
-      accion={{ titulo: 'Guardar correcciones', onPress: guardar }}
+      accion={{ titulo: 'Guardar', detalle: 'Se hace una versión nueva', onPress: guardar }}
       enviando={envio.fase === 'enviando'}
       sobreElBoton={
         <>
@@ -121,9 +109,12 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
         </>
       }
     >
-      <GrupoCampos
-        explicacion={`Puedes corregirlos porque ${primerNombre(original.nombre)} todavía no ha vinculado el contrato con su código. Desde que lo haga, esos datos quedan fijos.`}
-      >
+      <AvisoV6
+        dibujo="candado"
+        titulo="Todavía puedes corregir"
+        texto={`Cuando ${primerNombre(original.nombre)} entre con su código, estos datos quedan fijos.`}
+      />
+      <GrupoCampos titulo="La persona">
         <CampoTexto
           etiqueta="Nombre completo"
           valor={valores.nombre}
@@ -134,20 +125,17 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
           returnKeyType="next"
         />
         <CampoTexto
-          etiqueta="Documento de identidad"
+          etiqueta="Cédula"
           valor={valores.cedula}
           onCambio={(cedula) => poner({ cedula })}
+          ayuda="Si la cambias, se crea un código nuevo y el anterior deja de servir."
           error={errores.cedula}
           keyboardType="default"
           autoCapitalize="characters"
           returnKeyType="next"
         />
-        <Aviso
-          tono="advertencia"
-          mensaje="Si cambias el documento, el código de acceso anterior deja de servir y se genera uno nuevo."
-        />
         <CampoTexto
-          etiqueta="Teléfono"
+          etiqueta="Celular"
           valor={valores.telefono}
           onCambio={(telefono) => poner({ telefono })}
           error={errores.telefono}

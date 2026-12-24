@@ -50,15 +50,15 @@ const TERMINACIONES = [
 ];
 
 const LETRAS: Record<string, { clave: ClaveOpcion; titulo: string }> = {
-  I: { clave: 'incremento', titulo: 'Aplicar incremento' },
-  P: { clave: 'prorroga', titulo: 'Prorrogar contrato' },
-  A: { clave: 'darAviso', titulo: 'Dar aviso de no renovación' },
+  I: { clave: 'incremento', titulo: 'Subir el arriendo' },
+  P: { clave: 'prorroga', titulo: 'Alargar el contrato' },
+  A: { clave: 'darAviso', titulo: 'No renovar' },
   a: { clave: 'cancelarAviso', titulo: 'Cancelar aviso' },
-  S: { clave: 'solicitarTerminacion', titulo: 'Solicitar terminación anticipada' },
-  C: { clave: 'confirmarTerminacion', titulo: 'Confirmar terminación' },
-  c: { clave: 'cancelarTerminacion', titulo: 'Cancelar solicitud' },
-  D: { clave: 'corregir', titulo: 'Corregir datos' },
-  Q: { clave: 'corregirInquilino', titulo: 'Corregir datos del inquilino' },
+  S: { clave: 'solicitarTerminacion', titulo: 'Terminar de común acuerdo' },
+  C: { clave: 'confirmarTerminacion', titulo: 'Revisar la solicitud' },
+  c: { clave: 'cancelarTerminacion', titulo: 'Cancelar mi solicitud' },
+  D: { clave: 'corregir', titulo: 'Corregir el contrato' },
+  Q: { clave: 'corregirInquilino', titulo: 'Corregir los datos de la persona' },
   K: { clave: 'cancelarProgramado', titulo: 'Cancelar contrato' },
 };
 

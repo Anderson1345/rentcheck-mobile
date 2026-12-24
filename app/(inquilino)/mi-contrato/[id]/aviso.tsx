@@ -6,8 +6,8 @@ import { type ContratoInquilinoDetalle, darAvisoInquilino } from '@/api/inquilin
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { AvisosContrato } from '@/componentes/contratos/LecturaContrato';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { DarAviso } from '@/componentes/v5/contratos/AccionesLegales';
-import { LineaResultado, ResultadoAccion } from '@/componentes/v5/contratos/ResultadoAccion';
+import { DarAviso } from '@/componentes/v6/contratos/AccionesLegales';
+import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { estilosInquilino } from '@/componentes/v5/inquilino/estilos';
 import { PantallaV5 } from '@/componentes/v5/PantallaV5';
 import { FUENTE_INQUILINO, useDetalleInquilino } from '@/consultas/inquilino';
@@ -63,9 +63,9 @@ function Contenido({ contrato }: { contrato: ContratoInquilinoDetalle }) {
   if (accion.fase === 'exito') {
     const dadoEn = accion.despues?.aviso_no_renovacion.dado_en;
     return (
-      <ResultadoAccion sello titulo="Aviso de no renovación dado.">
+      <ResultadoAccion dibujo="campana" titulo="Aviso de no renovación dado">
         {dadoEn ? (
-          <LineaResultado>{`Registrado el ${formatearFechaLarga(dadoEn)}.`}</LineaResultado>
+          <LineaResultado>{`Quedó con fecha del ${formatearFechaLarga(dadoEn)}.`}</LineaResultado>
         ) : null}
       </ResultadoAccion>
     );
