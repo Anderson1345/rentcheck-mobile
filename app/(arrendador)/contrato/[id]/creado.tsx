@@ -93,7 +93,6 @@ export default function ContratoCreado() {
           acceso={acceso}
           nombreInquilino={nombre}
           conQr={false}
-          conEnviar={false}
           duracion="7 días"
         />
       ) : null}

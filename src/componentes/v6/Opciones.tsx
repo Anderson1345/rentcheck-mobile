@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
-import { cabenEnBarra } from './cabenEnBarra';
+import { cabenEnBarra, cabenLasPalabras } from './cabenEnBarra';
 import { Icono } from './Icono';
 
 const c = v6.colores;
@@ -119,6 +119,14 @@ export function Opciones<C extends string>({
   columnas = 2,
   testID = 'opciones',
 }: PropsOpciones<C>) {
+  const { width, fontScale } = useWindowDimensions();
+  const anchoParte = (width - v6.medidas.margen * 2 - 8 * (columnas - 1)) / columnas - 12;
+  const caben = cabenLasPalabras(
+    opciones.map((o) => o.etiqueta),
+    anchoParte,
+    fontScale,
+  );
+  const porFila = caben ? columnas : 2;
   return (
     <View
       testID={testID}
@@ -139,8 +147,8 @@ export function Opciones<C extends string>({
             onPress={() => onElegir(o.clave)}
             style={[
               estilos.suelta,
-              { flexBasis: BASE_COLUMNA[columnas] },
-              columnas > 2 && estilos.angosta,
+              { flexBasis: BASE_COLUMNA[porFila] },
+              porFila > 2 && estilos.angosta,
               activa && estilos.sueltaElegida,
             ]}
           >

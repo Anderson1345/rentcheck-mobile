@@ -6,6 +6,7 @@ import { tipografiaV6, v6 } from '../../tema';
 import { Dibujo } from './Dibujo';
 import type { NombreDibujo } from './dibujos';
 import { Icono } from './Icono';
+import { useEspacioJusto } from './useEspacioJusto';
 
 const c = v6.colores;
 
@@ -136,10 +137,11 @@ export function PendientePrincipal({ titulo, detalle, imagen, children, testID }
 
 /** Lugares u objetos para escoger, de a `columnas` por fila. Cada hijo es un `Celda`. */
 export function Cuadricula({ children, columnas = 2 }: { children: ReactNode[]; columnas?: 2 | 3 }) {
+  const porFila = useEspacioJusto() ? 2 : columnas;
   return (
     <View style={estilos.cuadricula}>
       {children.map((hijo, i) => (
-        <View key={i} style={{ width: `${100 / columnas}%`, paddingHorizontal: 6 }}>
+        <View key={i} style={{ width: `${100 / porFila}%`, paddingHorizontal: 6 }}>
           {hijo}
         </View>
       ))}

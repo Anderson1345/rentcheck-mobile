@@ -36,7 +36,7 @@ export function ResultadoAccion({
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={estilos.titulo}>
           {titulo}
         </Text>
-        {children}
+        {children ? <View style={estilos.detalle}>{children}</View> : null}
       </ScrollView>
       <View style={[estilos.pie, { paddingBottom: Math.max(bottom, 14) + 4 }]}>
         {acciones ?? <Boton titulo="Volver al contrato" onPress={() => router.back()} />}
@@ -60,6 +60,8 @@ const estilos = StyleSheet.create({
     paddingBottom: 24,
   },
   titulo: { ...tipografiaV6.titulo, textAlign: 'center', color: v6.colores.tinta },
+  // Todo el ancho: un aviso o una fila centrados se quedarían sin espacio para su texto.
+  detalle: { alignSelf: 'stretch', gap: 10 },
   linea: { textAlign: 'center' },
   pie: {
     gap: 8,

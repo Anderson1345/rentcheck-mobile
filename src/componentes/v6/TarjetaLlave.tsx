@@ -46,7 +46,7 @@ export function TarjetaLlave({
   return (
     <View testID={testID} style={[estilos.tarjeta, style]}>
       <Text style={estilos.titular}>{ceja}</Text>
-      <Text selectable style={estilos.llave}>
+      <Text selectable maxFontSizeMultiplier={1.15} style={estilos.llave}>
         {llave}
       </Text>
       <Text style={estilos.titular}>{titular}</Text>

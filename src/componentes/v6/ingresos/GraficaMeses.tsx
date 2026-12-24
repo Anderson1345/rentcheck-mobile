@@ -228,7 +228,7 @@ export function GraficaMeses({ meses, elegido, onElegir }: Props) {
 const estilos = StyleSheet.create({
   grupo: { gap: 14 },
   marco: { flexDirection: 'row', height: ALTO, paddingTop: 12, paddingBottom: PIE },
-  ejes: { width: 48 },
+  ejes: { width: 56 },
   eje: { ...tipografiaV6.chica, position: 'absolute', left: 0, marginBottom: -10, color: c.apoyo },
   zona: { flex: 1, flexDirection: 'row' },
   guia: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: c.guia },

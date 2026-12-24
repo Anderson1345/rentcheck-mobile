@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { type ContratoDetalle, corregirInquilino, type RespuestaCorreccion } from '@/api/contratos';
@@ -10,8 +10,9 @@ import {
   confirmarAccion,
   MensajeAccion,
 } from '@/componentes/contratos/AccionesContrato';
-import { CodigoAcceso } from '@/componentes/contratos/CodigoAcceso';
+import { CodigoAcceso, EnviarCodigo } from '@/componentes/contratos/CodigoAcceso';
 import { ResultadoCorreccion } from '@/componentes/contratos/TerminacionYCorreccion';
+import { Boton } from '@/componentes/v6/Boton';
 import { ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { AvisoV6 } from '@/componentes/v6/Listas';
@@ -39,6 +40,7 @@ export default function CorregirInquilino() {
 }
 
 function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
+  const router = useRouter();
   const original: ValoresInquilino = {
     nombre: contrato.inquilino.nombre,
     telefono: contrato.inquilino.telefono ?? '',
@@ -52,12 +54,24 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
 
   if (envio.fase === 'exito' && envio.resultado) {
     const nuevo = envio.resultado.codigo_acceso;
+    const nombre = valores.nombre.trim() || original.nombre;
     return (
-      <ResultadoAccion dibujo="contrato" titulo="Datos corregidos">
+      <ResultadoAccion
+        dibujo="contrato"
+        titulo="Datos corregidos"
+        acciones={
+          nuevo ? (
+            <>
+              <EnviarCodigo acceso={nuevo} nombreInquilino={nombre} />
+              <Boton titulo="Volver al contrato" variante="secundario" onPress={() => router.back()} />
+            </>
+          ) : undefined
+        }
+      >
         <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
         {nuevo ? (
           // Solo el código nuevo: el anterior ya no sirve y no se vuelve a mostrar.
-          <CodigoAcceso acceso={nuevo} nombreInquilino={valores.nombre.trim() || original.nombre} />
+          <CodigoAcceso acceso={nuevo} nombreInquilino={nombre} />
         ) : null}
       </ResultadoAccion>
     );

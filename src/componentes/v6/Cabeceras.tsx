@@ -11,6 +11,7 @@ import { Pildora } from './Acciones';
 import { Dibujo } from './Dibujo';
 import type { NombreDibujo } from './dibujos';
 import { Monto } from './Textos';
+import { useEspacioJusto } from './useEspacioJusto';
 import { type RenovarFoto, useFotoConRelevo } from './useFotoConRelevo';
 
 const c = v6.colores;
@@ -124,6 +125,7 @@ export function CabeceraMomento({
   ...barra
 }: PropsMomento) {
   const paddingTop = useArriba();
+  const justo = useEspacioJusto();
   return (
     <View
       testID={testID}
@@ -133,12 +135,12 @@ export function CabeceraMomento({
       {titulo ? (
         <View style={[estilos.conDibujo, dibujo && estilos.altoDibujo]}>
           <View style={estilos.textos}>
-            <Text accessibilityRole="header" style={estilos.titulo}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={estilos.titulo}>
               {titulo}
             </Text>
             {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}
           </View>
-          {dibujo ? <Dibujo nombre={dibujo} tamano={128} style={estilos.dibujo} /> : null}
+          {dibujo ? <Dibujo nombre={dibujo} tamano={justo ? 84 : 128} style={estilos.dibujo} /> : null}
         </View>
       ) : null}
       {children}

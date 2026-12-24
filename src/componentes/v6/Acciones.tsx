@@ -4,6 +4,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } fro
 import { tipografiaV6, v6 } from '../../tema';
 import { Icono } from './Icono';
 import type { NombreIconoV6 } from './trazos';
+import { useEspacioJusto } from './useEspacioJusto';
 
 const c = v6.colores;
 
@@ -106,6 +107,7 @@ export interface MitadDoble {
 
 /** Dos acciones hermanas en una sola píldora partida: Llamar / Escribir. */
 export function BotonDoble({ mitades }: { mitades: readonly [MitadDoble, MitadDoble] }) {
+  const justo = useEspacioJusto();
   return (
     <View style={estilos.doble}>
       {mitades.map((m, i) => (
@@ -118,6 +120,7 @@ export function BotonDoble({ mitades }: { mitades: readonly [MitadDoble, MitadDo
           onPress={m.onPress}
           style={({ pressed }) => [
             estilos.mitad,
+            justo && estilos.iconoArriba,
             i > 0 && estilos.segunda,
             pressed && estilos.mitadPresionada,
             m.deshabilitado && estilos.deshabilitado,
@@ -177,6 +180,7 @@ const estilos = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 8,
   },
+  iconoArriba: { flexDirection: 'column', gap: 2, paddingHorizontal: 4, paddingVertical: 8 },
   segunda: { borderLeftWidth: 2, borderLeftColor: c.tinta },
   mitadPresionada: { backgroundColor: c.ambar },
   textoMitad: { ...tipografiaV6.boton, flexShrink: 1, fontSize: 18 },

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../../tema';
 import { type ClaseVentana, TEXTO_VENTANA, VentanaMes } from '../Escena';
+import { useEspacioJusto } from '../useEspacioJusto';
 
 export interface MesEnVentana {
   clave: string;
@@ -19,13 +20,14 @@ interface Props {
   textos?: Record<ClaseVentana, string>;
 }
 
-/** Los meses en ventanas de tres en fila, con su nombre debajo. El mes elegido lleva su nombre en ámbar. */
+/** Los meses en ventanas de tres en fila (dos si la letra es grande), con su nombre debajo. El mes elegido lleva su nombre en ámbar. */
 export function VentanasGrandes({
   meses,
   elegido,
   onElegir,
   textos = TEXTO_VENTANA,
 }: Props) {
+  const ancho = useEspacioJusto() ? estilos.dosPorFila : null;
   return (
     <View testID="ventanas-grandes" style={estilos.grilla}>
       {meses.map((m) => {
@@ -52,12 +54,12 @@ export function VentanasGrandes({
             accessibilityLabel={etiqueta}
             accessibilityState={{ selected: sel }}
             onPress={() => onElegir(m.clave)}
-            style={({ pressed }) => [estilos.mes, pressed && estilos.presionado]}
+            style={({ pressed }) => [estilos.mes, ancho, pressed && estilos.presionado]}
           >
             {contenido}
           </Pressable>
         ) : (
-          <View key={m.clave} accessible accessibilityLabel={etiqueta} style={estilos.mes}>
+          <View key={m.clave} accessible accessibilityLabel={etiqueta} style={[estilos.mes, ancho]}>
             {contenido}
           </View>
         );
@@ -77,6 +79,7 @@ const estilos = StyleSheet.create({
     paddingBottom: 18,
   },
   mes: { width: '33.33%', alignItems: 'center', gap: 6 },
+  dosPorFila: { width: '50%' },
   presionado: { opacity: 0.7 },
   nombre: { borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
   nombreElegido: { backgroundColor: v6.colores.ambar },

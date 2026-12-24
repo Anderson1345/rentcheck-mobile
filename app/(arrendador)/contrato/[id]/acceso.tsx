@@ -84,7 +84,6 @@ function Acceso({ contrato: c }: { contrato: ContratoDetalle }) {
         <CodigoAcceso
           acceso={acceso}
           nombreInquilino={c.inquilino.nombre}
-          conEnviar={false}
           onNuevo={pedirNuevo}
           creando={regenerar.isPending}
         />

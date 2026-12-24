@@ -16,6 +16,7 @@ import type { NombreDibujo } from '../dibujos';
 import { AvisoV6, Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Apoyo, Cuerpo, Monto, Seccion } from '../Textos';
+import { useEspacioJusto } from '../useEspacioJusto';
 import { CabeceraUnidad, type PropsUnidad } from './CabeceraUnidad';
 import { ElInmueble, FilaArreglos } from './FilasUnidad';
 
@@ -109,6 +110,7 @@ export function UnidadLibre({ libreDesde, anteriores, ...props }: Props) {
 
 /** Área, habitaciones y baños. Un dato que falta no se inventa: no se ve. */
 function ComoEs({ unidad }: { unidad: UnidadInmueble }) {
+  const justo = useEspacioJusto();
   const datos = (
     [
       ['regla', unidad.metros_cuadrados == null ? null : `${Number(unidad.metros_cuadrados)} m²`, 'Área'],
@@ -124,7 +126,7 @@ function ComoEs({ unidad }: { unidad: UnidadInmueble }) {
           key={nombre}
           accessible
           accessibilityLabel={`${nombre}: ${valor}`}
-          style={estilos.dato}
+          style={[estilos.dato, justo && estilos.dosPorFila]}
         >
           <Dibujo nombre={dibujo} tamano={72} />
           <Text style={estilos.valor}>{String(valor).replace('.', ',')}</Text>
@@ -210,8 +212,9 @@ export function UnidadPorEmpezar({
 }
 
 const estilos = StyleSheet.create({
-  datos: { flexDirection: 'row', gap: 8 },
+  datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dato: { flex: 1, alignItems: 'center' },
+  dosPorFila: { flexBasis: '45%' },
   valor: { ...tipografiaV6.fila, color: v6.colores.tinta },
   centrado: { textAlign: 'center' },
 });

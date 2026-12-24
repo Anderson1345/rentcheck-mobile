@@ -28,7 +28,8 @@ export function Aviso({ mensaje, tono = 'peligro' }: Props) {
 }
 
 const estilos = StyleSheet.create({
-  caja: { flexDirection: 'row', alignItems: 'stretch', gap: 12, paddingVertical: 4 },
+  // Se estira aunque quien la contiene centre lo suyo: sin ancho propio, el texto no se vería.
+  caja: { flexDirection: 'row', alignSelf: 'stretch', alignItems: 'stretch', gap: 12, paddingVertical: 4 },
   senal: { width: 4, borderRadius: 2 },
   texto: { flex: 1, ...tipografiaV6.apoyo, fontFamily: tipografiaV6.chica.fontFamily, color: c.tinta },
 });

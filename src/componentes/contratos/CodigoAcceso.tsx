@@ -49,8 +49,6 @@ interface Props {
   /** Crear otro: el anterior deja de servir. Va al lado de «Copiar». */
   onNuevo?: () => void;
   creando?: boolean;
-  /** Falso cuando «Enviar por WhatsApp» ya está en el pie de la pantalla. */
-  conEnviar?: boolean;
 }
 
 /**
@@ -64,7 +62,6 @@ export function CodigoAcceso({
   duracion,
   onNuevo,
   creando = false,
-  conEnviar = true,
 }: Props) {
   const [copia, setCopia] = useState<'copiado' | 'error' | null>(null);
   const vence = formatearFechaLarga(acceso.expira_en);
@@ -151,7 +148,6 @@ export function CodigoAcceso({
           {copia === 'copiado' ? 'Copiado' : 'No pudimos copiar el código.'}
         </Cuerpo>
       ) : null}
-      {conEnviar ? <EnviarCodigo acceso={acceso} nombreInquilino={nombreInquilino} /> : null}
     </Grupo>
   );
 }
