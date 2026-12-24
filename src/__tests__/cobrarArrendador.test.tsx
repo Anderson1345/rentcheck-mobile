@@ -2,6 +2,7 @@
 // WhatsApp», «Mejor llamar» y «Ver sus pagos», y seguir con la próxima. Las reglas de contacto (Ley 2300, un recordatorio al día) y el mensaje son los de src/cobro. El
 // reloj está fijo: viernes 2 de octubre de 2026, 12:00 en Bogotá (dentro de horario).
 import * as SecureStore from 'expo-secure-store';
+import { useState } from 'react';
 import { AppState, type AppStateStatus, Linking, RefreshControl } from 'react-native';
 import { act } from 'react-test-renderer';
 
@@ -187,6 +188,31 @@ describe('a quién se le cobra', () => {
         .accessibilityLabel,
     ).toBe('/pagos-arrendador');
     expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('si el enlace cambia de contrato con la pantalla abierta, cambia de persona y de mensaje', async () => {
+    programar(PANEL);
+    let repintar!: () => void;
+    function Ruta() {
+      const [, setVuelta] = useState(0);
+      repintar = () => setVuelta((v) => v + 1);
+      return <Cobrar />;
+    }
+    const { raiz } = await renderizarPantalla(<Ruta />);
+    await esperar();
+    expect(persona(raiz)).toBe('cobrar-m1');
+    const mensajeDeLaPrimera = mensajeEnPantalla(raiz);
+
+    mockParams = { contratoId: 'm2' };
+    await act(async () => repintar());
+    await esperar();
+    expect(persona(raiz)).toBe('cobrar-m2');
+    expect(mensajeEnPantalla(raiz)).not.toBe(mensajeDeLaPrimera);
+    // WhatsApp se abre con el contrato nuevo, no con el anterior.
+    await tocar(raiz, 'Enviar por WhatsApp');
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(abrir.mock.calls[0][0]).toContain('wa.me/573109998888');
+    expect(llavero.__datos.has('rentcheck_recordatorio_m1')).toBe(false);
   });
 
   it('«Ver sus pagos» abre sus meses', async () => {

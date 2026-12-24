@@ -96,8 +96,32 @@ Quedaron sin uso, para F8: `v5/MesaCaptura`; en `src/pagos/presentacion.ts` `fot
 
 Nuevas: `v6/pagos/__tests__/pisos.test.ts` y casos en `presentacion`, `cobrar` y `horario`.
 
+### El error de Cobrar
+- **Qué pasaba:** con `/cobrar` abierta, si llegaba otro contrato (por ejemplo, desde el asistente), la pantalla seguía con la persona anterior: su nombre, su mensaje y su número de WhatsApp.
+- **Causa:** `Recorrer` guarda la persona inicial en su estado al montarse. Al cambiar solo el parámetro de la ruta, React reutilizaba el componente y ese estado no cambiaba.
+- **Arreglo:** `key={contratoId}` en `app/(arrendador)/cobrar.tsx`: otro contrato monta la pantalla de nuevo.
+- **Prueba:** `src/__tests__/cobrarArrendador.test.tsx`, «si el enlace cambia de contrato con la pantalla abierta, cambia de persona y de mensaje». Comprueba persona, mensaje y número, y que a la primera no se le registra recordatorio. Sin el `key` falla. También lo recorre `asistentePuntaAPunta.test.tsx`.
+
 ### Verificación
-`tsc` y `lint` limpios. Suite completa por mitades: 1410 de 1413 y 2026 de 2032. Los 9 fallos eran textos viejos en 4 archivos y uno destapó un error real: `/cobrar` no cambiaba de persona si cambiaba el parámetro (corregido con `key`). Los 4 archivos se corrieron de nuevo y pasan; la suite completa no se repitió. Falta verlo en un teléfono.
+`tsc` y `lint` limpios. Suite completa repetida el 23 de diciembre de 2026, una mitad después de la otra:
+
+```
+npx jest --maxWorkers=2 --shard=1/2
+Test Suites: 87 passed, 87 total
+Tests:       1413 passed, 1413 total
+Snapshots:   0 total
+Time:        84.89 s
+Ran all test suites.
+
+npx jest --maxWorkers=2 --shard=2/2
+Test Suites: 87 passed, 87 total
+Tests:       2039 passed, 2039 total
+Snapshots:   0 total
+Time:        144.05 s
+Ran all test suites.
+```
+
+Jesús la revisó en el teléfono, sin correcciones.
 
 ## Siguiente paso
-**Pausa:** Jesús revisa en el teléfono. Al recibir «sigue» o correcciones, F3: pantallas 23–36 y «Sugerir precio» (LEEME §8).
+F3: pantallas 23–36 y «Sugerir precio» (LEEME §8).
