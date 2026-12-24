@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
-import { useReducirMovimiento } from '../v2/useReducirMovimiento';
+import { useReducirMovimiento } from './useReducirMovimiento';
 import { Icono } from './Icono';
 import type { NombreIconoV6 } from './trazos';
 

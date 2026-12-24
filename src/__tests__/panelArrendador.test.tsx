@@ -56,15 +56,11 @@ jest.mock('expo-router', () => {
   };
 });
 // Con «reducir movimiento» la cifra del recaudo muestra su valor final de una vez y las ventanas ya van encendidas.
-jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
+jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View: Vista } = jest.requireActual('react-native');
-  return { Indicador: () => <Vista accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: { get: (...a: unknown[]) => mockGet(...a), patch: jest.fn(), post: jest.fn() },

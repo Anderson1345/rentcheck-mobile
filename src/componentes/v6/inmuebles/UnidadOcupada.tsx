@@ -19,8 +19,8 @@ import {
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Boton } from '../Boton';
 import { Contacto } from '../Contacto';
 import { Fila } from '../Listas';
@@ -73,7 +73,7 @@ export function UnidadOcupada({ contrato, siguiente, ...unidad }: Props) {
         {cuenta.data ? (
           <ComoVa cuenta={cuenta.data} porRevisar={porRevisar} contrato={contrato} />
         ) : cuenta.isPending ? (
-          <EsqueletoV2 filas={2} />
+          <Esqueleto filas={2} />
         ) : (
           <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
         )}

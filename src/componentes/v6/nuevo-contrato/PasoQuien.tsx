@@ -6,7 +6,7 @@ import type { BorradorContrato, ErroresPaso } from '../../../contratos/esquemas'
 import { esCerrado } from '../../../contratos/lectura';
 import { v6 } from '../../../tema';
 import { CampoTexto } from '../../CampoTexto';
-import { HojaInferior } from '../../v2/HojaInferior';
+import { HojaInferior } from '../HojaInferior';
 import { Boton } from '../Boton';
 import { GrupoCampos } from '../Formulario';
 import { Dato, Fila } from '../Listas';

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { Boton } from '../Boton';
 import { Dibujo } from '../Dibujo';
 import type { NombreDibujo } from '../dibujos';
 import { Cuerpo } from '../Textos';
+import { vibrarExito } from '../vibrar';
 
 /** Cómo quedó un cambio o un envío (v6, pantallas 51, 72 y 83): solo lo que respondió el servidor, y volver al contrato. */
 export function ResultadoAccion({
@@ -24,6 +25,7 @@ export function ResultadoAccion({
 }) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
+  useEffect(vibrarExito, []);
   return (
     <View testID="resultado-accion" style={estilos.pantalla}>
       <ScrollView

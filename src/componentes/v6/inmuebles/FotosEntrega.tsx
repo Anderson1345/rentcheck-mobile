@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useFotosInventario } from '../../../consultas/inventario';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
+import { Esqueleto } from '../Esqueleto';
 import { ImagenAmpliable } from '../../VisorImagen';
 import { Enlace } from '../Acciones';
 import { Grupo } from '../Pantalla';
@@ -21,7 +21,7 @@ export function FotosEntrega({ contratoId }: { contratoId: string }) {
     <Grupo testID="fotos-entrega">
       <Seccion>Fotos de cuando se entregó</Seccion>
       {consulta.isPending ? (
-        <EsqueletoV2 filas={1} />
+        <Esqueleto filas={1} />
       ) : consulta.isError ? (
         <Enlace alInicio titulo="Reintentar inventario" onPress={() => void consulta.refetch()} />
       ) : fotos?.length ? (

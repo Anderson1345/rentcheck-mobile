@@ -7,7 +7,7 @@ import { mensajeDeError } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { CodigoAcceso, EnviarCodigo } from '@/componentes/contratos/CodigoAcceso';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Pantalla } from '@/componentes/v6/Pantalla';

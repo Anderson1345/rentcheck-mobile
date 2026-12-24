@@ -12,8 +12,8 @@ import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { OpcionesFoto } from '@/componentes/inmuebles/OpcionesFoto';
 import { PortadaInmueble } from '@/componentes/inmuebles/PortadaInmueble';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -315,7 +315,7 @@ export default function InventarioContrato() {
 
       <Grupo>
         <Seccion>Fotos guardadas</Seccion>
-        {lista.isPending ? <EsqueletoV2 filas={2} /> : null}
+        {lista.isPending ? <Esqueleto filas={2} /> : null}
         {lista.isError && lista.data === undefined ? (
           <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
         ) : null}

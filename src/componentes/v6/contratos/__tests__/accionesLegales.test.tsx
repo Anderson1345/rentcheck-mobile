@@ -26,10 +26,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../../../Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View /> };
-});
 jest.mock('@react-native-community/datetimepicker', () => {
   const { View } = jest.requireActual('react-native');
   return { __esModule: true, default: () => <View /> };

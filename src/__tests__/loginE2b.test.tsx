@@ -25,6 +25,7 @@ import {
   hayCodigoPendiente,
   limpiarCodigoPendiente,
 } from '../sesion/codigoPendiente';
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '../sesion/correoEnCurso';
 import type { DatosSesion } from '../sesion/tipos';
 
 const mockPush = jest.fn();
@@ -44,10 +45,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 const mockCapacidades = jest.fn();
 const mockLoginArrendador = jest.fn();
 const mockLoginInquilino = jest.fn();
@@ -136,10 +133,8 @@ describe('enlace "Olvidé mi contraseña" según las capacidades', () => {
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
     await escribirEn(raiz, 'Correo', ' Camilo@Ejemplo.com ');
     await act(async () => enlace(raiz, ENLACE).props.onPress());
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/recuperar-contrasena',
-      params: { rol: 'inquilino', correo: 'camilo@ejemplo.com' },
-    });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/recuperar-contrasena', params: { rol: 'inquilino' } });
+    expect(tomarCorreoEnCurso()).toBe('camilo@ejemplo.com');
   });
 
   it('solo una de las dos funciones activa: el enlace sigue la de recuperación', async () => {
@@ -180,8 +175,9 @@ describe('enlace "Olvidé mi contraseña" según las capacidades', () => {
 });
 
 describe('login: correo precargado y correo sin verificar', () => {
-  it('prellena el correo que llega por parámetro (tras verificar o restablecer)', async () => {
-    mockParams = { correo: 'camilo@ejemplo.com' };
+  it('prellena el correo que llega por memoria (tras verificar o restablecer)', async () => {
+    mockParams = {};
+    guardarCorreoEnCurso('camilo@ejemplo.com');
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
     expect(campoDe(raiz, 'Correo')?.props.value).toBe('camilo@ejemplo.com');
   });
@@ -195,10 +191,8 @@ describe('login: correo precargado y correo sin verificar', () => {
     expect(controlador.obtener().estado).toBe('anonimo');
     expect(textosDe(raiz).join(' ')).toMatch(/verificar tu correo/);
     await pulsar(raiz, 'Verificar mi correo');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/verifica-correo',
-      params: { correo: 'camilo@ejemplo.com', rol: 'inquilino', reenviar: '1' },
-    });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/verifica-correo', params: { rol: 'inquilino', reenviar: '1' } });
+    expect(tomarCorreoEnCurso()).toBe('camilo@ejemplo.com');
   });
 
   it('el login del arrendador manda rol arrendador', async () => {
@@ -208,10 +202,8 @@ describe('login: correo precargado y correo sin verificar', () => {
     await escribirEn(raiz, 'Contraseña', 'Clave2026');
     await pulsar(raiz, 'Entrar');
     await pulsar(raiz, 'Verificar mi correo');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/verifica-correo',
-      params: { correo: 'marta@ejemplo.com', rol: 'arrendador', reenviar: '1' },
-    });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/verifica-correo', params: { rol: 'arrendador', reenviar: '1' } });
+    expect(tomarCorreoEnCurso()).toBe('marta@ejemplo.com');
   });
 
   it('otros errores no muestran el botón de verificar', async () => {
@@ -237,6 +229,15 @@ describe('login del inquilino: activación y código pendiente', () => {
     const { raiz } = await renderizarPantalla(<LoginInquilino />);
     expect(hayCodigoPendiente()).toBe(true);
     expect(textosDe(raiz).join(' ')).toContain('RC-AB3D-9KPX');
+  });
+
+  it('el código que llega por memoria (activación) se avisa y sigue esperando', async () => {
+    guardarCodigoPendiente('RC-AB3D-9KPX');
+    const { raiz } = await renderizarPantalla(<LoginInquilino />);
+    expect(hayCodigoPendiente()).toBe(true);
+    expect(textosDe(raiz).join(' ')).toContain('RC-AB3D-9KPX');
+    act(() => raiz.unmount());
+    expect(hayCodigoPendiente()).toBe(false);
   });
 
   it('un parámetro `codigo` mal formado se ignora', async () => {

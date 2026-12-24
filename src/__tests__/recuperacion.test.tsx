@@ -1,4 +1,5 @@
 // Recuperación de contraseña: pedir el código y restablecer. Rutas siempre disponibles.
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '../sesion/correoEnCurso';
 import RecuperarContrasena from '../../app/(auth)/recuperar-contrasena';
 import RestablecerContrasena from '../../app/(auth)/restablecer-contrasena';
 import { ErrorApi } from '../api/cliente';
@@ -22,10 +23,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 const mockRecuperar = jest.fn();
 const mockRestablecer = jest.fn();
 jest.mock('../api/auth', () => ({
@@ -70,10 +67,8 @@ describe('recuperar-contrasena', () => {
     expect(mockRecuperar).toHaveBeenCalledWith('camilo@ejemplo.com');
     expect(textosDe(raiz)).toContain(MENSAJE_SIEMPRE_IGUAL);
     await pulsar(raiz, 'Ya tengo el código');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/restablecer-contrasena',
-      params: { correo: 'camilo@ejemplo.com', rol: 'inquilino' },
-    });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/restablecer-contrasena', params: { rol: 'inquilino' } });
+    expect(tomarCorreoEnCurso()).toBe('camilo@ejemplo.com');
   });
 
   it('el mensaje no cambia según el correo (no revela si tiene cuenta)', async () => {
@@ -98,8 +93,9 @@ describe('recuperar-contrasena', () => {
     expect(textosDe(raiz)).not.toContain(MENSAJE_SIEMPRE_IGUAL);
   });
 
-  it('prellena el correo que llega por parámetro y permite ir directo a "Ya tengo un código"', async () => {
-    mockParams = { rol: 'arrendador', correo: 'marta@ejemplo.com' };
+  it('prellena el correo que llega por memoria y permite ir directo a "Ya tengo un código"', async () => {
+    mockParams = { rol: 'arrendador' };
+    guardarCorreoEnCurso('marta@ejemplo.com');
     const { raiz } = await renderizarPantalla(<RecuperarContrasena />);
     expect(campoDe(raiz, 'Correo de tu cuenta')?.props.value).toBe('marta@ejemplo.com');
     expect(hayBoton(raiz, 'Ya tengo un código')).toBe(true);
@@ -128,7 +124,8 @@ describe('restablecer-contrasena', () => {
   };
 
   beforeEach(() => {
-    mockParams = { correo: 'camilo@ejemplo.com', rol: 'inquilino' };
+    mockParams = { rol: 'inquilino' };
+    guardarCorreoEnCurso('camilo@ejemplo.com');
   });
 
   it('código de 6 dígitos (autofill de un solo uso) y contraseñas nuevas', async () => {
@@ -177,23 +174,20 @@ describe('restablecer-contrasena', () => {
     });
     expect(textosDe(raiz).join(' ')).toContain('Contraseña actualizada');
     await pulsar(raiz, 'Ir a iniciar sesión');
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/login-inquilino',
-      params: { correo: 'camilo@ejemplo.com' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith('/login-inquilino');
+    expect(tomarCorreoEnCurso()).toBe('camilo@ejemplo.com');
   });
 
   it('el rol arrendador lleva al login del arrendador', async () => {
-    mockParams = { correo: 'marta@ejemplo.com', rol: 'arrendador' };
+    mockParams = { rol: 'arrendador' };
+    guardarCorreoEnCurso('marta@ejemplo.com');
     mockRestablecer.mockResolvedValueOnce({ contrasena_actualizada: true });
     const { raiz } = await renderizarPantalla(<RestablecerContrasena />);
     await llenar(raiz);
     await pulsar(raiz, 'Cambiar contraseña');
     await pulsar(raiz, 'Ir a iniciar sesión');
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/login-arrendador',
-      params: { correo: 'marta@ejemplo.com' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith('/login-arrendador');
+    expect(tomarCorreoEnCurso()).toBe('marta@ejemplo.com');
   });
 
   it.each([

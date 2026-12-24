@@ -12,6 +12,7 @@ import Bienvenida from '../../app/(auth)/index';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { MENSAJE_SESION_VENCIDA, MENSAJE_SIN_CONEXION } from '../api/errores';
 import { crearToken } from '../pruebas/crearToken';
+import { tomarCorreoEnCurso } from '../sesion/correoEnCurso';
 import { crearControladorSesion } from '../sesion/controlador';
 import { SesionProvider } from '../sesion/SesionProvider';
 import type { DatosSesion } from '../sesion/tipos';
@@ -25,10 +26,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 const mockIniciarArrendador = jest.fn();
 const mockIniciarInquilino = jest.fn();
 const mockRegistrar = jest.fn();
@@ -286,10 +283,8 @@ describe('registro del arrendador', () => {
     await enviar(raiz, 'Crear mi cuenta');
     expect(controlador.obtener().estado).toBe('anonimo');
     expect(controlador.obtenerToken()).toBeNull();
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/verifica-correo',
-      params: { correo: 'marta@ejemplo.com', rol: 'arrendador' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/verifica-correo', params: { rol: 'arrendador' } });
+    expect(tomarCorreoEnCurso()).toBe('marta@ejemplo.com');
   });
 
   it('un 409 no revela si el correo existe', async () => {

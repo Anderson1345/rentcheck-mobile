@@ -2,7 +2,7 @@
 // del panel. La app no calcula estado de pago, plazos ni permisos: solo muestra lo que responde el
 // servidor.
 
-import type { ContratoInquilinoResumen, PanelContratoInquilino } from '../api/inquilino';
+import type { PanelContratoInquilino } from '../api/inquilino';
 import type { EstadoContratoApi } from '../api/contratos';
 
 /** El servidor ya ordena: ACTIVO primero, luego PROGRAMADOS y al final el resto. */
@@ -32,9 +32,4 @@ export function mensajeFinalizado(estado: EstadoContratoApi): string {
   if (estado === 'VENCIDO') return 'Tu contrato finalizó.';
   if (estado === 'TERMINADO_ANTICIPADAMENTE') return 'Tu contrato terminó de forma anticipada.';
   return 'Este contrato ya no está vigente.';
-}
-
-/** "Apto 302 · Calle 45 # 12-30". */
-export function descripcionContrato(contrato: ContratoInquilinoResumen): string {
-  return `${contrato.unidad.nombre} · ${contrato.inmueble.direccion}`;
 }

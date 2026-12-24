@@ -7,7 +7,7 @@ import { claveDeMensaje, type MensajeChat } from '@/asistente/conversacion';
 import { cambiarMensaje, entregar } from '@/asistente/memoria';
 import type { BorradorDeContrato } from '@/asistente/respuesta';
 import { datosDelContrato, textoDeFaltantes } from '@/asistente/textos';
-import { HojaInferior } from '@/componentes/v2/HojaInferior';
+import { HojaInferior } from '@/componentes/v6/HojaInferior';
 import { clavesContratos } from '@/consultas/contratos';
 import { clavesInmuebles } from '@/consultas/inmuebles';
 import { guardarBorrador, leerBorrador } from '@/contratos/borrador';

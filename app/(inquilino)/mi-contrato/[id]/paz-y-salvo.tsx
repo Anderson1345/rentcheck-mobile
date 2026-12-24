@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { obtenerPazYSalvoInquilino } from '@/api/recibos';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { ListaPazYSalvo } from '@/componentes/recibos/PazYSalvo';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { Apoyo } from '@/componentes/v6/Textos';

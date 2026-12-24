@@ -5,7 +5,7 @@ import { useRefrescarContratosInquilino } from '../../consultas/inquilino';
 import { useContratoSeleccionado } from '../../inquilino/ContratoSeleccionado';
 import { useVincularPendiente } from '../../sesion/useVincularPendiente';
 import { Aviso } from '../Aviso';
-import { EstadoVacio } from '../v5/EstadoVacio';
+import { EstadoVacio } from '../v6/EstadoVacio';
 import { Boton } from '../v6/Boton';
 import { Grupo } from '../v6/Pantalla';
 

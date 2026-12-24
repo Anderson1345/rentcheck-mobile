@@ -3,10 +3,10 @@ import { useRouter } from 'expo-router';
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
 import type { SolicitudInquilino } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoEmergencia } from '@/componentes/v6/AvisoEmergencia';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { enDosLineas, ImagenDeArreglo } from '@/componentes/v6/arreglos/FilaDeArreglo';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
@@ -107,7 +107,7 @@ function Arreglos({
       ) : null}
       {datos === undefined ? (
         consulta.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )

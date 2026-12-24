@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { ErrorApi } from '@/api/cliente';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { EstadoMensaje } from '@/componentes/v6/EstadoMensaje';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { DetalleArreglo } from '@/componentes/v6/arreglos/DetalleArreglo';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Pantalla } from '@/componentes/v6/Pantalla';
@@ -35,7 +35,7 @@ export default function MantenimientoDetalle() {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo="Un arreglo" onVolver={volver} />}>
         {isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}

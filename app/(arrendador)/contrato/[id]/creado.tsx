@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { CodigoAcceso, EnviarCodigo } from '@/componentes/contratos/CodigoAcceso';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Fila } from '@/componentes/v6/Listas';
@@ -45,7 +45,7 @@ export default function ContratoCreado() {
         }
       >
         {isPending ? (
-          <EsqueletoCarga filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}

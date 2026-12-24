@@ -3,7 +3,7 @@
 // la de siempre: mismas mutaciones, recuperación tras «sin respuesta», 409 y URL firmada siempre fresca. Todo valor
 // (saldo del mes, estado del período) lo manda el servidor; aquí solo se dice con palabras.
 import { type Href, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -35,6 +35,7 @@ import { AvisoV6, Dato, Etiqueta } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Apoyo } from '../Textos';
 import { CajaComprobante } from './CajaComprobante';
+import { vibrarAdvertencia, vibrarExito } from '../vibrar';
 import { HojaAprobar, HojaRechazar } from './HojasPago';
 
 interface Props {
@@ -104,6 +105,12 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
   const pendiente = pago.estado === 'PENDIENTE';
   const aprobadoAhora = aprobar.fase === 'exito';
   const rechazadoAhora = rechazar.fase === 'exito';
+  useEffect(() => {
+    if (aprobadoAhora) vibrarExito();
+  }, [aprobadoAhora]);
+  useEffect(() => {
+    if (rechazadoAhora) vibrarAdvertencia();
+  }, [rechazadoAhora]);
   const trabajando = ocupado(aprobar.fase) || ocupado(rechazar.fase);
   const bloqueada = trabajando || aprobar.fase === 'incierto' || rechazar.fase === 'incierto';
   const puedeDecidir = pendiente && !aprobadoAhora && !rechazadoAhora;

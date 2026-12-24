@@ -74,7 +74,7 @@ describe.each([
     expect(textos(hijos[2])).toEqual(['Ayuda del campo']);
   });
 
-  it('el error va DEBAJO de la caja, en ladrillo y anunciado, y reemplaza a la ayuda', () => {
+  it('el error va DEBAJO de la caja, en rojo y anunciado, y reemplaza a la ayuda', () => {
     const raiz = renderizar(campo({ ayuda: 'Ayuda', error: 'Escribe un correo válido' }));
     const hijos = hijosDelCampo(raiz);
     expect(hijos).toHaveLength(3);

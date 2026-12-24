@@ -1,4 +1,4 @@
-// Inicio del inquilino v5 (RD5-7): de qué mes se habla primero. Puro. Los estados de período salen del
+// Inicio del inquilino (RD5-7): de qué mes se habla primero. Puro. Los estados de período salen del
 // estado de cuenta y los de los pagos, del servidor: aquí solo se elige y se traduce.
 
 import type { EstadoContratoApi, PeriodoCuenta } from '../api/contratos';

@@ -4,7 +4,7 @@ import type { ContratoInquilinoDetalle } from '@/api/inquilino';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { nombreOArrendador } from '@/componentes/v6/inquilino/formato';
 import { Fila } from '@/componentes/v6/Listas';

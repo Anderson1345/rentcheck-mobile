@@ -24,14 +24,10 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
-jest.mock('../componentes/v5/usePreferenciaMovimiento', () => ({
+jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
+jest.mock('../componentes/v6/usePreferenciaMovimiento', () => ({
   usePreferenciaMovimiento: () => true,
 }));
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: { get: (...a: unknown[]) => mockGet(...a), patch: jest.fn(), post: jest.fn() },

@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 import { ErrorApi, sanearCausa } from '@/api/cliente';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { EstadoMensaje } from '@/componentes/v6/EstadoMensaje';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraLugar, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -72,7 +72,7 @@ export default function DetalleInmueble() {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo="Tu inmueble" onVolver={volver} />}>
         {isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : inexistente ? (
           <EstadoMensaje
             titulo="No encontrado"

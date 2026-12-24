@@ -13,7 +13,7 @@ import {
   MensajeAccion,
 } from '@/componentes/contratos/AccionesContrato';
 import { HojaTope } from '@/componentes/v6/nuevo-contrato/Hojas';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraCifra } from '@/componentes/v6/Cabeceras';
 import { PieDecision } from '@/componentes/v6/contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';

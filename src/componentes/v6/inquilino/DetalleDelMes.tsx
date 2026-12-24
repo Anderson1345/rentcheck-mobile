@@ -11,8 +11,8 @@ import { textoFechaLimite } from '../../../inquilino/miPanel';
 import { diaDePeriodo, montoSugerido, textoMotivoRechazo } from '../../../pagos/reglas';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Boton } from '../Boton';
 import { Fila } from '../Listas';
 import { Grupo } from '../Pantalla';
@@ -145,7 +145,7 @@ function RecibosDelMes({
   if (recibos.data === undefined) {
     if (soloSiHay) return null;
     return recibos.isPending ? (
-      <EsqueletoV2 filas={1} />
+      <Esqueleto filas={1} />
     ) : (
       <ErrorConReintento error={recibos.error} onReintentar={() => void recibos.refetch()} />
     );

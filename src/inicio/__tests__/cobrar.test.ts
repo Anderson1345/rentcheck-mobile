@@ -7,17 +7,11 @@ import {
   RECORRIDO_INICIAL,
   siguientePorCobrar,
   textoAtraso,
-  textoContratosVencidos,
   textoTope,
   volvio,
 } from '../cobrar';
 
 describe('textos', () => {
-  it('cuenta contratos, no personas', () => {
-    expect(textoContratosVencidos(1)).toBe('1 contrato con saldo vencido');
-    expect(textoContratosVencidos(12)).toBe('12 contratos con saldo vencido');
-  });
-
   it('avisa del tope solo si hay más contratos que filas', () => {
     expect(textoTope(12, 10)).toBe('Se muestran los 10 que más deben');
     expect(textoTope(10, 10)).toBeNull();

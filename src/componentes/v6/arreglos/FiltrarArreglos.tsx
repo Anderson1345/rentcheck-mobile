@@ -7,7 +7,7 @@ import {
   type OpcionUnidad,
   SIN_FILTROS,
 } from '../../../mantenimiento/reglas';
-import { HojaInferior } from '../../v2/HojaInferior';
+import { HojaInferior } from '../HojaInferior';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { BarraOpciones, OpcionConCirculo } from '../Opciones';

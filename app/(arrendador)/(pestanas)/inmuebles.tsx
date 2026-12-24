@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Inmueble } from '@/api/inmuebles';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Pildora } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -96,7 +96,7 @@ export default function Inmuebles() {
     >
       <AvisoSinConexion hayDatos={data !== undefined} />
       {data === undefined && isPending ? (
-        <EsqueletoV2 filas={4} />
+        <Esqueleto filas={4} />
       ) : data === undefined && isError ? (
         <ErrorConReintento error={error} onReintentar={() => void refetch()} />
       ) : vacia ? (

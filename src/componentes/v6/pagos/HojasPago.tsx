@@ -9,7 +9,7 @@ import { MAXIMO_MENSAJE_RECHAZO, MOTIVOS_RECHAZO } from '../../../pagos/reglas';
 import { tipografiaV6 } from '../../../tema';
 import { Aviso } from '../../Aviso';
 import { CampoTexto } from '../../CampoTexto';
-import { HojaInferior } from '../../v2/HojaInferior';
+import { HojaInferior } from '../HojaInferior';
 import { Boton } from '../Boton';
 import { OpcionConCirculo } from '../Opciones';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';

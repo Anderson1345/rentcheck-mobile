@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ErrorApi } from '@/api/cliente';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { RevisarPago } from '@/componentes/v6/pagos/RevisarPago';
 import { Pantalla } from '@/componentes/v6/Pantalla';
@@ -36,7 +36,7 @@ export default function PagoDetalle() {
             detalle="Este pago no existe o no tienes acceso a él."
           />
         ) : isPending ? (
-          <EsqueletoV2 filas={4} />
+          <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}

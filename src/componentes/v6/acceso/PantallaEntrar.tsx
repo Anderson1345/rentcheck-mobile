@@ -10,12 +10,13 @@ import { MENSAJE_SESION_VENCIDA, mensajeDeError } from '@/api/errores';
 import { useCapacidades } from '@/consultas/capacidades';
 import { validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente, limpiarCodigoPendiente } from '@/sesion/codigoPendiente';
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosLogin, esquemaLogin } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 import type { RolSesion } from '@/sesion/tipos';
 
 import { CampoTexto } from '../../CampoTexto';
-import { useVolver } from '../../v5/PantallaV5';
+import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
@@ -31,8 +32,6 @@ interface Props {
    * nunca se prueba un rol y luego el otro.
    */
   rol: RolSesion;
-  /** Correo ya escrito (al volver de verificar el correo o de cambiar la contraseña). */
-  correoInicial?: string;
   /** Código que espera, solo en memoria, a que el inquilino entre con su cuenta. */
   codigoVinculo?: string;
 }
@@ -43,11 +42,12 @@ const ROLES: readonly OpcionBarra<RolSesion>[] = [
 ];
 
 /** «Entrar» (v6, pantalla 2). Las rutas /login-arrendador y /login-inquilino abren esta pantalla con su rol. */
-export function PantallaEntrar({ rol: rolInicial, correoInicial = '', codigoVinculo }: Props) {
+export function PantallaEntrar({ rol: rolInicial, codigoVinculo }: Props) {
   const router = useRouter();
   const volver = useVolver('/');
   const { aviso, iniciarSesion } = useSesion();
   const [rol, setRol] = useState<RolSesion>(rolInicial);
+  const [correoInicial] = useState(tomarCorreoEnCurso);
   const codigoPendiente = useCodigoPendiente(codigoVinculo, rol === 'inquilino');
   // Si el servidor no responde, la recuperación queda oculta; nunca se bloquea el acceso.
   const { recuperacion_contrasena: hayRecuperacion } = useCapacidades();
@@ -88,13 +88,14 @@ export function PantallaEntrar({ rol: rolInicial, correoInicial = '', codigoVinc
   );
 
   function irARecuperar() {
-    const correo = correoEscrito();
-    router.push({ pathname: '/recuperar-contrasena', params: correo ? { rol, correo } : { rol } });
+    guardarCorreoEnCurso(correoEscrito());
+    router.push({ pathname: '/recuperar-contrasena', params: { rol } });
   }
 
   function irAVerificar() {
     // Al entrar, la pantalla pide el reenvío del código una sola vez.
-    router.push({ pathname: '/verifica-correo', params: { correo: correoEscrito(), rol, reenviar: '1' } });
+    guardarCorreoEnCurso(correoEscrito());
+    router.push({ pathname: '/verifica-correo', params: { rol, reenviar: '1' } });
   }
 
   return (

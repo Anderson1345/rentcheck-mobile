@@ -5,7 +5,7 @@ import { obtenerPazYSalvo } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
 import { CargaContrato, confirmarAccion } from '@/componentes/contratos/AccionesContrato';
 import { ListaPazYSalvo } from '@/componentes/recibos/PazYSalvo';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Pasos } from '@/componentes/v6/Listas';

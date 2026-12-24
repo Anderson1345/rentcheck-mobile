@@ -6,7 +6,7 @@ import { mensajeDeErrorActivacion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { usePegarCodigo } from '@/componentes/v6/acceso/usePegarCodigo';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';

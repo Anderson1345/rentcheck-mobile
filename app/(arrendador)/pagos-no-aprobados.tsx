@@ -2,10 +2,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { PagoRespuesta } from '@/api/pagos';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Fila } from '@/componentes/v6/Listas';
 import { Lugar } from '@/componentes/v6/Lugar';
@@ -60,7 +60,7 @@ export default function PagosNoAprobados() {
   let cuerpo;
   if (consulta.data === undefined) {
     cuerpo = consulta.isPending ? (
-      <EsqueletoV2 filas={3} />
+      <Esqueleto filas={3} />
     ) : (
       <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );

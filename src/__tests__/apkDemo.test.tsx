@@ -43,10 +43,6 @@ jest.mock('../api/auth', () => ({
   ...jest.requireActual('../api/auth'),
   obtenerCapacidades: async () => ({ verificacion_correo: false, recuperacion_contrasena: false }),
 }));
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 
 type Raiz = Awaited<ReturnType<typeof renderizarPantalla>>['raiz'];
 

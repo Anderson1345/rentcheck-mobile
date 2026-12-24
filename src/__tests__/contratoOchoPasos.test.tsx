@@ -33,7 +33,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => ({ Indicador: () => null }));
 jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (c: string) => mockLlavero.get(c) ?? null,

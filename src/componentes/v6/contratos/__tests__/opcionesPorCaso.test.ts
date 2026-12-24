@@ -7,7 +7,7 @@ import type {
   ResumenAviso,
   ResumenTerminacionContrato,
 } from '../../../../api/contratos';
-import { type ClaveOpcion, opcionesContrato } from '../../../../contratos/opcionesV5';
+import { type ClaveOpcion, opcionesContrato } from '../../../../contratos/opcionesContrato';
 
 const ESTADOS: EstadoContratoApi[] = [
   'PROGRAMADO',

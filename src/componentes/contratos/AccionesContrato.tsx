@@ -11,10 +11,10 @@ import type { ContratoDetalle } from '../../api/contratos';
 import { useContrato } from '../../consultas/contratos';
 import { type FaseAccion, MENSAJE_VERIFICANDO } from '../../contratos/useAccionContrato';
 import { Aviso } from '../Aviso';
-import { EsqueletoV2 } from '../v2/EsqueletoV2';
-import { ErrorConReintento } from '../v5/ErrorConReintento';
-import { EstadoVacio } from '../v5/EstadoVacio';
-import { useVolver } from '../v5/PantallaV5';
+import { Esqueleto } from '../v6/Esqueleto';
+import { ErrorConReintento } from '../v6/ErrorConReintento';
+import { EstadoVacio } from '../v6/EstadoVacio';
+import { useVolver } from '../navegacion/useVolver';
 import { Boton } from '../v6/Boton';
 import { CabeceraTitulo } from '../v6/Cabeceras';
 import { Pantalla } from '../v6/Pantalla';
@@ -126,7 +126,7 @@ export function CargaContrato<D = ContratoDetalle>({
       {noExiste ? (
         noEncontrado()
       ) : isPending ? (
-        <EsqueletoV2 filas={3} />
+        <Esqueleto filas={3} />
       ) : (
         <ErrorConReintento error={error} onReintentar={() => void refetch()} />
       )}

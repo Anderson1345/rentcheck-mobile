@@ -1,4 +1,4 @@
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { SinContrato, useArrastrarInquilino } from '@/componentes/v6/inquilino/Compartido';
 import { MisPagosContrato } from '@/componentes/v6/inquilino/MisPagosContrato';

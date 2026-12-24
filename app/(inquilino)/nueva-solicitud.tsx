@@ -8,11 +8,11 @@ import { type Entrega, leerEntrega, marcarUso, soltarEntrega } from '@/asistente
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { SelectorAdjunto } from '@/componentes/mantenimiento/SelectorAdjunto';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoEmergencia } from '@/componentes/v5/AvisoEmergencia';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoEmergencia } from '@/componentes/v6/AvisoEmergencia';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
@@ -75,7 +75,7 @@ export default function NuevaSolicitud() {
   let cuerpo;
   if (lista.data === undefined) {
     cuerpo = lista.isPending ? (
-      <EsqueletoV2 filas={3} />
+      <Esqueleto filas={3} />
     ) : (
       <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
     );

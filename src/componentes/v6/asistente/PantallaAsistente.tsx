@@ -28,14 +28,14 @@ import { type Sugerencia, SUGERENCIAS_ASISTENTE } from '@/asistente/sugerencias'
 import { esEmergencia, resumenDeTexto, textoConsultado } from '@/asistente/textos';
 import { useConversacion } from '@/asistente/useConversacion';
 import { Aviso } from '@/componentes/Aviso';
-import { useReducirMovimiento } from '@/componentes/v2/useReducirMovimiento';
-import { useSolapamientoTeclado } from '@/componentes/v2/useSolapamientoTeclado';
+import { useReducirMovimiento } from '@/componentes/v6/useReducirMovimiento';
+import { useSolapamientoTeclado } from '@/componentes/v6/useSolapamientoTeclado';
 import type { RolSesion } from '@/sesion/tipos';
 import { fuentes, v6 } from '@/tema';
 import { ErrorDescarga } from '@/utilidades/documentos';
 
-import { AvisoEmergencia } from '../../v5/AvisoEmergencia';
-import { useVolver } from '../../v5/PantallaV5';
+import { AvisoEmergencia } from '../AvisoEmergencia';
+import { useVolver } from '../../navegacion/useVolver';
 import { Enlace, Pildora } from '../Acciones';
 import { Boton } from '../Boton';
 import { Burbuja } from '../Burbuja';

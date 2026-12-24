@@ -2,11 +2,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import type { SolicitudInquilino } from '@/api/mantenimiento';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { type AdjuntoFresco, AdjuntoSolicitud } from '@/componentes/v5/arreglos/AdjuntoArreglo';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { type AdjuntoFresco, AdjuntoSolicitud } from '@/componentes/v6/arreglos/AdjuntoArreglo';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { enDosLineas } from '@/componentes/v6/arreglos/FilaDeArreglo';
 import { Burbuja } from '@/componentes/v6/Burbuja';
 import { CabeceraLugar, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -61,7 +61,7 @@ export default function DetalleSolicitudInquilino() {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo="Arreglo" onVolver={volver} />}>
         {consulta.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : esNoEncontrado(consulta.error) ? (
           <EstadoVacio
             dibujo="herramientas"

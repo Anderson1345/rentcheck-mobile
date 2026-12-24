@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import type { ArchivoFoto } from '../../api/inmuebles';
 import { Aviso } from '../Aviso';
-import type { NombreIcono } from '../iconos/Icono';
 import { DetalleTecnico } from '../DetalleTecnico';
 import { Enlace, Pildora } from '../v6/Acciones';
 import type { NombreDibujo } from '../v6/dibujos';
@@ -20,7 +19,6 @@ interface Props {
   /** Clave de caché estable de la imagen; sin ella (documentos sensibles) no hay clave. */
   claveCache?: string;
   cachePolicy?: 'memory' | 'memory-disk';
-  icono?: NombreIcono;
   /** El dibujo que se ve mientras no haya foto. */
   dibujo?: NombreDibujo;
   descripcion: string;
@@ -47,7 +45,6 @@ export function SeccionFoto({
   url,
   claveCache,
   cachePolicy,
-  icono,
   dibujo,
   descripcion,
   subida,
@@ -88,7 +85,6 @@ export function SeccionFoto({
           variante="grande"
           inmuebleId={claveCache}
           cachePolicy={cachePolicy}
-          icono={icono}
           dibujo={dibujo}
           descripcion={descripcion}
           alFallarUrl={alFallarUrl}

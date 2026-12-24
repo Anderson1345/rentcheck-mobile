@@ -2,9 +2,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ErrorApi } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { CabeceraUnidad, type PropsUnidad } from '@/componentes/v6/inmuebles/CabeceraUnidad';
 import { UnidadLibre, UnidadPorEmpezar } from '@/componentes/v6/inmuebles/UnidadLibre';
@@ -51,7 +51,7 @@ export default function DetalleUnidad() {
             detalle="Esta unidad no existe o no tienes acceso a ella."
           />
         ) : consulta.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento
             error={consulta.error}
@@ -90,7 +90,7 @@ export default function DetalleUnidad() {
     return (
       <Pantalla cabecera={<CabeceraUnidad {...props} tema="cielo" frase={null} />}>
         {contratos.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <EstadoVacio
             dibujo="contrato"

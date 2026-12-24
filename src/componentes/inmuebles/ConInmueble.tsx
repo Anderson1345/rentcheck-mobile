@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 import { ErrorApi } from '../../api/cliente';
 import type { Inmueble } from '../../api/inmuebles';
 import { useInmueble } from '../../consultas/inmuebles';
-import { EstadoMensaje } from '../EstadoMensaje';
-import { EsqueletoV2 } from '../v2/EsqueletoV2';
-import { ErrorConReintento } from '../v5/ErrorConReintento';
-import { useVolver } from '../v5/PantallaV5';
+import { EstadoMensaje } from '../v6/EstadoMensaje';
+import { Esqueleto } from '../v6/Esqueleto';
+import { ErrorConReintento } from '../v6/ErrorConReintento';
+import { useVolver } from '../navegacion/useVolver';
 import { CabeceraTitulo } from '../v6/Cabeceras';
 import { Pantalla } from '../v6/Pantalla';
 
@@ -45,7 +45,7 @@ export function ConInmueble({
       {noEncontrado ? (
         <EstadoMensaje titulo="No encontrado" mensaje={mensajeNoEncontrado} />
       ) : isPending ? (
-        <EsqueletoV2 filas={3} />
+        <Esqueleto filas={3} />
       ) : (
         <ErrorConReintento error={error} onReintentar={() => void refetch()} />
       )}

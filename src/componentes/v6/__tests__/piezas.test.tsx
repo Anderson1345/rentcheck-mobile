@@ -14,7 +14,7 @@ import { dibujoDeInmueble, dibujoDeUnidad } from '../lugares';
 import { BarraOpciones, Casilla, Interruptor, OpcionConCirculo } from '../Opciones';
 
 let mockReducir = false;
-jest.mock('../../v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => mockReducir }));
+jest.mock('../useReducirMovimiento', () => ({ useReducirMovimiento: () => mockReducir }));
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,

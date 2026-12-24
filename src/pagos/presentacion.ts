@@ -1,10 +1,9 @@
-// Presentación de Pagos del arrendador (rediseño v5, RD5-1). Funciones puras: todo sale de
+// Presentación de Pagos del arrendador (RD5-1). Funciones puras: todo sale de
 // `periodo_cuenta` del pago o del estado de cuenta que responde el servidor. La app no calcula reglas de
 // negocio ni usa el reloj: solo dice con palabras lo que el servidor ya decidió.
 
-import type { EstadoPeriodoApi, PeriodoCuenta } from '../api/contratos';
+import type { PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta, PeriodoCuentaPago } from '../api/pagos';
-import type { EstadoVentana } from '../componentes/v2/Ventana';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { diaDeNegocio, type FechaNegocio, formatearFechaLarga } from '../utilidades/fechas';
 import { diaDePeriodo } from './reglas';
@@ -46,13 +45,6 @@ export function inicialDeMes(periodo: string): string {
 
 export function primerNombre(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] ?? '';
-}
-
-/** La foto de la unidad del detalle del contrato (el servidor la trae firmada; la app no la guarda). */
-export function fotoDeUnidad(
-  detalle: { unidad?: { foto_principal_url?: string | null } } | null | undefined,
-): string | null {
-  return detalle?.unidad?.foto_principal_url ?? null;
 }
 
 // ---- Revisar comprobante ----
@@ -243,30 +235,9 @@ export function siguienteEnCola(
 
 // ---- Cuaderno de pagos ----
 
-const VENTANA_DE_PERIODO: Record<EstadoPeriodoApi, EstadoVentana> = {
-  PAGADO: 'pagado',
-  EN_REVISION: 'revision',
-  PARCIAL: 'parcial',
-  PENDIENTE: 'sinReportar',
-  VENCIDO: 'mora',
-};
-
-const TEXTO_DE_PERIODO: Record<EstadoPeriodoApi, string> = {
-  PAGADO: 'Pagado',
-  EN_REVISION: 'En revisión',
-  PARCIAL: 'Pago parcial',
-  PENDIENTE: 'Por pagar',
-  VENCIDO: 'Vencido',
-};
-
-export const ventanaDePeriodo = (estado: EstadoPeriodoApi): EstadoVentana =>
-  VENTANA_DE_PERIODO[estado];
-
-export const estadoEnTexto = (estado: EstadoPeriodoApi): string => TEXTO_DE_PERIODO[estado];
-
 export interface TitularCuaderno {
   texto: string;
-  /** `mora` pinta el texto en ladrillo: solo hay deuda vencida. */
+  /** `mora` pinta el texto en rojo: solo hay deuda vencida. */
   tono: 'normal' | 'mora';
   mesesAdeudados: number;
 }
@@ -339,12 +310,6 @@ export function mesesRecientes(
   return [...meses].sort().slice(-cuantos);
 }
 
-/** La ventana de un contrato en un mes; «fuera» si el contrato no tiene ese mes. */
-export function ventanaDelMes(periodos: readonly PeriodoCuenta[], dia: string): EstadoVentana {
-  const encontrado = periodos.find((p) => diaDePeriodo(p.periodo) === dia);
-  return encontrado ? ventanaDePeriodo(encontrado.estado) : 'fuera';
-}
-
 /** Los pagos por revisar (PENDIENTE) de un contrato y período. */
 export function pagosPorRevisarDelPeriodo(
   pagos: readonly PagoRespuesta[],
@@ -356,20 +321,4 @@ export function pagosPorRevisarDelPeriodo(
     (p) =>
       p.estado === 'PENDIENTE' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
   );
-}
-
-/**
- * El sello del recibo de un pago: el del mes que cubre (pagado o abono) y solo en el más reciente de ese mes,
- * para no sellar «PAGADO» un abono anterior. Sin el estado del mes, sin sello. `recibos` llega del más
- * reciente al más antiguo.
- */
-export function selloDeRecibo(
-  recibo: { pago_id: string; periodo: string },
-  recibos: readonly { pago_id: string; periodo: string }[],
-  periodos: readonly PeriodoCuenta[] | undefined,
-): 'pagado' | 'abono' | null {
-  const dia = diaDePeriodo(recibo.periodo);
-  const ultimo = recibos.find((r) => diaDePeriodo(r.periodo) === dia);
-  if (ultimo?.pago_id !== recibo.pago_id) return null;
-  return selloDePeriodo(periodos?.find((p) => diaDePeriodo(p.periodo) === dia)?.estado);
 }

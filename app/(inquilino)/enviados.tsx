@@ -3,11 +3,11 @@ import { type ReactNode, useState } from 'react';
 
 import type { PagoRespuesta } from '@/api/pagos';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import type { NombreDibujo } from '@/componentes/v6/dibujos';
@@ -96,7 +96,7 @@ export default function Enviados() {
   } else if (datos === undefined) {
     cuerpo =
       pagos.isPending || lista.isPending ? (
-        <EsqueletoV2 filas={4} />
+        <Esqueleto filas={4} />
       ) : (
         <ErrorConReintento error={pagos.error} onReintentar={() => void pagos.refetch()} />
       );

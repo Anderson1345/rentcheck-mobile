@@ -15,11 +15,12 @@ import { mensajeDeErrorActivacion, MENSAJES_ERROR } from '@/api/errores';
 import { primerNombre } from '@/pagos/presentacion';
 import { formatearCodigoEscrito, normalizarCodigo, validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente } from '@/sesion/codigoPendiente';
+import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosActivacionForm, esquemaActivacion } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 
 import { CampoTexto } from '../../CampoTexto';
-import { useVolver } from '../../v5/PantallaV5';
+import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
@@ -97,7 +98,7 @@ function useEntrarConCodigo(codigo: string) {
   const router = useRouter();
   return () => {
     guardarCodigoPendiente(codigo);
-    router.push({ pathname: '/login-inquilino', params: { codigo } });
+    router.push('/login-inquilino');
   };
 }
 
@@ -263,10 +264,8 @@ function PasoCuenta({
         });
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: primero hay que verificar el correo.
-          router.replace({
-            pathname: '/verifica-correo',
-            params: { correo: respuesta.correo, rol: 'inquilino' },
-          });
+          guardarCorreoEnCurso(respuesta.correo);
+          router.replace({ pathname: '/verifica-correo', params: { rol: 'inquilino' } });
           return;
         }
         await iniciarSesion(respuesta);

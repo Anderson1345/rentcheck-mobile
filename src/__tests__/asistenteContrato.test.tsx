@@ -12,7 +12,7 @@ import type { DatosSesion } from '../sesion/tipos';
 import type { ContratoDetalle, ContratoResumen } from '../api/contratos';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { fechaFinPorMeses } from '../contratos/fechasContrato';
-import { v5 } from '../tema';
+import { v6 } from '../tema';
 import { formatearFechaLarga } from '../utilidades/fechas';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
@@ -64,10 +64,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('@react-native-community/datetimepicker', () => {
   const { View } = jest.requireActual('react-native');
   return {
@@ -703,11 +699,11 @@ describe('Asistente: pasos 2 a 8', () => {
     const fila = raiz.root.find(
       (n) => typeof n.type === 'string' && n.props.testID === 'resumen-arriendo',
     );
-    expect(StyleSheet.flatten(fila.props.style).backgroundColor).toBe(v5.colores.resaltado);
+    expect(StyleSheet.flatten(fila.props.style).backgroundColor).toBe(v6.colores.ambarSuave);
   });
 });
 
-describe('Asistente v5 (RD5-5)', () => {
+describe('Asistente de contrato (RD5-5)', () => {
   it('el cuerpo de POST /contratos es exactamente el de siempre', async () => {
     const { raiz } = await montar();
     await llegarAlResumen(raiz);
@@ -847,7 +843,7 @@ describe('Asistente v5 (RD5-5)', () => {
   });
 });
 
-describe('Asistente v5: tope legal del canon (D-23)', () => {
+describe('Asistente de contrato: tope legal del canon (D-23)', () => {
   const conTope = () =>
     mockPost.mockRejectedValueOnce(
       new ErrorApi({

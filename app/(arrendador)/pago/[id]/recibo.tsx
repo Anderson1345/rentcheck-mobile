@@ -13,10 +13,10 @@ import {
   nombreArchivoRecibo,
   useDescarga,
 } from '@/componentes/recibos/Recibos';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -68,7 +68,7 @@ export default function ReciboDelPago() {
             }
           />
         ) : consultaPago.isPending ? (
-          <EsqueletoV2 filas={4} />
+          <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento
             error={consultaPago.error}

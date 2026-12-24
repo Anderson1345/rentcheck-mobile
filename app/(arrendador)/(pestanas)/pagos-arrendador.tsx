@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Fila } from '@/componentes/v6/Listas';
 import { MesAMes } from '@/componentes/v6/pagos/MesAMes';

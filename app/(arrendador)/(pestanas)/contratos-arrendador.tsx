@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 import type { ContratoResumen } from '@/api/contratos';
 import { CampoTexto } from '@/componentes/CampoTexto';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useBorradorContrato } from '@/componentes/v6/nuevo-contrato/useBorradorContrato';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
@@ -107,7 +107,7 @@ export default function ContratosArrendador() {
   let lista = null;
   if (data === undefined) {
     lista = isPending ? (
-      <EsqueletoV2 filas={4} />
+      <Esqueleto filas={4} />
     ) : (
       <ErrorConReintento error={error} onReintentar={() => void refetch()} />
     );

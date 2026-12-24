@@ -33,10 +33,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 const mockLoginArrendador = jest.fn();
 const mockLoginInquilino = jest.fn();
 const mockValidarCodigo = jest.fn();

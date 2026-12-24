@@ -2,10 +2,10 @@ import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { Inmueble } from '@/api/inmuebles';
-import { CampanaAlertas } from '@/componentes/alertas/CampanaAlertas';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { CampanaAlertas } from '@/componentes/v6/alertas/CampanaAlertas';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { AccesoAsistente } from '@/componentes/v6/inicio/AccesoAsistente';
@@ -47,7 +47,7 @@ export default function PanelArrendador() {
 
   const nombre = primerNombre(usuario?.nombre ?? '');
   const saludo = nombre ? `Hola, ${nombre}` : 'Hola';
-  const avisos = <CampanaAlertas rol="arrendador" variante="pildora" />;
+  const avisos = <CampanaAlertas rol="arrendador" />;
   const sinUnidades = panel !== undefined && panel.ocupacion.unidades === 0;
   const empieza = sinUnidades && !inmuebles.isPending;
 
@@ -61,7 +61,7 @@ export default function PanelArrendador() {
       <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );
   } else if (panel === undefined || (sinUnidades && !empieza)) {
-    cuerpo = <EsqueletoV2 filas={4} />;
+    cuerpo = <Esqueleto filas={4} />;
   } else {
     cuerpo = (
       <>

@@ -12,7 +12,7 @@ import {
   NotaRecordatorio,
   TEXTO_SIN_TELEFONO,
   TEXTO_YA_ABIERTO_HOY,
-} from '../../cobro/BotonRecordatorio';
+} from '../Recordatorio';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';

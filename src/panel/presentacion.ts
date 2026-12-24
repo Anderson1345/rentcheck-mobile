@@ -4,15 +4,10 @@
 import type { Href } from 'expo-router';
 
 import type {
-  EstadoOcupacionUnidad,
   OcupacionPanel,
   PanelArrendador,
   PendientesPanel,
-  UnidadOcupacionPanel,
 } from '../api/panel';
-import type { NombreIcono } from '../componentes/iconos/Icono';
-import type { EstadoVentana } from '../componentes/v2/Ventana';
-import type { TonoEstado } from '../tema';
 import { destinoDeLista, destinosPanel } from './destinos';
 
 const MESES = [
@@ -75,16 +70,14 @@ export interface MosaicoParaHoy {
   clave: 'comprobantes' | 'solicitudes' | 'porVencer' | 'incrementos' | 'terminaciones';
   cantidad: number;
   texto: string;
-  /** Solo en solicitudes, con urgentes: "· 2 urgentes" (tono peligro). */
+  /** Solo en solicitudes, con urgentes: "· 2 urgentes". */
   urgentes: string | null;
-  icono: NombreIcono;
-  tono: TonoEstado;
   destino: Href;
 }
 
 /**
  * "Para hoy" (R3-A): un mosaico por cada pendiente con conteo mayor que 0, en orden fijo. Las cifras son
- * las del servidor; aquí solo se elige el texto, el icono, el tono y a dónde lleva cada uno.
+ * las del servidor; aquí solo se elige el texto y a dónde lleva cada uno.
  */
 export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
   const { total, urgentes } = p.solicitudes_abiertas;
@@ -98,8 +91,6 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
         'comprobantes por validar',
       ),
       urgentes: null,
-      icono: 'comprobante',
-      tono: 'informacion',
       destino: destinosPanel.comprobantes(),
     },
     {
@@ -107,8 +98,6 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
       cantidad: total,
       texto: plural(total, 'solicitud abierta', 'solicitudes abiertas'),
       urgentes: urgentes > 0 ? `· ${urgentes} ${plural(urgentes, 'urgente', 'urgentes')}` : null,
-      icono: 'mantenimiento',
-      tono: 'advertencia',
       destino: destinosPanel.mantenimientos(),
     },
     {
@@ -120,8 +109,6 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
         'contratos vencen en 30 días',
       ),
       urgentes: null,
-      icono: 'calendario',
-      tono: 'advertencia',
       destino: destinoDeLista(p.contratos_por_vencer, destinosPanel.porVencer),
     },
     {
@@ -133,8 +120,6 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
         'incrementos disponibles',
       ),
       urgentes: null,
-      icono: 'pagos',
-      tono: 'programado',
       destino: destinoDeLista(p.incrementos_disponibles, destinosPanel.incremento),
     },
     {
@@ -146,8 +131,6 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
         'terminaciones por confirmar',
       ),
       urgentes: null,
-      icono: 'alerta',
-      tono: 'peligro',
       destino: destinoDeLista(p.terminaciones_por_confirmar, destinosPanel.terminacion),
     },
   ];
@@ -157,87 +140,9 @@ export function mosaicosParaHoy(p: PendientesPanel): MosaicoParaHoy[] {
 /** "1 día" / "38 días". */
 export const textoDias = (dias: number) => `${dias} ${plural(dias, 'día', 'días')}`;
 
-/** Cada valor como fracción del más alto (para el alto de las barras). Todo en cero → ceros. */
-export function escalarBarras(valores: readonly number[]): number[] {
-  const maximo = Math.max(0, ...valores);
-  return valores.map((v) => (maximo > 0 ? v / maximo : 0));
-}
-
-/** Chip de variación del año: "+12%" (éxito, sube) o "−8%" (peligro, baja); null sin dato del servidor. */
-export function textoVariacion(
-  variacion: number | null,
-): { texto: string; tono: TonoEstado; sube: boolean } | null {
-  if (variacion === null) return null;
-  return variacion >= 0
-    ? { texto: `+${variacion}%`, tono: 'exito', sube: true }
-    : { texto: `−${Math.abs(variacion)}%`, tono: 'peligro', sube: false };
-}
-
-export interface GrupoOcupacion {
-  inmuebleId: string;
-  direccion: string;
-  unidades: UnidadOcupacionPanel[];
-}
-
-/** Las unidades por inmueble, en el orden en que las da el servidor (dirección y nombre). */
-export function agruparPorInmueble(unidades: readonly UnidadOcupacionPanel[]): GrupoOcupacion[] {
-  const grupos: GrupoOcupacion[] = [];
-  for (const u of unidades) {
-    let grupo = grupos.find((g) => g.inmuebleId === u.inmueble_id);
-    if (!grupo) {
-      grupo = { inmuebleId: u.inmueble_id, direccion: u.inmueble_direccion, unidades: [] };
-      grupos.push(grupo);
-    }
-    grupo.unidades.push(u);
-  }
-  return grupos;
-}
-
 /** La insignia de la pestaña Pagos es el conteo de comprobantes por validar; sin Panel, no hay insignia. */
 export function conteoDePagos(panel: PanelArrendador | undefined): number | undefined {
   return panel?.pendientes.comprobantes_por_validar;
-}
-
-export interface FraccionesRecaudo {
-  /** Cada una entre 0 y 1; suman 1 si hay recaudo esperado. */
-  aprobado: number;
-  enRevision: number;
-  sinReportar: number;
-}
-
-/** El glifo de ventana de una unidad según su estado (los inmuebles sin contrato activo van apagados). */
-export function ventanaDeUnidad(estado: EstadoOcupacionUnidad): EstadoVentana {
-  switch (estado) {
-    case 'AL_DIA':
-      return 'pagado';
-    case 'EN_MORA':
-      return 'mora';
-    default:
-      return 'libre';
-  }
-}
-
-export const ETIQUETA_ESTADO_UNIDAD: Record<EstadoOcupacionUnidad, string> = {
-  AL_DIA: 'al día',
-  EN_MORA: 'en mora',
-  PROGRAMADA: 'programada',
-  LIBRE: 'libre',
-};
-
-/**
- * Lo que lee el lector de pantalla de un edificio o casa: «Calle 45: 3 al día, 1 en mora, 1 libre».
- * Solo cuenta los estados que hay, en un orden fijo.
- */
-export function descripcionDeInmueble(
-  direccion: string,
-  unidades: readonly UnidadOcupacionPanel[],
-): string {
-  const orden: EstadoOcupacionUnidad[] = ['AL_DIA', 'EN_MORA', 'PROGRAMADA', 'LIBRE'];
-  const partes = orden
-    .map((estado) => ({ estado, n: unidades.filter((u) => u.estado === estado).length }))
-    .filter(({ n }) => n > 0)
-    .map(({ estado, n }) => `${n} ${ETIQUETA_ESTADO_UNIDAD[estado]}`);
-  return partes.length > 0 ? `${direccion}: ${partes.join(', ')}` : direccion;
 }
 
 export { plural };

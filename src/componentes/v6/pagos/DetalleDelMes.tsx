@@ -15,8 +15,8 @@ import { diaDePeriodo } from '../../../pagos/reglas';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Boton } from '../Boton';
 import { Grupo } from '../Pantalla';
 import { Apoyo, Cuerpo, Monto, Seccion } from '../Textos';
@@ -81,7 +81,7 @@ function RecibosDelMes({ periodo, contratoId }: Pick<Props, 'periodo' | 'contrat
   const aprobados = useRecibosDeContrato(contratoId);
   if (aprobados.data === undefined) {
     return aprobados.isPending ? (
-      <EsqueletoV2 filas={1} />
+      <Esqueleto filas={1} />
     ) : (
       <ErrorConReintento error={aprobados.error} onReintentar={() => void aprobados.refetch()} />
     );
@@ -114,7 +114,7 @@ function PorRevisarDelMes({ periodo, contratoId, conPrincipal }: Props) {
   const pendientes = usePagosDeContrato(contratoId, 'PENDIENTE');
   if (pendientes.data === undefined) {
     return pendientes.isPending ? (
-      <EsqueletoV2 filas={1} />
+      <Esqueleto filas={1} />
     ) : (
       <ErrorConReintento error={pendientes.error} onReintentar={() => void pendientes.refetch()} />
     );

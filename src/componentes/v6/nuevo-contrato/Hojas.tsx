@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { HojaInferior } from '../../v2/HojaInferior';
+import { HojaInferior } from '../HojaInferior';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';

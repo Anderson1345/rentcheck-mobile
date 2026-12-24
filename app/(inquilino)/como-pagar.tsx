@@ -2,11 +2,11 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 
 import type { ContratoInquilinoResumen, DeudaVencidaPanel } from '@/api/inquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
-import { TarjetaLlave } from '@/componentes/v5/TarjetaLlave';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { TarjetaLlave } from '@/componentes/v6/TarjetaLlave';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Contacto } from '@/componentes/v6/Contacto';
@@ -45,7 +45,7 @@ export default function ComoPagar() {
         {lista.data !== undefined ? (
           <ContratoNoEncontrado />
         ) : lista.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
         )}
@@ -86,7 +86,7 @@ function Pasos({
             onPress={() => router.push('/mis-contratos')}
           />
         ) : base?.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento error={base?.error} onReintentar={() => void base?.refetch()} />
         )}
@@ -143,7 +143,7 @@ function Pasos({
         <Seccion>1. Transfiere desde tu banco</Seccion>
         {detalle.data === undefined ? (
           detalle.isPending ? (
-            <EsqueletoV2 filas={2} />
+            <Esqueleto filas={2} />
           ) : (
             <ErrorConReintento
               error={detalle.error}

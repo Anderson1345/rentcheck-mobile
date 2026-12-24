@@ -9,10 +9,6 @@ jest.mock('../../utilidades/foto', () => ({
   ...jest.requireActual('../../utilidades/foto'),
   elegirFoto: (...a: unknown[]) => mockElegir(...a),
 }));
-jest.mock('../Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 
 const ARCHIVO = { uri: 'file:///f.jpg', name: 'portada.jpg', type: 'image/jpeg' as const };
 

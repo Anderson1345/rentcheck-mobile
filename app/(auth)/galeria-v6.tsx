@@ -3,9 +3,9 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { HojaInferior } from '@/componentes/v2/HojaInferior';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { HojaInferior } from '@/componentes/v6/HojaInferior';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { BotonDoble, Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { BarraInferior } from '@/componentes/v6/BarraInferior';
 import { Boton } from '@/componentes/v6/Boton';
@@ -174,7 +174,7 @@ function Piezas() {
       <Grupo>
         <Seccion>Sin datos y cargando</Seccion>
         <EstadoVacio titulo="Aún no hay avisos" detalle="Aquí aparecen los pagos y los arreglos." />
-        <EsqueletoV2 filas={2} />
+        <Esqueleto filas={2} />
       </Grupo>
 
       <Grupo>

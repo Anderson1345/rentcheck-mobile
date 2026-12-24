@@ -5,10 +5,10 @@ import { View } from 'react-native';
 import type { ContratoInquilinoDetalle } from '@/api/inquilino';
 import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraLugar, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Contacto } from '@/componentes/v6/Contacto';
 import { textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
@@ -65,7 +65,7 @@ export default function MiContrato() {
         {noEncontrado ? (
           <ContratoNoEncontrado />
         ) : isPending ? (
-          <EsqueletoV2 filas={4} />
+          <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento error={error} onReintentar={() => void refetch()} />
         )}

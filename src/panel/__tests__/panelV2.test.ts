@@ -1,14 +1,11 @@
 // Panel v2 (R3-A): presentación de los bloques nuevos. Solo formato, orden para mostrar y escala de las
 // barras: los montos, días, porcentajes y estados vienen del servidor.
-import type { PendientesPanel, UnidadOcupacionPanel } from '../../api/panel';
+import type { PendientesPanel } from '../../api/panel';
 import { destinoDeLista } from '../destinos';
 import {
-  agruparPorInmueble,
-  escalarBarras,
   inicialDeMes,
   mosaicosParaHoy,
   textoDias,
-  textoVariacion,
 } from '../presentacion';
 
 const pendientes = (extra: Partial<PendientesPanel> = {}): PendientesPanel => ({
@@ -53,7 +50,7 @@ describe('mosaicosParaHoy', () => {
     ]);
   });
 
-  it('solicitudes con urgentes: "· N urgentes" (tono peligro); sin urgentes no lo dice', () => {
+  it('solicitudes con urgentes: "· N urgentes"; sin urgentes no lo dice', () => {
     const [con] = mosaicosParaHoy(pendientes({ solicitudes_abiertas: { total: 4, urgentes: 2 } }));
     expect(con).toMatchObject({ texto: 'solicitudes abiertas', urgentes: '· 2 urgentes' });
     const [una] = mosaicosParaHoy(pendientes({ solicitudes_abiertas: { total: 4, urgentes: 1 } }));
@@ -114,59 +111,5 @@ describe('cómo va el año', () => {
     ).toEqual(['E', 'F', 'M', 'J', 'O', 'D']);
     expect(inicialDeMes('mal')).toBe('');
   });
-
-  it('escala las barras contra el valor más alto de los dos años; todo en cero → 0', () => {
-    expect(escalarBarras([0, 50, 100, 25])).toEqual([0, 0.5, 1, 0.25]);
-    expect(escalarBarras([0, 0])).toEqual([0, 0]);
-    expect(escalarBarras([])).toEqual([]);
-  });
-
-  it('variación: "+12%", "−8%" y null (sin chip)', () => {
-    expect(textoVariacion(12)).toEqual({ texto: '+12%', tono: 'exito', sube: true });
-    expect(textoVariacion(0)).toEqual({ texto: '+0%', tono: 'exito', sube: true });
-    expect(textoVariacion(-8)).toEqual({ texto: '−8%', tono: 'peligro', sube: false });
-    expect(textoVariacion(null)).toBeNull();
-  });
 });
 
-describe('ocupación', () => {
-  const u = (
-    unidad_id: string,
-    inmueble_id: string,
-    estado: UnidadOcupacionPanel['estado'],
-  ): UnidadOcupacionPanel => ({
-    unidad_id,
-    nombre: unidad_id,
-    inmueble_id,
-    inmueble_direccion: `Dirección ${inmueble_id}`,
-    estado,
-    libre_desde: null,
-  });
-
-  it('agrupa por inmueble conservando el orden del servidor', () => {
-    expect(
-      agruparPorInmueble([u('a1', 'A', 'AL_DIA'), u('a2', 'A', 'LIBRE'), u('b1', 'B', 'EN_MORA')]),
-    ).toEqual([
-      {
-        inmuebleId: 'A',
-        direccion: 'Dirección A',
-        unidades: [u('a1', 'A', 'AL_DIA'), u('a2', 'A', 'LIBRE')],
-      },
-      { inmuebleId: 'B', direccion: 'Dirección B', unidades: [u('b1', 'B', 'EN_MORA')] },
-    ]);
-    expect(agruparPorInmueble([])).toEqual([]);
-  });
-});
-
-// RD2: helpers del Panel «Ventanas encendidas» (corte, tramos del recaudo, glifos y resumen de fachadas).
-describe('RD2: presentación del Panel v2', () => {
-  const { ventanaDeUnidad } =
-    jest.requireActual<typeof import('../presentacion')>('../presentacion');
-
-  it('ventanaDeUnidad: al día encendida, mora de brasa, lo demás apagado', () => {
-    expect(ventanaDeUnidad('AL_DIA')).toBe('pagado');
-    expect(ventanaDeUnidad('EN_MORA')).toBe('mora');
-    expect(ventanaDeUnidad('PROGRAMADA')).toBe('libre');
-    expect(ventanaDeUnidad('LIBRE')).toBe('libre');
-  });
-});

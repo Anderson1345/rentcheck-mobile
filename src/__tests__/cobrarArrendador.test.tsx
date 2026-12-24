@@ -12,7 +12,7 @@ import { MENSAJE_SIN_CONEXION } from '../api/errores';
 import type { PanelArrendador } from '../api/panel';
 import { TEXTO_FUERA_DE_HORARIO } from '../cobro/horario';
 import { reiniciarRegistroEnMemoria } from '../cobro/registro';
-import { TEXTO_NOTA_RECORDATORIO } from '../componentes/cobro/BotonRecordatorio';
+import { TEXTO_NOTA_RECORDATORIO } from '../componentes/v6/Recordatorio';
 import { mensajeRecordatorio, urlWhatsApp } from '../cobro/whatsapp';
 import { panelEjemplo } from '../pruebas/datosPanel';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';

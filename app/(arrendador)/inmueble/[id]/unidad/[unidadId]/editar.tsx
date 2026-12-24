@@ -5,7 +5,7 @@ import { Eliminar } from '@/componentes/inmuebles/Eliminar';
 import { FormularioUnidad } from '@/componentes/inmuebles/FormularioUnidad';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { useContratos } from '@/consultas/contratos';

@@ -13,7 +13,7 @@ import {
   TEXTO_SIN_TELEFONO,
   TEXTO_YA_ABIERTO_HOY,
   useAhora,
-} from '@/componentes/cobro/BotonRecordatorio';
+} from '@/componentes/v6/Recordatorio';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import {

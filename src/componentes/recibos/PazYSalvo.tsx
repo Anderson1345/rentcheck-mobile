@@ -6,8 +6,8 @@ import { View } from 'react-native';
 import type { PazYSalvo, PazYSalvoVista } from '../../api/recibos';
 import { formatearFechaLarga } from '../../utilidades/fechas';
 import { Aviso } from '../Aviso';
-import { EsqueletoV2 } from '../v2/EsqueletoV2';
-import { ErrorConReintento } from '../v5/ErrorConReintento';
+import { Esqueleto } from '../v6/Esqueleto';
+import { ErrorConReintento } from '../v6/ErrorConReintento';
 import { BotonDoble } from '../v6/Acciones';
 import { Fila } from '../v6/Listas';
 import { Grupo } from '../v6/Pantalla';
@@ -86,7 +86,7 @@ export function ListaPazYSalvo({
   const { data, isPending, error, refetch } = consulta;
   if (data === undefined) {
     return isPending ? (
-      <EsqueletoV2 filas={1} />
+      <Esqueleto filas={1} />
     ) : (
       <ErrorConReintento error={error} onReintentar={() => void refetch()} />
     );

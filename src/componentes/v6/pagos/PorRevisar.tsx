@@ -4,8 +4,8 @@ import type { PagoRespuesta } from '../../../api/pagos';
 import type { usePagos } from '../../../consultas/pagos';
 import { conMayuscula, diaMesCorto, mesDelPeriodo } from '../../../pagos/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { AvisoV6, Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { dibujoDeUnidad } from '../lugares';
@@ -34,7 +34,7 @@ export function PorRevisar({ consulta }: { consulta: ReturnType<typeof usePagos>
   let cuerpo;
   if (consulta.data === undefined) {
     cuerpo = consulta.isPending ? (
-      <EsqueletoV2 filas={2} />
+      <Esqueleto filas={2} />
     ) : (
       <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );

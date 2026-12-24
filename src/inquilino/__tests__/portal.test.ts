@@ -33,7 +33,6 @@ import {
 import { clavesContratos } from '../../consultas/contratos';
 import { clavesInquilino, esNoEncontrado } from '../../consultas/inquilino';
 import {
-  descripcionContrato,
   elegirContratoPorDefecto,
   mensajeFinalizado,
   resolverSeleccion,
@@ -257,12 +256,6 @@ describe('mensajeFinalizado: según el estado, sin inventar acta ni liquidación
     for (const e of ['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'CANCELADO'] as const) {
       expect(mensajeFinalizado(e)).not.toMatch(/acta|liquidaci/i);
     }
-  });
-});
-
-describe('descripcionContrato', () => {
-  it('unidad · dirección', () => {
-    expect(descripcionContrato(fila('a'))).toBe('Unidad a · Calle 45 # 12-30');
   });
 });
 

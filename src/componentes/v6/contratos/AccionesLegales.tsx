@@ -18,7 +18,7 @@ import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { CampoTexto } from '../../CampoTexto';
 import { MensajeAccion } from '../../contratos/AccionesContrato';
 import { SelectorFecha } from '../../contratos/SelectorFecha';
-import { useVolver } from '../../v5/PantallaV5';
+import { useVolver } from '../../navegacion/useVolver';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import type { NombreDibujo } from '../dibujos';

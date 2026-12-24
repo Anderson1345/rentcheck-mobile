@@ -9,8 +9,6 @@ import {
   diaMesCorto,
   enumerar,
   estadoDePiso,
-  estadoEnTexto,
-  fotoDeUnidad,
   fraseTrasRechazo,
   inicialDeMes,
   mesCorto,
@@ -21,8 +19,6 @@ import {
   siguienteEnCola,
   textoPeriodoDeRechazado,
   titularCuaderno,
-  ventanaDelMes,
-  ventanaDePeriodo,
 } from '../presentacion';
 
 const periodo = (mes: string, estado: EstadoPeriodoApi, aprobado = 0): PeriodoCuenta => ({
@@ -168,30 +164,12 @@ describe('titularCuaderno', () => {
 });
 
 describe('ventanas y meses', () => {
-  it('cada estado del período tiene su ventana y su texto', () => {
-    expect(ventanaDePeriodo('PAGADO')).toBe('pagado');
-    expect(ventanaDePeriodo('EN_REVISION')).toBe('revision');
-    expect(ventanaDePeriodo('PARCIAL')).toBe('parcial');
-    expect(ventanaDePeriodo('PENDIENTE')).toBe('sinReportar');
-    expect(ventanaDePeriodo('VENCIDO')).toBe('mora');
-    expect(estadoEnTexto('PAGADO')).toBe('Pagado');
-    expect(estadoEnTexto('EN_REVISION')).toBe('En revisión');
-    expect(estadoEnTexto('PARCIAL')).toBe('Pago parcial');
-    expect(estadoEnTexto('PENDIENTE')).toBe('Por pagar');
-    expect(estadoEnTexto('VENCIDO')).toBe('Vencido');
-  });
 
   it('mesesRecientes: los N meses más nuevos entre todos los contratos, de menor a mayor', () => {
     const a = [periodo('06', 'PAGADO'), periodo('07', 'PAGADO'), periodo('08', 'PAGADO')];
     const b = [periodo('08', 'PAGADO'), periodo('09', 'PENDIENTE')];
     expect(mesesRecientes([a, b], 3)).toEqual(['2026-07-01', '2026-08-01', '2026-09-01']);
     expect(mesesRecientes([], 6)).toEqual([]);
-  });
-
-  it('ventanaDelMes: «fuera» si el contrato no tiene ese mes', () => {
-    const lista = [periodo('07', 'PAGADO'), periodo('08', 'VENCIDO')];
-    expect(ventanaDelMes(lista, '2026-08-01')).toBe('mora');
-    expect(ventanaDelMes(lista, '2026-09-01')).toBe('fuera');
   });
 
   it('inicialDeMes y mesDelPeriodo', () => {
@@ -212,15 +190,6 @@ describe('fechas y nombres', () => {
     expect(primerNombre('Natalia Quintero')).toBe('Natalia');
     expect(primerNombre('  Camilo ')).toBe('Camilo');
     expect(primerNombre('')).toBe('');
-  });
-
-  it('fotoDeUnidad: solo si el detalle la trae', () => {
-    expect(fotoDeUnidad({ unidad: { foto_principal_url: 'https://f.test/a.jpg' } })).toBe(
-      'https://f.test/a.jpg',
-    );
-    expect(fotoDeUnidad({ unidad: {} })).toBeNull();
-    expect(fotoDeUnidad({ unidad: { foto_principal_url: null } })).toBeNull();
-    expect(fotoDeUnidad(undefined)).toBeNull();
   });
 });
 

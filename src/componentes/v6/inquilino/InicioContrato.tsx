@@ -31,11 +31,11 @@ import type { TemaV6 } from '../../../tema';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import { CampanaAlertas } from '../../alertas/CampanaAlertas';
+import { CampanaAlertas } from '../alertas/CampanaAlertas';
 import { ContratoNoEncontrado } from '../../inquilino/PortalInquilino';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { AvisoSinConexion } from '../../v5/AvisoSinConexion';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { AvisoSinConexion } from '../AvisoSinConexion';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { Contacto } from '../Contacto';
@@ -148,7 +148,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       <>
         <ContratoALaVista contrato={contrato} />
         {panel.isPending ? (
-          <EsqueletoV2 filas={4} />
+          <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento error={panel.error} onReintentar={reintentar} />
         )}
@@ -296,7 +296,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       cuenta.data === undefined && !cuenta.isPending ? (
         <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
       ) : (
-        <EsqueletoV2 filas={2} />
+        <Esqueleto filas={2} />
       ),
     );
   }
@@ -319,7 +319,7 @@ function FranjaDelMes({ saludo, franja }: { saludo: string; franja: Franja | nul
       testID="franja-mes"
       tema={franja?.tema ?? 'ambar'}
       raiz={saludo}
-      derecha={<CampanaAlertas rol="inquilino" variante="pildora" />}
+      derecha={<CampanaAlertas rol="inquilino" />}
       titulo={franja?.titulo}
       bajada={franja?.bajada}
       dibujo={franja?.dibujo}

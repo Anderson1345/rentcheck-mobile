@@ -1,9 +1,7 @@
 // Lógica pura del recordatorio de cobro (P1-A2): por qué un botón queda deshabilitado, cuánto se debe según
 // el estado de cuenta y desde qué fecha. Nada de esto decide reglas de negocio nuevas: la mora la dice el
 // servidor (estados VENCIDO y PARCIAL, `dias_mora` del Panel); aquí solo se arma el texto del mensaje.
-import type { PeriodoCuenta } from '../api/contratos';
 import { puedeContactar } from './horario';
-import type { DatosRecordatorio } from './whatsapp';
 
 export type MotivoBloqueo = 'sin_telefono' | 'ya_enviado' | 'fuera_de_horario';
 
@@ -23,29 +21,4 @@ export function motivoBloqueo(datos: {
 export function fechaLimiteDeMora(hoy: string, diasMora: number): string {
   const ms = Date.parse(`${hoy}T00:00:00Z`) - diasMora * 24 * 60 * 60 * 1000;
   return new Date(ms).toISOString().slice(0, 10);
-}
-
-/**
- * Lo que debe un contrato según su estado de cuenta: los períodos VENCIDO y PARCIAL (EN_REVISION no es
- * mora), el más antiguo y lo pendiente (canon menos lo aprobado, nunca negativo). null si no hay mora.
- */
-export function deudaDeEstadoCuenta(
-  periodos: readonly PeriodoCuenta[],
-): Pick<
-  DatosRecordatorio,
-  'cantidad' | 'totalPendienteCentavos' | 'periodoMasAntiguo' | 'fechaLimiteMasAntiguo'
-> | null {
-  const enMora = periodos
-    .filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL')
-    .sort((a, b) => a.periodo.localeCompare(b.periodo));
-  if (enMora.length === 0) return null;
-  return {
-    cantidad: enMora.length,
-    totalPendienteCentavos: enMora.reduce(
-      (suma, p) => suma + Math.max(0, p.canonVigenteCentavos - p.montoAprobadoCentavos),
-      0,
-    ),
-    periodoMasAntiguo: enMora[0].periodo,
-    fechaLimiteMasAntiguo: enMora[0].fechaLimite,
-  };
 }

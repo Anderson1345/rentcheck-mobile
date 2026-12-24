@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
-import { useVolver } from '../v5/PantallaV5';
+import { useVolver } from '../navegacion/useVolver';
 import { Boton, type PropsBotonV6 } from './Boton';
 import { CabeceraTitulo } from './Cabeceras';
 import { Pantalla } from './Pantalla';

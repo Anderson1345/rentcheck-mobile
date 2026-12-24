@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { espaciado, tipografiaV6, v6 } from '../tema';
+import { tipografiaV6, v6 } from '../tema';
 import {
   alMover,
   alSoltar,
@@ -122,7 +122,7 @@ function ContenidoVisor({
     <View
       style={[
         estilos.fondo,
-        { paddingTop: top + espaciado.sm, paddingBottom: bottom + espaciado.md },
+        { paddingTop: top + 12, paddingBottom: bottom + 16 },
       ]}
     >
       <View style={estilos.barra}>
@@ -282,13 +282,13 @@ const estilos = StyleSheet.create({
   fondo: {
     flex: 1,
     backgroundColor: v6.colores.tinta,
-    paddingHorizontal: espaciado.md,
-    gap: espaciado.md,
+    paddingHorizontal: 16,
+    gap: 16,
   },
-  barra: { flexDirection: 'row', justifyContent: 'space-between', gap: espaciado.sm },
+  barra: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   aviso: { ...tipografiaV6.etiqueta, textAlign: 'center', color: v6.colores.sobreTinta },
   gestos: { flex: 1, overflow: 'hidden' },
-  zoom: { flexDirection: 'row', justifyContent: 'center', gap: espaciado.md },
+  zoom: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   botonZoom: {
     width: 56,
     height: 48,

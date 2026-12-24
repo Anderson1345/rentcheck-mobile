@@ -5,6 +5,7 @@ import { act } from 'react-test-renderer';
 import Activar from '../../app/(auth)/activar';
 import ActivarConEnlace from '../../app/(auth)/activar/[codigo]';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
+import { tomarCorreoEnCurso } from '../sesion/correoEnCurso';
 import { consumirCodigoPendiente, limpiarCodigoPendiente } from '../sesion/codigoPendiente';
 import { crearToken } from '../pruebas/crearToken';
 import {
@@ -35,10 +36,6 @@ jest.mock('react-native', () => {
     Pressable: { value: 'Pressable' },
     ScrollView: { value: 'ScrollView' },
   });
-});
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
 });
 jest.mock('expo-clipboard', () => ({
   getStringAsync: async () => 'rc ab3d 9kpx',
@@ -270,10 +267,7 @@ describe('activar: paso 2 (crear la cuenta)', () => {
     const { raiz } = await renderizarPantalla(<Activar />);
     await irAlPaso2(raiz);
     await pulsar(raiz, 'Ya tengo una cuenta');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/login-inquilino',
-      params: { codigo: 'RC-AB3D-9KPX' },
-    });
+    expect(mockPush).toHaveBeenCalledWith('/login-inquilino');
     expect(mockCompletar).not.toHaveBeenCalled();
     expect(consumirCodigoPendiente()).toBe('RC-AB3D-9KPX');
   });
@@ -342,10 +336,8 @@ describe('activar: paso 2 (crear la cuenta)', () => {
     await pulsar(raiz, 'Crear mi cuenta');
     expect(controlador.obtener().estado).toBe('anonimo');
     expect(controlador.obtenerToken()).toBeNull();
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/verifica-correo',
-      params: { correo: 'camilo@ejemplo.com', rol: 'inquilino' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/verifica-correo', params: { rol: 'inquilino' } });
+    expect(tomarCorreoEnCurso()).toBe('camilo@ejemplo.com');
   });
 
   it('409 REQUIERE_INICIO_SESION → paso "ya tengo cuenta" con el mensaje y el botón "Iniciar sesión"', async () => {
@@ -357,10 +349,7 @@ describe('activar: paso 2 (crear la cuenta)', () => {
     expect(controlador.obtener().estado).toBe('anonimo');
     expect(textosDe(raiz).join(' ')).toMatch(/Ya tienes una cuenta/);
     await pulsar(raiz, 'Iniciar sesión');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/login-inquilino',
-      params: { codigo: 'RC-AB3D-9KPX' },
-    });
+    expect(mockPush).toHaveBeenCalledWith('/login-inquilino');
     expect(consumirCodigoPendiente()).toBe('RC-AB3D-9KPX');
   });
 
@@ -417,10 +406,7 @@ describe('activar: la persona ya tiene cuenta (lo dice validar-codigo)', () => {
     expect(campoDe(raiz, 'Contraseña')).toBeUndefined();
     expect(enBarraFija(raiz, 'Iniciar sesión')).toBe(true);
     await pulsar(raiz, 'Iniciar sesión');
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/login-inquilino',
-      params: { codigo: 'RC-AB3D-9KPX' },
-    });
+    expect(mockPush).toHaveBeenCalledWith('/login-inquilino');
     expect(consumirCodigoPendiente()).toBe('RC-AB3D-9KPX');
   });
 });

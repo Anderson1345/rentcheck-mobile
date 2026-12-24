@@ -7,7 +7,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { conAlfa, tipografiaV6, v6 } from '../../../tema';
 import { type Comprobante, describirTamano } from '../../../utilidades/comprobante';
 import { VisorImagen } from '../../VisorImagen';
-import { usePreferenciaMovimiento } from '../../v5/usePreferenciaMovimiento';
+import { usePreferenciaMovimiento } from '../usePreferenciaMovimiento';
 import { Pildora } from '../Acciones';
 import { Dibujo } from '../Dibujo';
 import { Apoyo } from '../Textos';

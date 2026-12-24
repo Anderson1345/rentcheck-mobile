@@ -18,9 +18,9 @@ import { mesDelPeriodo } from '../../../pagos/presentacion';
 import { diaDePeriodo, periodosReportables } from '../../../pagos/reglas';
 import { hoyBogota } from '../../../utilidades/fechas';
 import { ContratoNoEncontrado } from '../../inquilino/PortalInquilino';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { AvisoSinConexion } from '../../v5/AvisoSinConexion';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { AvisoSinConexion } from '../AvisoSinConexion';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Enlace } from '../Acciones';
 import { CabeceraMomento } from '../Cabeceras';
 import { type ClaseVentana, Edificio, LeyendaVentanas, VENTANA_DE_ESTADO } from '../Escena';
@@ -143,7 +143,7 @@ function Meses(props: Props) {
             onPress={() => router.push('/mis-contratos')}
           />
         ) : cuenta.isPending ? (
-          <EsqueletoV2 filas={4} />
+          <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
         )}

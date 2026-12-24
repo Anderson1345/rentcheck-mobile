@@ -12,7 +12,7 @@ import type {
 } from '../api/inquilino';
 import type { SolicitudInquilino } from '../api/mantenimiento';
 import ComoPagar from '../../app/(inquilino)/como-pagar';
-import { EsqueletoV2 } from '../componentes/v2/EsqueletoV2';
+import { Esqueleto } from '../componentes/v6/Esqueleto';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -39,10 +39,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('expo-clipboard', () => ({ setStringAsync: (...a: unknown[]) => mockCopiar(...a) }));
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
@@ -361,7 +357,7 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     });
     const raiz = await montar();
     await esperar();
-    expect(raiz.root.findAllByType(EsqueletoV2)).toHaveLength(1);
+    expect(raiz.root.findAllByType(Esqueleto)).toHaveLength(1);
   });
 });
 

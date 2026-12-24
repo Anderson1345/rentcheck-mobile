@@ -5,7 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 
 import { reenviarVerificacion, verificarCorreo } from '@/api/auth';
 import { mensajeDeError } from '@/api/errores';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { AvisoIngreso } from '@/componentes/v6/acceso/AvisoIngreso';
 import { CasillasCodigo } from '@/componentes/v6/acceso/CampoSeisDigitos';
 import { Boton } from '@/componentes/v6/Boton';
@@ -13,6 +13,7 @@ import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosVerificacion, esquemaVerificacion } from '@/sesion/esquemas';
 import { v6 } from '@/tema';
 import { useCuentaRegresiva } from '@/utilidades/cuentaRegresiva';
@@ -24,15 +25,8 @@ const SEGUNDOS_ENTRE_ENVIOS = 60;
 export default function VerificaCorreo() {
   const router = useRouter();
   const volver = useVolver('/');
-  const {
-    correo = '',
-    rol,
-    reenviar,
-  } = useLocalSearchParams<{
-    correo?: string;
-    rol?: string;
-    reenviar?: string;
-  }>();
+  const { rol, reenviar } = useLocalSearchParams<{ rol?: string; reenviar?: string }>();
+  const [correo] = useState(tomarCorreoEnCurso);
   const esInquilino = rol === 'inquilino';
 
   const [verificado, setVerificado] = useState(false);
@@ -85,10 +79,8 @@ export default function VerificaCorreo() {
   }
 
   function irAlLogin() {
-    router.replace({
-      pathname: esInquilino ? '/login-inquilino' : '/login-arrendador',
-      params: { correo },
-    });
+    guardarCorreoEnCurso(correo);
+    router.replace(esInquilino ? '/login-inquilino' : '/login-arrendador');
   }
 
   if (verificado) {

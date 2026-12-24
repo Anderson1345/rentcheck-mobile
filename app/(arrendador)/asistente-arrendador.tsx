@@ -1,6 +1,6 @@
 import { PantallaAsistente } from '@/componentes/v6/asistente/PantallaAsistente';
 
-// Asistente del arrendador (ASIS-A1, RD3-3): la misma pantalla v5 del inquilino, con el rol de arrendador.
+// Asistente del arrendador (ASIS-A1, RD3-3): la misma pantalla del inquilino, con el rol de arrendador.
 // El archivo lleva el sufijo "-arrendador" porque dos grupos de rutas no pueden compartir la misma URL (el
 // inquilino tiene /asistente). Se llega desde "Más" y solo si el servidor tiene la IA activa
 // (capacidades.ia.activa).

@@ -1,4 +1,4 @@
-// Ingresos v5: «3 meses» y «6 meses» son los meses de la tendencia del Panel (cruza de año y sus ceros son
+// Ingresos: «3 meses» y «6 meses» son los meses de la tendencia del Panel (cruza de año y sus ceros son
 // del servidor); «Año AAAA» son los de `anio.meses`. No se inventan meses y el título dice el rango que se ve.
 import type { InmueblePanel, PanelArrendador } from '../api/panel';
 import { type MesIngreso, serieDeIngresos, ventanaDeIngresos } from '../panel/ingresos';

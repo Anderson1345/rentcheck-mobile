@@ -11,11 +11,13 @@ import { CampoSeisDigitos } from '@/componentes/v6/acceso/CampoSeisDigitos';
 import { Boton } from '@/componentes/v6/Boton';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosRestablecerForm, esquemaRestablecer } from '@/sesion/esquemas';
 
 export default function RestablecerContrasena() {
   const router = useRouter();
-  const { rol, correo: correoParam } = useLocalSearchParams<{ rol?: string; correo?: string }>();
+  const { rol } = useLocalSearchParams<{ rol?: string }>();
+  const [correoInicial] = useState(tomarCorreoEnCurso);
   const esInquilino = rol === 'inquilino';
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [correoActualizado, setCorreoActualizado] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export default function RestablecerContrasena() {
   } = useForm<DatosRestablecerForm>({
     resolver: zodResolver(esquemaRestablecer),
     defaultValues: {
-      correo: typeof correoParam === 'string' ? correoParam : '',
+      correo: correoInicial,
       codigo: '',
       nueva_contrasena: '',
       confirmacion: '',
@@ -59,12 +61,10 @@ export default function RestablecerContrasena() {
         acciones={
           <Boton
             titulo="Ir a iniciar sesión"
-            onPress={() =>
-              router.replace({
-                pathname: esInquilino ? '/login-inquilino' : '/login-arrendador',
-                params: { correo: correoActualizado },
-              })
-            }
+            onPress={() => {
+              guardarCorreoEnCurso(correoActualizado);
+              router.replace(esInquilino ? '/login-inquilino' : '/login-arrendador');
+            }}
           />
         }
       >

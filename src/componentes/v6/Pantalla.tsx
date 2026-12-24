@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { v6 } from '../../tema';
-import { useSolapamientoTeclado } from '../v2/useSolapamientoTeclado';
+import { useSolapamientoTeclado } from './useSolapamientoTeclado';
 
 interface Props {
   /** Una de las cabeceras de la v6: va de lado a lado y se desplaza con el contenido. */

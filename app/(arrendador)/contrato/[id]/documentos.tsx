@@ -8,9 +8,9 @@ import { ordenarDocumentos } from '@/componentes/contratos/LecturaContrato';
 import { BotonRegenerar } from '@/componentes/contratos/TerminacionYCorreccion';
 import { useVerDocumento } from '@/componentes/contratos/useVerDocumento';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { HojaContrato } from '@/componentes/v6/contratos/HojaContrato';
@@ -92,7 +92,7 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
       />
       {documentos.data === undefined ? (
         documentos.isPending ? (
-          <EsqueletoV2 filas={1} />
+          <Esqueleto filas={1} />
         ) : (
           <ErrorConReintento
             error={documentos.error}

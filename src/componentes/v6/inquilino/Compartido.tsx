@@ -9,9 +9,9 @@ import type { ContratoInquilinoResumen } from '../../../api/inquilino';
 import { clavesInquilino } from '../../../consultas/inquilino';
 import { useContratoSeleccionado } from '../../../inquilino/ContratoSeleccionado';
 import { tipografiaV6, v6 } from '../../../tema';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
-import { EstadoVacio } from '../../v5/EstadoVacio';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
+import { EstadoVacio } from '../EstadoVacio';
 import { Pildora } from '../Acciones';
 import { Boton } from '../Boton';
 import { Grupo } from '../Pantalla';
@@ -37,7 +37,7 @@ export function SinContrato() {
   const { lista } = useContratoSeleccionado();
   if (lista.data === undefined) {
     return lista.isPending ? (
-      <EsqueletoV2 filas={4} />
+      <Esqueleto filas={4} />
     ) : (
       <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
     );

@@ -7,7 +7,7 @@ import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { DarAviso } from '@/componentes/v6/contratos/AccionesLegales';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Salidas } from '@/componentes/v6/inquilino/Salidas';
 import { Pantalla } from '@/componentes/v6/Pantalla';

@@ -5,6 +5,7 @@
 import { Alert } from 'react-native';
 import { act } from 'react-test-renderer';
 
+import { vibrarAdvertencia, vibrarExito } from '../componentes/v6/vibrar';
 import PagosArrendador from '../../app/(arrendador)/(pestanas)/pagos-arrendador';
 import DetallePago from '../../app/(arrendador)/pago/[id]';
 import PagosNoAprobados from '../../app/(arrendador)/pagos-no-aprobados';
@@ -36,6 +37,7 @@ const mockCompartir = jest.fn();
 const mockBorrar = jest.fn();
 let mockParams: Record<string, string> = {};
 
+jest.mock('../componentes/v6/vibrar', () => ({ vibrarExito: jest.fn(), vibrarAdvertencia: jest.fn() }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
@@ -51,14 +53,10 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 // Con «quitar animaciones» las hojas y las ventanas no se mueven (los gestos siguen igual).
-jest.mock('../componentes/v2/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
-jest.mock('../componentes/v5/usePreferenciaMovimiento', () => ({
+jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
+jest.mock('../componentes/v6/usePreferenciaMovimiento', () => ({
   usePreferenciaMovimiento: () => true,
 }));
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }));
 jest.mock('expo-linking', () => ({ openURL: jest.fn().mockResolvedValue(true) }));
 jest.mock('expo-file-system/legacy', () => ({
@@ -267,6 +265,8 @@ let alerta: jest.SpyInstance;
 
 beforeEach(() => {
   jest.restoreAllMocks();
+  jest.mocked(vibrarExito).mockClear();
+  jest.mocked(vibrarAdvertencia).mockClear();
   for (const m of [
     mockGet,
     mockPatch,
@@ -841,6 +841,8 @@ describe('aprobar un pago: siempre con la hoja de confirmación', () => {
     expect(alerta).not.toHaveBeenCalled();
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/aprobar');
+    expect(vibrarExito).toHaveBeenCalledTimes(1);
+    expect(vibrarAdvertencia).not.toHaveBeenCalled();
     expect(llamadasA('/pagos/p1')).toBeGreaterThan(antes);
     expect(hayResultado(raiz)).toBe(true);
     expect(textosDe(raiz)).toEqual(
@@ -1055,6 +1057,8 @@ describe('contestar que no llegó (siempre con motivo)', () => {
     await rechazar(raiz);
     expect(alerta).not.toHaveBeenCalled();
     expect(mockPatch).toHaveBeenCalledWith('/pagos/p1/rechazar', { motivo: 'PAGO_NO_VISIBLE' });
+    expect(vibrarAdvertencia).toHaveBeenCalledTimes(1);
+    expect(vibrarExito).not.toHaveBeenCalled();
     expect(hayResultado(raiz)).toBe(true);
     expect(todo(raiz)).toContain('Le contestaste a Camilo');
     expect(todo(raiz)).toContain('El mes vuelve a quedar vencido.');

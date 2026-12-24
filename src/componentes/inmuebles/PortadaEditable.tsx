@@ -6,7 +6,7 @@ import { mensajeDeError } from '../../api/errores';
 import type { Inmueble } from '../../api/inmuebles';
 import { clavesInmuebles, useQuitarPortada, useSubirPortada } from '../../consultas/inmuebles';
 import { Aviso } from '../Aviso';
-import { HojaInferior } from '../v2/HojaInferior';
+import { HojaInferior } from '../v6/HojaInferior';
 import { Enlace } from '../v6/Acciones';
 import { Boton } from '../v6/Boton';
 import { dibujoDeInmueble } from '../v6/lugares';

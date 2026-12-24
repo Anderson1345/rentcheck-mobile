@@ -5,7 +5,7 @@ import { claveDeMensaje, type MensajeChat } from '@/asistente/conversacion';
 import { cambiarMensaje, entregar } from '@/asistente/memoria';
 import type { BorradorDeArreglo } from '@/asistente/respuesta';
 
-import { urgenciaArreglo } from '../../v5/arreglos/textos';
+import { urgenciaArreglo } from '../arreglos/textos';
 import { Boton } from '../Boton';
 import { OpcionConCirculo } from '../Opciones';
 import { Grupo } from '../Pantalla';

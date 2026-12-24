@@ -30,10 +30,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 // gcTime infinito: sin el temporizador de limpieza de 5 min que dejaría vivo a Jest.
 jest.mock('../consultas/cliente-consultas', () => ({
   ...jest.requireActual('../consultas/cliente-consultas'),

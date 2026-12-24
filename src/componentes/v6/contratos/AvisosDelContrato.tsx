@@ -3,7 +3,7 @@
 import { useRouter } from 'expo-router';
 
 import { cancelarTerminacion, type ContratoDetalle } from '../../../api/contratos';
-import { opcionesContrato } from '../../../contratos/opcionesV5';
+import { opcionesContrato } from '../../../contratos/opcionesContrato';
 import { useAccionContrato } from '../../../contratos/useAccionContrato';
 import { Aviso } from '../../Aviso';
 import { confirmarAccion, MensajeAccion } from '../../contratos/AccionesContrato';

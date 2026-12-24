@@ -2,11 +2,11 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useAhora } from '@/componentes/cobro/BotonRecordatorio';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useAhora } from '@/componentes/v6/Recordatorio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { CobrarleA } from '@/componentes/v6/pagos/CobrarleA';
 import { Pantalla } from '@/componentes/v6/Pantalla';
@@ -65,7 +65,7 @@ function Recorrer({ desde }: { desde: string }) {
       <Pantalla cabecera={<CabeceraTitulo titulo="Cobrar" onVolver={volver} />}>
         {panel === undefined ? (
           consulta.isPending ? (
-            <EsqueletoV2 filas={3} />
+            <Esqueleto filas={3} />
           ) : (
             <ErrorConReintento
               error={consulta.error}

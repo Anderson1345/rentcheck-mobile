@@ -17,9 +17,9 @@ import { textoTope } from '../../../inicio/cobrar';
 import { estadoDePiso, mesCorto, mesesRecientes, textoDebe } from '../../../pagos/presentacion';
 import { diaDePeriodo } from '../../../pagos/reglas';
 import { tipografiaV6, v6 } from '../../../tema';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
-import { EstadoVacio } from '../../v5/EstadoVacio';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
+import { EstadoVacio } from '../EstadoVacio';
 import { Enlace } from '../Acciones';
 import { Edificio, LeyendaVentanas, VENTANA_DE_ESTADO, VentanaMes } from '../Escena';
 import { Etiqueta } from '../Listas';
@@ -65,7 +65,7 @@ export function MesAMes({ panel, porRevisar }: Props) {
       <Grupo>
         <Seccion>Mes a mes</Seccion>
         {contratos.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento
             error={contratos.error}

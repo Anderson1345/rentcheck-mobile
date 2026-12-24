@@ -10,9 +10,9 @@ import { CampoDinero } from '@/componentes/CampoDinero';
 import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -73,7 +73,7 @@ export default function ReportarPago() {
         {lista.data !== undefined ? (
           <ContratoNoEncontrado />
         ) : lista.isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
         )}
@@ -118,13 +118,13 @@ function Formulario({
   if (cuenta.data === undefined) {
     return marco(
       cuenta.isPending ? (
-        <EsqueletoV2 filas={3} />
+        <Esqueleto filas={3} />
       ) : (
         <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
       ),
     );
   }
-  if (necesitaPanel && panel.isPending) return marco(<EsqueletoV2 filas={3} />);
+  if (necesitaPanel && panel.isPending) return marco(<Esqueleto filas={3} />);
 
   const proximo =
     panel.data && 'proximo_periodo' in panel.data ? panel.data.proximo_periodo?.periodo : undefined;

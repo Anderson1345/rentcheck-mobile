@@ -1,4 +1,4 @@
-import { TEXTO_EMERGENCIA } from '../componentes/v5/AvisoEmergencia';
+import { TEXTO_EMERGENCIA } from '../componentes/v6/AvisoEmergencia';
 // Arreglos del inquilino (E8-A; v6, pantallas 84 a 86): pestaña Arreglos (abiertos y terminados), detalle con foto o
 // video y formulario para pedir uno (adjunto, progreso, cancelación e idempotencia).
 import type { ReactNode } from 'react';
@@ -54,10 +54,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 jest.mock('expo-video', () => {
   const { View } = jest.requireActual('react-native');
   return {

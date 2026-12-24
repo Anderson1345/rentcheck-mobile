@@ -5,9 +5,9 @@ import { useEffect } from 'react';
 
 import { useContratoSeleccionado } from '../../../inquilino/ContratoSeleccionado';
 import { ContratoNoEncontrado } from '../../inquilino/PortalInquilino';
-import { EsqueletoV2 } from '../../v2/EsqueletoV2';
-import { ErrorConReintento } from '../../v5/ErrorConReintento';
-import { useVolver } from '../../v5/PantallaV5';
+import { Esqueleto } from '../Esqueleto';
+import { ErrorConReintento } from '../ErrorConReintento';
+import { useVolver } from '../../navegacion/useVolver';
 import { CabeceraTitulo } from '../Cabeceras';
 import { Pantalla } from '../Pantalla';
 
@@ -29,7 +29,7 @@ export function IrAMisPagos({ contratoId }: { contratoId: string }) {
       ) : lista.data === undefined && !lista.isPending ? (
         <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
       ) : (
-        <EsqueletoV2 filas={4} />
+        <Esqueleto filas={4} />
       )}
     </Pantalla>
   );

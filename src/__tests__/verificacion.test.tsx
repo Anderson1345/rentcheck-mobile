@@ -1,6 +1,7 @@
 // Verificación de correo con el código de 6 dígitos y reenvío con cuenta regresiva de 60 s.
 import { act } from 'react-test-renderer';
 
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '../sesion/correoEnCurso';
 import VerificaCorreo from '../../app/(auth)/verifica-correo';
 import { ErrorApi } from '../api/cliente';
 import {
@@ -23,10 +24,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 const mockVerificar = jest.fn();
 const mockReenviar = jest.fn();
 jest.mock('../api/auth', () => ({
@@ -43,7 +40,8 @@ const textoBotonReenvio = (raiz: Parameters<typeof textosDe>[0]) =>
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
-  mockParams = { correo: 'camilo@ejemplo.com', rol: 'inquilino' };
+  mockParams = { rol: 'inquilino' };
+  guardarCorreoEnCurso('camilo@ejemplo.com');
 });
 afterEach(() => jest.useRealTimers());
 
@@ -81,36 +79,32 @@ describe('verificación: el código', () => {
     expect(mockVerificar).toHaveBeenCalledWith('camilo@ejemplo.com', '123456');
     expect(textosDe(raiz).join(' ')).toContain('Correo verificado');
     await pulsar(raiz, 'Ir a iniciar sesión');
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/login-inquilino',
-      params: { correo: 'camilo@ejemplo.com' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith('/login-inquilino');
+    expect(tomarCorreoEnCurso()).toBe('camilo@ejemplo.com');
   });
 
   it('con rol arrendador va al login del arrendador', async () => {
-    mockParams = { correo: 'marta@ejemplo.com', rol: 'arrendador' };
+    mockParams = { rol: 'arrendador' };
+    guardarCorreoEnCurso('marta@ejemplo.com');
     mockVerificar.mockResolvedValueOnce({ correo_verificado: true });
     const { raiz } = await renderizarPantalla(<VerificaCorreo />);
     await escribirEn(raiz, 'Código de verificación', '654321');
     await pulsar(raiz, 'Confirmar');
     await pulsar(raiz, 'Ir a iniciar sesión');
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/login-arrendador',
-      params: { correo: 'marta@ejemplo.com' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith('/login-arrendador');
+    expect(tomarCorreoEnCurso()).toBe('marta@ejemplo.com');
   });
 
   it('sin rol en los parámetros se asume arrendador (el registro libre)', async () => {
-    mockParams = { correo: 'marta@ejemplo.com' };
+    mockParams = {};
+    guardarCorreoEnCurso('marta@ejemplo.com');
     mockVerificar.mockResolvedValueOnce({ correo_verificado: true });
     const { raiz } = await renderizarPantalla(<VerificaCorreo />);
     await escribirEn(raiz, 'Código de verificación', '654321');
     await pulsar(raiz, 'Confirmar');
     await pulsar(raiz, 'Ir a iniciar sesión');
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/login-arrendador',
-      params: { correo: 'marta@ejemplo.com' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith('/login-arrendador');
+    expect(tomarCorreoEnCurso()).toBe('marta@ejemplo.com');
   });
 
   it.each([
@@ -155,8 +149,9 @@ describe('verificación: al entrar, el reenvío ya está en cuenta regresiva', (
     ['arrendador recién registrado', { correo: 'marta@ejemplo.com', rol: 'arrendador' }],
   ])(
     '%s: "Enviar otro código" arranca deshabilitado con la cuenta regresiva',
-    async (_caso, params) => {
+    async (_caso, { correo, ...params }) => {
       mockParams = params;
+      guardarCorreoEnCurso(correo);
       mockReenviar.mockResolvedValue({});
       const { raiz } = await renderizarPantalla(<VerificaCorreo />);
       const boton = botonDe(raiz, 'Enviar otro código (60 s)');
@@ -205,7 +200,8 @@ describe('verificación: reenviar código con cuenta regresiva de 60 s', () => {
   });
 
   it('desde el login (403) pide el reenvío UNA sola vez al entrar', async () => {
-    mockParams = { correo: 'camilo@ejemplo.com', rol: 'inquilino', reenviar: '1' };
+    mockParams = { rol: 'inquilino', reenviar: '1' };
+    guardarCorreoEnCurso('camilo@ejemplo.com');
     mockReenviar.mockResolvedValue({});
     const { raiz } = await renderizarPantalla(<VerificaCorreo />);
     expect(mockReenviar).toHaveBeenCalledTimes(1);

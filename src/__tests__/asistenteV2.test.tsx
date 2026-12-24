@@ -13,7 +13,7 @@ import {
   LINEA_COMPOSITOR,
   LINEAS_MAXIMAS_COMPOSITOR,
 } from '../componentes/v6/asistente/PantallaAsistente';
-import { calcularSolapamiento, useSolapamientoTeclado } from '../componentes/v2/useSolapamientoTeclado';
+import { calcularSolapamiento, useSolapamientoTeclado } from '../componentes/v6/useSolapamientoTeclado';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import type { DatosSesion } from '../sesion/tipos';
@@ -30,10 +30,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View: Vista } = jest.requireActual('react-native');
-  return { Indicador: () => <Vista accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/asistente', () => ({
   ...jest.requireActual('../api/asistente'),
   enviarMensajeAsistente: (...a: unknown[]) => mockEnviar(...a),

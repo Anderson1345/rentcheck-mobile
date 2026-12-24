@@ -6,7 +6,7 @@ import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { Eliminar } from '@/componentes/inmuebles/Eliminar';
 import { FormularioInmueble } from '@/componentes/inmuebles/FormularioInmueble';
 import { PortadaEditable } from '@/componentes/inmuebles/PortadaEditable';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { useActualizarInmueble, useEliminarInmueble } from '@/consultas/inmuebles';
 
 export default function EditarInmueble() {

@@ -14,8 +14,7 @@ import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado'
 import { ErrorSinConexion } from '../api/cliente';
 import { MENSAJE_SIN_CONEXION } from '../api/errores';
 import type { Alerta, FeedAlertas } from '../api/alertas';
-import { BotonIcono } from '../componentes/BotonIcono';
-import { CampanaAlertas } from '../componentes/alertas/CampanaAlertas';
+import { CampanaAlertas } from '../componentes/v6/alertas/CampanaAlertas';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { panelEjemplo } from '../pruebas/datosPanel';
@@ -45,10 +44,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('../componentes/Indicador', () => {
-  const { View: Vista } = jest.requireActual('react-native');
-  return { Indicador: () => <Vista accessibilityLabel="Cargando" /> };
-});
 jest.mock('../api/cliente', () => ({
   ...jest.requireActual('../api/cliente'),
   api: {
@@ -513,8 +508,9 @@ describe('PAGO del inquilino sin contrato_id', () => {
 });
 
 describe('CampanaAlertas', () => {
-  const campana = (raiz: ReactTestRenderer) => raiz.root.findByType(BotonIcono);
-  const punto = (raiz: ReactTestRenderer) => campana(raiz).props.conPunto;
+  const campana = (raiz: ReactTestRenderer) => botonDe(raiz, 'Avisos');
+  const punto = (raiz: ReactTestRenderer) =>
+    raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'punto-avisos').length > 0;
 
   it.each([
     ['arrendador', sesionArrendador, '/alertas/conteo', '/alertas-arrendador'],
@@ -526,7 +522,7 @@ describe('CampanaAlertas', () => {
       const { raiz } = await renderizarPantalla(<CampanaAlertas rol={rol} />, sesion);
       expect(mockGet).toHaveBeenCalledWith(rutaConteo);
       expect(punto(raiz)).toBe(true);
-      expect(campana(raiz).props.etiqueta).toBe('Alertas, hay sin leer');
+      expect(campana(raiz).props.accessibilityLabel).toBe('Avisos, hay sin leer');
       await act(async () => {
         campana(raiz).props.onPress();
       });
@@ -541,7 +537,7 @@ describe('CampanaAlertas', () => {
       sesionArrendador,
     );
     expect(punto(raiz)).toBe(false);
-    expect(campana(raiz).props.etiqueta).toBe('Alertas');
+    expect(campana(raiz).props.accessibilityLabel).toBe('Avisos');
   });
 
   it('mientras carga o si el conteo falla no hay punto (y tampoco error)', async () => {

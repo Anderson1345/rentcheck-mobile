@@ -2,8 +2,6 @@ import type { ContratoResumen } from '../../api/contratos';
 import { contratoListaEjemplo } from '../../pruebas/datosContratos';
 import {
   avanceContrato,
-  textoChipContrato,
-  textoDiasRestantes,
   buscarContratos,
   codigoExpirado,
   ETIQUETA_DOCUMENTO,
@@ -90,7 +88,7 @@ describe('codigoExpirado', () => {
   });
 });
 
-describe('detalle (R2-B): avance y chip', () => {
+describe('detalle (R2-B): avance', () => {
   it('avance del contrato y días restantes en días de Bogotá (hoy se pasa, no se lee el reloj)', () => {
     expect(
       avanceContrato('2026-10-01T00:00:00.000Z', '2027-09-30T00:00:00.000Z', '2026-10-02'),
@@ -103,16 +101,5 @@ describe('detalle (R2-B): avance y chip', () => {
       fraccion: 1,
       diasRestantes: 0,
     });
-    expect(textoDiasRestantes(1)).toBe('1 día restante');
-    expect(textoDiasRestantes(0)).toBe('0 días restantes');
-  });
-
-  it('chip: estado del contrato y, si está activo o debe, el estado de pago', () => {
-    expect(textoChipContrato('ACTIVO', 'AL_DIA')).toBe('Activo · Al día');
-    expect(textoChipContrato('ACTIVO', 'EN_MORA')).toBe('Activo · En mora');
-    expect(textoChipContrato('ACTIVO', undefined)).toBe('Activo');
-    expect(textoChipContrato('PROGRAMADO', 'PENDIENTE')).toBe('Programado');
-    expect(textoChipContrato('VENCIDO', 'EN_MORA')).toBe('Finalizado · En mora');
-    expect(textoChipContrato('VENCIDO', 'AL_DIA')).toBe('Finalizado');
   });
 });

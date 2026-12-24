@@ -12,6 +12,7 @@ import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Formulario } from '@/componentes/v6/Formulario';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo } from '@/componentes/v6/Textos';
+import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosRecuperar, esquemaRecuperar } from '@/sesion/esquemas';
 
 // Siempre el mismo mensaje, exista o no el correo: el servidor tampoco lo revela.
@@ -20,7 +21,8 @@ const MENSAJE_ENVIADO = 'Si el correo tiene cuenta, te enviamos un código.';
 // Las rutas existen aunque el enlace de los logins esté oculto (recuperación apagada en el servidor).
 export default function RecuperarContrasena() {
   const router = useRouter();
-  const { rol, correo: correoParam } = useLocalSearchParams<{ rol?: string; correo?: string }>();
+  const { rol } = useLocalSearchParams<{ rol?: string }>();
+  const [correoInicial] = useState(tomarCorreoEnCurso);
   const rolEfectivo = rol === 'inquilino' ? 'inquilino' : 'arrendador';
   const [correoEnviado, setCorreoEnviado] = useState<string | null>(null);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export default function RecuperarContrasena() {
     formState: { errors, isSubmitting },
   } = useForm<DatosRecuperar>({
     resolver: zodResolver(esquemaRecuperar),
-    defaultValues: { correo: typeof correoParam === 'string' ? correoParam : '' },
+    defaultValues: { correo: correoInicial },
   });
 
   const alEnviar = handleSubmit(async ({ correo }) => {
@@ -46,10 +48,8 @@ export default function RecuperarContrasena() {
   });
 
   function irARestablecer(correo: string) {
-    router.push({
-      pathname: '/restablecer-contrasena',
-      params: correo ? { correo, rol: rolEfectivo } : { rol: rolEfectivo },
-    });
+    guardarCorreoEnCurso(correo);
+    router.push({ pathname: '/restablecer-contrasena', params: { rol: rolEfectivo } });
   }
 
   if (correoEnviado) {

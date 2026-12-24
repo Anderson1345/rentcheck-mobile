@@ -8,7 +8,6 @@ import {
   type SemaforoLectura,
   TIPOS_FOTO_LECTURA,
 } from '../api/lectorComprobante';
-import type { TonoEstado } from '../tema';
 import type { Comprobante } from '../utilidades/comprobante';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaCorta } from '../utilidades/fechas';
@@ -83,7 +82,7 @@ export function mensajeDeErrorLectura(error: unknown): string {
 
 export interface PresentacionSemaforo {
   titulo: string;
-  tono: Extract<TonoEstado, 'exito' | 'advertencia' | 'peligro' | 'neutro'>;
+  tono: 'exito' | 'advertencia' | 'peligro' | 'neutro';
   icono: 'aprobar' | 'alerta' | 'rechazar' | 'documento';
 }
 

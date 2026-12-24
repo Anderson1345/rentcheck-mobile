@@ -9,7 +9,7 @@ import {
 } from '@/componentes/v6/contratos/AccionesLegales';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { puedeSolicitarTerminacion } from '@/contratos/acciones';
-import { opcionesContrato } from '@/contratos/opcionesV5';
+import { opcionesContrato } from '@/contratos/opcionesContrato';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { primerNombre } from '@/pagos/presentacion';
 

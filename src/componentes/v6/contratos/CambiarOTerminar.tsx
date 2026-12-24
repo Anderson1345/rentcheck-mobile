@@ -15,12 +15,12 @@ import {
   type OpcionContrato,
   opcionesContrato,
   TEXTO_CANCELAR_PROGRAMADO,
-} from '../../../contratos/opcionesV5';
+} from '../../../contratos/opcionesContrato';
 import { useAccionContrato } from '../../../contratos/useAccionContrato';
 import { enumerar } from '../../../pagos/presentacion';
 import { Aviso } from '../../Aviso';
 import { confirmarAccion, MensajeAccion } from '../../contratos/AccionesContrato';
-import { HojaInferior } from '../../v2/HojaInferior';
+import { HojaInferior } from '../HojaInferior';
 import { Boton } from '../Boton';
 import type { NombreDibujo } from '../dibujos';
 import { AvisoV6, Fila } from '../Listas';

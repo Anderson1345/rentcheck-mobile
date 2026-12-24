@@ -2,10 +2,10 @@ import { type ComponentProps, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { InmueblePanel, PanelArrendador } from '@/api/panel';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { GraficaMeses } from '@/componentes/v6/ingresos/GraficaMeses';
@@ -66,7 +66,7 @@ export default function Ingresos() {
         cabecera={<CabeceraTitulo titulo="Lo que has recibido" onVolver={volver} />}
       >
         {consulta.isPending ? (
-          <EsqueletoV2 filas={4} />
+          <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}

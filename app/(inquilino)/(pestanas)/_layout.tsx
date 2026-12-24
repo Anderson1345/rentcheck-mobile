@@ -2,14 +2,14 @@ import { Tabs } from 'expo-router';
 
 import { BarraInferior } from '@/componentes/v6/BarraInferior';
 import { PESTANAS_V6_INQUILINO } from '@/componentes/v6/pestanas';
-import { colores } from '@/tema';
+import { v6 } from '@/tema';
 
 // Barra inferior del inquilino. El nombre de cada pantalla es la clave de PESTANAS_V6_INQUILINO:
 // BarraInferior navega por ese nombre. El acceso por rol lo protege el layout raíz (Stack.Protected).
 export default function LayoutPestanas() {
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colores.fondo } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: v6.colores.fondo } }}
       tabBar={(props) => (
         <BarraInferior
           pestanas={PESTANAS_V6_INQUILINO}

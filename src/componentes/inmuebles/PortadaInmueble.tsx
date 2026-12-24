@@ -3,8 +3,7 @@ import { useRef, useState } from 'react';
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { claveCachePortada } from '../../inmuebles/claveImagen';
-import { tipografiaV6, v5, v6 } from '../../tema';
-import { Icono, type NombreIcono } from '../iconos/Icono';
+import { tipografiaV6, v6 } from '../../tema';
 import { Dibujo } from '../v6/Dibujo';
 import type { NombreDibujo } from '../v6/dibujos';
 import { fondoDeDibujo } from '../v6/lugares';
@@ -21,9 +20,7 @@ interface Props {
   inmuebleId?: string;
   /** Documentos sensibles (cédula): 'memory' no guarda la imagen en disco. Por defecto memory-disk. */
   cachePolicy?: 'memory' | 'memory-disk';
-  /** Icono del marcador sin foto. */
-  icono?: NombreIcono;
-  /** En vez del icono, el dibujo de lo que es (con su color de fondo). */
+  /** Sin foto: el dibujo de lo que es, con su color de fondo. */
   dibujo?: NombreDibujo;
   /** Lo que lee el lector de pantalla; sin él la imagen se trata como decorativa. */
   descripcion?: string;
@@ -34,7 +31,7 @@ interface Props {
   alFallarUrl?: () => void;
   /** Tocar la foto la abre a pantalla completa con zoom (solo si hay foto y se ve). */
   ampliable?: boolean;
-  /** Texto bajo el icono del marcador sin foto ("Sin foto"). */
+  /** Texto bajo el dibujo del marcador sin foto ("Sin foto"). */
   textoSinFoto?: string;
 }
 
@@ -43,15 +40,14 @@ const REFRESCOS_AUTOMATICOS = 1;
 
 /**
  * Foto de un inmueble, una unidad o el inventario. Sin foto, o si la imagen no carga, se ve el marcador
- * con su icono (nunca un cuadro roto). Cuando llega una URL distinta, se vuelve a intentar con la imagen.
+ * con su dibujo (nunca un cuadro roto). Cuando llega una URL distinta, se vuelve a intentar con la imagen.
  */
 export function PortadaInmueble({
   url,
   variante,
   inmuebleId,
   cachePolicy = 'memory-disk',
-  icono = 'inmuebles',
-  dibujo,
+  dibujo = 'camara',
   descripcion,
   alFallarUrl,
   ampliable = false,
@@ -76,7 +72,7 @@ export function PortadaInmueble({
       style={[
         estilos.base,
         FORMAS[variante],
-        dibujo && !mostrarImagen && { backgroundColor: fondoDeDibujo(dibujo) },
+        !mostrarImagen && { backgroundColor: fondoDeDibujo(dibujo) },
       ]}
     >
       {mostrarImagen ? (
@@ -92,16 +88,7 @@ export function PortadaInmueble({
         />
       ) : (
         <View testID="portada-marcador" style={estilos.marcador}>
-          {dibujo ? (
-            <Dibujo nombre={dibujo} tamano={grande ? 150 : 46} />
-          ) : (
-            <Icono
-              nombre={icono}
-              tamano={grande ? 34 : 22}
-              color={v6.colores.apoyo}
-              grosor={1.7}
-            />
-          )}
+          <Dibujo nombre={dibujo} tamano={LADO_DIBUJO[variante]} />
           {textoSinFoto ? <Text style={estilos.textoSinFoto}>{textoSinFoto}</Text> : null}
         </View>
       )}
@@ -124,10 +111,12 @@ export function PortadaInmueble({
 
 const estilos = StyleSheet.create({
   anchoCompleto: { width: '100%' },
-  base: { overflow: 'hidden', backgroundColor: v5.colores.segmentoFondo },
+  base: { overflow: 'hidden', backgroundColor: v6.colores.gris },
   textoSinFoto: { ...tipografiaV6.apoyo, marginTop: 6, color: v6.colores.apoyo },
   marcador: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });
+
+const LADO_DIBUJO: Record<VariantePortada, number> = { miniatura: 46, cuadro: 64, grande: 150 };
 
 const FORMAS: Record<VariantePortada, StyleProp<ViewStyle>> = {
   miniatura: { width: 56, height: 56, borderRadius: 14, flexShrink: 0 },

@@ -1,6 +1,6 @@
-import { CampanaAlertas } from '@/componentes/alertas/CampanaAlertas';
+import { CampanaAlertas } from '@/componentes/v6/alertas/CampanaAlertas';
 import { useAvisoVinculacionPendiente } from '@/componentes/inquilino/PortalInquilino';
-import { AvisoSinConexion } from '@/componentes/v5/AvisoSinConexion';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { SinContrato, useArrastrarInquilino } from '@/componentes/v6/inquilino/Compartido';
 import { InicioContrato } from '@/componentes/v6/inquilino/InicioContrato';
@@ -41,7 +41,7 @@ export default function MiPanel() {
         <CabeceraMomento
           tema="ambar"
           raiz={saludo}
-          derecha={<CampanaAlertas rol="inquilino" variante="pildora" />}
+          derecha={<CampanaAlertas rol="inquilino" />}
         />
       }
     >

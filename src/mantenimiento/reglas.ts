@@ -47,14 +47,6 @@ export function segmentoDeEstado(estado: EstadoSolicitud): SegmentoSolicitudes {
   return estado === 'RESUELTO' ? 'resueltas' : 'abiertas';
 }
 
-export function contarSegmentos(
-  solicitudes: readonly { estado: EstadoSolicitud }[],
-): Record<SegmentoSolicitudes, number> {
-  const cuenta = { abiertas: 0, resueltas: 0 };
-  for (const s of solicitudes) cuenta[segmentoDeEstado(s.estado)] += 1;
-  return cuenta;
-}
-
 export function filtrarSegmento<T extends { estado: EstadoSolicitud }>(
   solicitudes: readonly T[],
   segmento: SegmentoSolicitudes,

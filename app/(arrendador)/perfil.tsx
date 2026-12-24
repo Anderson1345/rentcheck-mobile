@@ -9,16 +9,16 @@ import type { PerfilArrendador } from '@/api/perfil';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
+import { EstadoMensaje } from '@/componentes/v6/EstadoMensaje';
 import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { Dato } from '@/componentes/v6/Listas';
 import { Pantalla } from '@/componentes/v6/Pantalla';
-import { useVolver } from '@/componentes/v5/PantallaV5';
-import { TarjetaLlave } from '@/componentes/v5/TarjetaLlave';
+import { useVolver } from '@/componentes/navegacion/useVolver';
+import { TarjetaLlave } from '@/componentes/v6/TarjetaLlave';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { useActualizarPerfil, usePerfil, useSubirFotoCedula } from '@/consultas/perfil';
@@ -37,7 +37,7 @@ export default function MiPerfil() {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} bajada={BAJADA} onVolver={volver} />}>
         {isPending ? (
-          <EsqueletoV2 filas={3} />
+          <Esqueleto filas={3} />
         ) : error instanceof ErrorApi && error.status === 404 ? (
           <EstadoMensaje titulo="No encontrado" mensaje="No pudimos encontrar tu perfil.">
             <Boton titulo="Reintentar" variante="secundario" onPress={() => void refetch()} />

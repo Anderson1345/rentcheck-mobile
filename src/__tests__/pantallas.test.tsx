@@ -40,7 +40,7 @@ import { fuentes } from '../tema';
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }),
-  useLocalSearchParams: () => ({ correo: 'marta@ejemplo.com' }),
+  useLocalSearchParams: () => ({}),
   useFocusEffect: () => undefined,
 }));
 jest.mock(
@@ -59,10 +59,6 @@ jest.mock('../api/cliente', () => ({
 }));
 
 // El giro del indicador es un bucle de Animated infinito: en la prueba se dibuja quieto.
-jest.mock('../componentes/Indicador', () => {
-  const { View } = jest.requireActual('react-native');
-  return { Indicador: () => <View accessibilityLabel="Cargando" /> };
-});
 
 const FAMILIAS = new Set<string>(Object.values(fuentes));
 const clientes: QueryClient[] = [];

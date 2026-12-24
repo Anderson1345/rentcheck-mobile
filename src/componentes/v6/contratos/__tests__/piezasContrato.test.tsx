@@ -8,9 +8,11 @@ import { Opciones } from '../../Opciones';
 import { FilaContrato } from '../FilaContrato';
 import { HojaContrato } from '../HojaContrato';
 import { Plazo } from '../Plazo';
+import { vibrarExito } from '../../vibrar';
 import { LineaResultado, ResultadoAccion } from '../ResultadoAccion';
 
 const mockBack = jest.fn();
+jest.mock('../../vibrar', () => ({ vibrarExito: jest.fn() }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: mockBack, canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: 'c1' }),
@@ -94,13 +96,14 @@ it('Opciones: una marcada, anunciada como tal, y avisa cuál se tocó', async ()
   expect(onElegir).toHaveBeenCalledWith('b');
 });
 
-it('ResultadoAccion: dice qué quedó y vuelve al contrato', async () => {
+it('ResultadoAccion: vibra una vez, dice qué quedó y vuelve al contrato', async () => {
   const raiz = await montar(
     <ResultadoAccion dibujo="subir" titulo="Quedó la subida">
       <LineaResultado>Subió 4 %.</LineaResultado>
     </ResultadoAccion>,
   );
   expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Quedó la subida', 'Subió 4 %.']));
+  expect(vibrarExito).toHaveBeenCalledTimes(1);
   const boton = raiz.root.findAll(
     (n) => n.props.accessibilityLabel === 'Volver al contrato' && n.props.onPress,
   )[0];

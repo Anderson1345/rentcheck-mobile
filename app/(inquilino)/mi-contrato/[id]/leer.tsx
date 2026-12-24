@@ -9,7 +9,7 @@ import { ordenarDocumentos } from '@/componentes/contratos/LecturaContrato';
 import { useVerDocumento } from '@/componentes/contratos/useVerDocumento';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { HojaContrato } from '@/componentes/v6/contratos/HojaContrato';

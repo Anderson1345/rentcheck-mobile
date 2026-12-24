@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { FotosPorZona, textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
 import { AvisoV6 } from '@/componentes/v6/Listas';

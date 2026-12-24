@@ -27,7 +27,6 @@ import {
 } from '../../utilidades/adjuntoSolicitud';
 import { BorradorIdempotente } from '../../utilidades/borradorIdempotente';
 import {
-  contarSegmentos,
   FRASE_ESTADO,
   filtrarSegmento,
   MAXIMO_DESCRIPCION,
@@ -346,7 +345,7 @@ describe('reglas de la solicitud', () => {
     });
   });
 
-  it('segmentos: abiertas (pendiente y en proceso) y resueltas, con contadores', () => {
+  it('segmentos: abiertas (pendiente y en proceso) y resueltas', () => {
     const lista = [
       { id: '1', estado: 'PENDIENTE' },
       { id: '2', estado: 'EN_PROCESO' },
@@ -356,7 +355,6 @@ describe('reglas de la solicitud', () => {
     expect(segmentoDeEstado('PENDIENTE')).toBe('abiertas');
     expect(segmentoDeEstado('EN_PROCESO')).toBe('abiertas');
     expect(segmentoDeEstado('RESUELTO')).toBe('resueltas');
-    expect(contarSegmentos(lista)).toEqual({ abiertas: 3, resueltas: 1 });
     expect(filtrarSegmento(lista, 'abiertas').map((s) => s.id)).toEqual(['1', '2', '4']);
     expect(filtrarSegmento(lista, 'resueltas').map((s) => s.id)).toEqual(['3']);
   });

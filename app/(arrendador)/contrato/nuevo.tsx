@@ -19,11 +19,11 @@ import {
   soltarEntrega,
 } from '@/asistente/memoria';
 import { ejemploDeContrato } from '@/asistente/sugerencias';
-import { EsqueletoCarga } from '@/componentes/EsqueletoCarga';
-import { EstadoMensaje } from '@/componentes/EstadoMensaje';
-import { PantallaConectando } from '@/componentes/PantallaConectando';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { EstadoMensaje } from '@/componentes/v6/EstadoMensaje';
+import { PantallaConectando } from '@/componentes/v6/PantallaConectando';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -620,7 +620,7 @@ export default function NuevoContrato() {
             }}
           />
         ) : (
-          <EsqueletoCarga filas={3} />
+          <Esqueleto filas={3} />
         )}
       </Pantalla>
     );

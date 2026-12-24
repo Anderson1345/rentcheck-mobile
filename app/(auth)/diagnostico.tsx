@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api, ErrorApi } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
-import { PantallaConectando } from '@/componentes/PantallaConectando';
+import { PantallaConectando } from '@/componentes/v6/PantallaConectando';
 import { SoloDesarrollo } from '@/componentes/SoloDesarrollo';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { AvisoIngreso } from '@/componentes/v6/acceso/AvisoIngreso';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';

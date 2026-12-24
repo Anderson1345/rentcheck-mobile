@@ -5,7 +5,7 @@ import { mesYAnio } from '../../../contratos/presentacion';
 import { claveCachePortada } from '../../../inmuebles/claveImagen';
 import { ETIQUETA_TIPO_UNIDAD } from '../../../inmuebles/etiquetas';
 import { compararFechas } from '../../../utilidades/fechas';
-import { EstadoVacio } from '../../v5/EstadoVacio';
+import { EstadoVacio } from '../EstadoVacio';
 import { Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { dibujoDeUnidad } from '../lugares';

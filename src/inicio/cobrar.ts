@@ -4,9 +4,6 @@
 import type { PeriodoCuenta } from '../api/contratos';
 import { nombreDelMes, plural, textoDias } from '../panel/presentacion';
 
-export const textoContratosVencidos = (contratos: number) =>
-  `${contratos} ${plural(contratos, 'contrato', 'contratos')} con saldo vencido`;
-
 /** El servidor entrega como máximo 50: se avisa cuando hay más. */
 export const textoTope = (contratos: number, mostrados: number): string | null =>
   contratos > mostrados ? `Se muestran los ${mostrados} que más deben` : null;

@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 import type { PagoRespuesta } from '@/api/pagos';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
-import { EsqueletoV2 } from '@/componentes/v2/EsqueletoV2';
-import { ErrorConReintento } from '@/componentes/v5/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v5/EstadoVacio';
-import { useVolver } from '@/componentes/v5/PantallaV5';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { Burbuja } from '@/componentes/v6/Burbuja';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -105,7 +105,7 @@ export default function Enviado() {
           lista.data === undefined && !lista.isPending ? (
             <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
           ) : (
-            <EsqueletoV2 filas={3} />
+            <Esqueleto filas={3} />
           )
         ) : (
           <ErrorConReintento error={pagos.error} onReintentar={() => void pagos.refetch()} />

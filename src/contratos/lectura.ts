@@ -3,11 +3,8 @@
 
 import type {
   ContratoResumen,
-  EstadoPagoContratoApi,
   TipoDocumentoContrato,
 } from '../api/contratos';
-import { ESTADOS_CONTRATO } from '../componentes/estados';
-import type { TonoEstado } from '../tema';
 
 /** Los grupos con los que puede llegar un enlace a la lista (`?filtro=`). */
 export type FiltroContratos =
@@ -63,18 +60,6 @@ export function buscarContratos(contratos: ContratoResumen[], texto: string): Co
   );
 }
 
-export interface EstadoFila {
-  texto: string;
-  tono: TonoEstado;
-}
-
-/** Texto y tono de cada estado de pago guardado: el Record obliga a cubrir todos los valores del enum. */
-export const ESTADO_PAGO_FILA: Record<EstadoPagoContratoApi, EstadoFila> = {
-  AL_DIA: { texto: 'Al día', tono: 'exito' },
-  EN_MORA: { texto: 'En mora', tono: 'peligro' },
-  PENDIENTE: { texto: 'Pendiente', tono: 'advertencia' },
-};
-
 export const ETIQUETA_DOCUMENTO: Record<TipoDocumentoContrato, string> = {
   CONTRATO_ORIGINAL: 'Contrato original',
   OTROSI_INCREMENTO: 'Otrosí por incremento',
@@ -115,23 +100,4 @@ export function avanceContrato(
     fraccion: transcurridos / total,
     diasRestantes: Math.max(0, numeroDeDia(fin) - numeroDeDia(hoy)),
   };
-}
-
-export const textoDiasRestantes = (dias: number) =>
-  dias === 1 ? '1 día restante' : `${dias} días restantes`;
-
-/**
- * Chip de la cabecera: el estado del contrato y, si está activo (o si debe aunque esté cerrado), su estado
- * de pago guardado: "Activo · Al día", "Finalizado · En mora", "Programado".
- */
-export function textoChipContrato(
-  estado: keyof typeof ESTADOS_CONTRATO,
-  estadoPago: EstadoPagoContratoApi | undefined,
-): string {
-  const base = ESTADOS_CONTRATO[estado].etiqueta;
-  if (!estadoPago || estado === 'PROGRAMADO') return base;
-  if (estado === 'ACTIVO' || estadoPago === 'EN_MORA') {
-    return `${base} · ${ESTADO_PAGO_FILA[estadoPago].texto}`;
-  }
-  return base;
 }

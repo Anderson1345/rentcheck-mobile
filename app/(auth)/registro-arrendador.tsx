@@ -10,6 +10,7 @@ import { CampoTexto } from '@/componentes/CampoTexto';
 import { useEnvioExclusivo } from '@/componentes/v6/acceso/useEnvioExclusivo';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 
@@ -35,10 +36,8 @@ export default function RegistroArrendador() {
       const respuesta = await registrarArrendador(datos);
       if (requiereVerificacion(respuesta)) {
         // Con correo activo el servidor no entrega token: no se inicia sesión.
-        router.replace({
-          pathname: '/verifica-correo',
-          params: { correo: respuesta.correo, rol: 'arrendador' },
-        });
+        guardarCorreoEnCurso(respuesta.correo);
+        router.replace({ pathname: '/verifica-correo', params: { rol: 'arrendador' } });
         return;
       }
       await iniciarSesion(respuesta);
