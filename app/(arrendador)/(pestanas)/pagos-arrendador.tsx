@@ -8,6 +8,7 @@ import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Fila } from '@/componentes/v6/Listas';
 import { MesAMes } from '@/componentes/v6/pagos/MesAMes';
 import { NoCoinciden } from '@/componentes/v6/pagos/NoCoinciden';
+import { PartesPorAtender } from '@/componentes/v6/reparto/PartesPorAtender';
 import { ServiciosPorConfirmar } from '@/componentes/v6/servicios/PorConfirmar';
 import { PorRevisar } from '@/componentes/v6/pagos/PorRevisar';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -67,6 +68,7 @@ export default function PagosArrendador() {
       <PorRevisar consulta={porRevisar} />
       <NoCoinciden desacuerdos={panel?.pendientes.desacuerdos_abiertos} />
       <ServiciosPorConfirmar servicios={panel?.pendientes.servicios_por_confirmar} />
+      <PartesPorAtender pendientes={panel?.pendientes} />
       {panel && panel.ocupacion.ocupadas > 0 ? (
         <Boton
           testID="ya-me-pagaron"

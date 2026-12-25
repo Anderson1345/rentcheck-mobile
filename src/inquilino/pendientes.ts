@@ -3,7 +3,9 @@
 import type { ContratoInquilinoResumen } from '../api/inquilino';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
 import { conMayuscula, mesDelPeriodo } from '../pagos/presentacion';
+import { textoServicio } from '../servicios/textos';
 import { centavosAPesosTexto } from '../utilidades/dinero';
+import { formatearFechaLarga } from '../utilidades/fechas';
 
 export interface PendienteInquilino {
   clave: string;
@@ -15,6 +17,26 @@ export interface PendienteInquilino {
   /** Cómo se dice cuando es lo primero del inicio. */
   franja: { titulo?: string; bajada?: string; cifra?: { frase: string; valor: string; explicacion?: string }; boton: string };
 }
+
+export interface ParteDelInicio {
+  facturaId: string;
+  dibujo: NombreDibujo;
+  titulo: string;
+  detalle: string;
+}
+
+/** Su parte de los recibos que se reparten. Va después del arriendo del mes: no lo desplaza. */
+export const partesPorDar = (
+  contrato: Pick<ContratoInquilinoResumen, 'pendientes'>,
+): ParteDelInicio[] =>
+  (contrato.pendientes?.partes_por_dar?.elementos ?? []).map((p) => ({
+    facturaId: p.factura_id,
+    dibujo: textoServicio(p.servicio).dibujo,
+    titulo: `Tu parte ${textoServicio(p.servicio).de}, ${mesDelPeriodo(`${p.mes}-01`)}`,
+    detalle: `Faltan ${centavosAPesosTexto(p.falta_centavos)}${
+      p.vence ? `. El recibo se paga hasta el ${formatearFechaLarga(p.vence)}` : ''
+    }`,
+  }));
 
 export function pendientesDe(
   contrato: Pick<ContratoInquilinoResumen, 'pendientes'>,

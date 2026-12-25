@@ -28,6 +28,8 @@ interface Props {
   error?: string;
   /** Qué se adjunta, para nombrarlo («recibo»). */
   que?: string;
+  /** Sin PDF: donde el servidor solo recibe imágenes. */
+  soloFoto?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export function SelectorComprobante({
   deshabilitado = false,
   error,
   que = 'comprobante',
+  soloFoto = false,
 }: Props) {
   const [preparando, setPreparando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -117,14 +120,18 @@ export function SelectorComprobante({
             deshabilitada={bloqueado}
             onPress={() => void deFoto('galeria')}
           />,
-          <Celda
-            key="pdf"
-            titulo="Subir PDF"
-            dibujo="recibosolo"
-            fondo={v6.colores.menta}
-            deshabilitada={bloqueado}
-            onPress={() => void dePdf()}
-          />,
+          ...(soloFoto
+            ? []
+            : [
+                <Celda
+                  key="pdf"
+                  titulo="Subir PDF"
+                  dibujo="recibosolo"
+                  fondo={v6.colores.menta}
+                  deshabilitada={bloqueado}
+                  onPress={() => void dePdf()}
+                />,
+              ]),
         ]}
       </Cuadricula>
       {valor ? (

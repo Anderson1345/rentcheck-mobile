@@ -40,6 +40,16 @@ export default function LayoutArrendador() {
         <Stack.Screen name="contrato/[id]/anular-recibo" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/servicios" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/quien-paga" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/compartidos" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/compartido" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/regla" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/repartir" options={{ headerShown: false }} />
+        <Stack.Screen name="recibo-compartido/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="recibo-compartido/[id]/repartir" options={{ headerShown: false }} />
+        <Stack.Screen name="recibo-compartido/[id]/parte" options={{ headerShown: false }} />
+        <Stack.Screen name="recibo-compartido/[id]/reclamo" options={{ headerShown: false }} />
+        <Stack.Screen name="recibo-compartido/[id]/pago" options={{ headerShown: false }} />
+        <Stack.Screen name="recibo-compartido/[id]/anular" options={{ headerShown: false }} />
         <Stack.Screen name="tus-datos" options={{ headerShown: false }} />
         <Stack.Screen name="perfil" options={{ headerShown: false }} />
         <Stack.Screen name="asistente-arrendador" options={{ headerShown: false }} />

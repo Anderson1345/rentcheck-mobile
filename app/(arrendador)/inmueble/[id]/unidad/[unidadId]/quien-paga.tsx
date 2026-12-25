@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -16,8 +16,11 @@ import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { GrupoCampos } from '@/componentes/v6/Formulario';
+import { Fila } from '@/componentes/v6/Listas';
 import { BarraOpciones, OpcionConCirculo } from '@/componentes/v6/Opciones';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { rutaServicioCompartido } from '@/componentes/v6/reparto/rutas';
+import { Apoyo } from '@/componentes/v6/Textos';
 import { useServicios } from '@/consultas/servicios';
 import { useEnvio } from '@/consultas/useEnvio';
 import { mesYAnio, nombreDelMes } from '@/panel/presentacion';
@@ -74,6 +77,7 @@ function Formulario({
 }) {
   // Lo que se está escogiendo no cambia si la consulta se vuelve a pedir.
   const [{ servicio, actual, proximos }] = useState(inicial);
+  const router = useRouter();
   const envio = useEnvio('arrendador');
   const [mesActual] = useState(() => hoyBogota().slice(0, 7));
   const [modo, setModo] = useState<ModoServicio | null>(actual?.modo ?? null);
@@ -159,6 +163,17 @@ function Formulario({
           autoCapitalize="characters"
           maxLength={40}
         />
+      ) : null}
+      {actual?.modo === 'SE_REPARTE' ? (
+        <Fila
+          testID="como-se-reparte"
+          dibujo="regla"
+          titulo="Cómo se reparte"
+          detalle="La regla y los recibos, en el inmueble"
+          onPress={() => router.push(rutaServicioCompartido(inmuebleId, servicio))}
+        />
+      ) : modo === 'SE_REPARTE' ? (
+        <Apoyo>Después de guardar, di cómo se reparte en el inmueble, en «Recibos que se reparten».</Apoyo>
       ) : null}
       <GrupoCampos
         titulo="¿Desde qué mes?"

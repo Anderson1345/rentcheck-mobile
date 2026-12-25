@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 
 import {
   type DatosFactura,
@@ -44,6 +44,17 @@ export function useServicios(inmuebleId: string, unidadId: string) {
     queryFn: () => obtenerServicios(inmuebleId, unidadId),
     staleTime: FRESCO_MS,
     enabled: inmuebleId !== '' && unidadId !== '',
+  });
+}
+
+/** Los de varias unidades a la vez: para saber cuáles reparten un recibo. */
+export function useServiciosDeUnidades(inmuebleId: string, unidadIds: readonly string[]) {
+  return useQueries({
+    queries: unidadIds.map((unidadId) => ({
+      queryKey: clavesServicios.deUnidad(unidadId),
+      queryFn: () => obtenerServicios(inmuebleId, unidadId),
+      staleTime: FRESCO_MS,
+    })),
   });
 }
 

@@ -32,6 +32,7 @@ import { Esqueleto } from '../Esqueleto';
 import { EstadoVacio } from '../EstadoVacio';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Cuerpo } from '../Textos';
+import { rutaCompartido, rutaMiParte, rutaServicioCompartido } from '../reparto/rutas';
 import { type Arriendo, rutaArriendo } from './ConArriendo';
 import { quienDijo, TarjetaRecibo } from './TarjetaRecibo';
 
@@ -108,12 +109,20 @@ export function DetalleServicio({ arriendo }: { arriendo: Arriendo }) {
       pie={
         sube && s.facturas.length === 0 ? (
           <Boton testID="subir-recibo" titulo="Subir el recibo" icono="camara" onPress={subir} />
+        ) : s.modo === 'SE_REPARTE' && arriendo.inmuebleId !== null ? (
+          <Boton
+            testID="ver-compartido"
+            titulo="Recibos que se reparten"
+            detalle="Para subir uno o cambiar la regla"
+            onPress={() => router.push(rutaServicioCompartido(arriendo.inmuebleId!, servicio, mes))}
+          />
         ) : undefined
       }
     >
       <Cuerpo>{explicacion(s, arriendo)}</Cuerpo>
       {s.facturas.map((f) => (
         <TarjetaRecibo key={f.id} factura={f} rol={rol} otra={otra} renovar={() => renovar(f.id)}>
+          {f.compartida ? <VerReparto factura={f} arriendo={arriendo} /> : null}
           {loManeja(rol, f, s.modo) ? (
             <Acciones factura={f} arriendo={arriendo} mes={mes} />
           ) : null}
@@ -145,6 +154,26 @@ function explicacion(s: ServicioAlDia, { rol, otra }: Arriendo): string {
   return s.facturas.length === 0
     ? `${paga} ${con} a la empresa. Nadie ha subido el recibo de este mes; eso no quiere decir que se deba.`
     : `${paga} ${con} a la empresa.`;
+}
+
+function VerReparto({ factura: f, arriendo }: { factura: FacturaServicio; arriendo: Arriendo }) {
+  const router = useRouter();
+  const { rol, contratoId, inmuebleId } = arriendo;
+  return (
+    <Boton
+      testID={`ver-reparto-${f.id}`}
+      variante="secundario"
+      titulo={rol === 'arrendador' ? 'Ver cómo va el reparto' : 'Ver mi parte'}
+      detalle={rol === 'arrendador' ? 'Quién ya dio la suya' : 'Y de dónde sale'}
+      onPress={() =>
+        router.push(
+          rol === 'arrendador'
+            ? rutaCompartido(f.id, null, { ...(inmuebleId ? { inmuebleId } : {}), mes: f.mes })
+            : rutaMiParte(contratoId, f.id),
+        )
+      }
+    />
+  );
 }
 
 /** Lo que se puede hacer con un recibo según cómo va. */

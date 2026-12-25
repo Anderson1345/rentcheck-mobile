@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { ErrorApi, sanearCausa } from '@/api/cliente';
@@ -197,6 +197,20 @@ export default function DetalleInmueble() {
           tono={arreglos && textoArreglosAbiertos(arreglos).urgente ? 'rojo' : 'apoyo'}
           onPress={() => router.push('/mantenimiento')}
         />
+        {inmueble.unidades.length > 0 ? (
+          <Fila
+            testID="recibos-compartidos"
+            dibujo="factura"
+            titulo="Recibos que se reparten"
+            detalle="Uno solo para varias unidades"
+            onPress={() =>
+              router.push({
+                pathname: '/inmueble/[id]/compartidos',
+                params: { id },
+              } as unknown as Href)
+            }
+          />
+        ) : null}
         <Fila
           dibujo="contrato"
           titulo="Nuevo contrato"

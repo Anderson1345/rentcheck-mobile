@@ -40,6 +40,8 @@ interface Props {
   onVolver: () => void;
   /** Abre uno que ya está; null si no se sabe cuál. */
   onVerRepetido: (facturaId: string | null) => void;
+  /** Si guardar es solo el primer paso. */
+  tituloGuardar?: string;
   /** En vez de la pantalla de «listo». */
   onListo?: (factura: FacturaServicio) => void;
 }
@@ -59,6 +61,7 @@ export function SubirRecibo({
   arriba,
   onVolver,
   onVerRepetido,
+  tituloGuardar = 'Guardar',
   onListo,
 }: Props) {
   const { rol } = destino;
@@ -233,7 +236,7 @@ export function SubirRecibo({
           ) : (
             <Boton
               testID="guardar-recibo"
-              titulo="Guardar"
+              titulo={tituloGuardar}
               detalle={otra ? `${otra} también lo ve` : undefined}
               icono="visto"
               cargando={envio.enviando}
@@ -372,13 +375,15 @@ export function Listo({
   factura,
   otra,
   onVolver,
+  volverA = 'Volver a Todo al día',
 }: {
   factura: FacturaServicio;
   otra: string | null;
   onVolver: () => void;
+  volverA?: string;
 }) {
   const { con, dibujo } = textoServicio(factura.servicio);
-  const acciones = <Boton titulo="Volver a Todo al día" onPress={onVolver} />;
+  const acciones = <Boton titulo={volverA} onPress={onVolver} />;
   if (factura.estado === 'PAGADO') {
     return (
       <ResultadoAccion

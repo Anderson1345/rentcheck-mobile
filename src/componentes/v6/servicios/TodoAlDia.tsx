@@ -192,6 +192,15 @@ export function TodoAlDia({ arriendo }: { arriendo: Arriendo }) {
             onPress={() => setMes(anterior)}
           />
         ) : null}
+        {rol === 'inquilino' && servicios.some((s) => s.modo === 'SE_REPARTE') ? (
+          <Fila
+            testID="mis-partes"
+            dibujo="factura"
+            titulo="Los recibos que se reparten"
+            detalle="Tu parte de cada uno"
+            onPress={() => router.push(rutaArriendo(arriendo, 'partes'))}
+          />
+        ) : null}
         <Fila
           testID="pagos-y-recibos"
           dibujo="billetes"
@@ -250,6 +259,23 @@ function LoQueSigue({ arriendo, alDia }: { arriendo: Arriendo; alDia: AlDia }) {
             pathname: '/como-pagar',
             params: { contratoId, periodo: `${mes}-01` },
           } as unknown as Href)
+        }
+      />
+    );
+  }
+  const miParte = serviciosDelTablero(alDia).find(
+    (s) => s.modo === 'SE_REPARTE' && s.estado === 'FALTA',
+  );
+  if (!falta && miParte) {
+    return (
+      <Boton
+        testID="ver-mi-parte"
+        titulo={`Ver mi parte ${textoServicio(miParte.servicio).de}`}
+        detalle={
+          miParte.valor_centavos === null ? undefined : centavosAPesosTexto(miParte.valor_centavos)
+        }
+        onPress={() =>
+          router.push(rutaArriendo(arriendo, 'servicio', { servicio: miParte.servicio, mes }))
         }
       />
     );

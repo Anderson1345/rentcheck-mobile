@@ -29,7 +29,9 @@ export type PantallaArriendo =
   | 'subir-recibo'
   | 'pago-recibo'
   | 'anular-recibo'
-  | 'estado-cuenta';
+  | 'estado-cuenta'
+  | 'partes'
+  | 'reclamar';
 
 export const rutaArriendo = (
   { rol, contratoId }: Pick<Arriendo, 'rol' | 'contratoId'>,

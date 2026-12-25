@@ -227,3 +227,30 @@ Hecho. Rutas nuevas: `/contrato/[id]/{al-dia,servicio,subir-recibo,pago-recibo,a
 Rotura a propósito: contar `SIN_RECIBO` como deuda en `resumenDelMes`. La detectaron 3 pruebas de `ea1Servicios` («el tablero › quien arrienda…», «… quien vive ahí…» y «sin recibo no es deuda…»). Revertida.
 
 Pruebas existentes cambiadas: ninguna.
+
+## A9 · El recibo que se reparte
+
+Plan:
+1. Inmueble: fila «Recibos que se reparten» → un servicio por fila, su regla, sus recibos del mes y «Repartir un recibo».
+2. Regla (162): método, pesos por unidad, quien arrienda si entra, desde qué mes. La vista previa la hace el servidor sobre el último recibo.
+3. Repartir (163): subir el recibo con el formulario de A8 y después la vista previa; se envía con su huella y `REPARTO_CAMBIO` la vuelve a pedir. Se puede cambiar solo ese recibo.
+4. Cómo va (164) y la parte de cada quien: recibida, no recibida, pagarle a la empresa, anular.
+5. Reclamo (165): corregir con vista previa o dejarlo igual con explicación.
+6. Quien vive ahí (166, 167): sus partes, de dónde sale, «Ya di mi parte», «Algo no me cuadra» y las reglas. Las rutas usan la factura, no la parte: el id de la parte cambia con cada reparto.
+7. Entradas: tablero, Pagos (por confirmar y reclamos), inicio de quien vive ahí y alertas.
+
+Hecho. Rutas nuevas de quien arrienda: `/inmueble/[id]/{compartidos,compartido,regla,repartir}` y `/recibo-compartido/[id]/{index,repartir,parte,reclamo,pago,anular}`. De quien vive ahí: `/mi-contrato/[id]/{partes,parte,reclamar}`.
+- «Cómo va» (164) no muestra cuánto te han dado ni cuánto falta en pesos: el servidor no da el total recibido y la app no suma. Dice «Te dieron 1 de 2» y quién falta.
+- Sin lectura con IA (163). Solo entran las unidades con «Se reparte» ese mes; las demás salen en «No entran», con el camino para cambiarlo.
+- La vista previa de la regla usa el último recibo real; sin recibo no se inventa. Un cambio de regla vale por defecto desde el mes que viene.
+- Reclamo (165): título neutro con el motivo y «Si lo cambias, queda así», para no decir quién tiene la razón.
+- Quien vive ahí (166) ve de los demás solo «Otra unidad» y su peso, sin nombres ni valores.
+- «Ya di mi parte» no lleva foto: el servidor no la recibe. Los motivos de 167 son los del servidor.
+- No hay recordatorio por WhatsApp de una parte. Las alertas de una parte solo traen el contrato: llevan a la lista.
+
+Roturas a propósito, las dos revertidas:
+1. Dejar enviar con la cuenta anterior a la vista (`Repartir.tsx`): 1 prueba («con un cambio a medio calcular no se puede enviar la cuenta anterior»).
+2. Contar `EN_RECLAMO` como dado (`src/servicios/reparto.ts`): 2 pruebas («separa que te dieron de…» y «en reclamo o con el recibo anulado…»).
+
+Pruebas existentes cambiadas: ninguna.
+Cierre de A9: `tsc` 0, lint limpio, 186 suites y 3681 pruebas en verde, export de Android bien, `expo-doctor` con el mismo aviso de parches (12 paquetes; `package.json` sin tocar).

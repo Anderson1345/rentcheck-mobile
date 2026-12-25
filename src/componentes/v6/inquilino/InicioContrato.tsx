@@ -25,7 +25,7 @@ import { useMisPagos } from '../../../consultas/pagos';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
 import { plazoDePago } from '../../../inquilino/miPanel';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
-import { type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
+import { partesPorDar, type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
 import { mientrasTanto } from '../../../pagos/desacuerdo';
 import { primerNombre } from '../../../pagos/presentacion';
 import { diaDePeriodo, montoSugerido } from '../../../pagos/reglas';
@@ -47,6 +47,7 @@ import { AvisoV6, Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { dibujoDeUnidad, type TipoUnidad } from '../lugares';
 import { Grupo, Pantalla } from '../Pantalla';
+import { rutaMiParte } from '../reparto/rutas';
 import { FilaAlDia } from '../servicios/FilaAlDia';
 import { Cuerpo, Monto, Seccion } from '../Textos';
 import { ContratoALaVista } from './Compartido';
@@ -166,6 +167,17 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   const debajo = (
     <>
       <Grupo>
+        {partesPorDar(contrato).map((p) => (
+          <Fila
+            key={p.facturaId}
+            testID={`parte-por-dar-${p.facturaId}`}
+            dibujo={p.dibujo}
+            titulo={p.titulo}
+            detalle={p.detalle}
+            tono="rojo"
+            onPress={() => router.push(rutaMiParte(id, p.facturaId))}
+          />
+        ))}
         {activo ? <FilaAlDia rol="inquilino" contratoId={id} /> : null}
         <Fila
           testID="fila-contrato"

@@ -38,6 +38,8 @@ interface Props {
   contratoId: string;
   otra: string | null;
   onVolver: () => void;
+  /** Cómo se llama a dónde se vuelve. */
+  volverA?: string;
 }
 
 const bajadaDe = (f: FacturaServicio) =>
@@ -55,7 +57,7 @@ function YaNoSePuede({ titulo, onVolver }: { titulo: string; onVolver: () => voi
   );
 }
 
-export function PagarRecibo({ factura, rol, contratoId, otra, onVolver }: Props) {
+export function PagarRecibo({ factura, rol, contratoId, otra, onVolver, volverA }: Props) {
   const envio = useEnvio(rol);
   const [hoy] = useState(() => hoyBogota());
   const [cuando, setCuando] = useState<Cuando>('HOY');
@@ -64,7 +66,7 @@ export function PagarRecibo({ factura, rol, contratoId, otra, onVolver }: Props)
   const [error, setError] = useState<string | undefined>();
   const [listo, setListo] = useState<FacturaServicio | null>(null);
 
-  if (listo) return <Listo factura={listo} otra={otra} onVolver={onVolver} />;
+  if (listo) return <Listo factura={listo} otra={otra} onVolver={onVolver} volverA={volverA} />;
   if (factura.anulada_en) return <YaNoSePuede titulo="Este recibo está anulado" onVolver={onVolver} />;
   if (factura.estado === 'PAGADO') {
     return <YaNoSePuede titulo="Ya está anotado que se pagó" onVolver={onVolver} />;
