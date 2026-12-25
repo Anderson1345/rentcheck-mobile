@@ -4,6 +4,7 @@
 // obsoleto /solicitudes-mantenimiento/mias NO se usa.
 
 import { api, TIMEOUT_SUBIDA_VIDEO_MS } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 import { TAMANO_MAXIMO_ADJUNTO_BYTES, type AdjuntoElegido } from '../utilidades/adjuntoSolicitud';
 
@@ -11,11 +12,20 @@ export type UrgenciaSolicitud = components['schemas']['UrgenciaMantenimiento'];
 export type EstadoSolicitud = components['schemas']['EstadoSolicitudMantenimiento'];
 export type TipoAdjunto = components['schemas']['TipoAdjunto'];
 /** Una solicitud como la ve el inquilino (lista y detalle): sin unidad ni inmueble. */
-export type SolicitudInquilino = components['schemas']['SolicitudInquilinoDto'];
+export type SolicitudInquilino = ConServidorViejo<
+  components['schemas']['SolicitudInquilinoDto'],
+  'resuelta_en'
+>;
 /** Respuesta 201 de POST /solicitudes-mantenimiento. */
-export type SolicitudCreada = components['schemas']['SolicitudCreadaDto'];
+export type SolicitudCreada = ConServidorViejo<
+  components['schemas']['SolicitudCreadaDto'],
+  'resuelta_en'
+>;
 /** Una solicitud como la ve el arrendador: con su unidad, inmueble e inquilino (E8-B). */
-export type SolicitudArrendador = components['schemas']['SolicitudArrendadorDto'];
+export type SolicitudArrendador = ConServidorViejo<
+  components['schemas']['SolicitudArrendadorDto'],
+  'resuelta_en'
+>;
 
 /** Las solicitudes del contrato indicado, de la más reciente a la más antigua (orden del servidor). */
 export const listarMisSolicitudes = (contratoId: string) =>

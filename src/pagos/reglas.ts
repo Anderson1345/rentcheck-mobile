@@ -77,6 +77,7 @@ const TEXTO_MOTIVO: Record<Exclude<MotivoRechazoPago, 'OTRO'>, string> = {
   MONTO_NO_COINCIDE: 'El monto no coincide',
   PAGO_NO_VISIBLE: 'No se ve el pago',
   COMPROBANTE_ILEGIBLE: 'El comprobante no se lee',
+  EFECTIVO_NO_RECIBIDO: 'Dice que no recibió la plata',
 };
 
 /**
@@ -89,7 +90,7 @@ export function textoMotivoRechazo(
 ): { motivo: string | null; mensaje: string | null } {
   const limpio = mensaje?.trim() ? mensaje.trim() : null;
   return {
-    motivo: motivo && motivo !== 'OTRO' ? TEXTO_MOTIVO[motivo] : null,
+    motivo: motivo && motivo !== 'OTRO' ? (TEXTO_MOTIVO[motivo] ?? null) : null,
     mensaje: limpio,
   };
 }

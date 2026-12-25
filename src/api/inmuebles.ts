@@ -28,7 +28,8 @@ export interface UnidadInmueble {
   /** Centavos (entero). La unidad principal nace con 0. */
   canon_base_centavos: number;
   ocupantes_maximos: number | null;
-  acepta_mascotas: boolean;
+  /** null: nadie lo ha dicho todavía. */
+  acepta_mascotas: boolean | null;
   uso_permitido: UsoPermitido;
   /** URL firmada (expira en 1 hora) o null. Nunca se guarda. */
   foto_principal_url: string | null;
@@ -42,7 +43,8 @@ export interface Inmueble {
   ciudad: string;
   /** 1 a 6, o null si todas las unidades son comerciales. */
   estrato: number | null;
-  matricula_inmobiliaria: string;
+  /** null: nadie la ha dicho todavía. */
+  matricula_inmobiliaria: string | null;
   /** Avalúo catastral en centavos y su año: opcionales, solo los ve el arrendador. */
   avaluo_catastral_centavos?: number | null;
   avaluo_anio?: number | null;

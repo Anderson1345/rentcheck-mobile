@@ -4,12 +4,16 @@
 // recurso de nuevo. Las listas que se guardan en la caché de consultas ya van sin ella (ver `sinUrl*`).
 
 import { api } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
 export type Recibo = components['schemas']['ReciboRespuestaDto'];
-export type PagoConRecibo = components['schemas']['PagoConReciboDto'];
+export type PagoConRecibo = ConServidorViejo<components['schemas']['PagoConReciboDto'], 'concepto'>;
 export type ReciboEnLista = components['schemas']['ReciboEnListaDto'];
-export type PazYSalvo = components['schemas']['PazYSalvoRespuestaDto'];
+export type PazYSalvo = ConServidorViejo<
+  components['schemas']['PazYSalvoRespuestaDto'],
+  'alcance' | 'grupos'
+>;
 
 /** Lo que se puede guardar en la caché de consultas: lo mismo, sin la URL firmada. */
 export type ReciboVista = Omit<Recibo, 'url_firmada'>;

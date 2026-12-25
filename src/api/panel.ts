@@ -3,14 +3,25 @@
 // mora, tendencia, pendientes) y la app lo muestra: no recalcula nada. 401 con otro rol o sin sesión.
 
 import { api } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
-export type PanelArrendador = components['schemas']['PanelArrendadorDto'];
+export type PanelArrendador = Omit<
+  ConServidorViejo<components['schemas']['PanelArrendadorDto'], 'ultimos_12_meses'>,
+  'pendientes'
+> & { pendientes: PendientesPanel };
 export type RecaudoPanel = components['schemas']['RecaudoPanelDto'];
 export type OcupacionPanel = components['schemas']['OcupacionPanelDto'];
 export type MoraPanel = components['schemas']['MoraPanelDto'];
 export type TendenciaMes = components['schemas']['TendenciaMesDto'];
-export type PendientesPanel = components['schemas']['PendientesPanelDto'];
+export type PendientesPanel = ConServidorViejo<
+  components['schemas']['PendientesPanelDto'],
+  | 'contratos_por_decidir'
+  | 'desacuerdos_abiertos'
+  | 'partes_por_confirmar'
+  | 'reclamos_de_partes'
+  | 'servicios_por_confirmar'
+>;
 export type ContratoPendiente = components['schemas']['ContratoPendienteDto'];
 export type IncrementoDisponible = components['schemas']['IncrementoDisponibleDto'];
 // B0.7-B: ocupación por unidad e ingresos por inmueble (los usa la pestaña Inmuebles, R2-A).

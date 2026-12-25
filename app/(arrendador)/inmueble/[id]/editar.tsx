@@ -46,7 +46,7 @@ function Datos({
       valoresIniciales={{
         direccion: inmueble.direccion,
         ciudad: inmueble.ciudad,
-        matricula_inmobiliaria: inmueble.matricula_inmobiliaria,
+        matricula_inmobiliaria: inmueble.matricula_inmobiliaria ?? '',
         estrato: inmueble.estrato,
         avaluoCentavos: inmueble.avaluo_catastral_centavos ?? null,
         avaluoAnio: inmueble.avaluo_anio == null ? '' : String(inmueble.avaluo_anio),

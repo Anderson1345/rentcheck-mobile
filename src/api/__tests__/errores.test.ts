@@ -23,7 +23,7 @@ describe('diccionario de errores', () => {
 
 describe('mensajeDeError', () => {
   it('usa el diccionario según el código de la API', () => {
-    const error = new ErrorApi({ status: 404, codigo: 'NO_ENCONTRADO', mensaje: 'Cannot GET /x' });
+    const error = new ErrorApi({ status: 404, codigo: 'NO_ENCONTRADO', mensaje: 'El pago no existe.' });
     expect(mensajeDeError(error)).toBe(MENSAJES_ERROR.NO_ENCONTRADO);
   });
 

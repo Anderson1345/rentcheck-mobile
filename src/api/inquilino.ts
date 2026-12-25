@@ -30,6 +30,8 @@ export interface ContratoInquilinoResumen {
   inmueble: { direccion: string; ciudad: string };
   /** Solo se calcula con el contrato ACTIVO; null en los demás. */
   estado_pago: EstadoPagoPortal | null;
+  /** Lo que espera respuesta suya. Falta con un servidor viejo. */
+  pendientes?: components['schemas']['PendientesDelInquilinoDto'];
 }
 
 /** Un período del panel (P1-B1). `referencia` es "REF-XXXXX-XXXXX": la misma del estado de cuenta. */
@@ -132,6 +134,9 @@ export interface ContratoInquilinoDetalle {
   aviso_no_renovacion: ResumenAviso;
   fotos_entrega: FotoInventario[];
   fotos_devolucion: FotoInventario[];
+  /** Faltan con un servidor viejo. */
+  origen?: components['schemas']['OrigenContrato'];
+  saldo_anterior?: components['schemas']['SaldoAnteriorDto'] | null;
 }
 
 const ruta = (id: string, parte = '') => `/inquilino/contratos/${encodeURIComponent(id)}${parte}`;
@@ -186,9 +191,12 @@ export interface PerfilInquilino {
   id: string;
   nombre: string;
   cedula: string | null;
-  telefono: string;
+  /** null solo en una cuenta creada sin teléfono. */
+  telefono: string | null;
   correo: string | null;
   foto_cedula_url: string | null;
+  /** Falta con un servidor viejo. */
+  requiere_aceptar_politica?: boolean;
 }
 
 export const obtenerPerfilInquilino = () => api.get<PerfilInquilino>('/inquilino/perfil');

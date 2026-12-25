@@ -169,6 +169,13 @@ const infoNativa: InfoArchivoImpl = async (uri) => {
   return info.exists ? { exists: true, size: info.size } : { exists: false };
 };
 
+/** Baja un archivo con cabeceras propias; por defecto el nativo de expo-file-system. */
+export type DescargarImpl = (
+  url: string,
+  destino: string,
+  opciones: { headers: Record<string, string> },
+) => Promise<{ status: number; uri: string }>;
+
 export interface OpcionesCliente {
   /** Por defecto, EXPO_PUBLIC_API_URL. */
   baseUrl?: string;
@@ -182,6 +189,7 @@ export interface OpcionesCliente {
   subirImpl?: SubirImpl;
   /** Lee existencia y tamaño de un archivo local; por defecto getInfoAsync. */
   infoImpl?: InfoArchivoImpl;
+  descargarImpl?: DescargarImpl;
 }
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -196,6 +204,8 @@ export interface ArchivoSubida {
 /** Opciones por petición. `tiempo`: plazo propio en ms (p. ej. crear un contrato genera el PDF). */
 export interface OpcionesPeticion {
   tiempo?: number;
+  /** Cabeceras extra (p. ej. Idempotency-Key). Authorization, Accept y Content-Type no se pisan. */
+  encabezados?: Record<string, string>;
 }
 
 /**
@@ -258,6 +268,11 @@ export interface ClienteApi {
   put<T = unknown>(ruta: string, cuerpo?: unknown): Promise<T>;
   patch<T = unknown>(ruta: string, cuerpo?: unknown): Promise<T>;
   delete<T = unknown>(ruta: string): Promise<T>;
+  /**
+   * Baja a `destino` un archivo que se pide con el token (los PDF sin URL firmada). Devuelve la uri local;
+   * un error del servidor llega como ErrorApi, igual que en las demás peticiones.
+   */
+  descargar(ruta: string, destino: string): Promise<string>;
 }
 
 function leerCuerpo(texto: string): unknown {
@@ -297,6 +312,8 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
   const ahora = opciones.ahora ?? (() => Date.now());
   const subirImpl = opciones.subirImpl ?? subirNativo;
   const infoImpl = opciones.infoImpl ?? infoNativa;
+  const descargarImpl =
+    opciones.descargarImpl ?? ((url, destino, o) => FileSystem.downloadAsync(url, destino, o));
   const alRecibir401 =
     opciones.alRecibir401 ?? ((tokenEnviado: string) => manejador401(tokenEnviado));
   let ultimaRespuestaEn: number | null = null;
@@ -399,6 +416,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
         ? {}
         : { cuerpo: JSON.stringify(cuerpo), tipoContenido: 'application/json' }),
       tiempo: opciones?.tiempo,
+      encabezados: opciones?.encabezados,
     });
   }
 
@@ -413,6 +431,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
         ? {}
         : { cuerpo: JSON.stringify(cuerpo), tipoContenido: 'application/json' }),
       tiempo: opciones?.tiempo,
+      encabezados: opciones?.encabezados,
     });
   }
 
@@ -519,8 +538,38 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     return contenido as T;
   }
 
+  async function descargar(ruta: string, destino: string): Promise<string> {
+    const token = await obtenerToken();
+    const headers: Record<string, string> = { Accept: 'application/pdf' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    const vencimiento = new Promise<never>((_resolver, rechazar) => {
+      temporizador = setTimeout(() => rechazar(new ErrorTimeout()), TIMEOUT_SUBIDA_MS);
+    });
+    let bajado: { status: number; uri: string };
+    try {
+      bajado = await Promise.race([
+        descargarImpl(`${urlBase()}${ruta}`, destino, { headers }),
+        vencimiento,
+      ]);
+    } catch (causa) {
+      if (causa instanceof ErrorTimeout) throw causa;
+      throw new ErrorSinConexion(causa);
+    } finally {
+      clearTimeout(temporizador);
+    }
+    ultimaRespuestaEn = ahora();
+    if (bajado.status >= 200 && bajado.status < 300) return bajado.uri;
+    // El cuerpo del error quedó escrito en el archivo: se lee y se borra.
+    const texto = await FileSystem.readAsStringAsync(destino).catch(() => '');
+    await FileSystem.deleteAsync(destino, { idempotent: true }).catch(() => undefined);
+    if (bajado.status === 401 && token) alRecibir401(token);
+    throw aErrorApi(bajado.status, leerCuerpo(texto));
+  }
+
   return {
     solicitar,
+    descargar,
     solicitarConEstado,
     subirArchivo,
     get: (ruta) => solicitar('GET', ruta),

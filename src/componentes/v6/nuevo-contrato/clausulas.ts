@@ -53,7 +53,7 @@ export function clausulasNuevas({
     {
       clave: 'inquilino',
       nombre: 'Arrendatario',
-      texto: `${inquilino.nombre}, con cédula ${inquilino.cedula} y celular ${inquilino.telefono}.`,
+      texto: `${inquilino.nombre}, ${inquilino.cedula ? `con cédula ${inquilino.cedula}` : 'sin cédula'} y celular ${inquilino.telefono}.`,
       paso: PASO_NUEVO.INQUILINO,
     },
     {

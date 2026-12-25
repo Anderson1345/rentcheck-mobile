@@ -24,6 +24,7 @@ import {
   siguienteEnCola,
 } from '../../../pagos/presentacion';
 import { efectoDeAprobar, textoMotivoRechazo, validarRechazo } from '../../../pagos/reglas';
+import { aspectoDePago } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -48,13 +49,6 @@ interface Props {
 }
 
 const ocupado = (fase: string) => fase === 'enviando' || fase === 'verificando';
-
-/** Qué se dice encima de la cifra de un pago que ya se resolvió. */
-const FRASE_RESUELTO: Record<string, string> = {
-  APROBADO: 'Pago aprobado',
-  RECHAZADO: 'No aprobaste este pago',
-  REEMPLAZADO: 'Lo reemplazó otro comprobante',
-};
 
 /** Lo que hay que comparar con el banco: fecha, referencia, dónde, teléfono y cuánto falta del mes. */
 function DatosDelPago({ pago }: { pago: PagoRespuesta }) {
@@ -257,7 +251,7 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
         cabecera={
           <CabeceraCifra
             onVolver={alVolver}
-            frase={FRASE_RESUELTO[pago.estado] ?? 'Pago'}
+            frase={aspectoDePago(pago).arrendador}
             cifra={monto}
             explicacion={`${inquilino.nombre}, ${mes}, ${unidad.nombre}`}
           />

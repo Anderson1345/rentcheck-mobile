@@ -78,7 +78,10 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
   } | null>(null);
   const enviando = useRef(false);
   const telefono = useRef<TextInputInstance>(null);
-  const original: ValoresPerfilInquilino = { nombre: perfil.nombre, telefono: perfil.telefono };
+  const original: ValoresPerfilInquilino = {
+    nombre: perfil.nombre,
+    telefono: perfil.telefono ?? '',
+  };
 
   const {
     control,

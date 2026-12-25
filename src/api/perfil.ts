@@ -19,6 +19,8 @@ export interface PerfilArrendador {
   /** URL firmada (1 hora) o null. DOCUMENTO SENSIBLE: nunca se guarda ni se registra. */
   foto_cedula_nit_url: string | null;
   creado_en: string;
+  /** Falta con un servidor viejo. */
+  requiere_aceptar_politica?: boolean;
 }
 
 export const obtenerPerfil = () => api.get<PerfilArrendador>('/arrendadores/perfil');

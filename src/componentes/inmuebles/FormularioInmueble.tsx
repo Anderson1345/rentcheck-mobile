@@ -10,6 +10,7 @@ import {
   type DatosFormularioCrear,
   type DatosFormularioEditar,
   esquemaCrearInmueble,
+  esquemaEditarSinMatricula,
   esquemaEditarInmueble,
 } from '../../inmuebles/esquemas';
 import { Aviso } from '../Aviso';
@@ -70,7 +71,11 @@ export function FormularioInmueble(props: Props) {
   } = useForm<Valores>({
     // En editar el esquema no tiene el uso de la unidad principal: el resto de campos es idéntico.
     resolver: zodResolver(
-      crear ? esquemaCrearInmueble : esquemaEditarInmueble,
+      crear
+        ? esquemaCrearInmueble
+        : valoresIniciales?.matricula_inmobiliaria === ''
+          ? esquemaEditarSinMatricula
+          : esquemaEditarInmueble,
     ) as unknown as Resolver<Valores>,
     defaultValues: {
       direccion: valoresIniciales?.direccion ?? '',

@@ -53,11 +53,11 @@ export const esquemaUnidad = z
     tipo: z.enum(['APARTAMENTO', 'CASA', 'LOCAL', 'PARQUEADERO', 'HABITACION']),
     uso: z.enum(['RESIDENCIAL', 'COMERCIAL']),
     canonCentavos: z
-      .number({ error: 'Escribe el canon base.' })
+      .number({ error: 'Escribe el arriendo.' })
       .int()
       .min(0, 'El canon no puede ser negativo.')
       .nullable()
-      .refine((valor) => valor !== null, 'Escribe el canon base.'),
+      .refine((valor) => valor !== null, 'Escribe el arriendo.'),
     area: z.string(),
     habitaciones: z.string(),
     banos: z.string(),
@@ -116,7 +116,7 @@ export function valoresDeUnidad(u: UnidadInmueble): ValoresUnidad {
     habitaciones: texto(u.numero_habitaciones),
     banos: texto(u.numero_banos),
     ocupantes: texto(u.ocupantes_maximos),
-    mascotas: u.acepta_mascotas,
+    mascotas: u.acepta_mascotas ?? false,
   };
 }
 

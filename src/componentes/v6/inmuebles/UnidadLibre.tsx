@@ -92,7 +92,13 @@ export function UnidadLibre({ libreDesde, anteriores, ...props }: Props) {
       {unidad.uso_permitido === 'RESIDENCIAL' ? (
         <AvisoV6
           dibujo="huella"
-          titulo={unidad.acepta_mascotas ? 'Acepta mascotas' : 'No acepta mascotas'}
+          titulo={
+            unidad.acepta_mascotas === null
+              ? 'Mascotas: sin responder'
+              : unidad.acepta_mascotas
+                ? 'Acepta mascotas'
+                : 'No acepta mascotas'
+          }
           texto={
             unidad.ocupantes_maximos
               ? `Máximo ${unidad.ocupantes_maximos} ${unidad.ocupantes_maximos === 1 ? 'persona' : 'personas'}.`

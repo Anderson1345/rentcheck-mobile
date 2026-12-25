@@ -3,13 +3,46 @@
 // nombre corto; ya no se escriben a mano (B-57, parte de pagos).
 
 import { api, type ArchivoSubida } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
 export type MotivoRechazoPago = components['schemas']['MotivoRechazoPago'];
 /** Un pago con su contrato, unidad, inmueble e inquilino: GET /pagos, /pagos/mios, /pagos/:id y aprobar/rechazar. */
-export type PagoRespuesta = components['schemas']['PagoRespuestaDto'];
+export type PagoRespuesta = ConServidorViejo<
+  components['schemas']['PagoRespuestaDto'],
+  CamposNuevosDelPago
+>;
 /** El pago sin el bloque `contrato`: respuesta 201 de POST /pagos. */
-export type PagoCreado = components['schemas']['PagoCreadoDto'];
+export type PagoCreado = ConServidorViejo<
+  components['schemas']['PagoCreadoDto'],
+  CamposNuevosDelPago
+>;
+type CamposNuevosDelPago =
+  | 'concepto'
+  | 'resuelto_en'
+  | 'situacion'
+  | 'medio'
+  | 'quien_anoto'
+  | 'entregado_por'
+  | 'recibido_por'
+  | 'respuesta_inquilino'
+  | 'respondido_en'
+  | 'respondido_medio'
+  | 'anulado_en'
+  | 'motivo_anulacion'
+  | 'mensaje_anulacion'
+  | 'desacuerdo';
+export type SituacionPago = components['schemas']['SituacionPago'];
+export type MedioPago = components['schemas']['MedioPago'];
+export type ConceptoPago = components['schemas']['ConceptoPago'];
+export type MotivoAnulacionPago = components['schemas']['MotivoAnulacionPago'];
+export type Desacuerdo = components['schemas']['DesacuerdoDto'];
+export type VersionDesacuerdo = components['schemas']['VersionDesacuerdoDto'];
+export type TipoDesacuerdo = components['schemas']['TipoDesacuerdo'];
+export type ResolucionDesacuerdo = components['schemas']['ResolucionDesacuerdo'];
+export type CuerpoAnotarPago = components['schemas']['AnotarPagoDto'];
+export type CuerpoAnularPago = components['schemas']['AnularPagoDto'];
+export type CuerpoResponderPago = components['schemas']['ResponderPagoDto'];
 /** El período que cubre el pago, tal como lo calcula el servidor (null si el cálculo no lo genera). */
 export type PeriodoCuentaPago = components['schemas']['PeriodoCuentaDto'];
 export type CuerpoRechazo = components['schemas']['RechazarPagoDto'];

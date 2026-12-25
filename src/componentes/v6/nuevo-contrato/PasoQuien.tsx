@@ -65,7 +65,7 @@ export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, on
           {elegido ? (
             <View>
               <Dato nombre="Nombre" valor={elegido.nombre} />
-              <Dato nombre="Cédula" valor={elegido.cedula} />
+              <Dato nombre="Cédula" valor={elegido.cedula ?? 'Sin cédula'} />
               <Dato nombre="Celular" valor={elegido.telefono} />
             </View>
           ) : null}
@@ -128,7 +128,7 @@ export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, on
                 titulo={q.nombre}
                 detalle={[
                   deDonde(q.id, contratos),
-                  `Cédula ${q.cedula}`,
+                  q.cedula ? `Cédula ${q.cedula}` : 'Sin cédula',
                   q.vinculado ? 'Ya usa RentCheck' : 'Aún no usa RentCheck',
                 ]
                   .filter(Boolean)

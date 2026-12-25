@@ -8,6 +8,7 @@ import type { TipoUnidad } from './inmuebles';
 import type { TipoPlantilla } from '../contratos/plantilla';
 import type { CuerpoCorregirContrato, CuerpoCorregirInquilino } from '../contratos/correccion';
 import type { CuerpoCrearContrato } from '../contratos/cuerpo';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
 export type EstadoContratoApi =
@@ -17,11 +18,22 @@ export type EstadoContratoApi =
  * Elemento de GET /contratos: el tipo GENERADO (ContratoListaDto, B0.7-C) con un nombre corto. Trae todo
  * lo que usaba la app y además `estado_pago` (el guardado). Las fechas llegan como medianoche UTC.
  */
-export type ContratoResumen = components['schemas']['ContratoListaDto'];
+export type ContratoResumen = ConServidorViejo<
+  components['schemas']['ContratoListaDto'],
+  CamposDeArriendoExistente
+>;
+/** De dónde salió el contrato y, si ya existía, qué se dijo al registrarlo. */
+type CamposDeArriendoExistente =
+  | 'origen'
+  | 'acuerdo'
+  | 'cuentas_desde'
+  | 'saldo_anterior_centavos'
+  | 'termino_meses'
+  | 'ultimo_aumento_previo';
 /** Estado de pago guardado del contrato (AL_DIA, EN_MORA o PENDIENTE). */
 export type EstadoPagoContratoApi = components['schemas']['EstadoPagoContrato'];
 
-export type TipoDocumentoContrato = 'CONTRATO_ORIGINAL' | 'OTROSI_INCREMENTO' | 'OTROSI_PRORROGA';
+export type TipoDocumentoContrato = components['schemas']['TipoDocumentoContrato'];
 export type RolContrato = 'ARRENDADOR' | 'INQUILINO';
 
 export interface IncrementoIpc {
@@ -87,7 +99,7 @@ export interface ContratoDetalle {
   inquilino: {
     id: string;
     nombre: string;
-    cedula?: string;
+    cedula?: string | null;
     telefono?: string;
     /** Solo si el servidor lo envía (la copia del contrato no lo trae hoy). */
     correo?: string | null;
@@ -105,13 +117,19 @@ export interface ContratoDetalle {
   incrementos_ipc?: IncrementoIpc[];
   aviso_no_renovacion?: ResumenAviso;
   terminacion_anticipada?: ResumenTerminacionContrato;
+  /** Un arriendo que ya existía no tiene contrato de RentCheck. Un servidor viejo no manda estos campos. */
+  origen?: ContratoResumen['origen'];
+  acuerdo?: ContratoResumen['acuerdo'];
+  cuentas_desde?: string | null;
+  saldo_anterior_centavos?: number | null;
 }
 
 /** GET /inquilinos: datos que escribió el arrendador. */
 export interface InquilinoFicha {
   id: string;
   nombre: string;
-  cedula: string;
+  /** null si nadie la ha dicho todavía (un arriendo que ya existía). */
+  cedula: string | null;
   telefono: string;
   correo: string | null;
   vinculado: boolean;
@@ -162,6 +180,8 @@ export interface PeriodoCuenta {
 export interface EstadoCuenta {
   estadoPago: 'al_dia' | 'en_mora' | 'pendiente';
   periodos: PeriodoCuenta[];
+  /** Lo que se debía antes de llevar las cuentas aquí; null si no hay. Falta con un servidor viejo. */
+  saldo_anterior?: components['schemas']['SaldoAnteriorDto'] | null;
 }
 
 export const obtenerEstadoCuenta = (id: string) =>

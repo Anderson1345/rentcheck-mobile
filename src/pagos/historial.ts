@@ -8,7 +8,13 @@ interface PagoHistorial {
   periodo: string;
   estado: string;
   creado_en: string;
+  concepto?: string;
+  quien_anoto?: string;
 }
+
+/** Lo que envió la persona por un mes: no cuenta un abono al saldo ni lo que anotó quien arrienda. */
+const esEnvioDelMes = (p: PagoHistorial) =>
+  p.estado !== 'REEMPLAZADO' && p.concepto !== 'SALDO_ANTERIOR' && p.quien_anoto !== 'ARRENDADOR';
 
 export type ElementoHistorial<T> =
   { tipo: 'pago'; pago: T } | { tipo: 'reemplazados'; periodo: string; pagos: T[] };
@@ -61,11 +67,9 @@ export function ordinalDeEnvio<T extends PagoHistorial>(
   pago: T,
   pagos: readonly T[],
 ): string | null {
-  if (pago.estado === 'REEMPLAZADO') return null;
+  if (!esEnvioDelMes(pago)) return null;
   const delMes = pagos
-    .filter(
-      (p) => p.estado !== 'REEMPLAZADO' && p.periodo.slice(0, 10) === pago.periodo.slice(0, 10),
-    )
+    .filter((p) => esEnvioDelMes(p) && p.periodo.slice(0, 10) === pago.periodo.slice(0, 10))
     .sort((a, b) => a.creado_en.localeCompare(b.creado_en));
   const puesto = delMes.findIndex((p) => p.id === pago.id);
   if (puesto === -1 || puesto === delMes.length - 1) return null;

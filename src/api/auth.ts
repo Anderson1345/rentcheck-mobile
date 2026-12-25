@@ -18,18 +18,22 @@ export interface Inquilino {
   id: string;
   nombre: string;
   correo: string | null;
-  telefono: string;
+  /** null solo en una cuenta creada sin teléfono. */
+  telefono: string | null;
   creado_en: string;
 }
 
 export interface RespuestaAutenticacionArrendador {
   access_token: string;
   arrendador: Arrendador;
+  /** Todavía no ha aceptado la política vigente. Falta con un servidor viejo. */
+  requiere_aceptar_politica?: boolean;
 }
 
 export interface RespuestaAutenticacionInquilino {
   access_token: string;
   inquilino: Inquilino;
+  requiere_aceptar_politica?: boolean;
 }
 
 export type RespuestaAutenticacion =

@@ -54,6 +54,13 @@ function momento(
         bajada: `Este comprobante de ${mes} ya no cuenta`,
         dibujo: 'recibosolo',
       };
+    case 'ANULADO':
+      return {
+        tema: 'gris',
+        titulo: `Anularon tu pago de ${mes}`,
+        bajada: 'Ya no cuenta en tus cuentas',
+        dibujo: 'recibosolo',
+      };
     default:
       return {
         tema: 'azulSuave',

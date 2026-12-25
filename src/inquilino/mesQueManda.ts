@@ -40,13 +40,13 @@ export function pagosDelMes(
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
 
-const CASO_DE_ESTADO = {
+const CASO_DE_ESTADO: Record<PeriodoCuenta['estado'], CasoMes> = {
   VENCIDO: 'vencido',
   PARCIAL: 'parcial',
   EN_REVISION: 'en_revision',
   PENDIENTE: 'por_pagar',
   PAGADO: 'pagado',
-} as const;
+};
 
 /**
  * El mes que se muestra en el Inicio. El estado visible es el del período, salvo que el último pago de
@@ -68,7 +68,7 @@ export function mesQueManda(
   ) {
     return { periodo, caso: 'rechazado', pago: ultimo };
   }
-  const caso = CASO_DE_ESTADO[periodo.estado];
+  const caso = CASO_DE_ESTADO[periodo.estado] ?? 'por_pagar';
   const buscado =
     caso === 'en_revision' ? 'PENDIENTE' : caso === 'pagado' ? 'APROBADO' : null;
   const pago = buscado ? (delMes.find((p) => p.estado === buscado) ?? null) : null;

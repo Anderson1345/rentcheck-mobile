@@ -10,8 +10,11 @@ import { BotonDoble, Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { BarraInferior } from '@/componentes/v6/BarraInferior';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraCifra, CabeceraLugar, CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { PapelCierre } from '@/componentes/v6/Cierre';
+import { Contador } from '@/componentes/v6/Contador';
 import { DIBUJOS, type NombreDibujo } from '@/componentes/v6/dibujos';
 import { Dibujo } from '@/componentes/v6/Dibujo';
+import { DosVersiones } from '@/componentes/v6/DosVersiones';
 import { type ClaseVentana, Edificio, LeyendaVentanas, VentanaMes } from '@/componentes/v6/Escena';
 import {
   AvisoV6,
@@ -23,10 +26,13 @@ import {
   Pasos,
   PendientePrincipal,
 } from '@/componentes/v6/Listas';
+import { FacturaCortada } from '@/componentes/v6/FacturaCortada';
+import { EntradaDeHistoria } from '@/componentes/v6/LineaHistoria';
 import { Lugar } from '@/componentes/v6/Lugar';
 import { BarraOpciones, Casilla, Interruptor, OpcionConCirculo } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { PESTANAS_V6_ARRENDADOR, PESTANAS_V6_INQUILINO } from '@/componentes/v6/pestanas';
+import { Tablero } from '@/componentes/v6/Tablero';
 import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { tipografiaV6, v6 } from '@/tema';
 
@@ -46,6 +52,7 @@ function Piezas() {
   const [encendido, setEncendido] = useState(true);
   const [entiendo, setEntiendo] = useState(false);
   const [hoja, setHoja] = useState(false);
+  const [personas, setPersonas] = useState(2);
   const [cargando, setCargando] = useState(false);
   const [arrendador, setArrendador] = useState('panel');
   const [inquilino, setInquilino] = useState('mi-panel');
@@ -169,6 +176,52 @@ function Piezas() {
           <CabeceraMomento tema="ambar" titulo="3 cosas por hacer" bajada="Empieza por la primera" dibujo="llave" raiz="Hola, Rodrigo" />
           <CabeceraLugar tema="cielo" uri={null} dibujo="edificio" titulo="Edificio San Marcos" bajada="6 unidades" />
         </View>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Todo al día</Seccion>
+        <Tablero
+          casillas={[
+            { clave: 'arriendo', dibujo: 'casa', nombre: 'Arriendo', valor: '$1.250.000', estado: 'Pagado', tono: 'verde', onPress: tocar },
+            { clave: 'luz', dibujo: 'bombillo', nombre: 'Luz', valor: '$84.300', estado: 'Falta', tono: 'rojo', onPress: tocar },
+            { clave: 'gas', dibujo: 'gas', nombre: 'Gas', valor: '$38.200', estado: 'Por confirmar', tono: 'azul', onPress: tocar },
+            { clave: 'internet', dibujo: 'internet', nombre: 'Internet', valor: 'Va en el arriendo', estado: 'No le toca', tono: 'gris' },
+          ]}
+        />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Dos versiones</Seccion>
+        <DosVersiones
+          papeles={[
+            { quien: 'Tú dices', cuando: 'Hoy', texto: 'No he recibido esa plata.' },
+            { quien: 'Andrés dice', cuando: 'Ayer', texto: 'La entregué en la portería.' },
+          ]}
+        />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Factura cortada</Seccion>
+        <FacturaCortada
+          titulo="Agua"
+          detalle="Noviembre"
+          total="$210.000"
+          tiras={[
+            { clave: '1', nombre: 'Tú', peso: '2 personas', valor: '$84.000', propia: true },
+            { clave: '2', nombre: 'Otra unidad', peso: '3 personas' },
+          ]}
+        />
+        <Contador nombre="Apto 201" valor={personas} unidad="personas" minimo={1} onCambiar={setPersonas} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Historia y cierre</Seccion>
+        <EntradaDeHistoria dibujo="recibo" cuando="3 de noviembre" titulo="Pagó noviembre" detalle="$1.250.000" onPress={tocar} />
+        <EntradaDeHistoria dibujo="contrato" cuando="1 de enero" titulo="Empezó el arriendo" ultima />
+        <PapelCierre
+          renglones={[{ clave: 'arriendo', dibujo: 'casa', nombre: 'Arriendo', valor: '$1.250.000' }]}
+          sello="Todo pagado"
+        />
       </Grupo>
 
       <Grupo>

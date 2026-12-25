@@ -509,7 +509,7 @@ describe('Nueva unidad', () => {
     await esperar();
     expect(mockPost).not.toHaveBeenCalled();
     const todo = textosDe(raiz).join('|');
-    expect(todo).toContain('Escribe el canon base.');
+    expect(todo).toContain('Escribe el arriendo.');
     expect(todo).toContain('Escribe el área');
   });
 

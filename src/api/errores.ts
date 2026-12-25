@@ -120,7 +120,116 @@ export const MENSAJES_ERROR: Record<string, string> = {
   SOLICITUD_EN_PROCESO: 'Ya hay una solicitud en proceso.',
   IDEMPOTENCY_KEY_INVALIDA: 'No se pudo identificar el envío. Inténtalo de nuevo.',
   IDEMPOTENCY_KEY_REUTILIZADA: 'Este envío ya se había hecho con otros datos. Inténtalo de nuevo.',
+
+  // ---- EA1 ----
+  // Pagos anotados, anulados y en desacuerdo
+  PAGO_POR_REVISAR: 'Ese mes tiene un pago por revisar. Revísalo antes de anotar otro.',
+  POSIBLE_PAGO_DUPLICADO: 'Ya hay un pago por el mismo valor. Si es otro, confírmalo.',
+  PAGO_CUBIERTO_POR_PAZ_Y_SALVO:
+    'Después de este pago salió un paz y salvo: ya no se puede anular.',
+  MOTIVO_NO_CORRESPONDE: 'Ese motivo es solo para pagos en efectivo.',
+  PAGO_NO_ADMITE_RESPUESTA: 'Este pago ya no se puede responder. Mira cómo quedó.',
+  PAGO_YA_RESPONDIDO: 'Este pago ya se respondió.',
+  PAGO_NO_ADMITE_DESACUERDO: 'Aquí solo puedes decir algo de un pago que se anuló.',
+  DESACUERDO_YA_ABIERTO: 'Ya hay un desacuerdo abierto sobre esto. Puedes agregar tu versión.',
+  SIN_DESACUERDO_ABIERTO: 'Ese desacuerdo ya se cerró. Mira cómo quedó.',
+  RESOLUCION_NO_CORRESPONDE: 'Este desacuerdo no se puede cerrar así. Mira cómo está ahora.',
+  VERSION_VACIA: 'Escribe algo o pon una foto.',
+  SIN_SALDO_ANTERIOR: 'Este arriendo no tiene un saldo de antes.',
+  SUPERA_EL_SALDO: 'El abono es mayor que lo que falta del saldo de antes.',
+  SALDO_MENOR_QUE_LO_ABONADO: 'El saldo no puede quedar por debajo de lo que ya se abonó.',
+  SALDO_NO_EDITABLE:
+    'Ya no se puede corregir: hay pagos anotados o quien vive ahí ya entró a su cuenta.',
+
+  // Un arriendo que ya existe
+  LUGAR_REQUERIDO: 'Falta decir cuál es el lugar.',
+  LUGAR_AMBIGUO: 'Escoge una unidad que ya tienes o escribe una nueva, no las dos.',
+  FECHA_INICIO_FUTURA: 'El arriendo ya existe: la fecha en que empezó no puede ser futura.',
+  FECHA_FIN_REQUERIDA: 'En un local o un parqueadero hay que decir hasta cuándo va el arriendo.',
+  CUENTAS_DESDE_INVALIDA:
+    'Las cuentas empiezan un día 1, entre el mes en que empezó el arriendo y el mes que viene.',
+  ULTIMO_AUMENTO_INVALIDO: 'El último aumento va entre el día en que empezó el arriendo y hoy.',
+  ARCHIVO_REQUERIDO: 'Falta la foto o el PDF del contrato.',
+  CONTRATO_NO_ADMITE_APORTADO: 'Este contrato lo hizo RentCheck: su documento ya está guardado.',
+  DEMASIADAS_PAGINAS: 'Ya no caben más archivos en este contrato. Sube un solo PDF.',
+  CEDULA_INQUILINO_REQUERIDA:
+    'Falta la cédula de esta persona. Agrégala en su contrato antes de seguir.',
+  CANON_SUPERA_TOPE_LEGAL: 'El arriendo pasa del tope que da la ley. Revísalo y confírmalo.',
+
+  // Enlaces privados
+  DEMASIADOS_ENLACES: 'Este arriendo ya tiene muchos enlaces vigentes. Anula alguno para crear otro.',
+
+  // Cuenta y datos
+  CONTRASENA_INCORRECTA: 'Esa no es tu contraseña. Escríbela otra vez.',
+  POLITICA_DESACTUALIZADA: 'La política cambió. Léela otra vez antes de aceptarla.',
+  TIENE_CONTRATOS_VIGENTES:
+    'Todavía tienes arriendos en curso o por empezar. Termínalos antes de cerrar la cuenta.',
+  DOCUMENTOS_SIN_GENERAR:
+    'Faltan documentos por terminar. Tu cuenta sigue abierta: inténtalo de nuevo en un rato.',
+
+  // Ficha del lugar
+  ADMINISTRACION_SIN_VALOR: 'Si no hay administración, no lleva valor.',
+  FECHA_FUTURA: 'La foto no puede ser de una fecha que no ha llegado.',
+  LIMITE_DE_FOTOS: 'La ficha ya está llena. Quita una foto para agregar otra.',
+  FOTOS_DESACTUALIZADAS: 'Las fotos cambiaron mientras tanto. Míralas y ordénalas otra vez.',
+  FOTOS_SIN_COPIAR: 'No pudimos copiar las fotos y no quedó ninguna. Inténtalo de nuevo.',
+  INMUEBLE_CON_FACTURAS: 'Este inmueble tiene recibos de servicios guardados y no se puede eliminar.',
+
+  // Avisos al celular
+  GRUPO_NO_APLICA: 'Ese grupo de avisos no es de tu cuenta.',
+
+  // Servicios y facturas
+  MES_PASADO: 'Los meses que ya pasaron no cambian. Escoge este mes o uno que venga.',
+  MES_FUTURO: 'Ese mes todavía no ha llegado.',
+  MES_FUERA_DEL_CONTRATO: 'Ese mes no es de este arriendo.',
+  ADMINISTRACION_NO_SE_REPARTE: 'La administración no se reparte entre unidades.',
+  CONSUMO_INVALIDO: 'El último día del consumo no puede ser antes del primero.',
+  FECHA_DE_PAGO_REQUERIDA: 'Falta decir qué día se pagó.',
+  SERVICIO_NO_CORRESPONDE:
+    'Ese servicio no está para esto en alguna unidad. Mira quién paga cada cosa.',
+  FACTURA_REPETIDA: 'Ese recibo ya está en RentCheck.',
+  POSIBLE_FACTURA_REPETIDA: 'Ya hay un recibo de ese servicio, mes y valor. Si es otro, confírmalo.',
+  FACTURA_YA_PAGADA: 'Este recibo ya estaba anotado como pagado.',
+  FACTURA_ANULADA: 'Este recibo está anulado.',
+  FACTURA_CAMBIO: 'El recibo cambió mientras tanto. Míralo otra vez.',
+  FACTURA_NO_SE_PUEDE_ANULAR: 'Solo puedes anular un recibo que subiste y que no se ha confirmado.',
+  FACTURA_CUBIERTA_POR_PAZ_Y_SALVO:
+    'Después de este recibo salió un paz y salvo completo: ya no se puede anular.',
+
+  // El recibo que se reparte
+  PORCENTAJES_NO_SUMAN_100: 'Los porcentajes tienen que sumar 100.',
+  PERSONAS_INVALIDAS: 'Di cuántas personas viven en cada unidad: 1 o más.',
+  SIN_UNIDADES: 'Escoge al menos una unidad.',
+  AJUSTE_INCOMPLETO: 'Falta decir cómo se reparte y entre quiénes.',
+  SIN_REGLA: 'Primero di cómo se reparte ese servicio.',
+  SIN_PARTICIPANTES: 'Ese mes nadie vivía en las unidades que reparten el recibo.',
+  REPARTO_CAMBIO: 'El reparto cambió desde que lo viste. Míralo otra vez antes de enviarlo.',
+  REPARTO_SIN_CAMBIOS: 'El reparto quedó igual. Cámbialo, o déjalo así y explica por qué.',
+  PARTE_YA_RECIBIDA: 'Esa parte ya está recibida.',
+  PARTE_EN_RECLAMO: 'Esa parte tiene un reclamo. Primero hay que responderlo.',
+  PARTE_SIN_CONFIRMAR: 'Nadie ha dicho que dio esa parte.',
+  PARTE_NO_ESTA_POR_DAR: 'Esa parte ya se dio, está por confirmar o tiene un reclamo.',
+  RECLAMO_YA_RESUELTO: 'Ese reclamo ya tiene respuesta.',
+  EXPLICACION_REQUERIDA: 'Explica por qué la parte queda igual.',
+
+  // Cierre del mes, paz y salvo y hoja para la empresa
+  MES_SIN_TERMINAR: 'El resumen sale cuando termina el mes.',
+  CIERRE_CAMBIO: 'El resumen cambió desde que lo viste. Míralo otra vez.',
+  PAZ_Y_SALVO_CAMBIO: 'Algo cambió mientras se hacía. Míralo e inténtalo otra vez.',
+  SOLO_VIVIENDA: 'Esta hoja es solo para arriendos de vivienda.',
 };
+
+export const MENSAJE_AUN_NO_DISPONIBLE =
+  'Esto todavía no está disponible. Inténtalo dentro de unos días.';
+
+/** El servidor publicado todavía no conoce esa ruta (es más viejo que la app). */
+export function esRutaDesconocida(error: unknown): boolean {
+  return (
+    error instanceof ErrorApi &&
+    error.status === 404 &&
+    /^Cannot (GET|POST|PUT|PATCH|DELETE) /.test(error.mensaje)
+  );
+}
 
 export const MENSAJE_SESION_VENCIDA = 'Tu sesión venció. Inicia sesión de nuevo.';
 const MENSAJE_CODIGO_NO_VALIDO = 'Código de acceso no válido.';
@@ -131,6 +240,7 @@ const MENSAJE_REGISTRO_NO_COMPLETADO =
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ErrorSinConexion) return MENSAJE_SIN_CONEXION;
   if (error instanceof ErrorTimeout) return MENSAJE_TIMEOUT;
+  if (esRutaDesconocida(error)) return MENSAJE_AUN_NO_DISPONIBLE;
   if (error instanceof ErrorApi) {
     if (error.codigo !== null) return MENSAJES_ERROR[error.codigo] ?? MENSAJE_GENERICO;
     // El límite de peticiones puede responder sin código propio.
@@ -484,3 +594,39 @@ export function mensajeDeErrorEstadoSolicitud(error: unknown): string {
   }
   return mensajeDeErrorAccion(error);
 }
+
+
+export const MENSAJE_ENVIO_REPETIBLE =
+  'No sabemos si quedó guardado. Puedes intentarlo otra vez: no se repite.';
+export const MENSAJE_ENVIO_INCIERTO =
+  'No sabemos si quedó guardado. Mira cómo está antes de intentarlo otra vez.';
+
+/**
+ * Los envíos de EA1 (useEnvio). `repetible`: volver a mandarlo no crea otra cosa (lleva clave o el
+ * servidor solo lo acepta una vez).
+ */
+export function mensajeDeErrorEnvio(error: unknown, repetible = true): string {
+  if (error instanceof ErrorArchivo) {
+    return error.motivo === 'grande' ? MENSAJE_ARCHIVO_GRANDE : MENSAJE_ARCHIVO_ILEGIBLE;
+  }
+  if (error instanceof ErrorSinConexion || error instanceof ErrorTimeout) {
+    return repetible ? MENSAJE_ENVIO_REPETIBLE : MENSAJE_ENVIO_INCIERTO;
+  }
+  if (error instanceof ErrorApi) {
+    if (error.status === 415) return MENSAJE_COMPROBANTE_NO_VALIDO;
+    if (error.status === 413) return MENSAJE_ARCHIVO_GRANDE;
+    // Una regla que la app no conoce: el servidor la explica en español.
+    if (error.codigo === 'SOLICITUD_INVALIDA' && error.mensaje.trim() !== '') return error.mensaje;
+  }
+  return mensajeDeError(error);
+}
+
+/** Un dato de texto de `detalles` («pago_id», «factura_id»): lo que hace falta para llevar a esa cosa. */
+export function detalleDeError(error: unknown, campo: string): string | null {
+  if (!(error instanceof ErrorApi)) return null;
+  const valor = textoDeDetalles(error)[campo];
+  return typeof valor === 'string' ? valor : null;
+}
+
+export const esCodigo = (error: unknown, ...codigos: string[]): boolean =>
+  error instanceof ErrorApi && error.codigo !== null && codigos.includes(error.codigo);

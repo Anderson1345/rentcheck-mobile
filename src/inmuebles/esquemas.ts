@@ -54,6 +54,11 @@ export const esquemaCrearInmueble = z
 
 /** Editar: el estrato puede quedar vacío; si el servidor no lo permite, responde ESTRATO_REQUERIDO. */
 export const esquemaEditarInmueble = z.object(campos);
+/** Un lugar registrado sin matrícula se puede cambiar sin tener que escribirla. */
+export const esquemaEditarSinMatricula = z.object({
+  ...campos,
+  matricula_inmobiliaria: z.string().trim(),
+});
 
 export type DatosFormularioCrear = z.infer<typeof esquemaCrearInmueble>;
 export type DatosFormularioEditar = z.infer<typeof esquemaEditarInmueble>;

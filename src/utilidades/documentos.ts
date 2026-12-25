@@ -4,6 +4,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
+import { api } from '../api/cliente';
+
 export class ErrorDescarga extends Error {
   constructor() {
     super('No se pudo descargar el documento.');
@@ -42,5 +44,32 @@ export async function descargarYCompartir(
     // El documento es sensible: no se deja en el caché.
     if (descargado)
       await FileSystem.deleteAsync(destino, { idempotent: true }).catch(() => undefined);
+  }
+}
+
+/**
+ * Lo mismo con un PDF que se pide con el token (la historia, el cierre, la hoja para la empresa). Lo que
+ * responda el servidor (todavía no se puede, no hay conexión) llega tal cual, para decirlo con palabras.
+ */
+export async function descargarConSesionYCompartir(
+  ruta: string,
+  nombreArchivo: string,
+  titulo: string,
+): Promise<void> {
+  const destino = `${FileSystem.cacheDirectory}${nombreArchivo}`;
+  try {
+    const uri = await api.descargar(ruta, destino);
+    try {
+      if (!(await Sharing.isAvailableAsync())) throw new ErrorDescarga();
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/pdf',
+        dialogTitle: titulo,
+        UTI: 'com.adobe.pdf',
+      });
+    } catch {
+      throw new ErrorDescarga();
+    }
+  } finally {
+    await FileSystem.deleteAsync(destino, { idempotent: true }).catch(() => undefined);
   }
 }
