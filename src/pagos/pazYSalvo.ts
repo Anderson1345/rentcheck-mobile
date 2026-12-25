@@ -3,13 +3,22 @@
 
 import { ErrorApi } from '../api/cliente';
 import { mensajeDeError } from '../api/errores';
+import type { VistaPreviaPazYSalvo } from '../api/recibos';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
-export type MotivoPazYSalvo = 'DEUDA_VENCIDA' | 'PAGO_EN_REVISION' | 'ESTADO_CONTRATO';
+export type MotivoPazYSalvo = NonNullable<VistaPreviaPazYSalvo['motivo']>;
 
 export const MENSAJE_PAZ_Y_SALVO_GENERAL = 'No se puede emitir el paz y salvo por ahora.';
 
-const MOTIVOS: readonly string[] = ['DEUDA_VENCIDA', 'PAGO_EN_REVISION', 'ESTADO_CONTRATO'];
+const CONOCIDOS: Record<MotivoPazYSalvo, true> = {
+  DEUDA_VENCIDA: true,
+  PAGO_EN_REVISION: true,
+  ESTADO_CONTRATO: true,
+  DESACUERDO_ABIERTO: true,
+  SALDO_ANTERIOR_PENDIENTE: true,
+  PARTES_SIN_DAR: true,
+};
+const MOTIVOS: readonly string[] = Object.keys(CONOCIDOS);
 
 function comoObjeto(detalles: unknown): Record<string, unknown> | null {
   return typeof detalles === 'object' && detalles !== null
@@ -50,6 +59,12 @@ export function mensajePazYSalvoNoProcede(detalles: unknown): string {
       return 'Primero revisa el comprobante pendiente.';
     case 'ESTADO_CONTRATO':
       return 'Este contrato no admite paz y salvo en su estado actual.';
+    case 'DESACUERDO_ABIERTO':
+      return 'Hay un desacuerdo abierto. Primero hay que aclararlo.';
+    case 'SALDO_ANTERIOR_PENDIENTE':
+      return 'Todavía queda saldo de antes por pagar.';
+    case 'PARTES_SIN_DAR':
+      return 'Falta dar o confirmar la parte de algún recibo.';
     default:
       return MENSAJE_PAZ_Y_SALVO_GENERAL;
   }

@@ -29,6 +29,7 @@ import { textoAcuerdo, yaExistia } from '@/existente/reglas';
 import { rutaCobrar } from '@/inicio/cola';
 import { claveCachePortada } from '@/inmuebles/claveImagen';
 import { resumenPeriodosUnidad } from '@/inmuebles/periodosUnidad';
+import { esPlantillaVivienda } from '@/contratos/plantilla';
 import { mesDelPeriodo, primerNombre, textoDebe } from '@/pagos/presentacion';
 import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -263,6 +264,15 @@ function Filas({
             titulo="Paz y salvo"
             detalle={alDia ? 'Ya lo puedes crear' : 'Cuando esté al día'}
             onPress={() => abrir('paz-y-salvo')}
+          />
+        ) : null}
+        {esPlantillaVivienda(c.tipo_plantilla) ? (
+          <Fila
+            testID="hoja-empresa"
+            dibujo="factura"
+            titulo="Hoja para la empresa de servicios"
+            detalle="Los datos del arriendo, para su trámite"
+            onPress={() => abrir('hoja-empresa')}
           />
         ) : null}
         <Fila

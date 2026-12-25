@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 
 import type { ContratoDetalle } from '@/api/contratos';
 import { obtenerPazYSalvo } from '@/api/recibos';
@@ -8,7 +8,7 @@ import { ListaPazYSalvo } from '@/componentes/recibos/PazYSalvo';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
-import { Pasos } from '@/componentes/v6/Listas';
+import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useEstadoCuenta } from '@/consultas/contratos';
@@ -122,6 +122,20 @@ function PazYSalvo({ contrato: c }: { contrato: ContratoDetalle }) {
         </Grupo>
       ) : null}
       <Cuerpo>El paz y salvo es el papel que dice que ya no te deben nada.</Cuerpo>
+      {admite ? (
+        <Fila
+          testID="paz-completo"
+          dibujo="medalla"
+          titulo="Uno completo"
+          detalle="Arriendo, servicios, cómo quedó el lugar y las llaves"
+          onPress={() =>
+            router.push({
+              pathname: '/contrato/[id]/paz-completo',
+              params: { id: c.id },
+            } as unknown as Href)
+          }
+        />
+      ) : null}
       <Grupo testID="seccion-paz-y-salvo">
         <ListaPazYSalvo
           consulta={lista}

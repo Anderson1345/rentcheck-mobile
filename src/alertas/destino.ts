@@ -91,6 +91,9 @@ export function destinoDeAlerta(
           ? { pathname: '/pagos-arrendador' }
           : { pathname: '/mi-contrato/[id]/partes', params: { id } }) as unknown as Href;
       }
+      if (tipo === 'CONTRATO_POR_DECIDIR' && rol === 'arrendador') {
+        return { pathname: '/contrato/[id]/decidir', params: { id } } as unknown as Href;
+      }
       // Un desacuerdo que no es de un pago es del saldo de antes.
       if (tipo && DEL_SALDO.has(tipo)) {
         return {

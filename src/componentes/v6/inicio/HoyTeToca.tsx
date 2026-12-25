@@ -23,6 +23,7 @@ const ASPECTO: Record<ClaveTarea, { dibujo: NombreDibujo; boton: string; detalle
   solicitudes: { dibujo: 'herramientas', boton: 'Ver los arreglos' },
   terminaciones: { dibujo: 'caja', boton: 'Ver la terminación' },
   incrementos: { dibujo: 'grafica', boton: 'Subir el arriendo' },
+  decidir: { dibujo: 'calendario', boton: 'Ver cuáles' },
   porVencer: { dibujo: 'calendario', boton: 'Ver los contratos' },
 };
 

@@ -36,7 +36,8 @@ function FilaPazYSalvo({
       <Fila
         dibujo="medalla"
         titulo={doc.etiqueta}
-        detalle={[`Hasta el ${formatearFechaLarga(doc.fecha_corte)}`, doc.anulado ? 'Anulado' : null]
+        detalle={[`Hasta el ${formatearFechaLarga(doc.fecha_corte)}`, doc.alcance === 'COMPLETO' ? 'Completo' : null,
+          doc.anulado ? 'Anulado' : null]
           .filter(Boolean)
           .join('. ')}
         tono={doc.anulado ? 'rojo' : undefined}

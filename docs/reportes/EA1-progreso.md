@@ -274,3 +274,25 @@ Hecho. Rutas `/contrato/[id]/{historia,cierre}` y `/mi-contrato/[id]/{historia,c
 - «Cómo cerró» toma el mes que se mira o, en el mes en curso, el anterior.
 
 Pruebas: `ea1Historia` 13; 57 suites de lo tocado en verde. Existentes cambiadas: ninguna.
+
+## A11 · Contratos por decidir y paz y salvo
+Lo que hoy permite: crear el paz y salvo del arriendo (con confirmación, verificación si no hubo respuesta y qué falta), enviar y comprobar los que hay; aumentar, alargar y avisar desde «Cambiar o terminar». Todo sigue igual.
+
+Plan:
+1. Inicio: «Decidir si siguen N contratos» con la fecha más cercana del Panel → `/por-decidir`, en el orden del servidor.
+2. `/contrato/[id]/decidir`: hasta cuándo, cómo ha pagado, arreglos y desacuerdos, y tres opciones que abren alargar, subir y avisar.
+3. «No renovar» muestra primero la nota y la base legal del servidor.
+4. `/contrato/[id]/paz-completo`: vista previa con los tres grupos, estado del lugar y llaves, casilla y botón rojo. Si no procede, el motivo y a dónde ir.
+5. `/contrato/[id]/hoja-empresa`, solo en vivienda, con su aviso.
+
+Hecho.
+- El paz y salvo del arriendo queda como estaba; «Uno completo» es una fila en esa pantalla.
+- 108 agrupa por mes de fin («3 contratos terminan en mayo», «Después»). Va una sola lista por fecha límite, como la da el servidor. No trae foto del lugar: va un dibujo.
+- 109 dibuja las ventanas de los meses. El servidor da cuántos meses a tiempo, tarde, por confirmar y sin pagar: se dicen con palabras y «Ver mes a mes» abre el detalle.
+- De la base legal el servidor manda identificadores: la app escribe la ley, el artículo y el numeral, sin copiar el texto.
+- 42: se quitó «Te devolvió 2 juegos»: el servidor solo recibe si devolvió las llaves o no.
+- 170: «Le tomas foto y queda aquí» pasó a «Guardas la respuesta que te den», porque no hay dónde guardarla. Se avisa que la hoja lleva la cédula.
+- 38: no hay «Todo en un PDF»; el PDF de la historia está en «Historia del arriendo».
+- El paz y salvo del arriendo ahora explica también el desacuerdo abierto y el saldo de antes.
+
+Pruebas: `ea1Decidir` 18; 75 suites y 1547 pruebas de lo tocado en verde. Existentes cambiadas: ninguna.

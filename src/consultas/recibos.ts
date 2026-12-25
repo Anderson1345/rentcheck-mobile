@@ -14,7 +14,9 @@ import {
   listarRecibos,
   listarRecibosDeContrato,
   obtenerRecibo,
+  obtenerVistaPreviaPazYSalvo,
   obtenerReciboInquilino,
+  type PedidoPazYSalvo,
   sinUrlPagoConRecibo,
   sinUrlPazYSalvo,
   sinUrlRecibo,
@@ -64,6 +66,16 @@ export function usePazYSalvo(contratoId: string) {
     queryKey: clavesRecibos.pazYSalvo(contratoId),
     queryFn: () => leerPazYSalvo(contratoId),
     staleTime: STALE_TIME_CONTRATOS_MS,
+  });
+}
+
+/** Lo que diría el completo. Siempre fresco: es lo que se va a firmar. */
+export function useVistaPreviaPazYSalvo(contratoId: string) {
+  return useQuery({
+    queryKey: [...clavesRecibos.pazYSalvo(contratoId), 'vista-previa'],
+    queryFn: () => obtenerVistaPreviaPazYSalvo(contratoId),
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 
@@ -146,14 +158,16 @@ export function useEmitirPazYSalvo(contratoId: string) {
     }
   }
 
-  async function emitir(): Promise<void> {
+  async function emitir(pedido?: PedidoPazYSalvo): Promise<void> {
     if (enCurso.current) return;
     enCurso.current = true;
     setFase('enviando');
     setError(null);
     setEmitido(null);
     try {
-      const resultado = await emitirPazYSalvo(contratoId);
+      const resultado = await (pedido
+        ? emitirPazYSalvo(contratoId, pedido)
+        : emitirPazYSalvo(contratoId));
       setEmitido({ etiqueta: resultado.documento.etiqueta, nuevo: resultado.creado });
       await cliente.invalidateQueries({ queryKey: clavesRecibos.pazYSalvo(contratoId) });
       setFase('inactivo');

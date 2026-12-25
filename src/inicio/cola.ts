@@ -5,12 +5,13 @@ import type { Href } from 'expo-router';
 import type { PanelArrendador } from '../api/panel';
 import { type MosaicoParaHoy, mosaicosParaHoy, plural } from '../panel/presentacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
+import { formatearFechaLarga } from '../utilidades/fechas';
 
 /** Cobrarle a una persona (el mensaje de un contrato). */
 export const rutaCobrar = (contratoId: string): Href =>
   ({ pathname: '/cobrar', params: { contratoId } }) as Href;
 
-export type ClaveTarea = MosaicoParaHoy['clave'] | 'cobrar';
+export type ClaveTarea = MosaicoParaHoy['clave'] | 'cobrar' | 'decidir';
 
 export interface Tarea {
   clave: ClaveTarea;
@@ -27,6 +28,7 @@ const ORDEN: readonly ClaveTarea[] = [
   'solicitudes',
   'terminaciones',
   'incrementos',
+  'decidir',
   'porVencer',
 ];
 
@@ -65,6 +67,19 @@ export function colaDeTareas(
       destino: m.destino,
     };
   });
+  // Un servidor de antes no los manda.
+  const decidir = pendientes.contratos_por_decidir;
+  if (decidir && decidir.cantidad > 0) {
+    tareas.push({
+      clave: 'decidir',
+      titulo: `Decidir si ${plural(decidir.cantidad, 'sigue', 'siguen')} ${decidir.cantidad} ${plural(decidir.cantidad, 'contrato', 'contratos')}`,
+      detalle: decidir.fecha_limite_mas_cercana
+        ? `Tienes hasta el ${formatearFechaLarga(decidir.fecha_limite_mas_cercana)}`
+        : 'Están cerca de terminar',
+      urgentes: null,
+      destino: '/por-decidir' as unknown as Href,
+    });
+  }
   if (mora.contratos > 0) {
     // Con un solo contrato atrasado, directo a su mensaje; con varios, a Pagos, donde van de primeros.
     const unico = mora.contratos === 1 ? morosos[0]?.contrato_id : undefined;

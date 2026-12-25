@@ -15,6 +15,10 @@ export type PazYSalvo = ConServidorViejo<
   'alcance' | 'grupos'
 >;
 
+export type VistaPreviaPazYSalvo = components['schemas']['VistaPreviaPazYSalvoDto'];
+export type GruposPazYSalvo = components['schemas']['GruposPazYSalvoDto'];
+export type PedidoPazYSalvo = components['schemas']['EmitirPazYSalvoDto'];
+
 /** Lo que se puede guardar en la caché de consultas: lo mismo, sin la URL firmada. */
 export type ReciboVista = Omit<Recibo, 'url_firmada'>;
 export type PagoConReciboVista = Omit<PagoConRecibo, 'recibo'> & {
@@ -58,10 +62,21 @@ export interface EmisionPazYSalvo {
   creado: boolean;
 }
 
-export async function emitirPazYSalvo(contratoId: string): Promise<EmisionPazYSalvo> {
-  const respuesta = await api.postConEstado<PazYSalvo>(`/contratos/${id(contratoId)}/paz-y-salvo`);
+/** Sin `pedido`, el de siempre: solo el arriendo. */
+export async function emitirPazYSalvo(
+  contratoId: string,
+  pedido?: PedidoPazYSalvo,
+): Promise<EmisionPazYSalvo> {
+  const ruta = `/contratos/${id(contratoId)}/paz-y-salvo`;
+  const respuesta = await (pedido
+    ? api.postConEstado<PazYSalvo>(ruta, pedido)
+    : api.postConEstado<PazYSalvo>(ruta));
   return { documento: respuesta.cuerpo, creado: respuesta.status === 201 };
 }
+
+/** Qué diría el completo si se creara ahora, o por qué no procede. No guarda nada. */
+export const obtenerVistaPreviaPazYSalvo = (contratoId: string) =>
+  api.get<VistaPreviaPazYSalvo>(`/contratos/${id(contratoId)}/paz-y-salvo/vista-previa`);
 
 export const obtenerPazYSalvo = (contratoId: string, documentoId: string) =>
   api.get<PazYSalvo>(`/contratos/${id(contratoId)}/paz-y-salvo/${id(documentoId)}`);
