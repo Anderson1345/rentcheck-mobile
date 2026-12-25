@@ -265,6 +265,13 @@ function Filas({
             onPress={() => abrir('paz-y-salvo')}
           />
         ) : null}
+        <Fila
+          testID="historia-del-arriendo"
+          dibujo="cuaderno"
+          titulo="Historia del arriendo"
+          detalle="Lo que ha pasado, con su fecha"
+          onPress={() => abrir('historia')}
+        />
       </Grupo>
       {!cerrado || !c.vinculado ? (
         <Grupo testID="administrar-contrato">

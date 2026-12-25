@@ -96,6 +96,8 @@ export function TodoAlDia({ arriendo }: { arriendo: Arriendo }) {
   const servicios = serviciosDelTablero(alDia);
   const anterior = mesVecino(alDia.mes, -1);
   const siguiente = mesVecino(alDia.mes, 1);
+  // Solo cierra un mes que ya terminó: el que se mira o, en el mes en curso, el anterior.
+  const cerrado = ultimo !== null && alDia.mes < ultimo ? alDia.mes : anterior;
   const delArriendo = aspectoAlDia(alDia.arriendo.estado, rol);
 
   return (
@@ -199,6 +201,15 @@ export function TodoAlDia({ arriendo }: { arriendo: Arriendo }) {
             titulo="Los recibos que se reparten"
             detalle="Tu parte de cada uno"
             onPress={() => router.push(rutaArriendo(arriendo, 'partes'))}
+          />
+        ) : null}
+        {cerrado >= arriendo.primerMes ? (
+          <Fila
+            testID="cierre-mes"
+            dibujo="calendario_ok"
+            titulo={`Cómo cerró ${nombreDelMes(cerrado)}`}
+            detalle="Todo junto, para estar de acuerdo"
+            onPress={() => router.push(rutaArriendo(arriendo, 'cierre', { mes: cerrado }))}
           />
         ) : null}
         <Fila

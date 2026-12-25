@@ -254,3 +254,23 @@ Roturas a propósito, las dos revertidas:
 
 Pruebas existentes cambiadas: ninguna.
 Cierre de A9: `tsc` 0, lint limpio, 186 suites y 3681 pruebas en verde, export de Android bien, `expo-doctor` con el mismo aviso de parches (12 paquetes; `package.json` sin tocar).
+
+## A10 · Historia y cierre del mes
+Lo que hoy permiten la unidad, el inicio de quien vive ahí, los dos detalles de contrato y el tablero queda igual: solo se agregan filas.
+
+Plan:
+1. Historia (110, 133): `/contrato/[id]/historia` y `/mi-contrato/[id]/historia`, la misma pantalla. Filtros, «Ver más» y el PDF de lo que se está viendo. Qué pasó lo dice el servidor; la app pone el dibujo, quién y a dónde lleva.
+2. Lo reconstruido dice «No hay registro de quién lo hizo». Una entrada que la app no conoce se cuenta igual y no lleva a ninguna parte.
+3. Cierre (168, 169): `…/cierre?mes=`, con «Estoy de acuerdo» sobre la huella que se vio. `CIERRE_CAMBIO` lo vuelve a mostrar y no acepta solo.
+4. «Algo no está bien» lleva al estado de cuenta, al recibo de cada servicio o a los arreglos.
+5. Entradas: «Historia del arriendo» en la unidad, el inicio y el contrato (también terminado); «Cómo cerró…» en el tablero.
+
+Hecho. Rutas `/contrato/[id]/{historia,cierre}` y `/mi-contrato/[id]/{historia,cierre}`.
+- El texto de cada entrada es el del servidor, sin nombres ni quién tiene la razón. Debajo va «Tú», el nombre de la otra persona o «No hay registro de quién lo hizo».
+- Los meses pagados a tiempo salen en un solo renglón, como los junta el servidor; no se dibujan las ventanas de cada mes (110): llevan al estado de cuenta.
+- El PDF de la historia es de lo que se está viendo: con un filtro, solo ese grupo.
+- El sello «Todo pagado» solo sale si todo lo que tocaba está pagado y no hay un desacuerdo abierto. Sin recibo tampoco hay sello.
+- Los enlaces y la ficha no llevan a ninguna parte para quien vive ahí: esas pantallas no son suyas.
+- «Cómo cerró» toma el mes que se mira o, en el mes en curso, el anterior.
+
+Pruebas: `ea1Historia` 13; 57 suites de lo tocado en verde. Existentes cambiadas: ninguna.

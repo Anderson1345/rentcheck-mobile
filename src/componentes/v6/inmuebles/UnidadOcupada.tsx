@@ -28,6 +28,7 @@ import { Contacto } from '../Contacto';
 import { FilasFicha } from '../ficha/FilasFicha';
 import { Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
+import { rutaArriendo } from '../servicios/ConArriendo';
 import { FilaAlDia } from '../servicios/FilaAlDia';
 import { Cuerpo, Monto, Seccion } from '../Textos';
 import { CabeceraUnidad, type PropsUnidad } from './CabeceraUnidad';
@@ -113,6 +114,13 @@ export function UnidadOcupada({ contrato, siguiente, ...unidad }: Props) {
             .filter(Boolean)
             .join('\n')}
           onPress={() => router.push({ pathname: '/contrato/[id]', params })}
+        />
+        <Fila
+          testID="historia-del-arriendo"
+          dibujo="cuaderno"
+          titulo="Historia del arriendo"
+          detalle="Lo que ha pasado, con su fecha"
+          onPress={() => router.push(rutaArriendo({ rol: 'arrendador', contratoId: contrato.id }, 'historia'))}
         />
         {siguiente ? (
           <Fila

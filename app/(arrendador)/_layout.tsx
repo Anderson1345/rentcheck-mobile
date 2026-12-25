@@ -50,6 +50,8 @@ export default function LayoutArrendador() {
         <Stack.Screen name="recibo-compartido/[id]/reclamo" options={{ headerShown: false }} />
         <Stack.Screen name="recibo-compartido/[id]/pago" options={{ headerShown: false }} />
         <Stack.Screen name="recibo-compartido/[id]/anular" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/historia" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/cierre" options={{ headerShown: false }} />
         <Stack.Screen name="tus-datos" options={{ headerShown: false }} />
         <Stack.Screen name="perfil" options={{ headerShown: false }} />
         <Stack.Screen name="asistente-arrendador" options={{ headerShown: false }} />

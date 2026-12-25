@@ -199,6 +199,13 @@ function Filas({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
           detalle="Dice que estás al día"
           onPress={() => abrir('paz-y-salvo')}
         />
+        <Fila
+          testID="historia-del-arriendo"
+          dibujo="cuaderno"
+          titulo="Historia del arriendo"
+          detalle="Lo que ha pasado, con su fecha"
+          onPress={() => abrir('historia')}
+        />
       </Grupo>
       {permite.darAviso || permite.solicitarTerminacion ? (
         <Fila

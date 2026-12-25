@@ -31,7 +31,9 @@ export type PantallaArriendo =
   | 'anular-recibo'
   | 'estado-cuenta'
   | 'partes'
-  | 'reclamar';
+  | 'reclamar'
+  | 'historia'
+  | 'cierre';
 
 export const rutaArriendo = (
   { rol, contratoId }: Pick<Arriendo, 'rol' | 'contratoId'>,

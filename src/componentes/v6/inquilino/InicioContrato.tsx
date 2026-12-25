@@ -48,6 +48,7 @@ import { Lugar } from '../Lugar';
 import { dibujoDeUnidad, type TipoUnidad } from '../lugares';
 import { Grupo, Pantalla } from '../Pantalla';
 import { rutaMiParte } from '../reparto/rutas';
+import { rutaArriendo } from '../servicios/ConArriendo';
 import { FilaAlDia } from '../servicios/FilaAlDia';
 import { Cuerpo, Monto, Seccion } from '../Textos';
 import { ContratoALaVista } from './Compartido';
@@ -198,6 +199,13 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             />
           }
           onPress={() => router.push({ pathname: '/mi-contrato/[id]', params: { id } })}
+        />
+        <Fila
+          testID="historia-del-arriendo"
+          dibujo="cuaderno"
+          titulo="Historia del arriendo"
+          detalle="Lo que ha pasado, con su fecha"
+          onPress={() => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'historia'))}
         />
       </Grupo>
       {arrendador?.telefono ? (
