@@ -8,6 +8,7 @@ import { useEnvio } from '../../../consultas/useEnvio';
 import { rutaCobrar } from '../../../inicio/cola';
 import { textoMotivoAnulacion } from '../../../pagos/anulacion';
 import { comoSePago, cuandoFue, estaAbierto, mientrasTanto } from '../../../pagos/desacuerdo';
+import { queRespondio } from '../../../pagos/enlaces';
 import { conMayuscula, primerNombre, selloDePeriodo } from '../../../pagos/presentacion';
 import { diaDePeriodo, motivoParaQuienArrienda } from '../../../pagos/reglas';
 import { aspectoDePago, deLoQueCubre, esSaldoAnterior, queCubre } from '../../../pagos/situacion';
@@ -257,11 +258,7 @@ export function PagoResuelto({ pago, refrescar, alVolver, mensajes, siguiente }:
           testID="respuesta-inquilino"
           dibujo={pago.respuesta_inquilino === 'CONFIRMO' ? 'medalla' : 'lapiz'}
           titulo="Lo anotaste tú"
-          texto={
-            pago.respuesta_inquilino === 'CONFIRMO'
-              ? `${nombre} dijo que está bien.`
-              : `${nombre} todavía no ha dicho si está bien.`
-          }
+          texto={queRespondio(pago, nombre)}
         />
       ) : null}
       {desacuerdo ? (

@@ -73,9 +73,18 @@ export function Aclarar({ desacuerdo, rol, otra, cuando, mientrasTanto, acciones
   const [agregando, setAgregando] = useState(false);
   const abierto = estaAbierto(desacuerdo);
   const yo = rol === 'arrendador' ? 'ARRENDADOR' : 'INQUILINO';
+  const desdeEnlace = (autor: VersionDesacuerdo['autor']) => {
+    const suyas = desacuerdo.versiones.filter((v) => v.autor === autor);
+    return suyas.length > 0 && suyas.every((v) => v.medio === 'ENLACE');
+  };
   const [a, b] = versionesDe(desacuerdo).map(
     (v): PapelVersion => ({
-      quien: v.autor === yo ? 'Tú dices' : `${otra} dice`,
+      // Lo que se respondió desde un enlace no lleva nombre: no se sabe quién lo abrió.
+      quien: desdeEnlace(v.autor)
+        ? 'Se respondió desde el enlace'
+        : v.autor === yo
+          ? 'Tú dices'
+          : `${otra} dice`,
       texto: `«${v.dice}»`,
       cuando: cuando?.[v.autor],
       children: v.agregados.length > 0 ? <Agregados versiones={v.agregados} /> : undefined,

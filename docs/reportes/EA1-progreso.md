@@ -130,3 +130,17 @@ Pruebas existentes cambiadas:
 | Prueba | Antes | Después | Motivo |
 |---|---|---|---|
 | `contratosLectura.test.tsx` (2) y `navegacionArrendador.test.tsx` (1) | «Hacer un contrato nuevo» abría `/contrato/nuevo` | Toca además «No, hacer un contrato nuevo» | El encargo pide preguntar primero si ya vive alguien ahí |
+
+## A4 · Enlaces privados
+Lo que hoy permite el recibo y debe seguir: ver el papel, enviar o descargar el PDF, comprobarlo, copiar la huella y anular.
+Plan:
+1. En el recibo, «Enviar por enlace»: que lo vea, o que diga si está bien (solo si falta su respuesta). Al crearlo se abre compartir.
+2. La dirección vive en el estado de la hoja: al cerrarla se pierde. Nunca en ruta, caché ni registros.
+3. `/enlaces`: abiertos, respondidos y los que ya no abren; para qué, con quién, cuándo vence, qué respondieron. Anular.
+4. Se llega desde el recibo y desde Pagos. Un estado desconocido se ve neutro.
+5. Donde se dice quién respondió: «Se respondió desde el enlace», nunca el nombre.
+
+Hecho (el recibo conserva todo lo que hacía): `/enlaces`; «Enviar por enlace» en el recibo; fila «Enlaces que enviaste» en Pagos y en la hoja.
+- Crear un enlace no acepta clave: sin respuesta se pide mirar primero la lista, y un doble toque hace un solo envío.
+- Tocar un enlace abre su pago. El servidor no dice si ya lo abrieron: se quitó «Lo abrió hoy» de la captura.
+- También se quitó «Ver cómo lo abre Julián»: abrirlo gastaría la dirección, y la app no la guarda.

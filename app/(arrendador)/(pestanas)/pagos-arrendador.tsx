@@ -91,6 +91,13 @@ export default function PagosArrendador() {
           detalle="Se guardan por si hay una duda"
           onPress={() => router.push('/pagos-no-aprobados' as Href)}
         />
+        <Fila
+          testID="ver-enlaces"
+          dibujo="enlace"
+          titulo="Enlaces que enviaste"
+          detalle="Recibos para ver sin cuenta"
+          onPress={() => router.push('/enlaces' as unknown as Href)}
+        />
       </Grupo>
     </Pantalla>
   );

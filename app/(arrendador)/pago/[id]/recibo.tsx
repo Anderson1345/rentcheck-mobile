@@ -20,12 +20,14 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { HojaEnlace } from '@/componentes/v6/enlaces/HojaEnlace';
 import { AvisoV6, Dato, Etiqueta } from '@/componentes/v6/Listas';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { PapelRecibo } from '@/componentes/v6/PapelRecibo';
 import { Apoyo, Monto, Seccion } from '@/componentes/v6/Textos';
 import { usePago } from '@/consultas/pagos';
 import { useRecibo } from '@/consultas/recibos';
+import { queRespondio } from '@/pagos/enlaces';
 import { mesDelPeriodo, primerNombre } from '@/pagos/presentacion';
 import { deLoQueCubre, esSaldoAnterior, textoMedio } from '@/pagos/situacion';
 import { useSesion } from '@/sesion/SesionProvider';
@@ -48,6 +50,7 @@ export default function ReciboDelPago() {
   const { data: recibo, error, refetch } = consulta;
   const refrescarPago = consultaPago.refetch;
   const descarga = useDescarga();
+  const [conEnlace, setConEnlace] = useState(false);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'peligro'; texto: string } | null>(null);
 
   useEffect(() => {
@@ -115,19 +118,27 @@ export default function ReciboDelPago() {
       }
       pie={
         recibo ? (
-          <Boton
-            titulo="Enviar o descargar"
-            icono="compartir"
-            cargando={descarga.ocupado}
-            tituloCargando="Descargando…"
-            onPress={() =>
-              void descarga.descargar(
-                () => obtenerRecibo(id),
-                (fresco) => nombreArchivoRecibo(fresco.etiqueta),
-                'Compartir recibo',
-              )
-            }
-          />
+          <>
+            <Boton
+              titulo="Enviar o descargar"
+              icono="compartir"
+              cargando={descarga.ocupado}
+              tituloCargando="Descargando…"
+              onPress={() =>
+                void descarga.descargar(
+                  () => obtenerRecibo(id),
+                  (fresco) => nombreArchivoRecibo(fresco.etiqueta),
+                  'Compartir recibo',
+                )
+              }
+            />
+            <Boton
+              testID="enviar-por-enlace"
+              variante="secundario"
+              titulo="Enviar por enlace"
+              onPress={() => setConEnlace(true)}
+            />
+          </>
         ) : undefined
       }
     >
@@ -186,13 +197,7 @@ export default function ReciboDelPago() {
           testID="quien-anoto"
           dibujo={pago.respuesta_inquilino === 'CONFIRMO' ? 'medalla' : 'lapiz'}
           titulo="Lo anotaste tú"
-          texto={
-            pago.respuesta_inquilino === 'CONFIRMO'
-              ? `${primerNombre(nombre)} dijo que está bien.`
-              : pago.respuesta_inquilino === 'NO_FUE_ASI'
-                ? `${primerNombre(nombre)} dice que no fue así.`
-                : `${primerNombre(nombre)} todavía no ha dicho si está bien.`
-          }
+          texto={queRespondio(pago, primerNombre(nombre))}
         />
       ) : null}
       {!anulado && !recibo && error ? (
@@ -218,6 +223,16 @@ export default function ReciboDelPago() {
           onPress={() =>
             router.push({ pathname: '/pago/[id]/anular', params: { id } } as unknown as Href)
           }
+        />
+      ) : null}
+      {conEnlace ? (
+        <HojaEnlace
+          pago={pago}
+          onCerrar={() => setConEnlace(false)}
+          onVerTodos={() => {
+            setConEnlace(false);
+            router.push('/enlaces' as unknown as Href);
+          }}
         />
       ) : null}
     </Pantalla>
