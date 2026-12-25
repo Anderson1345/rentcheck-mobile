@@ -27,7 +27,6 @@ export const DIBUJOS = {
   contrato: require('../../../assets/v6/contrato.webp'),
   cuaderno: require('../../../assets/v6/cuaderno.webp'),
   edificio: require('../../../assets/v6/edificio.webp'),
-  edificio_ladrillo: require('../../../assets/v6/edificio_ladrillo.webp'),
   enlace: require('../../../assets/v6/enlace.webp'),
   escudo: require('../../../assets/v6/escudo.webp'),
   factura: require('../../../assets/v6/factura.webp'),

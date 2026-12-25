@@ -20,9 +20,11 @@ type Respuesta = unknown | ((llamada: Llamada) => unknown);
 function crearServidor() {
   const rutas = new Map<string, Respuesta>();
   const llamadas: Llamada[] = [];
+  let caido: Error | null = null;
 
   async function atender(llamada: Llamada): Promise<unknown> {
     llamadas.push(llamada);
+    if (caido) throw caido;
     const clave = `${llamada.metodo} ${llamada.ruta}`;
     if (!rutas.has(clave)) throw new Error(`Ruta inesperada: ${clave}`);
     const respuesta = rutas.get(clave);
@@ -42,11 +44,16 @@ function crearServidor() {
       rutas.set(ruta, respuesta);
       return this;
     },
+    /** Todo falla con ese error, como sin conexión, hasta `reiniciar`. */
+    caer(error: Error) {
+      caido = error;
+    },
     /** Las llamadas a una ruta: `hechas('POST /pagos')`. */
     hechas(ruta: string) {
       return llamadas.filter((l) => `${l.metodo} ${l.ruta}` === ruta);
     },
     reiniciar() {
+      caido = null;
       rutas.clear();
       llamadas.length = 0;
     },

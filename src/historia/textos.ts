@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 
 import type { CierreMes, EntradaHistoria, GrupoHistoria, TipoEntradaHistoria } from '../api/historia';
 import type { Rol, ServicioAlDia } from '../api/servicios';
+import type { RenglonCierre } from '../componentes/v6/Cierre';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
 import { plural } from '../panel/presentacion';
 import { textoServicio, valorDeServicio } from '../servicios/textos';
@@ -223,15 +224,7 @@ function detalleDelServicio(s: ServicioAlDia): string {
   }
 }
 
-export interface RenglonDelMes {
-  clave: string;
-  dibujo: NombreDibujo;
-  nombre: string;
-  detalle: string;
-  valor?: string;
-}
-
-export function renglonesDelCierre(cierre: CierreMes): RenglonDelMes[] {
+export function renglonesDelCierre(cierre: CierreMes): RenglonCierre[] {
   const { arriendo, arreglos, desacuerdos } = cierre;
   const sinResolver = arreglos.filter((a) => a.estado !== 'RESUELTO').length;
   const abiertos = desacuerdos.filter((d) => d.abierto).length;

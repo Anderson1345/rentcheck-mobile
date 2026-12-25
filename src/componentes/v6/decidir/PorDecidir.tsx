@@ -20,7 +20,7 @@ import { Grupo, Pantalla } from '../Pantalla';
 import { rutaDecidir } from './rutas';
 
 /** El servidor de antes toma «por-decidir» por el id de un contrato. */
-export const noLoTiene = (error: unknown) =>
+const noLoTiene = (error: unknown) =>
   error instanceof ErrorApi && (error.status === 404 || error.status === 400);
 
 export function ErrorPorDecidir({ consulta }: { consulta: ReturnType<typeof usePorDecidir> }) {

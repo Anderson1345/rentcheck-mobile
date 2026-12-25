@@ -8,6 +8,7 @@ import { cuandoFue } from '../../../pagos/desacuerdo';
 import { aspectoDePago, esSaldoAnterior, textoMedio } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { CabeceraCifra } from '../Cabeceras';
 import { Fila } from '../Listas';
 import { type AccionDeAclarar, Aclarar } from '../pagos/Aclarar';
@@ -94,6 +95,7 @@ export function SaldoDeAntes({
       }
       pie={pie}
     >
+      <AvisoSinConexion hayDatos />
       {desacuerdo ? (
         <Aclarar
           desacuerdo={desacuerdo}

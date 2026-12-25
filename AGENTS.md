@@ -15,6 +15,13 @@ Expo (SDK estable actual) + TypeScript estricto + Expo Router + TanStack Query +
 - La conversación y los borradores del asistente viven en src/asistente/memoria.ts (solo en memoria): nunca en la URL, en disco ni en logs. Se borran con la sesión. La única excepción es «Guardar borrador», que usa el borrador de contrato de siempre.
 - Escribirle a quien debe pasa siempre por src/cobro/useRecordatorio.ts (horario, una vez al día, número válido); ninguna pantalla repite esas reglas.
 - Campos, tarjetas o borradores del asistente que la app no conozca se ignoran sin romper el chat.
+- Un pago se muestra por su `situacion` (src/pagos/situacion.ts), nunca solo por `estado`: lo que está por confirmar o en desacuerdo no se ve como pagado. Un valor que la app no conozca se ve neutro.
+- En un desacuerdo se muestran las dos versiones iguales; nunca se dice quién tiene la razón.
+- Un envío nuevo pasa por src/consultas/useEnvio.ts: uno a la vez, conserva lo escrito y repite con la misma Idempotency-Key.
+- Enlaces privados y códigos: se muestran una vez y viven solo en memoria. Nunca en rutas, disco ni logs.
+- De un recibo que se reparte, quien vive ahí ve de los demás solo «Otra unidad» y su peso.
+- Lo que un servidor viejo no manda es opcional y no tumba la pantalla; una ruta que no conoce dice MENSAJE_AUN_NO_DISPONIBLE.
+- Volver usa `useVolver(respaldo)`: se puede llegar por un aviso, sin pantalla anterior. Una pantalla nueva entra en src/__tests__/ea1Pantallas.test.tsx.
 - Pantallas de un rol solo dentro de su grupo de rutas: (arrendador) o (inquilino).
 - Textos de interfaz en español de Colombia.
 - Las pruebas no pueden depender de la fecha de hoy: usa un reloj simulado o calcula lo esperado de forma independiente; nunca una cadena de fecha fija contra un valor relativo a hoy.

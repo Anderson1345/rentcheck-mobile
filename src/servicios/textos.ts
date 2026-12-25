@@ -38,8 +38,6 @@ const SERVICIO: Record<TipoServicio, TextoServicio> = {
     dibujo: 'edificio',
   },
 };
-export const TIPOS_SERVICIO = Object.keys(SERVICIO) as TipoServicio[];
-
 /** Uno que esta versión no conoce se nombra sin inventar. */
 export const textoServicio = (servicio: TipoServicio): TextoServicio =>
   SERVICIO[servicio] ?? {

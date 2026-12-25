@@ -14,6 +14,7 @@ import { plural } from '../../../panel/presentacion';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento, CabeceraTitulo } from '../Cabeceras';
 import { Esqueleto } from '../Esqueleto';
@@ -94,6 +95,7 @@ function Opciones({
         />
       }
     >
+      <AvisoSinConexion hayDatos />
       <AvisoV6
         testID="hasta-cuando"
         dibujo="reloj"

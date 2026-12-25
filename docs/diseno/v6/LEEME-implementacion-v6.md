@@ -64,6 +64,20 @@ Fondo blanco sin cajas para el texto. Solo tiene forma lo que es un objeto: reci
 | **Barra inferior** | Dibujos, no íconos: activo a color y con raya arriba; los demás en gris. Insignia roja en Pagos |
 | **Lugar** | Un solo componente para foto o dibujo, en los tamaños 62, 72, 118 y tarjeta. Si la foto falla, renueva la URL una sola vez y, si no, muestra el dibujo |
 
+### Piezas de EA1 (etapas 1 a 3)
+| Pieza | Regla |
+|---|---|
+| **Dos versiones** (`DosVersiones`, `pagos/Aclarar`) | «No coinciden»: dos papeles iguales y la balanza en la mitad. Sin color de culpa y sin decir quién tiene la razón. La misma pieza en un pago y en el saldo de antes, para los dos roles |
+| **Tablero** | Una casilla por cosa del mes: dibujo, valor y estado escrito. Sin recibo es gris, no es deuda |
+| **Factura cortada** (`FacturaCortada`) | El recibo partido en tiras, la propia en ámbar. A quien vive ahí, los demás le salen como «Otra unidad», sin nombre ni valor |
+| **Contador** | Cuántas personas: menos, número y más |
+| **Línea de historia** (`LineaHistoria`) | Un objeto por cosa y el camino entre ellos. El texto es el del servidor |
+| **Papel de cierre** (`Cierre`) | Un renglón por cosa. El sello solo sale si todo está pagado y sin desacuerdos |
+| **Descargar PDF** (`DescargarPdf`) | Se baja con la sesión, abre compartir y no deja copia |
+| **Formulario / Grupo de campos** | Marco de todo formulario: título, campos y pie que el teclado no tapa |
+| **Escoger zona** (`contratos/EscogerZona`) | El lugar de una foto por su dibujo; «Otra» se escribe. En la entrega y en la ficha |
+| **Con arriendo / Con recibo** | De qué arriendo o de qué recibo se habla. Cargan, dicen el error y sirven a las pantallas que lo comparten |
+
 ### Imágenes
 - `Lugar`: APARTAMENTO y HABITACION → `habitacion`, `habitacion2`…`5` (cambia por orden dentro del inmueble; el color no significa nada); CASA → `casa`; LOCAL → `local`; PARQUEADERO → `parqueadero`; inmueble con más de una unidad → `edificio`; con una sola → el de su unidad.
 - `Objeto`: una función o una cosa. Nunca lo reemplaza una foto.
@@ -110,7 +124,7 @@ La ruta es la propuesta. Si en el código hay una forma con menos riesgo, se usa
 | 23, 24 | `(pestanas)/inmuebles`, `inmueble/[id]` | Un inmueble con una sola unidad abre directo la unidad. Matrícula, estrato y eliminar pasan a Editar (29). La descarga de documentos, si existe, se conserva |
 | 25, 26 | `inmueble/[id]/unidad/[unidadId]` | 26 = libre: precio, datos, quién vivió antes, «Sugerir precio» y «Arrendar» |
 | 27 | ruta nueva `inmueble/[id]/unidad/[unidadId]/precio` | Ver §8 |
-| 28–31 | formularios de inmueble y unidad | Mismos campos y validaciones de hoy. **No agregar campos ni galería de fotos:** llegan en la entrega «Ficha única» |
+| 28–31 | formularios de inmueble y unidad | Mismos campos y validaciones de hoy. **La ficha y sus fotos van aparte** (EA1, abajo) |
 | 32–34 | `mantenimiento`, `mantenimiento/[id]` | El servidor no da título: se usa la descripción (dos líneas). Dibujo por palabra clave de la descripción; si no se reconoce, `herramientas`. 34 = los resueltos |
 | 35, 36 | `(pestanas)/mas-arrendador`, `perfil` | Cuenta ya no repite Arreglos, Ingresos, Avisos ni Asistente: viven en Inicio y Pagos |
 
@@ -121,7 +135,7 @@ La ruta es la propuesta. Si en el código hay una forma con menos riesgo, se usa
 | 38, 52, 53 | `contrato/[id]` | Según el estado del contrato. Avisos y solicitudes propios se pueden cancelar, como hoy |
 | 39 | `contrato/[id]/documentos` | Todos los datos en papel (partes, arriendo, garantías, condiciones, subidas), enviar, PDF, versiones anteriores y «Falta un documento» |
 | 42 | ruta nueva `contrato/[id]/paz-y-salvo` | Se saca de Documentos. Conserva lista, descargar, verificar, emitir y el motivo cuando no se puede |
-| 41 | `contrato/[id]/inventario` | Solo el aspecto; las zonas y la subida quedan igual. Cambia en «Ficha única» |
+| 41 | `contrato/[id]/inventario` | Las zonas y la subida quedan igual. En la entrega se pueden traer las fotos de la ficha (EA1) |
 | 43 | `contrato/[id]/acceso` | Copiar, nuevo código, WhatsApp, QR y vencimiento |
 | 44 | hoja o ruta de «Cambiar o terminar» | Solo las opciones que el servidor permite |
 | 45–50 | `incremento`, `prorroga`, `corregir`, `corregir-inquilino`, `terminacion`, `aviso` | «Qué va a pasar» antes de confirmar; casilla y botón donde hoy existen |
@@ -147,6 +161,21 @@ La ruta es la propuesta. Si en el código hay una forma con menos riesgo, se usa
 | 1 | `(auth)/index` | Dibujos en vez de las fotos. Se borra `assets/bienvenida/` |
 | 2–8 | `login-*`, `registro-arrendador`, `verifica-correo`, `recuperar-contrasena`, `restablecer-contrasena`, `activar` | El rol siempre es explícito; nunca se prueba un rol y luego el otro |
 | 12, 87 | `asistente-arrendador`, `asistente` | Tarjetas, borradores, fuentes legales, emergencia y sugerencias: todo lo de hoy |
+
+### EA1: etapas 1 a 3
+Lo que tiene dos lados es la misma pantalla en `/contrato/[id]/…` y en `/mi-contrato/[id]/…`.
+
+| N.º | Ruta | Notas |
+|---|---|---|
+| 141–148 | `me-pago`, `pago/[id]`, `pago/[id]/anular`; `como-pagar`, `reportar-pago` y `enviado/[id]` | Anotar, efectivo, desacuerdo y anular |
+| — | `contrato/existente`, `…/saldo`, `mi-contrato/[id]/abonar` | Un arriendo que ya existe, en tres pasos, y el saldo de antes |
+| — | `enlaces` | La dirección de un enlace se ve una sola vez |
+| — | `(auth)/registro-inquilino`, `tus-datos`, `mis-datos`, `avisos-celular`, `mis-avisos` | Cuenta, política y avisos |
+| — | `inmueble/[id]/unidad/[unidadId]/{ficha,fotos,foto}` | La ficha del lugar |
+| 156–161 | `…/{al-dia,servicio,subir-recibo,pago-recibo,anular-recibo}`, `unidad/[unidadId]/{servicios,quien-paga}` | Todo al día |
+| 162–167 | `inmueble/[id]/{compartidos,compartido,regla,repartir}`, `recibo-compartido/[id]/…`, `mi-contrato/[id]/{partes,parte,reclamar}` | El recibo que se reparte |
+| 110, 133, 168, 169 | `…/{historia,cierre}` | Historia y cierre del mes |
+| 108, 109, 42, 170 | `por-decidir`, `contrato/[id]/{decidir,paz-completo,hoja-empresa}` | Contratos por decidir y paz y salvo completo |
 
 ## 6. Nuevo contrato: de 6 a 8 pasos
 Qué · Quién · Cuánto · Fechas · Cómo paga · **Respaldo** · **Reglas** · Leer y crear. La hoja de arriba se escribe con cada respuesta.
@@ -194,4 +223,4 @@ Qué · Quién · Cuánto · Fechas · Cómo paga · **Respaldo** · **Reglas** 
 Se resuelve con las mismas piezas: carga (esqueleto con la forma de la pantalla), error con reintentar, sin conexión con datos guardados, vacío que dice qué hacer, «Conectando con el servidor», sesión vencida, cancelar un aviso o solicitud propios, contrato creado sin confirmar, cédula faltante en el perfil, terminación solicitada por la otra parte, varios contratos del inquilino, más de 50 morosos.
 
 ## 11. Lo que viene después y no va aquí
-Ficha única con galería (cambia 28–31 y 41), portal de búsqueda, mensajes, historia del arriendo, pago en línea, anular pagos, notificaciones. No dejar botones, campos ni textos de esas funciones.
+Portal de búsqueda, mensajes, pago en línea y avisos que lleguen al celular (la app todavía no lo registra). No dejar botones, campos ni textos de esas funciones.

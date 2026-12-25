@@ -8,9 +8,12 @@ export const navegacion = {
   back: jest.fn(),
   dismissTo: jest.fn(),
   params: {} as Record<string, string | undefined>,
+  /** `false`: se llegó por un aviso o un enlace y no hay pantalla anterior. */
+  puedeVolver: true,
   reiniciar(params: Record<string, string | undefined> = {}) {
     for (const f of [this.push, this.replace, this.back, this.dismissTo]) f.mockReset();
     this.params = params;
+    this.puedeVolver = true;
   },
 };
 
@@ -20,7 +23,7 @@ const router = {
   back: navegacion.back,
   dismissTo: navegacion.dismissTo,
   navigate: navegacion.push,
-  canGoBack: () => true,
+  canGoBack: () => navegacion.puedeVolver,
 };
 
 export const routerFalso = {

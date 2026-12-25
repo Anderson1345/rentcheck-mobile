@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { PagoRespuesta } from '../../../api/pagos';
 import type { PanelArrendador } from '../../../api/panel';
+import { usePorDecidir } from '../../../consultas/decidir';
 import { usePagos } from '../../../consultas/pagos';
 import { type ClaveTarea, colaDeTareas, type Tarea } from '../../../inicio/cola';
 import { primerNombre } from '../../../pagos/presentacion';
@@ -23,6 +24,10 @@ const ASPECTO: Record<ClaveTarea, { dibujo: NombreDibujo; boton: string; detalle
   solicitudes: { dibujo: 'herramientas', boton: 'Ver los arreglos' },
   terminaciones: { dibujo: 'caja', boton: 'Ver la terminación' },
   incrementos: { dibujo: 'grafica', boton: 'Subir el arriendo' },
+  desacuerdos: { dibujo: 'balanza', boton: 'Ver las dos versiones' },
+  reclamos: { dibujo: 'chat', boton: 'Responder' },
+  partes: { dibujo: 'monedas', boton: 'Ver si llegó' },
+  servicios: { dibujo: 'factura', boton: 'Ver y confirmar' },
   decidir: { dibujo: 'calendario', boton: 'Ver cuáles' },
   porVencer: { dibujo: 'calendario', boton: 'Ver los contratos' },
 };
@@ -30,7 +35,13 @@ const ASPECTO: Record<ClaveTarea, { dibujo: NombreDibujo; boton: string; detalle
 /** Lo que pide hacer algo hoy: lo primero con su botón, y lo demás en filas. */
 export function HoyTeToca({ panel }: { panel: PanelArrendador }) {
   const router = useRouter();
-  const [primera, ...resto] = colaDeTareas(panel);
+  const { contratos_por_vencer: porVencer, contratos_por_decidir: porDecidir } = panel.pendientes;
+  // Solo si podrían repetirse hace falta saber cuáles son.
+  const decidir = usePorDecidir(porVencer.cantidad > 0 && (porDecidir?.cantidad ?? 0) > 0).data;
+  const [primera, ...resto] = colaDeTareas(
+    panel,
+    new Set(Array.isArray(decidir) ? decidir.map((c) => c.contrato_id) : []),
+  );
   return (
     <Grupo testID="por-hacer">
       <Seccion>Hoy te toca</Seccion>

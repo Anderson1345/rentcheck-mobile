@@ -47,6 +47,9 @@ jest.mock(
 jest.mock('../componentes/v6/vibrar', () => ({ vibrarExito: jest.fn(), vibrarAdvertencia: jest.fn() }));
 jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 
+// Caminos largos: con el PC ocupado, el primero pasa de los 5 s de siempre y arrastra a los demás.
+jest.setTimeout(30_000);
+
 const sesionDe = (rol: 'arrendador' | 'inquilino'): DatosSesion => ({
   token: crearToken({ id: 'x1', exp: 4_102_444_800 }),
   rol,

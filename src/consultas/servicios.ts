@@ -6,7 +6,6 @@ import {
   type FacturaServicio,
   listarFacturasDeInmueble,
   obtenerAlDia,
-  obtenerMisServicios,
   obtenerServicios,
   pagarFactura,
   type Rol,
@@ -23,7 +22,6 @@ export const clavesServicios = {
       ? (['contratos', 'al-dia', contratoId, mes] as const)
       : (['inquilino', 'contrato', contratoId, 'al-dia', mes] as const),
   deUnidad: (unidadId: string) => ['inmuebles', 'servicios', unidadId] as const,
-  mios: (contratoId: string) => ['inquilino', 'contrato', contratoId, 'servicios'] as const,
   facturasDeInmueble: (inmuebleId: string, mes: string | null) =>
     ['inmuebles', 'facturas', inmuebleId, mes] as const,
 };
@@ -55,15 +53,6 @@ export function useServiciosDeUnidades(inmuebleId: string, unidadIds: readonly s
       queryFn: () => obtenerServicios(inmuebleId, unidadId),
       staleTime: FRESCO_MS,
     })),
-  });
-}
-
-export function useMisServicios(contratoId: string, habilitada = true) {
-  return useQuery({
-    queryKey: clavesServicios.mios(contratoId),
-    queryFn: () => obtenerMisServicios(contratoId),
-    staleTime: FRESCO_MS,
-    enabled: habilitada && contratoId !== '',
   });
 }
 

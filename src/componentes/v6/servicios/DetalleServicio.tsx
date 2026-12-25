@@ -25,6 +25,7 @@ import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Aviso } from '../../Aviso';
 import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento, CabeceraTitulo } from '../Cabeceras';
 import { ErrorConReintento } from '../ErrorConReintento';
@@ -119,6 +120,7 @@ export function DetalleServicio({ arriendo }: { arriendo: Arriendo }) {
         ) : undefined
       }
     >
+      <AvisoSinConexion hayDatos />
       <Cuerpo>{explicacion(s, arriendo)}</Cuerpo>
       {s.facturas.map((f) => (
         <TarjetaRecibo key={f.id} factura={f} rol={rol} otra={otra} renovar={() => renovar(f.id)}>

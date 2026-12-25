@@ -296,3 +296,22 @@ Hecho.
 - El paz y salvo del arriendo ahora explica también el desacuerdo abierto y el saldo de antes.
 
 Pruebas: `ea1Decidir` 18; 75 suites y 1547 pruebas de lo tocado en verde. Existentes cambiadas: ninguna.
+
+## A12 · Pulido
+Plan:
+1. «Hoy te toca»: desacuerdos, reclamos, partes y servicios por confirmar, en orden y sin repetir un contrato en «Decidir» y «terminan pronto».
+2. Los cuatro caminos de punta a punta, y una tabla con todas las pantallas nuevas: volver, sin conexión, letra grande y 360.
+3. Código y dibujos sin uso.
+4. `docs/diseno/v6/`, `AGENTS.md` e inventario de RV6.
+
+Hecho.
+- Con una sola cosa por responder, la fila abre esa cosa; con varias, Pagos. El inicio de quien vive ahí ya mostraba todo lo que da el servidor, sin repetir.
+- Barra de «sin conexión» agregada en Decidir, el detalle de un servicio y el saldo de antes.
+- Se quitó: `useMisServicios` y su petición, dos textos y tipos sin uso, y el dibujo `edificio_ladrillo`.
+- `ea1Caminos`: los cuatro caminos, abriendo cada pantalla a la que lleva la anterior. `ea1Pantallas`: 46 pantallas nuevas (las de los dos roles; el registro de quien vive ahí se prueba en `ea1Cuenta`).
+- Las pruebas de EA1 también se corrieron todas con letra 1,6 y 360 de ancho: 248 de 248. En la primera corrida fallaron 18 de `ea1Reparto` por tiempo (la primera pasó de 5 s con el PC ocupado y arrastró al resto). Se reprodujo cargando el PC y se dio más tiempo a las tres de caminos largos; con la misma carga pasan 74 de 74.
+- Esto comprueba que nada se cae ni pierde sus botones. Que no se corte un texto hay que mirarlo en el teléfono.
+- Inventario de RV6: se compararon con `main` las rutas, los títulos y los `testID`. Ninguna ruta ni archivo de pantalla se borró. Cambiaron ocho textos y todos tienen su equivalente; «Soy inquilino» es ahora «Vivo en arriendo», que pregunta si hay código y abre `/activar`.
+
+Pruebas existentes cambiadas: `inicio/__tests__/cola.test.ts` solo suma tres; las que había quedan igual. En `src/pruebas/`, `navegacion.puedeVolver` y `servidor.caer`.
+Cierre de A12: `tsc` 0, lint limpio, 190 suites y 3766 pruebas en verde (279 s), export de Android bien, `expo-doctor` 19 de 20 (12 paquetes con versión nueva; `package.json` sin tocar).

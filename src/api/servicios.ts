@@ -11,7 +11,6 @@ export type ModoServicio = Esquemas['ModoServicio'];
 export type ServiciosDeUnidad = Esquemas['ServiciosDeUnidadDto'];
 export type ConfigurarServicio = Esquemas['ConfigurarServicioDto'];
 export type AlDia = Esquemas['AlDiaDto'];
-export type ArriendoAlDia = Esquemas['ArriendoAlDiaDto'];
 export type ServicioAlDia = Esquemas['ServicioAlDiaDto'];
 export type EstadoAlDia = Esquemas['EstadoAlDia'];
 export type FacturaServicio = Esquemas['FacturaServicioDto'];
@@ -30,9 +29,6 @@ const servicios = (inmuebleId: string, unidadId: string) =>
 
 export const obtenerServicios = (inmuebleId: string, unidadId: string) =>
   api.get<ServiciosDeUnidad>(servicios(inmuebleId, unidadId));
-
-export const obtenerMisServicios = (contratoId: string) =>
-  api.get<ServiciosDeUnidad>(`${contrato('inquilino', contratoId)}/servicios`);
 
 /** `desde` "AAAA-MM": los meses de antes no cambian (400 MES_PASADO). */
 export const configurarServicios = (

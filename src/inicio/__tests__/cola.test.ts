@@ -93,3 +93,97 @@ describe('colaDeTareas', () => {
     expect(colaDeTareas(panelEjemplo())).toEqual([]);
   });
 });
+
+describe('lo que alguien dijo y espera respuesta', () => {
+  const lugar = { contrato_id: 'c1', unidad: 'Apto 1', inmueble: 'Calle 1' };
+  const recibo = { ...lugar, factura_id: 'r1', servicio: 'AGUA' as const, mes: '2031-01', parte_id: 'p1' };
+  const con = (cantidad: number) =>
+    colaDeTareas({
+      ...COMPLETO,
+      pendientes: {
+        ...COMPLETO.pendientes,
+        desacuerdos_abiertos: {
+          cantidad,
+          elementos: [
+            {
+              ...lugar,
+              desacuerdo_id: 'd1',
+              pago_id: 'g1',
+              tipo: 'NO_LO_ENTREGUE',
+              abierto_en: '2031-01-01T00:00:00.000Z',
+            },
+          ],
+        },
+        reclamos_de_partes: {
+          cantidad,
+          elementos: [
+            { ...recibo, reclamo_id: 'x1', motivo: 'OTRO', creado_en: '2031-01-01T00:00:00.000Z' },
+          ],
+        },
+        partes_por_confirmar: {
+          cantidad,
+          elementos: [
+            { ...recibo, dicho_centavos: 100, dicha_en: '2031-01-01T00:00:00.000Z' },
+          ],
+        },
+        servicios_por_confirmar: {
+          cantidad,
+          elementos: [
+            {
+              ...lugar,
+              factura_id: 'r2',
+              servicio: 'LUZ',
+              mes: '2031-01',
+              valor_centavos: 100,
+              pagada_en: '2031-01-01',
+            },
+          ],
+        },
+      },
+    });
+
+  it('va después de los pagos por revisar y antes de cobrar; con uno, directo a esa cosa', () => {
+    const cola = con(1);
+    expect(cola.slice(0, 6).map((t) => t.clave)).toEqual([
+      'comprobantes',
+      'desacuerdos',
+      'reclamos',
+      'partes',
+      'servicios',
+      'cobrar',
+    ]);
+    expect(cola.slice(1, 5).map((t) => [t.titulo, t.destino])).toEqual([
+      ['Aclarar 1 desacuerdo', { pathname: '/pago/[id]', params: { id: 'g1' } }],
+      [
+        'Responder 1 reclamo',
+        { pathname: '/recibo-compartido/[id]/reclamo', params: { id: 'r1', reclamoId: 'x1' } },
+      ],
+      [
+        'Confirmar 1 parte de un recibo',
+        { pathname: '/recibo-compartido/[id]/parte', params: { id: 'r1', contratoId: 'c1' } },
+      ],
+      [
+        'Confirmar 1 servicio',
+        {
+          pathname: '/contrato/[id]/servicio',
+          params: { id: 'c1', servicio: 'LUZ', mes: '2031-01' },
+        },
+      ],
+    ]);
+  });
+
+  it('con varios abre Pagos, donde están todos; en cero o con un servidor viejo no sale', () => {
+    expect(con(2).slice(1, 5).map((t) => t.destino)).toEqual(
+      Array(4).fill({ pathname: '/pagos-arrendador' }),
+    );
+    expect(con(0)).toEqual(colaDeTareas(COMPLETO));
+  });
+
+  it('un contrato que ya sale en «Decidir» no se repite en «terminan pronto»', () => {
+    const porVencer = (ids: string[]) =>
+      colaDeTareas(COMPLETO, new Set(ids)).find((t) => t.clave === 'porVencer')?.titulo;
+    expect(porVencer(['v1'])).toBe('1 contrato termina pronto');
+    expect(porVencer(['v1', 'v2'])).toBeUndefined();
+    expect(porVencer(['otro'])).toBe('2 contratos terminan pronto');
+  });
+});
