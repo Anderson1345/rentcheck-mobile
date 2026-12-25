@@ -3,9 +3,11 @@ import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Fila } from '@/componentes/v6/Listas';
 import { MesAMes } from '@/componentes/v6/pagos/MesAMes';
+import { NoCoinciden } from '@/componentes/v6/pagos/NoCoinciden';
 import { PorRevisar } from '@/componentes/v6/pagos/PorRevisar';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Seccion } from '@/componentes/v6/Textos';
@@ -62,6 +64,16 @@ export default function PagosArrendador() {
     >
       <AvisoSinConexion hayDatos={porRevisar.data !== undefined || panel !== undefined} />
       <PorRevisar consulta={porRevisar} />
+      <NoCoinciden desacuerdos={panel?.pendientes.desacuerdos_abiertos} />
+      {panel && panel.ocupacion.ocupadas > 0 ? (
+        <Boton
+          testID="ya-me-pagaron"
+          variante="secundario"
+          titulo="Ya me pagaron"
+          detalle="Anotas el pago y sale el recibo"
+          onPress={() => router.push('/me-pago' as Href)}
+        />
+      ) : null}
       <MesAMes panel={panel} porRevisar={porRevisar.data} />
       <Grupo>
         <Seccion>Más</Seccion>

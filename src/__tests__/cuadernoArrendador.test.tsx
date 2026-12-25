@@ -296,6 +296,9 @@ describe('pagos de una persona: al tocar un mes', () => {
       '$500.000',
       'Ya aprobaste $500.000 de $1.000.000.',
       'Fecha límite: 5 de octubre de 2026',
+      'Ya me pagó',
+      'Lo anotas y sale el recibo',
+      'Ver el recibo',
     ]);
   });
 
@@ -318,12 +321,16 @@ describe('pagos de una persona: al tocar un mes', () => {
       'Debe octubre',
       '$1.000.000',
       'Fecha límite: 5 de octubre de 2026',
+      'Ya me pagó',
+      'Lo anotas y sale el recibo',
     ]);
     await abrir(raiz, noviembre);
     expect(detalleDelMes(raiz)).toEqual([
       'Noviembre aún no se ha pagado',
       '$1.000.000',
       'Fecha límite: 5 de noviembre de 2026',
+      'Ya me pagó',
+      'Lo anotas y sale el recibo',
     ]);
   });
 

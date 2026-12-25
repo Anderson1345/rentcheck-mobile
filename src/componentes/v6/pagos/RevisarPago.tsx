@@ -15,16 +15,15 @@ import {
 import { useAccionPago, usePagos } from '../../../consultas/pagos';
 import {
   avisoDeValor,
-  compararReportadoEsperado,
   conMayuscula,
   fraseTrasRechazo,
-  mesDelPeriodo,
   primerNombre,
   selloDePeriodo,
   siguienteEnCola,
 } from '../../../pagos/presentacion';
-import { efectoDeAprobar, textoMotivoRechazo, validarRechazo } from '../../../pagos/reglas';
-import { aspectoDePago } from '../../../pagos/situacion';
+import { comoSePago, estaAbierto } from '../../../pagos/desacuerdo';
+import { efectoDeAprobar, validarRechazo } from '../../../pagos/reglas';
+import { deLoQueCubre, esEfectivo, esSaldoAnterior, queCubre } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -32,12 +31,14 @@ import { MensajeAccion } from '../../contratos/AccionesContrato';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraCifra, CabeceraMomento } from '../Cabeceras';
-import { AvisoV6, Dato, Etiqueta } from '../Listas';
+import { AvisoV6, Etiqueta, Pasos } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
-import { Apoyo } from '../Textos';
+import { Seccion } from '../Textos';
 import { CajaComprobante } from './CajaComprobante';
+import { DatosDelPago } from './DatosDelPago';
 import { vibrarAdvertencia, vibrarExito } from '../vibrar';
 import { HojaAprobar, HojaRechazar } from './HojasPago';
+import { PagoResuelto } from './PagoResuelto';
 
 interface Props {
   pago: PagoRespuesta;
@@ -49,33 +50,6 @@ interface Props {
 }
 
 const ocupado = (fase: string) => fase === 'enviando' || fase === 'verificando';
-
-/** Lo que hay que comparar con el banco: fecha, referencia, dónde, teléfono y cuánto falta del mes. */
-function DatosDelPago({ pago }: { pago: PagoRespuesta }) {
-  const { inquilino, unidad } = pago.contrato;
-  const { esperado } = compararReportadoEsperado(pago);
-  const pendiente = pago.estado === 'PENDIENTE';
-  return (
-    <Grupo testID="datos-pago">
-      {pendiente && esperado !== null ? (
-        <Dato
-          testID="falta-del-mes"
-          nombre={`Lo que falta de ${mesDelPeriodo(pago.periodo)}`}
-          valor={centavosAPesosTexto(esperado)}
-        />
-      ) : null}
-      <Dato nombre="Dice que pagó el" valor={formatearFechaLarga(pago.fecha_reportada)} />
-      {pago.referencia ? (
-        <View>
-          <Dato nombre="Referencia" valor={pago.referencia} />
-          {pendiente ? <Apoyo>Debe aparecer en el comprobante.</Apoyo> : null}
-        </View>
-      ) : null}
-      <Dato nombre="Lugar" valor={`${unidad.nombre}, ${unidad.inmueble.direccion}`} />
-      <Dato nombre="Teléfono" valor={inquilino.telefono} />
-    </Grupo>
-  );
-}
 
 export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
   const router = useRouter();
@@ -110,8 +84,10 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
   const puedeDecidir = pendiente && !aprobadoAhora && !rechazadoAhora;
   const { inquilino, unidad } = pago.contrato;
   const nombre = primerNombre(inquilino.nombre);
-  const mes = mesDelPeriodo(pago.periodo);
+  const mes = queCubre(pago);
   const monto = centavosAPesosTexto(pago.monto_centavos);
+  const efectivo = esEfectivo(pago);
+  const conFoto = pago.comprobante_url !== null || pago.comprobante_tipo !== null;
 
   // Lo que respondió el servidor al resolver (o, tras «sin respuesta», lo que se leyó después).
   const respuestaAprobar = (aprobar.resultado as PagoRespuesta | null) ?? aprobar.despues ?? null;
@@ -155,13 +131,30 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
   const { siguiente } = posicion;
 
   // ---- Recién resuelto ----
+  // Dijo que la plata no llegó: de una vez se ven las dos versiones y cómo aclararlo.
+  if (rechazadoAhora && respuestaRechazar && estaAbierto(respuestaRechazar.desacuerdo)) {
+    // Con lo último que se leyó, para que lo que se agregue aquí mismo se vea.
+    const alDia = estaAbierto(pago.desacuerdo) || !pendiente ? pago : respuestaRechazar;
+    return (
+      <PagoResuelto
+        pago={alDia}
+        refrescar={refrescar}
+        alVolver={alVolver}
+        siguiente={
+          siguiente ? (
+            <Enlace titulo="Revisar el siguiente" onPress={() => alIrA(siguiente.id)} />
+          ) : null
+        }
+      />
+    );
+  }
   if (aprobadoAhora || rechazadoAhora) {
     const despues =
       siguiente !== null ? (
         <Boton
           variante={aprobadoAhora ? 'secundario' : 'principal'}
           titulo="Revisar el siguiente"
-          detalle={`${primerNombre(siguiente.contrato.inquilino.nombre)}, ${mesDelPeriodo(siguiente.periodo)}`}
+          detalle={`${primerNombre(siguiente.contrato.inquilino.nombre)}, ${queCubre(siguiente)}`}
           onPress={() => alIrA(siguiente.id)}
         />
       ) : null;
@@ -174,14 +167,14 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
           : 'Pago aprobado';
     const frase = rechazadoAhora
       ? [
-          `${nombre} verá por qué y podrá enviar otro comprobante.`,
+          `${nombre} verá por qué y podrá enviar otro ${efectivo ? 'pago' : 'comprobante'}.`,
           fraseTrasRechazo(
             respuestaRechazar?.periodo_cuenta?.estado ?? pago.periodo_cuenta?.estado,
           ),
         ]
           .filter(Boolean)
           .join(' ')
-      : `${nombre} ya tiene su recibo de ${mes} por ${monto}.`;
+      : `${nombre} ya tiene su recibo ${deLoQueCubre(pago)} por ${monto}.`;
     return (
       <Pantalla
         testID="resultado-pago"
@@ -234,52 +227,37 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
     />
   );
 
-  // ---- Ya procesado: solo lectura ----
+  // ---- Ya procesado, o recién dicho que la plata no llegó ----
   if (!puedeDecidir) {
-    const rechazo =
-      pago.estado === 'RECHAZADO'
-        ? textoMotivoRechazo(pago.motivo_rechazo, pago.mensaje_rechazo)
-        : null;
-    const comoQuedo =
-      pago.estado !== 'APROBADO' || quedo === null
-        ? null
-        : quedo === 'pagado'
-          ? `${conMayuscula(mes)} quedó pagado`
-          : `${conMayuscula(mes)} tiene un abono`;
     return (
-      <Pantalla
-        cabecera={
-          <CabeceraCifra
-            onVolver={alVolver}
-            frase={aspectoDePago(pago).arrendador}
-            cifra={monto}
-            explicacion={`${inquilino.nombre}, ${mes}, ${unidad.nombre}`}
-          />
+      <PagoResuelto
+        pago={pago}
+        refrescar={refrescar}
+        alVolver={alVolver}
+        mensajes={
+          <>
+            {mensajesAprobar}
+            {mensajesRechazar}
+          </>
         }
-        pie={
-          pago.estado === 'APROBADO' ? <Boton titulo="Ver el recibo" onPress={verRecibo} /> : undefined
-        }
-      >
-        {mensajesAprobar}
-        {mensajesRechazar}
-        {comoQuedo ? <AvisoV6 dibujo="medalla" titulo={comoQuedo} /> : null}
-        {rechazo?.motivo || rechazo?.mensaje ? (
-          <AvisoV6
-            testID="motivo-rechazo"
-            dibujo="sobre"
-            titulo={rechazo.motivo ?? 'Le escribiste'}
-            texto={rechazo.mensaje ?? undefined}
-          />
-        ) : null}
-        {comprobante}
-        <DatosDelPago pago={pago} />
-      </Pantalla>
+      />
     );
   }
 
   // ---- Por decidir ----
   const valor = avisoDeValor(pago);
   const hojaRechazoAbierta = hojaRechazo;
+  const comoFue = comoSePago(pago);
+  // Un abono al saldo de antes no es de ningún mes: no hay con qué comparar el valor.
+  const avisoValor =
+    esSaldoAnterior(pago) || (efectivo && valor.tipo === 'correcto') ? null : (
+      <AvisoV6
+        testID="aviso-valor"
+        dibujo={valor.tipo === 'correcto' ? 'medalla' : 'alerta'}
+        titulo={valor.titulo}
+        texto={efectivo ? undefined : valor.texto}
+      />
+    );
   return (
     <>
       <Pantalla
@@ -291,15 +269,19 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
                 <Etiqueta sobreGris texto={`${posicion.n} de ${posicion.m}`} />
               ) : undefined
             }
-            frase="¿Te llegaron?"
+            frase={efectivo ? '¿Los recibiste?' : '¿Te llegaron?'}
             cifra={monto}
-            explicacion={`${inquilino.nombre} dice que pagó ${mes}, ${unidad.nombre}`}
+            explicacion={
+              efectivo
+                ? `${inquilino.nombre} dice que los entregó en efectivo, por ${mes}, ${unidad.nombre}`
+                : `${inquilino.nombre} dice que pagó ${mes}${comoFue ? ` ${comoFue}` : ''}, ${unidad.nombre}`
+            }
           />
         }
         pie={
           <View testID="pie-decidir" style={estilos.pie}>
             <Boton
-              titulo="Sí, ya me llegó"
+              titulo={efectivo ? 'Sí, los recibí' : 'Sí, ya me llegó'}
               detalle={`${nombre} recibe su recibo`}
               icono="visto"
               cargando={ocupado(aprobar.fase)}
@@ -311,13 +293,15 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
             />
             <Boton
               variante="secundario"
-              titulo="No me ha llegado"
-              detalle="Le dices qué pasó"
+              titulo={efectivo ? 'No los he recibido' : 'No me ha llegado'}
+              detalle={efectivo ? 'Le decimos que no coincide' : 'Le dices qué pasó'}
               icono="cerrar"
               testID="rechazar-con-motivo"
               deshabilitado={bloqueada}
               onPress={() => {
-                if (!bloqueada) setHojaRechazo(true);
+                if (bloqueada) return;
+                if (efectivo && motivo === null) setMotivo('EFECTIVO_NO_RECIBIDO');
+                setHojaRechazo(true);
               }}
             />
           </View>
@@ -325,13 +309,54 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
       >
         {mensajesAprobar}
         {hojaRechazoAbierta ? null : mensajesRechazar}
-        {comprobante}
-        <AvisoV6
-          testID="aviso-valor"
-          dibujo={valor.tipo === 'correcto' ? 'medalla' : 'alerta'}
-          titulo={valor.titulo}
-          texto={valor.texto}
-        />
+        {efectivo ? (
+          <>
+            <Grupo testID="lo-que-anoto">
+              <Seccion>{`Lo que anotó ${nombre}`}</Seccion>
+              <Pasos
+                sueltos
+                pasos={[
+                  { dibujo: 'reloj', cuando: 'Cuándo', que: formatearFechaLarga(pago.fecha_reportada) },
+                  { dibujo: 'cedula', cuando: 'A quién', que: pago.recibido_por ?? 'A ti' },
+                  ...(pago.entregado_por
+                    ? [
+                        {
+                          dibujo: 'billetes' as const,
+                          cuando: 'Quién la entregó',
+                          que: pago.entregado_por,
+                        },
+                      ]
+                    : []),
+                  {
+                    dibujo: 'camara',
+                    cuando: 'Prueba',
+                    que: conFoto ? 'Puso una foto' : 'No puso foto',
+                  },
+                ]}
+              />
+            </Grupo>
+            {conFoto ? comprobante : null}
+            {avisoValor}
+            <AvisoV6
+              testID="cuenta-la-plata"
+              tono="ambar"
+              dibujo="alerta"
+              titulo="Cuenta la plata primero"
+              texto={
+                esSaldoAnterior(pago)
+                  ? 'Al decir que sí, el abono cuenta y sale el recibo.'
+                  : efectoDeAprobar(pago) === 'PARCIAL'
+                    ? `Al decir que sí, ${mes} queda pagado en parte y sale el recibo.`
+                    : `Al decir que sí, ${mes} queda pagado y sale el recibo.`
+              }
+            />
+          </>
+        ) : (
+          <>
+            {comprobante}
+            {avisoValor}
+          </>
+        )}
         <DatosDelPago pago={pago} />
         {siguiente ? (
           <Enlace titulo="Dejar este y ver el siguiente" onPress={() => alIrA(siguiente.id)} />
@@ -340,6 +365,8 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
 
       <HojaAprobar
         visible={hojaAprobar}
+        titulo={efectivo ? '¿Ya contaste la plata?' : undefined}
+        boton={efectivo ? 'Sí, los recibí' : undefined}
         resumen={resumenDeAprobar(pago)}
         enviando={ocupado(aprobar.fase)}
         onConfirmar={() => void confirmarAprobar()}
@@ -350,6 +377,7 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
       <HojaRechazar
         visible={hojaRechazoAbierta}
         nombre={nombre}
+        efectivo={efectivo}
         motivo={motivo}
         onMotivo={(valorMotivo) => {
           setMotivo(valorMotivo);
@@ -376,10 +404,10 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
 function resumenDeAprobar(pago: PagoRespuesta): string {
   const { inquilino, unidad } = pago.contrato;
   const nombre = primerNombre(inquilino.nombre);
-  const mes = mesDelPeriodo(pago.periodo);
+  const mes = queCubre(pago);
   const monto = centavosAPesosTexto(pago.monto_centavos);
-  const efecto = efectoDeAprobar(pago);
-  if (!efecto) return `${nombre} recibe su recibo de ${mes} por ${monto}.`;
+  const efecto = esSaldoAnterior(pago) ? null : efectoDeAprobar(pago);
+  if (!efecto) return `${nombre} recibe su recibo ${deLoQueCubre(pago)} por ${monto}.`;
   const como = efecto === 'PAGADO' ? 'pagado' : 'pagado en parte';
   return `${unidad.nombre} queda con ${mes} ${como} y ${nombre} recibe su recibo por ${monto}.`;
 }

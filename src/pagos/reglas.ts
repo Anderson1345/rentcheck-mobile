@@ -3,7 +3,12 @@
 // monto precargar, qué avisar) y se mantiene la clave de idempotencia de cada borrador.
 
 import type { EstadoContratoApi, PeriodoCuenta } from '../api/contratos';
-import type { CuerpoRechazo, MotivoRechazoPago, PeriodoCuentaPago } from '../api/pagos';
+import type {
+  CuerpoRechazo,
+  MotivoRechazoPago,
+  PagoRespuesta,
+  PeriodoCuentaPago,
+} from '../api/pagos';
 import { BorradorIdempotente as BorradorGenerico } from '../utilidades/borradorIdempotente';
 
 export const AVISO_PARCIAL =
@@ -93,6 +98,16 @@ export function textoMotivoRechazo(
     motivo: motivo && motivo !== 'OTRO' ? (TEXTO_MOTIVO[motivo] ?? null) : null,
     mensaje: limpio,
   };
+}
+
+/** Lo mismo, leído por quien lo dijo. */
+export function motivoParaQuienArrienda(
+  pago: Pick<PagoRespuesta, 'motivo_rechazo' | 'mensaje_rechazo'>,
+): { motivo: string | null; mensaje: string | null } {
+  const texto = textoMotivoRechazo(pago.motivo_rechazo, pago.mensaje_rechazo);
+  return pago.motivo_rechazo === 'EFECTIVO_NO_RECIBIDO'
+    ? { ...texto, motivo: 'Dijiste que no la recibiste' }
+    : texto;
 }
 
 export interface ContenidoBorrador {
@@ -188,6 +203,13 @@ export const MOTIVOS_RECHAZO: readonly { valor: MotivoRechazoPago; etiqueta: str
   { valor: 'MONTO_NO_COINCIDE', etiqueta: 'El monto no coincide' },
   { valor: 'PAGO_NO_VISIBLE', etiqueta: 'No se ve el pago' },
   { valor: 'COMPROBANTE_ILEGIBLE', etiqueta: 'El comprobante no se lee' },
+  { valor: 'OTRO', etiqueta: 'Otro motivo' },
+];
+
+/** En efectivo no hay comprobante que mirar: lo primero es si la plata llegó. */
+export const MOTIVOS_RECHAZO_EFECTIVO: typeof MOTIVOS_RECHAZO = [
+  { valor: 'EFECTIVO_NO_RECIBIDO', etiqueta: 'No la he recibido' },
+  { valor: 'MONTO_NO_COINCIDE', etiqueta: 'El valor no es ese' },
   { valor: 'OTRO', etiqueta: 'Otro motivo' },
 ];
 

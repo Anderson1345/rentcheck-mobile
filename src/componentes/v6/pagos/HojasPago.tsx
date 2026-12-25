@@ -5,7 +5,11 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { MotivoRechazoPago } from '../../../api/pagos';
-import { MAXIMO_MENSAJE_RECHAZO, MOTIVOS_RECHAZO } from '../../../pagos/reglas';
+import {
+  MAXIMO_MENSAJE_RECHAZO,
+  MOTIVOS_RECHAZO,
+  MOTIVOS_RECHAZO_EFECTIVO,
+} from '../../../pagos/reglas';
 import { tipografiaV6 } from '../../../tema';
 import { Aviso } from '../../Aviso';
 import { CampoTexto } from '../../CampoTexto';
@@ -18,6 +22,10 @@ interface HojaAprobarProps {
   visible: boolean;
   /** «Apto 102 queda con diciembre pagado y Andrés recibe su recibo por $1.300.000.» */
   resumen: string;
+  titulo?: string;
+  boton?: string;
+  /** Lo que respondió el servidor, si no se pudo. */
+  mensajes?: ReactNode;
   enviando: boolean;
   onConfirmar: () => void;
   onCancelar: () => void;
@@ -26,6 +34,9 @@ interface HojaAprobarProps {
 export function HojaAprobar({
   visible,
   resumen,
+  titulo = '¿Aprobar el pago?',
+  boton = 'Sí, aprobar',
+  mensajes,
   enviando,
   onConfirmar,
   onCancelar,
@@ -38,10 +49,12 @@ export function HojaAprobar({
       testID="hoja-aprobar"
     >
       <View style={estilos.hoja}>
-        <Seccion style={tipografiaV6.titulo}>¿Aprobar el pago?</Seccion>
+        <Seccion style={tipografiaV6.titulo}>{titulo}</Seccion>
         <Cuerpo>{resumen}</Cuerpo>
+        {mensajes}
         <Boton
-          titulo="Sí, aprobar"
+          testID="confirmar-aprobar"
+          titulo={boton}
           icono="visto"
           tituloCargando="Aprobando…"
           cargando={enviando}
@@ -63,6 +76,8 @@ interface HojaRechazarProps {
   visible: boolean;
   /** Primer nombre de quien recibe la respuesta. */
   nombre: string;
+  /** Un pago en efectivo tiene otros motivos y otra explicación. */
+  efectivo?: boolean;
   motivo: MotivoRechazoPago | null;
   onMotivo: (motivo: MotivoRechazoPago) => void;
   mensaje: string;
@@ -79,6 +94,7 @@ interface HojaRechazarProps {
 export function HojaRechazar({
   visible,
   nombre,
+  efectivo = false,
   motivo,
   onMotivo,
   mensaje,
@@ -98,9 +114,13 @@ export function HojaRechazar({
     >
       <View style={estilos.hoja}>
         <Seccion style={tipografiaV6.titulo}>¿Qué pasó con el pago?</Seccion>
-        <Cuerpo>{`${nombre} verá tu respuesta y podrá enviar otro comprobante.`}</Cuerpo>
+        <Cuerpo>
+          {motivo === 'EFECTIVO_NO_RECIBIDO'
+            ? `Le decimos a ${nombre} que no coincide. Quedan las dos versiones y el pago no cuenta mientras lo aclaran.`
+            : `${nombre} verá tu respuesta y podrá enviar otro ${efectivo ? 'pago' : 'comprobante'}.`}
+        </Cuerpo>
         <View accessibilityRole="radiogroup">
-          {MOTIVOS_RECHAZO.map((m) => (
+          {(efectivo ? MOTIVOS_RECHAZO_EFECTIVO : MOTIVOS_RECHAZO).map((m) => (
             <OpcionConCirculo
               key={m.valor}
               titulo={m.etiqueta}

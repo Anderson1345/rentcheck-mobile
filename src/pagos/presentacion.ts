@@ -319,6 +319,10 @@ export function pagosPorRevisarDelPeriodo(
   const dia = diaDePeriodo(periodo);
   return pagos.filter(
     (p) =>
-      p.estado === 'PENDIENTE' && p.contrato_id === contratoId && diaDePeriodo(p.periodo) === dia,
+      p.estado === 'PENDIENTE' &&
+      p.contrato_id === contratoId &&
+      // Un abono al saldo de antes trae un período, pero no es de ningún mes.
+      p.concepto !== 'SALDO_ANTERIOR' &&
+      diaDePeriodo(p.periodo) === dia,
   );
 }

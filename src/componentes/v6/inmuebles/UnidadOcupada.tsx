@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import type { ContratoResumen, EstadoCuenta } from '../../../api/contratos';
@@ -16,11 +16,13 @@ import {
   saldoDe,
   textoDebe,
 } from '../../../pagos/presentacion';
+import { deLoQueCubre, esEfectivo } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Esqueleto } from '../Esqueleto';
 import { ErrorConReintento } from '../ErrorConReintento';
+import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { Contacto } from '../Contacto';
 import { Fila } from '../Listas';
@@ -125,6 +127,10 @@ export function UnidadOcupada({ contrato, siguiente, ...unidad }: Props) {
   );
 }
 
+/** En efectivo no se envía nada: dice que entregó la plata. */
+const tituloDeLoEnviado = (pago: PagoRespuesta) =>
+  `${esEfectivo(pago) ? 'Dice que pagó en efectivo' : 'Envió el pago'} ${deLoQueCubre(pago)}`;
+
 /** Debe, mandó un pago o está al día: una sola cosa grande, con su botón. */
 function ComoVa({
   cuenta,
@@ -138,6 +144,8 @@ function ComoVa({
   const router = useRouter();
   const { vencidos, saldoCentavos, proximo } = resumenPeriodosUnidad(cuenta.periodos);
   const nombre = primerNombre(contrato.inquilino.nombre);
+  const yaMePago = () =>
+    router.push({ pathname: '/me-pago', params: { contratoId: contrato.id } } as unknown as Href);
   const abrirPago = () =>
     router.push(
       porRevisar
@@ -160,12 +168,19 @@ function ComoVa({
           detalle={`Le escribes a ${nombre}`}
           onPress={() => router.push(rutaCobrar(contrato.id))}
         />
+        <Boton
+          testID="ya-me-pago"
+          variante="secundario"
+          titulo="Ya me pagó"
+          detalle="Lo anotas y sale el recibo"
+          onPress={yaMePago}
+        />
         {porRevisar ? (
           <Fila
             testID="pago-por-revisar"
             dibujo="recibo"
-            titulo={`Envió el pago de ${mesDelPeriodo(porRevisar.periodo)}`}
-            detalle="Por revisar"
+            titulo={tituloDeLoEnviado(porRevisar)}
+            detalle={esEfectivo(porRevisar) ? 'Falta que digas si la recibiste' : 'Por revisar'}
             tono="azul"
             onPress={abrirPago}
           />
@@ -175,11 +190,13 @@ function ComoVa({
   }
   const enRevision = proximo?.estado === 'EN_REVISION' ? proximo : undefined;
   if (porRevisar || enRevision) {
-    const periodo = porRevisar?.periodo ?? enRevision?.periodo ?? '';
+    const periodo = enRevision?.periodo ?? porRevisar?.periodo ?? '';
     return (
       <Grupo>
         <View>
-          <Seccion color={c.azul}>{`Envió el pago de ${mesDelPeriodo(periodo)}`}</Seccion>
+          <Seccion color={c.azul}>
+            {porRevisar ? tituloDeLoEnviado(porRevisar) : `Envió el pago de ${mesDelPeriodo(periodo)}`}
+          </Seccion>
           {porRevisar ? <Monto>{centavosAPesosTexto(porRevisar.monto_centavos)}</Monto> : null}
         </View>
         <Boton titulo="Revisar el pago" onPress={abrirPago} />
@@ -190,9 +207,12 @@ function ComoVa({
     <View>
       <Seccion color={c.verde}>Está al día</Seccion>
       {proximo ? (
-        <Cuerpo>
-          {`El próximo pago es el ${sinAnio(proximo.fechaLimite)}, ${centavosAPesosTexto(saldoDe(proximo))}.`}
-        </Cuerpo>
+        <>
+          <Cuerpo>
+            {`El próximo pago es el ${sinAnio(proximo.fechaLimite)}, ${centavosAPesosTexto(saldoDe(proximo))}.`}
+          </Cuerpo>
+          <Enlace alInicio titulo="Ya me pagó" onPress={yaMePago} />
+        </>
       ) : null}
     </View>
   );

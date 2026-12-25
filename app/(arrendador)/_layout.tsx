@@ -29,6 +29,8 @@ export default function LayoutArrendador() {
       <Stack.Screen name="contrato/nuevo" options={{ headerShown: false }} />
       <Stack.Screen name="pago/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="pago/[id]/recibo" options={{ headerShown: false }} />
+      <Stack.Screen name="pago/[id]/anular" options={{ headerShown: false }} />
+      <Stack.Screen name="me-pago" options={{ headerShown: false }} />
       <Stack.Screen name="pagos-no-aprobados" options={{ headerShown: false }} />
       <Stack.Screen name="mantenimiento/index" options={{ headerShown: false }} />
       <Stack.Screen name="mantenimiento/terminados" options={{ headerShown: false }} />

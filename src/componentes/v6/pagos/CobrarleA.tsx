@@ -17,7 +17,7 @@ import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { Edificio } from '../Escena';
-import { AvisoV6 } from '../Listas';
+import { AvisoV6, Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
 import { VentanasGrandes } from './VentanasGrandes';
@@ -35,6 +35,7 @@ interface Props {
   onNoAbrio: () => void;
   onSeguir: () => void;
   onVerPagos: () => void;
+  onYaPago: () => void;
   onVolver: () => void;
   refrescando: boolean;
   onRefrescar: () => void;
@@ -53,6 +54,7 @@ export function CobrarleA({
   onNoAbrio,
   onSeguir,
   onVerPagos,
+  onYaPago,
   onVolver,
   refrescando,
   onRefrescar,
@@ -196,6 +198,13 @@ export function CobrarleA({
           texto={TEXTO_FUERA_DE_HORARIO}
         />
       )}
+      <Fila
+        testID="ya-me-pago"
+        dibujo="billetes"
+        titulo="Ya me pagó"
+        detalle="Lo anotas y sale el recibo"
+        onPress={onYaPago}
+      />
       <Enlace
         titulo="Ver sus pagos"
         accessibilityLabel={`Ver los pagos de ${nombre}`}

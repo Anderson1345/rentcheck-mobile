@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 
 import type { PagoRespuesta } from '../../../api/pagos';
 import type { usePagos } from '../../../consultas/pagos';
-import { conMayuscula, diaMesCorto, mesDelPeriodo } from '../../../pagos/presentacion';
+import { diaMesCorto, primerNombre } from '../../../pagos/presentacion';
+import { esEfectivo, tituloDeLoQueCubre } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Esqueleto } from '../Esqueleto';
 import { ErrorConReintento } from '../ErrorConReintento';
@@ -15,12 +16,17 @@ import { Seccion } from '../Textos';
 function FilaPorRevisar({ pago, orden }: { pago: PagoRespuesta; orden: number }) {
   const router = useRouter();
   const { inquilino, unidad } = pago.contrato;
-  const que = `${conMayuscula(mesDelPeriodo(pago.periodo))}, ${centavosAPesosTexto(pago.monto_centavos)}`;
-  const llego = `Llegó el ${diaMesCorto(pago.creado_en)}`;
+  const que = `${tituloDeLoQueCubre(pago)}, ${centavosAPesosTexto(pago.monto_centavos)}`;
+  const efectivo = esEfectivo(pago);
+  const titulo = efectivo ? `${primerNombre(inquilino.nombre)} pagó en efectivo` : inquilino.nombre;
+  const llego = efectivo
+    ? 'Falta que digas si la recibiste'
+    : `Llegó el ${diaMesCorto(pago.creado_en)}`;
   return (
     <Fila
       testID="fila-pago"
-      titulo={inquilino.nombre}
+      titulo={titulo}
+      tono={efectivo ? 'azul' : undefined}
       detalle={`${que}\n${llego}`}
       accessibilityLabel={`${inquilino.nombre}, ${unidad.nombre}, ${que}, ${llego}`}
       imagen={<Lugar uri={unidad.foto_principal_url} dibujo={dibujoDeUnidad(unidad.tipo, orden)} />}

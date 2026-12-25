@@ -11,27 +11,35 @@ import { Fila } from '@/componentes/v6/Listas';
 import { Lugar } from '@/componentes/v6/Lugar';
 import { dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Apoyo } from '@/componentes/v6/Textos';
+import { Apoyo, Seccion } from '@/componentes/v6/Textos';
 import { usePagos } from '@/consultas/pagos';
-import {
-  conMayuscula,
-  mesDelPeriodo,
-  textoPeriodoDeRechazado,
-} from '@/pagos/presentacion';
-import { textoMotivoRechazo } from '@/pagos/reglas';
+import { textoMotivoAnulacion } from '@/pagos/anulacion';
+import { estaAbierto } from '@/pagos/desacuerdo';
+import { textoPeriodoDeRechazado } from '@/pagos/presentacion';
+import { motivoParaQuienArrienda } from '@/pagos/reglas';
+import { esSaldoAnterior, tituloDeLoQueCubre } from '@/pagos/situacion';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 
 function FilaNoAprobado({ pago, orden }: { pago: PagoRespuesta; orden: number }) {
   const router = useRouter();
   const { inquilino, unidad } = pago.contrato;
-  const { motivo, mensaje } = textoMotivoRechazo(pago.motivo_rechazo, pago.mensaje_rechazo);
-  const que = `${conMayuscula(mesDelPeriodo(pago.periodo))}, ${centavosAPesosTexto(pago.monto_centavos)}`;
-  const lineas = [que, motivo, mensaje, textoPeriodoDeRechazado(pago.periodo_cuenta)].filter(
+  const enDesacuerdo = estaAbierto(pago.desacuerdo);
+  const anulado = pago.estado === 'ANULADO';
+  const { motivo, mensaje } = anulado
+    ? { motivo: textoMotivoAnulacion(pago.motivo_anulacion), mensaje: pago.mensaje_anulacion ?? null }
+    : motivoParaQuienArrienda(pago);
+  const que = `${tituloDeLoQueCubre(pago)}, ${centavosAPesosTexto(pago.monto_centavos)}`;
+  const despues = enDesacuerdo
+    ? 'No coinciden: falta aclararlo'
+    : anulado || esSaldoAnterior(pago)
+      ? null
+      : textoPeriodoDeRechazado(pago.periodo_cuenta);
+  const lineas = [que, motivo, mensaje, despues].filter(
     (l): l is string => Boolean(l),
   );
   return (
     <Fila
-      testID="fila-rechazado"
+      testID={anulado ? 'fila-anulado' : 'fila-rechazado'}
       titulo={inquilino.nombre}
       detalle={lineas.join('\n')}
       accessibilityLabel={[inquilino.nombre, unidad.nombre, ...lineas].join('. ')}
@@ -46,12 +54,14 @@ function FilaNoAprobado({ pago, orden }: { pago: PagoRespuesta; orden: number })
 export default function PagosNoAprobados() {
   const volver = useVolver('/pagos-arrendador');
   const consulta = usePagos('RECHAZADO');
+  // Un servidor viejo no conoce los anulados: si falla, simplemente no se listan.
+  const anulados = usePagos('ANULADO');
   const [refrescando, setRefrescando] = useState(false);
 
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await consulta.refetch();
+      await Promise.all([consulta.refetch(), anulados.refetch()]);
     } finally {
       setRefrescando(false);
     }
@@ -64,7 +74,7 @@ export default function PagosNoAprobados() {
     ) : (
       <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );
-  } else if (consulta.data.length === 0) {
+  } else if (consulta.data.length === 0 && !anulados.data?.length) {
     cuerpo = (
       <EstadoVacio
         dibujo="recibo"
@@ -75,11 +85,21 @@ export default function PagosNoAprobados() {
   } else {
     cuerpo = (
       <>
-        <Grupo testID="lista-rechazados">
-          {consulta.data.map((p, i) => (
-            <FilaNoAprobado key={p.id} pago={p} orden={i} />
-          ))}
-        </Grupo>
+        {consulta.data.length > 0 ? (
+          <Grupo testID="lista-rechazados">
+            {consulta.data.map((p, i) => (
+              <FilaNoAprobado key={p.id} pago={p} orden={i} />
+            ))}
+          </Grupo>
+        ) : null}
+        {anulados.data?.length ? (
+          <Grupo testID="lista-anulados">
+            <Seccion>Los que anulaste</Seccion>
+            {anulados.data.map((p, i) => (
+              <FilaNoAprobado key={p.id} pago={p} orden={i} />
+            ))}
+          </Grupo>
+        ) : null}
         <Apoyo>Se guardan por si después hay una duda. No se borran.</Apoyo>
       </>
     );

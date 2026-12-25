@@ -108,3 +108,43 @@ export const aprobarPago = (id: string) =>
  */
 export const rechazarPago = (id: string, cuerpo: CuerpoRechazo) =>
   api.patch<PagoRespuesta>(`/pagos/${encodeURIComponent(id)}/rechazar`, cuerpo);
+
+/** Lo que ya le pagaron a quien arrienda, por cualquier medio. Nace aprobado y con recibo. */
+export const anotarPago = (contratoId: string, cuerpo: CuerpoAnotarPago, clave: string) =>
+  api.post<PagoRespuesta>(`/contratos/${encodeURIComponent(contratoId)}/pagos`, cuerpo, {
+    encabezados: { 'Idempotency-Key': clave },
+  });
+
+/** Solo un pago aprobado. No se borra: el recibo queda «Anulado» y el mes vuelve a estar sin pagar. */
+export const anularPago = (id: string, cuerpo: CuerpoAnularPago) =>
+  api.post<PagoRespuesta>(`/pagos/${encodeURIComponent(id)}/anular`, cuerpo);
+
+// ---- Desacuerdos (los dos roles) ----
+
+export type RolDePago = 'arrendador' | 'inquilino';
+
+const rutaDesacuerdo = (rol: RolDePago, id: string) =>
+  `${rol === 'arrendador' ? '/pagos' : '/inquilino/pagos'}/${encodeURIComponent(id)}/desacuerdo`;
+
+/** Texto, foto o los dos. */
+export const agregarVersionPago = (
+  rol: RolDePago,
+  id: string,
+  texto: string,
+  foto: ArchivoSubida | null,
+) =>
+  api.subirArchivo<PagoRespuesta>(
+    `${rutaDesacuerdo(rol, id)}/versiones`,
+    'foto',
+    foto,
+    texto.trim() ? { texto: texto.trim() } : {},
+  );
+
+/** Cede quien puede: cada resolución es de un solo rol (409 RESOLUCION_NO_CORRESPONDE). */
+export const resolverDesacuerdoPago = (
+  rol: RolDePago,
+  id: string,
+  resolucion:
+    | components['schemas']['ResolucionDelArrendador']
+    | components['schemas']['ResolucionDelInquilino'],
+) => api.post<PagoRespuesta>(`${rutaDesacuerdo(rol, id)}/resolver`, { resolucion });

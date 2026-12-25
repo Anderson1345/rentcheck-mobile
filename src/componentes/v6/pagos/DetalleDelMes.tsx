@@ -12,6 +12,7 @@ import {
   saldoDe,
 } from '../../../pagos/presentacion';
 import { diaDePeriodo } from '../../../pagos/reglas';
+import { esSaldoAnterior } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -51,6 +52,8 @@ export function DetalleDelMes({ periodo, contratoId, conPrincipal }: Props) {
             {`Ya aprobaste ${centavosAPesosTexto(periodo.montoAprobadoCentavos)} de ${centavosAPesosTexto(periodo.canonVigenteCentavos)}.`}
           </Cuerpo>
           <Apoyo>{limite}</Apoyo>
+          <YaMePago periodo={periodo} contratoId={contratoId} />
+          <RecibosDelMes periodo={periodo} contratoId={contratoId} />
         </Grupo>
       );
     case 'EN_REVISION':
@@ -69,10 +72,30 @@ export function DetalleDelMes({ periodo, contratoId, conPrincipal }: Props) {
           </Seccion>
           <Monto>{centavosAPesosTexto(saldoDe(periodo))}</Monto>
           <Apoyo>{limite}</Apoyo>
+          <YaMePago periodo={periodo} contratoId={contratoId} />
         </Grupo>
       );
     }
   }
+}
+
+/** Anotar lo que ya le pagaron de este mes. */
+function YaMePago({ periodo, contratoId }: Pick<Props, 'periodo' | 'contratoId'>) {
+  const router = useRouter();
+  return (
+    <Boton
+      testID="ya-me-pago"
+      variante="secundario"
+      titulo="Ya me pagó"
+      detalle="Lo anotas y sale el recibo"
+      onPress={() =>
+        router.push({
+          pathname: '/me-pago',
+          params: { contratoId, periodo: diaDePeriodo(periodo.periodo) },
+        } as unknown as Href)
+      }
+    />
+  );
 }
 
 /** El recibo del mes, o uno por cada abono si se pagó en partes. */
@@ -87,7 +110,10 @@ function RecibosDelMes({ periodo, contratoId }: Pick<Props, 'periodo' | 'contrat
     );
   }
   const dia = diaDePeriodo(periodo.periodo);
-  const pagos = aprobados.data.filter((p) => diaDePeriodo(p.periodo) === dia);
+  // Un abono al saldo de antes trae un período, pero no es de ningún mes.
+  const pagos = aprobados.data.filter(
+    (p) => diaDePeriodo(p.periodo) === dia && !esSaldoAnterior(p),
+  );
   if (pagos.length === 0) return <Cuerpo>No encontramos el pago aprobado de este mes.</Cuerpo>;
   return pagos.map((p) => (
     <Boton

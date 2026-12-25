@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -111,6 +111,9 @@ function Recorrer({ desde }: { desde: string }) {
       }}
       onVerPagos={() =>
         router.push({ pathname: '/contrato/[id]/estado-cuenta', params: { id: actual } })
+      }
+      onYaPago={() =>
+        router.push({ pathname: '/me-pago', params: { contratoId: actual } } as unknown as Href)
       }
       onVolver={volver}
       refrescando={refrescando}

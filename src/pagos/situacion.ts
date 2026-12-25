@@ -63,6 +63,10 @@ export const esSaldoAnterior = (pago: { concepto?: ConceptoPago }) =>
 export const queCubre = (pago: Pick<PagoRespuesta, 'concepto' | 'periodo'>): string =>
   esSaldoAnterior(pago) ? 'el saldo de antes' : mesDelPeriodo(pago.periodo);
 
+/** Dentro de una frase: «de noviembre», «del saldo de antes». */
+export const deLoQueCubre = (pago: Pick<PagoRespuesta, 'concepto' | 'periodo'>): string =>
+  esSaldoAnterior(pago) ? 'del saldo de antes' : `de ${mesDelPeriodo(pago.periodo)}`;
+
 /** Lo mismo, como título: «Noviembre», «Saldo de antes». */
 export const tituloDeLoQueCubre = (pago: Pick<PagoRespuesta, 'concepto' | 'periodo'>): string =>
   esSaldoAnterior(pago) ? 'Saldo de antes' : conMayuscula(mesDelPeriodo(pago.periodo));
