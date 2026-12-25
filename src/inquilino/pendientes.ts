@@ -1,0 +1,61 @@
+// Lo que espera respuesta de quien vive ahí, en orden: primero lo que le anotaron, después lo que no coincide. Sale de
+// la lista de contratos; un servidor viejo no lo manda y no hay nada que mostrar.
+import type { ContratoInquilinoResumen } from '../api/inquilino';
+import type { NombreDibujo } from '../componentes/v6/dibujos';
+import { conMayuscula, mesDelPeriodo } from '../pagos/presentacion';
+import { centavosAPesosTexto } from '../utilidades/dinero';
+
+export interface PendienteInquilino {
+  clave: string;
+  dibujo: NombreDibujo;
+  /** Null: el saldo de antes. */
+  pagoId: string | null;
+  titulo: string;
+  detalle: string;
+  /** Cómo se dice cuando es lo primero del inicio. */
+  franja: { titulo?: string; bajada?: string; cifra?: { frase: string; valor: string; explicacion?: string }; boton: string };
+}
+
+export function pendientesDe(
+  contrato: Pick<ContratoInquilinoResumen, 'pendientes'>,
+  quien: string | null,
+): PendienteInquilino[] {
+  const { pendientes } = contrato;
+  const Quien = quien ?? 'Tu arrendador';
+  const anotados = (pendientes?.pagos_anotados_sin_responder?.elementos ?? []).map(
+    (p): PendienteInquilino => {
+      const cubre = p.mes ? mesDelPeriodo(`${p.mes}-01`) : 'el saldo de antes';
+      const valor = centavosAPesosTexto(p.monto_centavos);
+      return {
+        clave: p.pago_id,
+        dibujo: 'billetes',
+        pagoId: p.pago_id,
+        titulo: `${conMayuscula(cubre)}: te anotaron ${valor}`,
+        detalle: 'Di si está bien',
+        franja: {
+          cifra: {
+            frase: `${Quien} anotó que pagaste ${cubre}`,
+            valor,
+            explicacion: p.medio === 'EFECTIVO' ? 'En efectivo. Di si está bien.' : 'Di si está bien.',
+          },
+          boton: 'Responder',
+        },
+      };
+    },
+  );
+  const desacuerdos = (pendientes?.desacuerdos_abiertos?.elementos ?? []).map(
+    (d): PendienteInquilino => ({
+      clave: d.desacuerdo_id,
+      dibujo: 'balanza',
+      pagoId: d.pago_id,
+      titulo: d.pago_id ? 'No coinciden en un pago' : 'No coinciden en el saldo de antes',
+      detalle: 'Mira las dos versiones',
+      franja: {
+        titulo: d.pago_id ? 'No coinciden en un pago' : 'No coinciden en el saldo de antes',
+        bajada: 'Mira las dos versiones y agrega lo que falte.',
+        boton: 'Aclararlo',
+      },
+    }),
+  );
+  return [...anotados, ...desacuerdos];
+}

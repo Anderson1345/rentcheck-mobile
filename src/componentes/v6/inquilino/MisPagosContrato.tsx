@@ -13,6 +13,7 @@ import {
 } from '../../../consultas/inquilino';
 import { useMisPagos } from '../../../consultas/pagos';
 import { useRecibosInquilino } from '../../../consultas/recibos';
+import { pagoEnDesacuerdo, pagosDelMes } from '../../../inquilino/mesQueManda';
 import { titularDeMisPagos } from '../../../inquilino/misPagos';
 import { mesDelPeriodo } from '../../../pagos/presentacion';
 import { diaDePeriodo, periodosReportables } from '../../../pagos/reglas';
@@ -201,7 +202,11 @@ function Meses(props: Props) {
               nombre: conAnio
                 ? `${mesDelPeriodo(p.periodo)} ${p.periodo.slice(0, 4)}`
                 : mesDelPeriodo(p.periodo),
-              clase: VENTANA_DE_ESTADO[p.estado],
+              // Un mes que cuenta como pagado pero no coincide no se ve conforme.
+              clase:
+                p.estado === 'PAGADO' && pagoEnDesacuerdo(pagosDelMes(pagos.data ?? [], p.periodo))
+                  ? 'revision'
+                  : VENTANA_DE_ESTADO[p.estado],
             }))}
             elegido={clave(elegido)}
             onElegir={setElegidoPorTi}

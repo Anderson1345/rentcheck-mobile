@@ -12,13 +12,14 @@ import {
   saldoDe,
 } from '../../../pagos/presentacion';
 import { diaDePeriodo } from '../../../pagos/reglas';
-import { esSaldoAnterior } from '../../../pagos/situacion';
+import { esSaldoAnterior, situacionDe } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Esqueleto } from '../Esqueleto';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Boton } from '../Boton';
+import { Fila } from '../Listas';
 import { Grupo } from '../Pantalla';
 import { Apoyo, Cuerpo, Monto, Seccion } from '../Textos';
 
@@ -37,11 +38,7 @@ export function DetalleDelMes({ periodo, contratoId, conPrincipal }: Props) {
   switch (periodo.estado) {
     case 'PAGADO':
       return (
-        <Grupo testID="detalle-mes">
-          <Seccion color={c.verde}>{`${mes} está pagado`}</Seccion>
-          <Monto>{centavosAPesosTexto(periodo.montoAprobadoCentavos)}</Monto>
-          <RecibosDelMes periodo={periodo} contratoId={contratoId} />
-        </Grupo>
+        <Pagado periodo={periodo} contratoId={contratoId} mes={mes} />
       );
     case 'PARCIAL':
       return (
@@ -77,6 +74,37 @@ export function DetalleDelMes({ periodo, contratoId, conPrincipal }: Props) {
       );
     }
   }
+}
+
+/** Un mes pagado. Si uno de sus pagos no coincide se dice: cuenta, pero no está conforme. */
+function Pagado({ periodo, contratoId, mes }: Pick<Props, 'periodo' | 'contratoId'> & { mes: string }) {
+  const router = useRouter();
+  const aprobados = usePagosDeContrato(contratoId, 'APROBADO');
+  const dia = diaDePeriodo(periodo.periodo);
+  const enDesacuerdo = aprobados.data?.find(
+    (p) =>
+      diaDePeriodo(p.periodo) === dia &&
+      !esSaldoAnterior(p) &&
+      situacionDe(p) === 'EN_DESACUERDO',
+  );
+  return (
+    <Grupo testID="detalle-mes">
+      <Seccion color={enDesacuerdo ? c.tinta : c.verde}>
+        {enDesacuerdo ? `${mes} cuenta como pagado, pero no coinciden` : `${mes} está pagado`}
+      </Seccion>
+      <Monto>{centavosAPesosTexto(periodo.montoAprobadoCentavos)}</Monto>
+      {enDesacuerdo ? (
+        <Fila
+          testID="mes-no-coincide"
+          dibujo="balanza"
+          titulo={`No coinciden en un pago de ${mes.toLowerCase()}`}
+          detalle="Mira las dos versiones"
+          onPress={() => router.push({ pathname: '/pago/[id]', params: { id: enDesacuerdo.id } })}
+        />
+      ) : null}
+      <RecibosDelMes periodo={periodo} contratoId={contratoId} />
+    </Grupo>
+  );
 }
 
 /** Anotar lo que ya le pagaron de este mes. */

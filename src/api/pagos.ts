@@ -62,7 +62,11 @@ export interface DatosReporte {
   montoCentavos: number;
   /** "AAAA-MM-DD". */
   fechaReportada: string;
-  comprobante: ArchivoSubida;
+  /** Solo en efectivo puede faltar. */
+  comprobante: ArchivoSubida | null;
+  medio?: MedioPago;
+  /** A quién se la dio, si no fue a quien arrienda. */
+  recibidoPor?: string;
   /** Cabecera Idempotency-Key: mismo contenido y misma clave devuelven el mismo pago. */
   claveIdempotencia: string;
 }
@@ -78,6 +82,8 @@ export const reportarPago = (datos: DatosReporte) =>
       monto_centavos: String(datos.montoCentavos),
       fecha_reportada: datos.fechaReportada,
       periodo: datos.periodo,
+      ...(datos.medio ? { medio: datos.medio } : {}),
+      ...(datos.recibidoPor ? { recibido_por: datos.recibidoPor } : {}),
     },
     { encabezados: { 'Idempotency-Key': datos.claveIdempotencia } },
   );
@@ -118,6 +124,19 @@ export const anotarPago = (contratoId: string, cuerpo: CuerpoAnotarPago, clave: 
 /** Solo un pago aprobado. No se borra: el recibo queda «Anulado» y el mes vuelve a estar sin pagar. */
 export const anularPago = (id: string, cuerpo: CuerpoAnularPago) =>
   api.post<PagoRespuesta>(`/pagos/${encodeURIComponent(id)}/anular`, cuerpo);
+
+// ---- Lo que responde quien vive ahí ----
+
+/** Solo un pago que anotó quien arrienda. No cambia la cuenta. */
+export const responderPago = (id: string, cuerpo: CuerpoResponderPago) =>
+  api.post<PagoRespuesta>(`/inquilino/pagos/${encodeURIComponent(id)}/respuesta`, cuerpo);
+
+/** No está de acuerdo con que se anulara. */
+export const abrirDesacuerdoPago = (id: string, texto: string) =>
+  api.post<PagoRespuesta>(
+    `/inquilino/pagos/${encodeURIComponent(id)}/desacuerdo`,
+    texto.trim() ? { texto: texto.trim() } : {},
+  );
 
 // ---- Desacuerdos (los dos roles) ----
 

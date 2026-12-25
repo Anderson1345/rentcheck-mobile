@@ -19,28 +19,42 @@ interface Props {
   onCambiar: (clave: string) => void;
 }
 
-export function PasoMes({ periodos, periodo, hoy, onCambiar }: Props) {
-  // El año solo se escribe si hay meses de dos años.
+/** Los meses que se pueden pagar. El año solo se escribe si hay de dos años. */
+export function MesesParaEscoger({
+  periodos,
+  elegido,
+  onElegir,
+}: {
+  periodos: readonly PeriodoCuenta[];
+  elegido: string;
+  onElegir: (clave: string) => void;
+}) {
   const conAnio = new Set(periodos.map((p) => p.periodo.slice(0, 4))).size > 1;
+  return (
+    <Opciones
+      testID="mes"
+      accessibilityLabel="Qué mes pagaste"
+      columnas={4}
+      opciones={periodos.map((p) => ({
+        clave: p.periodo,
+        etiqueta: mesCorto(p.periodo),
+        detalle: conAnio ? p.periodo.slice(0, 4) : undefined,
+        etiquetaAccesible: mesDePeriodo(p.periodo),
+      }))}
+      elegida={elegido}
+      onElegir={(clave) => {
+        if (clave !== elegido) onElegir(clave);
+      }}
+    />
+  );
+}
+
+export function PasoMes({ periodos, periodo, hoy, onCambiar }: Props) {
   return (
     <Grupo testID="resumen-periodo">
       <Seccion>¿Qué mes pagaste?</Seccion>
       {periodos.length > 1 ? (
-        <Opciones
-          testID="mes"
-          accessibilityLabel="Qué mes pagaste"
-          columnas={4}
-          opciones={periodos.map((p) => ({
-            clave: p.periodo,
-            etiqueta: mesCorto(p.periodo),
-            detalle: conAnio ? p.periodo.slice(0, 4) : undefined,
-            etiquetaAccesible: mesDePeriodo(p.periodo),
-          }))}
-          elegida={periodo.periodo}
-          onElegir={(clave) => {
-            if (clave !== periodo.periodo) onCambiar(clave);
-          }}
-        />
+        <MesesParaEscoger periodos={periodos} elegido={periodo.periodo} onElegir={onCambiar} />
       ) : null}
       <Cuerpo>
         {`${nombreDelMes(periodo.periodo)}: ${centavosAPesosTexto(montoSugerido(periodo))}`}

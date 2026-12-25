@@ -1,6 +1,15 @@
 import type { Href } from 'expo-router';
 
-import type { RecursoAlerta, RolAlertas } from '../api/alertas';
+import type { Alerta, RecursoAlerta, RolAlertas } from '../api/alertas';
+
+/** De un pago, las que piden mirar ese pago y no la cuenta: responder, aclarar o ver por qué se anuló. */
+const ABREN_EL_PAGO: ReadonlySet<string> = new Set<Alerta['tipo']>([
+  'PAGO_ANOTADO',
+  'PAGO_ANULADO',
+  'DESACUERDO_ABIERTO',
+  'DESACUERDO_NUEVA_VERSION',
+  'DESACUERDO_RESUELTO',
+]);
 
 /**
  * A qué pantalla lleva una alerta, según el `recurso` que deriva el servidor y el rol de quien la lee.
@@ -13,10 +22,14 @@ import type { RecursoAlerta, RolAlertas } from '../api/alertas';
  * Rutas de cada rol (los dos grupos no pueden compartir URL, por eso los nombres distintos):
  *  - arrendador: /pago/[id], /mantenimiento/[id], /contrato/[id]/estado-cuenta, /contrato/[id];
  *  - inquilino: /mi-contrato/[id]/estado-cuenta, /pagos, /solicitud/[id], /mi-contrato/[id].
- * El inquilino no tiene detalle de un pago (B-65): sus alertas de pago llevan al estado de cuenta del
- * contrato o, sin contrato, a la pestaña Pagos.
+ * Las alertas de pago del inquilino llevan al estado de cuenta del contrato (o, sin contrato, a la
+ * pestaña Pagos), salvo las que piden mirar ese pago (`ABREN_EL_PAGO`).
  */
-export function destinoDeAlerta(recurso: RecursoAlerta | null, rol: RolAlertas): Href | null {
+export function destinoDeAlerta(
+  recurso: RecursoAlerta | null,
+  rol: RolAlertas,
+  tipo?: string,
+): Href | null {
   if (!recurso) return null;
   const { id, contrato_id: contratoId } = recurso;
 
@@ -24,6 +37,9 @@ export function destinoDeAlerta(recurso: RecursoAlerta | null, rol: RolAlertas):
     case 'PAGO':
       if (rol === 'arrendador') {
         return id ? { pathname: '/pago/[id]', params: { id } } : null;
+      }
+      if (id && contratoId && tipo && ABREN_EL_PAGO.has(tipo)) {
+        return { pathname: '/enviado/[id]', params: { id, contratoId } };
       }
       return contratoId
         ? {

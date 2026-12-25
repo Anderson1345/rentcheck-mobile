@@ -6,9 +6,14 @@ import { type Href, useRouter } from 'expo-router';
 import type { PeriodoCuenta } from '../../../api/contratos';
 import type { PagoRespuesta } from '../../../api/pagos';
 import type { PagoConReciboVista } from '../../../api/recibos';
-import { pagosDelMes } from '../../../inquilino/mesQueManda';
+import {
+  efectivoPorConfirmar,
+  pagoEnDesacuerdo,
+  pagosDelMes,
+} from '../../../inquilino/mesQueManda';
 import { textoFechaLimite } from '../../../inquilino/miPanel';
 import { diaDePeriodo, montoSugerido, textoMotivoRechazo } from '../../../pagos/reglas';
+import { esperaRespuesta, esSaldoAnterior } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Esqueleto } from '../Esqueleto';
@@ -45,11 +50,36 @@ export function DetalleDelMes({ contratoId, periodo, pagos, recibos, puedeEnviar
       <ErrorConReintento error={pagos.error} onReintentar={() => void pagos.refetch()} />
     ) : null;
 
+  const enDesacuerdo = pagoEnDesacuerdo(delMes);
+  const noCoinciden = enDesacuerdo ? (
+    <Fila
+      testID="mes-no-coincide"
+      dibujo="balanza"
+      titulo={`No coinciden en un pago de ${mes}`}
+      detalle="Mira las dos versiones"
+      onPress={() => verPago(enDesacuerdo.id)}
+    />
+  ) : null;
+
   if (estado === 'PAGADO') {
+    const porResponder = delMes.find(esperaRespuesta);
     return (
       <Grupo testID="detalle-mes">
-        <Seccion color={c.verde}>{`${Mes} está pagado`}</Seccion>
+        <Seccion color={enDesacuerdo ? c.tinta : c.verde}>
+          {enDesacuerdo ? `${Mes} cuenta como pagado, pero no coinciden` : `${Mes} está pagado`}
+        </Seccion>
         <Monto>{aprobado}</Monto>
+        {noCoinciden}
+        {porResponder ? (
+          <Fila
+            testID="mes-por-responder"
+            dibujo="billetes"
+            titulo="Te anotaron este pago"
+            detalle="Di si está bien"
+            tono="azul"
+            onPress={() => verPago(porResponder.id)}
+          />
+        ) : null}
         <RecibosDelMes contratoId={contratoId} dia={dia} recibos={recibos} />
       </Grupo>
     );
@@ -80,7 +110,9 @@ export function DetalleDelMes({ contratoId, periodo, pagos, recibos, puedeEnviar
     );
   }
 
-  const rechazado = delMes[0]?.estado === 'RECHAZADO' ? delMes[0] : undefined;
+  const porConfirmar = efectivoPorConfirmar(delMes);
+  const rechazado =
+    !enDesacuerdo && delMes[0]?.estado === 'RECHAZADO' ? delMes[0] : undefined;
   const motivo = rechazado
     ? textoMotivoRechazo(rechazado.motivo_rechazo, rechazado.mensaje_rechazo)
     : null;
@@ -102,6 +134,17 @@ export function DetalleDelMes({ contratoId, periodo, pagos, recibos, puedeEnviar
       ) : null}
       <Apoyo>{textoFechaLimite(periodo.fechaLimite)}</Apoyo>
       {sinPagos}
+      {noCoinciden}
+      {porConfirmar ? (
+        <Fila
+          testID="mes-por-confirmar"
+          dibujo="reloj"
+          titulo={`Anotaste ${centavosAPesosTexto(porConfirmar.monto_centavos)} en efectivo`}
+          detalle="Falta que lo confirmen"
+          tono="azul"
+          onPress={() => verPago(porConfirmar.id)}
+        />
+      ) : null}
       {rechazado ? (
         <Fila
           dibujo="calendario_x"
@@ -114,7 +157,7 @@ export function DetalleDelMes({ contratoId, periodo, pagos, recibos, puedeEnviar
       {puedeEnviar ? (
         <Boton
           titulo={`Pagar ${mes}`}
-          detalle="Y enviar el comprobante"
+          detalle="En efectivo o por transferencia"
           onPress={() =>
             router.push({
               pathname: '/como-pagar',
@@ -150,7 +193,7 @@ function RecibosDelMes({
       <ErrorConReintento error={recibos.error} onReintentar={() => void recibos.refetch()} />
     );
   }
-  const delMes = recibos.data.filter((r) => diaDePeriodo(r.periodo) === dia);
+  const delMes = recibos.data.filter((r) => diaDePeriodo(r.periodo) === dia && !esSaldoAnterior(r));
   if (delMes.length === 0) {
     return soloSiHay ? null : <Cuerpo>Todavía no encontramos el recibo de este mes.</Cuerpo>;
   }

@@ -71,6 +71,7 @@ describe('documentos', () => {
   it('tipos legibles', () => {
     expect(ETIQUETA_DOCUMENTO).toEqual({
       CONTRATO_ORIGINAL: 'Contrato original',
+      CONTRATO_APORTADO: 'Contrato escrito',
       OTROSI_INCREMENTO: 'Otrosí por incremento',
       OTROSI_PRORROGA: 'Otrosí por prórroga',
     });

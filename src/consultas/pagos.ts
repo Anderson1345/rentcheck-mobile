@@ -24,6 +24,15 @@ export function useMisPagos(contratoId: string, habilitada = true) {
   });
 }
 
+/** Pone en la lista el pago como lo acaba de responder el servidor: la pantalla cambia sin esperar el refresco. */
+export function useActualizarMiPago(contratoId: string) {
+  const cliente = useQueryClient();
+  return (pago: PagoRespuesta) =>
+    cliente.setQueryData<PagoRespuesta[]>(clavesInquilino.pagos(contratoId), (lista) =>
+      lista?.map((p) => (p.id === pago.id ? { ...p, ...pago } : p)),
+    );
+}
+
 /**
  * Reportar un pago. Al terminar bien se vuelven a pedir los pagos, el estado de cuenta (el período
  * pasa a EN_REVISION) y el panel del contrato, más la lista de contratos (su estado de pago).

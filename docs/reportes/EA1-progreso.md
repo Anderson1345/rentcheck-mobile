@@ -69,3 +69,40 @@ Prueba existente cambiada:
 | `cuadernoArrendador.test.tsx` (2 casos) | textos del mes sin acciones | más «Ya me pagó / Lo anotas y sale el recibo», y «Ver el recibo» en un mes pagado en parte | La pantalla ganó esas acciones |
 
 Pruebas de lo tocado: 90 suites, 1767 pruebas, bien (21 nuevas en `ea1PagosArrendador`).
+
+## A2 · Pagos de quien vive ahí
+Lo que hoy permiten y debe seguir: ver cómo va el mes y pagarlo, copiar la llave, los datos y la referencia, enviar foto o
+PDF (con IA o a mano), reemplazarlo, ver qué respondieron y el comprobante, ver y compartir el recibo, llamar o escribir.
+Plan:
+1. API: reportar con `medio` y sin foto en efectivo, responder un pago anotado y abrir un desacuerdo por anulación.
+2. `/como-pagar`: Transferencia o Efectivo. `/reportar-pago?medio=EFECTIVO`: formulario propio, sin IA.
+3. `/enviado/[id]` por situación: falta que confirme (145), te anotaron (146), no coinciden (147), anulado y lo de siempre.
+4. Inicio: primero lo que espera respuesta; el mes pasa a una fila. Casos nuevos del mes: por confirmar y no coinciden.
+5. Mis pagos: lo mismo en el detalle del mes. Un abono al saldo de antes no es de ningún mes.
+6. Recibo: cómo, quién entregó, quién recibió y si quedó anulado.
+7. Los avisos de pago anotado, anulado y de desacuerdo abren ese pago.
+
+Hecho (lo de antes sigue; las pruebas existentes de estas pantallas pasan sin cambios):
+- `/como-pagar` con Transferencia y Efectivo; `/reportar-pago?medio=EFECTIVO`; `/enviado/[id]` según la situación.
+- El servidor no cambia el mes cuando hay efectivo por confirmar: la app lo dice en el inicio, en Mis pagos y en lo enviado,
+  y nunca como pagado. Un mes pagado con un pago que no coincide dice «cuenta como pagado, pero no coinciden» (los dos roles).
+- Inicio: lo que le anotaron o no coincide va en la franja; el mes queda en una fila que lleva a pagarlo.
+- Lo respondido desde un enlace dice «Se respondió desde el enlace» y se puede corregir.
+- Quitado de las capturas: «Ver cómo lo abre Rodrigo», «Confirma sin instalar nada» y la cita de la Ley 820 en los pasos de
+  efectivo (también hay contratos de local y parqueadero, a los que no aplica).
+- Servidor viejo: exige foto siempre. Se dice «Por ahora hace falta una foto…» y no se pierde nada.
+- Pendiente para A3: abonar al saldo de antes desde este formulario.
+
+Rotura a propósito: `mesQueManda` sin los casos «por confirmar» y «no coinciden». La detectan 2 pruebas de
+`ea1PagosInquilino` («en el inicio» y «el inicio y Mis pagos lo dicen…»). Revertida.
+
+Prueba existente cambiada:
+| Prueba | Antes | Después | Motivo |
+|---|---|---|---|
+| `contratos/__tests__/lectura.test.ts` («tipos legibles») | 3 tipos de documento | 4, con «Contrato escrito» | El servidor tiene `CONTRATO_APORTADO`. Estaba en rojo desde A0: esa fase no la corrió; la encontró la suite completa |
+
+Cierre de A2 (suite completa):
+- `tsc` y `lint`: sin errores. `expo export`: bien.
+- `jest`: 179 suites, 3566 pruebas; 1 en rojo (la de arriba), corregida y vuelta a correr.
+- `expo-doctor`: 19 de 20. Falla la de versiones: Expo publicó parches nuevos de 12 paquetes. `package.json` no cambió en esta
+  rama y actualizar dependencias no es parte del encargo.

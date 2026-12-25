@@ -45,7 +45,9 @@ export function HojaAprobar({
     <HojaInferior
       visible={visible}
       onCerrar={onCancelar}
-      accessibilityLabel="Confirmar la aprobación del pago"
+      accessibilityLabel={
+        titulo === '¿Aprobar el pago?' ? 'Confirmar la aprobación del pago' : titulo
+      }
       testID="hoja-aprobar"
     >
       <View style={estilos.hoja}>
@@ -56,7 +58,7 @@ export function HojaAprobar({
           testID="confirmar-aprobar"
           titulo={boton}
           icono="visto"
-          tituloCargando="Aprobando…"
+          tituloCargando={boton === 'Sí, aprobar' ? 'Aprobando…' : 'Guardando…'}
           cargando={enviando}
           onPress={onConfirmar}
         />

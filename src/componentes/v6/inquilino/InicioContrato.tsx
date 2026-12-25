@@ -25,6 +25,8 @@ import { useMisPagos } from '../../../consultas/pagos';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
 import { plazoDePago } from '../../../inquilino/miPanel';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
+import { type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
+import { mientrasTanto } from '../../../pagos/desacuerdo';
 import { primerNombre } from '../../../pagos/presentacion';
 import { diaDePeriodo, montoSugerido } from '../../../pagos/reglas';
 import type { TemaV6 } from '../../../tema';
@@ -71,6 +73,8 @@ const periodoDelPanel = (p: PeriodoPanel): PeriodoCuenta => ({
   montoAprobadoCentavos: 0,
   referencia: p.referencia,
 });
+
+const COMO_SE_PAGA = 'En efectivo o por transferencia';
 
 /** Lo que dice la franja de arriba. Con `cifra` nunca lleva dibujo. */
 interface Franja {
@@ -191,15 +195,64 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       {iaActiva ? <AccesoAsistente onPress={() => router.push('/asistente')} /> : null}
     </>
   );
-  const conMes = (franja: Franja | null, cuerpo: ReactNode = null) =>
-    pantalla(
-      franja,
+  const abrirPago = (pagoId: string) =>
+    router.push({
+      pathname: '/enviado/[id]',
+      params: { id: pagoId, contratoId: id },
+    } as unknown as Href);
+  const abrirPendiente = (p: PendienteInquilino) =>
+    p.pagoId
+      ? abrirPago(p.pagoId)
+      : router.push({ pathname: '/mi-contrato/[id]/estado-cuenta', params: { id } });
+  // Lo que espera su respuesta va primero, y el mes pasa a una fila con la misma acción. Lo del mes que ya está en la
+  // franja no se repite.
+  const conMes = (franja: Franja | null, cuerpo: ReactNode = null, delPago?: string | null) => {
+    const pendientes = pendientesDe(
+      contrato,
+      arrendador ? primerNombre(arrendador.nombre) : null,
+    ).filter((p) => p.pagoId === null || p.pagoId !== delPago);
+    const primero = pendientes.at(0);
+    const otros = pendientes.slice(1);
+    return pantalla(
+      primero
+        ? {
+            tema: 'azulSuave',
+            ...primero.franja,
+            // Con cifra nunca lleva dibujo.
+            dibujo: primero.franja.cifra ? undefined : primero.dibujo,
+            boton: { titulo: primero.franja.boton, onPress: () => abrirPendiente(primero) },
+          }
+        : franja,
       <>
         <ContratoALaVista contrato={contrato} />
+        {primero ? (
+          <Grupo testID="por-responder">
+            {otros.map((p) => (
+              <Fila
+                key={p.clave}
+                dibujo={p.dibujo}
+                titulo={p.titulo}
+                detalle={p.detalle}
+                tono="azul"
+                onPress={() => abrirPendiente(p)}
+              />
+            ))}
+            {franja ? (
+              <Fila
+                testID="fila-del-mes"
+                dibujo={franja.dibujo ?? 'calendario'}
+                titulo={franja.titulo ?? `${franja.cifra?.frase ?? ''}: ${franja.cifra?.valor ?? ''}`}
+                detalle={franja.boton?.titulo ?? franja.bajada}
+                onPress={franja.boton?.onPress}
+              />
+            ) : null}
+          </Grupo>
+        ) : null}
         {cuerpo}
         {debajo}
       </>,
     );
+  };
 
   if (variante === 'programado') {
     const programado = datos as PanelContratoProgramado;
@@ -226,11 +279,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
               params: { contratoId: id, periodo: diaDePeriodo(actual.periodo.periodo) },
             } as unknown as Href)
         : undefined,
-      onVerPago: (pagoId) =>
-        router.push({
-          pathname: '/enviado/[id]',
-          params: { id: pagoId, contratoId: id },
-        } as unknown as Href),
+      onVerPago: abrirPago,
       onVerRecibo: (pagoId) =>
         router.push(
           pagoId
@@ -250,10 +299,18 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             (await pagos.refetch()).data?.find((p) => p.id === actual.pago?.id)?.comprobante_url ??
             null
           }
+          onPress={() => abrirPago(actual.pago?.id ?? '')}
+        />
+      ) : null}
+      {actual.caso === 'en_desacuerdo' && actual.periodo.estado !== 'PAGADO' && puedePagar ? (
+        <Boton
+          variante="secundario"
+          titulo={`Pagar ${nombreDelMes(actual.periodo.periodo).toLowerCase()}`}
+          detalle={COMO_SE_PAGA}
           onPress={() =>
             router.push({
-              pathname: '/enviado/[id]',
-              params: { id: actual.pago?.id ?? '', contratoId: id },
+              pathname: '/como-pagar',
+              params: { contratoId: id, periodo: diaDePeriodo(actual.periodo.periodo) },
             } as unknown as Href)
           }
         />
@@ -281,6 +338,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             <Cuerpo>{mensaje}</Cuerpo>
             {delMes(actual)}
           </>,
+          actual.caso === 'en_desacuerdo' ? actual.pago?.id : null,
         )
       : conMes({
           tema: 'gris',
@@ -303,7 +361,11 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   const periodos = cuenta.data.periodos;
   const actual = mesQueManda(periodos, pagos.data ?? []);
   return actual
-    ? conMes(franjaDe(actual, periodos), delMes(actual))
+    ? conMes(
+        franjaDe(actual, periodos),
+        delMes(actual),
+        actual.caso === 'en_desacuerdo' ? actual.pago?.id : null,
+      )
     : conMes({
         tema: 'ambar',
         titulo: 'Todavía no hay cobros',
@@ -370,7 +432,7 @@ function franjaDelMes({
   const limite = diaYMes(periodo.fechaLimite);
   const plazo = plazoDePago(periodo.fechaLimite).texto;
   const pagar = onPagar
-    ? { titulo: `Pagar ${mes}`, detalle: 'Y enviar el comprobante', onPress: onPagar }
+    ? { titulo: `Pagar ${mes}`, detalle: COMO_SE_PAGA, onPress: onPagar }
     : undefined;
 
   switch (caso) {
@@ -379,6 +441,24 @@ function franjaDelMes({
         tema: 'azulSuave',
         titulo: `${Nombre} está revisando tu pago`,
         bajada: `${Mes}${pago ? `, ${centavosAPesosTexto(pago.monto_centavos)}` : ''}. Te avisamos cuando responda.`,
+      };
+    case 'por_confirmar':
+      return {
+        tema: 'azulSuave',
+        titulo: `Falta que ${arrendador ? Nombre : 'tu arrendador'} confirme`,
+        bajada: `${Mes}${pago ? `, ${centavosAPesosTexto(pago.monto_centavos)} en efectivo` : ''}. Todavía no cuenta como pagado.`,
+        dibujo: 'reloj',
+        boton: pago ? { titulo: 'Ver cómo va', onPress: () => onVerPago(pago.id) } : undefined,
+      };
+    case 'en_desacuerdo':
+      return {
+        tema: 'gris',
+        titulo: `No coinciden en el pago de ${mes}`,
+        bajada: pago?.desacuerdo
+          ? mientrasTanto(pago, pago.desacuerdo.tipo)
+          : 'Mira las dos versiones.',
+        dibujo: 'balanza',
+        boton: pago ? { titulo: 'Aclararlo', onPress: () => onVerPago(pago.id) } : undefined,
       };
     case 'por_pagar':
       return {

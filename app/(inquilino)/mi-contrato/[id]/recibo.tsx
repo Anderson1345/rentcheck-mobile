@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -31,10 +31,12 @@ import {
   useEstadoCuentaInquilino,
   useRefrescarSiNoEncontrado,
 } from '@/consultas/inquilino';
+import { useMisPagos } from '@/consultas/pagos';
 import { clavesRecibos, useReciboInquilino, useRecibosInquilino } from '@/consultas/recibos';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { mesDelPeriodo } from '@/pagos/presentacion';
 import { diaDePeriodo } from '@/pagos/reglas';
+import { deLoQueCubre, esSaldoAnterior, textoMedio } from '@/pagos/situacion';
 import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
@@ -43,6 +45,7 @@ import { formatearFechaLarga } from '@/utilidades/fechas';
 // firmada del PDF nunca se guarda: «Descargar o enviar» vuelve a pedir el recibo justo antes.
 export default function ReciboInquilino() {
   const { id, pagoId } = useLocalSearchParams<{ id: string; pagoId: string }>();
+  const router = useRouter();
   const cliente = useQueryClient();
   const volver = useVolver('/pagos');
   const consulta = useReciboInquilino(id, pagoId);
@@ -51,12 +54,15 @@ export default function ReciboInquilino() {
   const cuenta = useEstadoCuentaInquilino(id);
   const detalle = useContratoInquilino(id);
   const { lista } = useContratoSeleccionado();
+  // Cómo se pagó y si se anuló: el recibo no lo trae.
+  const misPagos = useMisPagos(id);
   const contrato = lista.data?.find((c) => c.id === id);
   const noEncontrado = useRefrescarSiNoEncontrado(recibos.error);
   const descarga = useDescarga();
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'peligro'; texto: string } | null>(null);
 
   const pago = recibos.data?.find((p) => p.pago_id === pagoId);
+  const delPago = misPagos.data?.find((p) => p.id === pagoId);
   // Se acaba de crear: la lista todavía dice que no existe.
   const recienCreado = recibo !== undefined && pago !== undefined && pago.recibo === null;
   useEffect(() => {
@@ -69,12 +75,27 @@ export default function ReciboInquilino() {
   }, [recienCreado, cliente, id]);
 
   const sinPago = pago === undefined;
-  if (noEncontrado || (sinPago && recibo === undefined)) {
+  const anulado = delPago?.estado === 'ANULADO';
+  if (noEncontrado || anulado || (sinPago && recibo === undefined)) {
     const noExiste = error instanceof ErrorApi && error.status === 404;
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo="Recibo" onVolver={volver} />}>
         {noEncontrado ? (
           <ContratoNoEncontrado />
+        ) : anulado ? (
+          <EstadoVacio
+            dibujo="recibosolo"
+            titulo="Este recibo ya no vale"
+            detalle="Anularon ese pago: ya no cuenta."
+            accion={{
+              titulo: 'Ver qué pasó',
+              onPress: () =>
+                router.push({
+                  pathname: '/enviado/[id]',
+                  params: { id: pagoId, contratoId: id },
+                } as unknown as Href),
+            }}
+          />
         ) : consulta.isPending ? (
           <Esqueleto filas={4} />
         ) : noExiste || (error instanceof ErrorApi && error.codigo === 'PAGO_NO_APROBADO') ? (
@@ -104,12 +125,16 @@ export default function ReciboInquilino() {
     setAviso(fallo ? { tono: 'peligro', texto: fallo } : null);
   }
 
-  const mes = pago ? mesDelPeriodo(pago.periodo) : null;
+  const deSaldo = pago !== undefined && esSaldoAnterior(pago);
+  const mes = pago && !deSaldo ? mesDelPeriodo(pago.periodo) : null;
+  const medio = textoMedio(delPago?.medio);
   const dia = pago ? diaDePeriodo(pago.periodo) : null;
   // Un abono paga solo una parte: con varios recibos del mismo mes o el mes sin terminar de pagar.
   const esParte =
     pago !== undefined &&
-    ((recibos.data ?? []).filter((r) => diaDePeriodo(r.periodo) === dia).length > 1 ||
+    !deSaldo &&
+    ((recibos.data ?? []).filter((r) => diaDePeriodo(r.periodo) === dia && !esSaldoAnterior(r))
+      .length > 1 ||
       cuenta.data?.periodos.find((p) => diaDePeriodo(p.periodo) === dia)?.estado === 'PARCIAL');
 
   return (
@@ -120,7 +145,7 @@ export default function ReciboInquilino() {
             tema="menta"
             recta
             onVolver={volver}
-            titulo={mes ? `Recibo de ${mes}` : 'Recibo'}
+            titulo={pago ? `Recibo ${deLoQueCubre(pago)}` : 'Recibo'}
             bajada="Guárdalo como prueba"
           />
           <View style={estilos.bajoElPapel} />
@@ -159,15 +184,28 @@ export default function ReciboInquilino() {
               <View style={estilos.corte} />
               <Dato
                 nombre="Pagaste"
-                valor={`${esParte ? 'Parte del arriendo' : 'Arriendo'} de ${mes} de ${pago.periodo.slice(0, 4)}`}
+                valor={
+                  deSaldo
+                    ? 'Abono al saldo de antes'
+                    : `${esParte ? 'Parte del arriendo' : 'Arriendo'} de ${mes} de ${pago.periodo.slice(0, 4)}`
+                }
               />
+              {medio ? (
+                <Dato
+                  nombre="Cómo"
+                  valor={`${medio}, el ${formatearFechaLarga(delPago?.fecha_reportada ?? pago.periodo)}`}
+                />
+              ) : null}
+              {delPago?.entregado_por ? (
+                <Dato nombre="Entregó" valor={delPago.entregado_por} />
+              ) : null}
             </>
           ) : null}
           {contrato ? (
             <Dato nombre={contrato.unidad.nombre} valor={contrato.inmueble.direccion} />
           ) : null}
           {detalle.data?.arrendador ? (
-            <Dato nombre="Recibió" valor={detalle.data.arrendador.nombre} />
+            <Dato nombre="Recibió" valor={delPago?.recibido_por ?? detalle.data.arrendador.nombre} />
           ) : null}
           {recibo ? (
             <>

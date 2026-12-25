@@ -18,7 +18,13 @@ import { useMisPagos } from '@/consultas/pagos';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { ordinalDeEnvio, plegarReemplazados, textoReemplazados } from '@/pagos/historial';
 import { textoMotivoRechazo } from '@/pagos/reglas';
-import { aspectoDePago, esSaldoAnterior, tituloDeLoQueCubre } from '@/pagos/situacion';
+import {
+  aspectoDePago,
+  esEfectivo,
+  esperaRespuesta,
+  esSaldoAnterior,
+  tituloDeLoQueCubre,
+} from '@/pagos/situacion';
 
 // Todo lo que se ha enviado de un contrato (v6, pantalla 75), del mes más nuevo al más viejo. Los comprobantes que se
 // reemplazaron quedan plegados.
@@ -55,7 +61,13 @@ export default function Enviados() {
   const fila = (pago: PagoRespuesta) => {
     const mes = tituloDeLoQueCubre(pago);
     const envio = ordinalDeEnvio(pago, datos ?? []);
-    const { dibujo, inquilino: texto, tono } = aspectoDePago(pago);
+    const aspecto = aspectoDePago(pago);
+    // Lo que espera su respuesta y el efectivo sin confirmar no se ven como un pago cerrado.
+    const { dibujo, inquilino: texto, tono } = esperaRespuesta(pago)
+      ? { dibujo: 'billetes' as const, inquilino: 'Te lo anotaron: di si está bien', tono: 'azul' as const }
+      : pago.estado === 'PENDIENTE' && esEfectivo(pago)
+        ? { ...aspecto, inquilino: 'En efectivo: falta que lo confirmen' }
+        : aspecto;
     const motivo =
       pago.estado === 'RECHAZADO'
         ? textoMotivoRechazo(pago.motivo_rechazo, pago.mensaje_rechazo).motivo

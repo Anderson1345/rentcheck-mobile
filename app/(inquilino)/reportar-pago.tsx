@@ -21,6 +21,7 @@ import { ComprobanteElegido } from '@/componentes/v6/inquilino/ComprobanteElegid
 import { nombreDelMes, nombreOArrendador } from '@/componentes/v6/inquilino/formato';
 import { LecturaDelComprobante } from '@/componentes/v6/inquilino/LecturaDelComprobante';
 import { PasoMes } from '@/componentes/v6/inquilino/PasoMes';
+import { ReportarEfectivo } from '@/componentes/v6/inquilino/ReportarEfectivo';
 import { AvisoV6 } from '@/componentes/v6/Listas';
 import { Interruptor } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -58,18 +59,28 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { hoyBogota } from '@/utilidades/fechas';
 
 const TITULO = 'Envía el comprobante';
+const TITULO_EFECTIVO = 'Pagaste en efectivo';
 
 // Enviar el comprobante (v6, pantallas 70 a 72): mes y foto, datos (leídos por la IA o a mano) y enviado. Recibe el
-// contrato y, opcionalmente, el período.
+// contrato y, opcionalmente, el período. Con `medio=EFECTIVO` es otro formulario: sin comprobante obligatorio ni IA.
 export default function ReportarPago() {
-  const { contratoId, periodo } = useLocalSearchParams<{ contratoId?: string; periodo?: string }>();
+  const { contratoId, periodo, medio } = useLocalSearchParams<{
+    contratoId?: string;
+    periodo?: string;
+    medio?: string;
+  }>();
+  const efectivo = medio === 'EFECTIVO';
   const { lista } = useContratoSeleccionado();
   const volver = useVolver('/pagos');
 
   const contrato = lista.data?.find((c) => c.id === contratoId);
   if (!contrato) {
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
+      <Pantalla
+        cabecera={
+          <CabeceraTitulo titulo={efectivo ? TITULO_EFECTIVO : TITULO} onVolver={volver} />
+        }
+      >
         {lista.data !== undefined ? (
           <ContratoNoEncontrado />
         ) : lista.isPending ? (
@@ -80,16 +91,20 @@ export default function ReportarPago() {
       </Pantalla>
     );
   }
-  return <Formulario contrato={contrato} periodoParam={periodo} onVolver={volver} />;
+  return (
+    <Formulario contrato={contrato} periodoParam={periodo} efectivo={efectivo} onVolver={volver} />
+  );
 }
 
 function Formulario({
   contrato,
   periodoParam,
+  efectivo,
   onVolver,
 }: {
   contrato: ContratoInquilinoResumen;
   periodoParam: string | undefined;
+  efectivo: boolean;
   onVolver: () => void;
 }) {
   const router = useRouter();
@@ -102,7 +117,11 @@ function Formulario({
   const detalle = useContratoInquilino(id, true);
   const noEncontrado = useRefrescarSiNoEncontrado(cuenta.error);
   const marco = (contenido: ReactNode) => (
-    <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={onVolver} />}>
+    <Pantalla
+      cabecera={
+        <CabeceraTitulo titulo={efectivo ? TITULO_EFECTIVO : TITULO} onVolver={onVolver} />
+      }
+    >
       {contenido}
     </Pantalla>
   );
@@ -133,6 +152,19 @@ function Formulario({
     return marco(<Cuerpo>Este contrato no tiene meses por pagar.</Cuerpo>);
   }
   const arrendador = detalle.data?.arrendador;
+  if (efectivo) {
+    return (
+      <ReportarEfectivo
+        contrato={contrato}
+        periodos={periodosReportables(cuenta.data.periodos, contrato.estado)}
+        inicial={inicial}
+        arrendador={arrendador ? primerNombre(arrendador.nombre) : null}
+        telefono={arrendador?.telefono}
+        onVolver={onVolver}
+        onInicio={() => router.dismissTo('/mi-panel')}
+      />
+    );
+  }
   return (
     <Campos
       contrato={contrato}

@@ -15,7 +15,6 @@ import {
 } from '../../../api/pagos';
 import { usePago } from '../../../consultas/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
-import { sumarDias } from '../../../contratos/fechasContrato';
 import { conMayuscula, mesCorto, mesDelPeriodo, primerNombre } from '../../../pagos/presentacion';
 import {
   avisoDeMonto,
@@ -31,8 +30,6 @@ import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { CampoDinero } from '../../CampoDinero';
-import { CampoTexto } from '../../CampoTexto';
-import { SelectorFecha } from '../../contratos/SelectorFecha';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { LineaResultado, ResultadoAccion } from '../contratos/ResultadoAccion';
@@ -44,12 +41,10 @@ import { AvisoV6 } from '../Listas';
 import { BarraOpciones, Opciones } from '../Opciones';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';
+import { CampoCuando, type Cuando, fechaDeCuando, Persona, type Quien } from './CamposDePago';
 
 /** El saldo de antes se escoge como si fuera un mes más. */
 const SALDO = 'SALDO';
-
-type Cuando = 'HOY' | 'AYER' | 'OTRO_DIA';
-type Quien = 'SI' | 'OTRA';
 
 const MEDIOS: readonly { clave: Exclude<MedioPago, 'CONSIGNACION'>; etiqueta: string }[] = [
   { clave: 'EFECTIVO', etiqueta: 'Efectivo' },
@@ -167,7 +162,7 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
   const conAnio = new Set(meses.map((p) => p.periodo.slice(0, 4))).size > 1;
   const aviso = mes ? avisoDeMonto(monto, mes) : null;
   const delMes = mes ? `de ${mesDelPeriodo(mes.periodo)}` : 'del saldo de antes';
-  const fecha = cuando === 'HOY' ? hoy : cuando === 'AYER' ? sumarDias(hoy, -1) : otroDia;
+  const fecha = fechaDeCuando(cuando, hoy, otroDia);
   const minimo = diaDePeriodo(contrato.fecha_inicio);
   const efectivo = medio === 'EFECTIVO';
 
@@ -326,40 +321,22 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
               : 'Es más de lo que falta. Lo que sobra no paga otros meses: cada mes se anota aparte.'}
           </Cuerpo>
         ) : null}
-        <Grupo>
-          <Seccion>¿Cuándo?</Seccion>
-          <BarraOpciones
-            testID="cuando"
-            rol="radio"
-            accessibilityLabel="Cuándo te pagó"
-            opciones={[
-              { clave: 'HOY', etiqueta: 'Hoy' },
-              { clave: 'AYER', etiqueta: 'Ayer' },
-              { clave: 'OTRO_DIA', etiqueta: 'Otro día' },
-            ]}
-            activa={cuando}
-            onCambiar={(c: Cuando) => {
-              setCuando(c);
-              limpiar('fecha');
-            }}
-          />
-          {cuando === 'OTRO_DIA' ? (
-            <SelectorFecha
-              etiqueta="Qué día"
-              valor={otroDia}
-              hoy={hoy}
-              minimo={minimo}
-              maximo={hoy}
-              error={errores.fecha}
-              onCambio={(f) => {
-                setOtroDia(f);
-                limpiar('fecha');
-              }}
-            />
-          ) : errores.fecha ? (
-            <Aviso mensaje={errores.fecha} />
-          ) : null}
-        </Grupo>
+        <CampoCuando
+          accessibilityLabel="Cuándo te pagó"
+          cuando={cuando}
+          onCuando={(c) => {
+            setCuando(c);
+            limpiar('fecha');
+          }}
+          otroDia={otroDia}
+          onOtroDia={(f) => {
+            setOtroDia(f);
+            limpiar('fecha');
+          }}
+          hoy={hoy}
+          minimo={minimo}
+          error={errores.fecha}
+        />
         <Grupo>
           <Seccion>¿Cómo te pagó?</Seccion>
           <BarraOpciones
@@ -431,56 +408,6 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
         }}
       />
     </>
-  );
-}
-
-function Persona({
-  testID,
-  pregunta,
-  propia,
-  elegida,
-  onElegir,
-  texto,
-  onTexto,
-  etiqueta,
-  error,
-}: {
-  testID: string;
-  pregunta: string;
-  propia: string;
-  elegida: Quien;
-  onElegir: (quien: Quien) => void;
-  texto: string;
-  onTexto: (texto: string) => void;
-  etiqueta: string;
-  error?: string;
-}) {
-  return (
-    <Grupo>
-      <Seccion>{pregunta}</Seccion>
-      <BarraOpciones
-        testID={testID}
-        rol="radio"
-        accessibilityLabel={pregunta}
-        opciones={[
-          { clave: 'SI', etiqueta: propia },
-          { clave: 'OTRA', etiqueta: 'Otra persona' },
-        ]}
-        activa={elegida}
-        onCambiar={onElegir}
-      />
-      {elegida === 'OTRA' ? (
-        <CampoTexto
-          etiqueta={etiqueta}
-          valor={texto}
-          onCambio={onTexto}
-          error={error}
-          keyboardType="default"
-          autoCapitalize="words"
-          maxLength={80}
-        />
-      ) : null}
-    </Grupo>
   );
 }
 

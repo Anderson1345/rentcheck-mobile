@@ -1,4 +1,5 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 
 import type { ContratoInquilinoResumen, DeudaVencidaPanel } from '@/api/inquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
@@ -12,6 +13,7 @@ import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Contacto } from '@/componentes/v6/Contacto';
 import { Copiable } from '@/componentes/v6/inquilino/Copiable';
 import { lineaDelMes, nombreDelMes, nombreOArrendador } from '@/componentes/v6/inquilino/formato';
+import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import {
@@ -31,8 +33,8 @@ import { hoyBogota } from '@/utilidades/fechas';
 
 const TITULO = 'Cómo pagar';
 
-// Cómo pagar un mes (v6, pantalla 69): a dónde transferir, qué escribir en la descripción y volver a enviar el
-// comprobante. La llave y los datos de recaudo solo salen cuando corresponde (regla 11) y nunca se guardan. RentCheck
+// Cómo pagar un mes (v6, pantalla 69). Por transferencia: a dónde, qué escribir en la descripción y volver a enviar el
+// comprobante. En efectivo: entregarla, anotarlo y esperar que quien arrienda diga que la recibió. La llave y los datos de recaudo solo salen cuando corresponde (regla 11) y nunca se guardan. RentCheck
 // no mueve plata.
 export default function ComoPagar() {
   const { contratoId, periodo } = useLocalSearchParams<{ contratoId?: string; periodo?: string }>();
@@ -67,6 +69,8 @@ function Pasos({
   const router = useRouter();
   const id = contrato.id;
   const activo = contrato.estado === 'ACTIVO';
+  const [como, setComo] = useState<'TRANSFERENCIA' | 'EFECTIVO'>('TRANSFERENCIA');
+  const efectivo = como === 'EFECTIVO';
   const cuenta = useEstadoCuentaInquilino(id);
   // Cerrado: solo con deuda se muestran los datos para pagar, y eso lo dice el panel.
   const panel = usePanelInquilino(id, !activo);
@@ -128,80 +132,124 @@ function Pasos({
       }
       pie={
         <Boton
-          titulo="Ya pagué"
-          detalle="Enviar el comprobante"
+          titulo={efectivo ? 'Ya se la entregué' : 'Ya pagué'}
+          detalle={efectivo ? 'Anotarlo' : 'Enviar el comprobante'}
           onPress={() =>
             router.push({
               pathname: '/reportar-pago',
-              params: { contratoId: id, periodo: diaDePeriodo(periodo.periodo) },
+              params: {
+                contratoId: id,
+                periodo: diaDePeriodo(periodo.periodo),
+                ...(efectivo ? { medio: 'EFECTIVO' } : {}),
+              },
             } as Href)
           }
         />
       }
     >
-      <Grupo testID="como-pagar">
-        <Seccion>1. Transfiere desde tu banco</Seccion>
-        {detalle.data === undefined ? (
-          detalle.isPending ? (
-            <Esqueleto filas={2} />
-          ) : (
-            <ErrorConReintento
-              error={detalle.error}
-              onReintentar={() => void detalle.refetch()}
-            />
-          )
-        ) : (
-          <>
-            {llave ? (
-              <TarjetaLlave
-                llave={llave}
-                titular={arrendador?.nombre ?? ''}
-                ceja={`A la llave Bre-B de ${nombreOArrendador(nombre)}`}
-              />
-            ) : null}
-            {recaudo ? (
-              <>
-                <Apoyo>{llave ? 'O con estos datos' : AVISO_SIN_LLAVE}</Apoyo>
-                <Copiable
-                  testID="datos-recaudo"
-                  texto={recaudo}
-                  boton="Copiar los datos"
-                  accessibilityLabel="Copiar datos de pago"
-                  copiado="Datos copiados"
-                  error="No pudimos copiar los datos."
+      <BarraOpciones
+        testID="como"
+        rol="radio"
+        accessibilityLabel="Cómo vas a pagar"
+        opciones={[
+          { clave: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
+          { clave: 'EFECTIVO', etiqueta: 'Efectivo' },
+        ]}
+        activa={como}
+        onCambiar={setComo}
+      />
+      {efectivo ? (
+        <EnEfectivo nombre={nombre} />
+      ) : (
+        <>
+          <Grupo testID="como-pagar">
+            <Seccion>1. Transfiere desde tu banco</Seccion>
+            {detalle.data === undefined ? (
+              detalle.isPending ? (
+                <Esqueleto filas={2} />
+              ) : (
+                <ErrorConReintento
+                  error={detalle.error}
+                  onReintentar={() => void detalle.refetch()}
                 />
-              </>
-            ) : null}
-            {!llave && !recaudo ? (
+              )
+            ) : (
               <>
-                <Cuerpo>{`Pregúntale a ${nombreOArrendador(nombre)} a dónde transferirle.`}</Cuerpo>
-                <Contacto nombre={arrendador?.nombre ?? ''} telefono={arrendador?.telefono} />
+                {llave ? (
+                  <TarjetaLlave
+                    llave={llave}
+                    titular={arrendador?.nombre ?? ''}
+                    ceja={`A la llave Bre-B de ${nombreOArrendador(nombre)}`}
+                  />
+                ) : null}
+                {recaudo ? (
+                  <>
+                    <Apoyo>{llave ? 'O con estos datos' : AVISO_SIN_LLAVE}</Apoyo>
+                    <Copiable
+                      testID="datos-recaudo"
+                      texto={recaudo}
+                      boton="Copiar los datos"
+                      accessibilityLabel="Copiar datos de pago"
+                      copiado="Datos copiados"
+                      error="No pudimos copiar los datos."
+                    />
+                  </>
+                ) : null}
+                {!llave && !recaudo ? (
+                  <>
+                    <Cuerpo>{`Pregúntale a ${nombreOArrendador(nombre)} a dónde transferirle.`}</Cuerpo>
+                    <Contacto nombre={arrendador?.nombre ?? ''} telefono={arrendador?.telefono} />
+                  </>
+                ) : null}
               </>
-            ) : null}
-          </>
-        )}
+            )}
+          </Grupo>
+          {periodo.referencia ? (
+            <Grupo>
+              <Seccion>2. En la descripción escribe</Seccion>
+              <Copiable
+                key={periodo.referencia}
+                testID="referencia-pago"
+                grande
+                texto={periodo.referencia}
+                boton="Copiar la referencia"
+                accessibilityLabel="Copiar referencia de pago"
+                copiado="Referencia copiada"
+                error="No pudimos copiar la referencia."
+              />
+            </Grupo>
+          ) : null}
+          <Grupo>
+            <Seccion>{`${conReferencia ? 3 : 2}. Vuelve y envía el comprobante`}</Seccion>
+            <Cuerpo color={v6.colores.apoyo}>
+              {`Así ${nombreOArrendador(nombre)} sabe que pagaste. RentCheck no mueve tu plata.`}
+            </Cuerpo>
+          </Grupo>
+        </>
+      )}
+    </Pantalla>
+  );
+}
+
+function EnEfectivo({ nombre }: { nombre: string | null }) {
+  return (
+    <>
+      <Grupo testID="pagar-efectivo">
+        <Seccion>{`1. Entrégale la plata a ${nombreOArrendador(nombre)}`}</Seccion>
+        <Cuerpo color={v6.colores.apoyo}>Cuéntenla juntos antes de irte.</Cuerpo>
       </Grupo>
-      {periodo.referencia ? (
-        <Grupo>
-          <Seccion>2. En la descripción escribe</Seccion>
-          <Copiable
-            key={periodo.referencia}
-            testID="referencia-pago"
-            grande
-            texto={periodo.referencia}
-            boton="Copiar la referencia"
-            accessibilityLabel="Copiar referencia de pago"
-            copiado="Referencia copiada"
-            error="No pudimos copiar la referencia."
-          />
-        </Grupo>
-      ) : null}
       <Grupo>
-        <Seccion>{`${conReferencia ? 3 : 2}. Vuelve y envía el comprobante`}</Seccion>
+        <Seccion>2. Anótalo aquí el mismo día</Seccion>
         <Cuerpo color={v6.colores.apoyo}>
-          {`Así ${nombreOArrendador(nombre)} sabe que pagaste. RentCheck no mueve tu plata.`}
+          Así queda la fecha, aunque se demore en confirmar.
         </Cuerpo>
       </Grupo>
-    </Pantalla>
+      <Grupo>
+        <Seccion>{`3. ${nombre ?? 'Tu arrendador'} dice que sí la recibió`}</Seccion>
+        <Cuerpo color={v6.colores.apoyo}>
+          Y te llega el recibo. Hasta entonces el mes sigue sin pagar en RentCheck.
+        </Cuerpo>
+      </Grupo>
+    </>
   );
 }

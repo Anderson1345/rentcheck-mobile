@@ -64,7 +64,7 @@ export const ETIQUETA_DOCUMENTO: Record<TipoDocumentoContrato, string> = {
   CONTRATO_ORIGINAL: 'Contrato original',
   OTROSI_INCREMENTO: 'Otrosí por incremento',
   OTROSI_PRORROGA: 'Otrosí por prórroga',
-  CONTRATO_APORTADO: 'Contrato que subiste',
+  CONTRATO_APORTADO: 'Contrato escrito',
 };
 
 /** Nombre del PDF en el caché: sin datos personales ni la URL firmada. */

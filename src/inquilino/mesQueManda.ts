@@ -4,10 +4,19 @@
 import type { EstadoContratoApi, PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta } from '../api/pagos';
 import { diaDePeriodo } from '../pagos/reglas';
+import { esEfectivo, esSaldoAnterior, situacionDe } from '../pagos/situacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
 export type CasoMes =
-  'en_revision' | 'por_pagar' | 'vencido' | 'pagado' | 'parcial' | 'rechazado';
+  | 'en_revision'
+  | 'por_pagar'
+  | 'vencido'
+  | 'pagado'
+  | 'parcial'
+  | 'rechazado'
+  /** Dijo que pagó en efectivo y falta que lo confirmen: el mes sigue sin pagar. */
+  | 'por_confirmar'
+  | 'en_desacuerdo';
 
 export interface MesQueManda {
   periodo: PeriodoCuenta;
@@ -29,14 +38,14 @@ function elegirPeriodo(periodos: readonly PeriodoCuenta[]): PeriodoCuenta | null
   );
 }
 
-/** Los pagos de un período, del más reciente al más antiguo. */
+/** Los pagos de un período, del más reciente al más antiguo. Un abono al saldo de antes no es de ningún mes. */
 export function pagosDelMes(
   pagos: readonly PagoRespuesta[],
   periodo: string,
 ): PagoRespuesta[] {
   const dia = diaDePeriodo(periodo);
   return pagos
-    .filter((p) => diaDePeriodo(p.periodo) === dia)
+    .filter((p) => diaDePeriodo(p.periodo) === dia && !esSaldoAnterior(p))
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
 
@@ -47,6 +56,16 @@ const CASO_DE_ESTADO: Record<PeriodoCuenta['estado'], CasoMes> = {
   PENDIENTE: 'por_pagar',
   PAGADO: 'pagado',
 };
+
+/** El pago del mes que no coincide: el último, o uno que cuenta aunque no estén de acuerdo. */
+export const pagoEnDesacuerdo = (delMes: readonly PagoRespuesta[]): PagoRespuesta | null =>
+  delMes.find(
+    (p, i) => situacionDe(p) === 'EN_DESACUERDO' && (i === 0 || p.estado === 'APROBADO'),
+  ) ?? null;
+
+/** El efectivo que falta que confirmen. El servidor no cambia el mes hasta que lo hagan. */
+export const efectivoPorConfirmar = (delMes: readonly PagoRespuesta[]): PagoRespuesta | null =>
+  delMes.find((p) => p.estado === 'PENDIENTE' && esEfectivo(p)) ?? null;
 
 /**
  * El mes que se muestra en el Inicio. El estado visible es el del período, salvo que el último pago de
@@ -61,6 +80,10 @@ export function mesQueManda(
   if (!periodo) return null;
   const delMes = pagosDelMes(pagos, periodo.periodo);
   const ultimo = delMes[0];
+  const noCoincide = pagoEnDesacuerdo(delMes);
+  if (noCoincide) return { periodo, caso: 'en_desacuerdo', pago: noCoincide };
+  const porConfirmar = periodo.estado === 'PAGADO' ? null : efectivoPorConfirmar(delMes);
+  if (porConfirmar) return { periodo, caso: 'por_confirmar', pago: porConfirmar };
   if (
     ultimo?.estado === 'RECHAZADO' &&
     periodo.estado !== 'EN_REVISION' &&

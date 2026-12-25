@@ -82,4 +82,13 @@ const TEXTO_MEDIO: Record<MedioPago, string> = {
 export const textoMedio = (medio: MedioPago | null | undefined): string | null =>
   medio ? (TEXTO_MEDIO[medio] ?? null) : null;
 
+/** Lo anotó quien arrienda y quien vive ahí todavía no dice si está bien. */
+export const esperaRespuesta = (
+  pago: Pick<PagoRespuesta, 'estado' | 'situacion' | 'quien_anoto' | 'respuesta_inquilino'>,
+): boolean =>
+  pago.estado === 'APROBADO' &&
+  pago.quien_anoto === 'ARRENDADOR' &&
+  !pago.respuesta_inquilino &&
+  situacionDe(pago) === 'CONFIRMADO';
+
 export const esEfectivo = (pago: { medio?: MedioPago | null }) => pago.medio === 'EFECTIVO';
