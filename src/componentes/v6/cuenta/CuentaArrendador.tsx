@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { VersionApp } from '@/componentes/VersionApp';
@@ -66,6 +66,13 @@ export function CuentaArrendador() {
           titulo="Mi perfil"
           detalle="Nombre, cédula y llave Bre-B"
           onPress={editar}
+        />
+        <Fila
+          testID="tus-datos"
+          dibujo="candado"
+          titulo="Tus datos"
+          detalle="Descargarlos, tus sesiones y cerrar la cuenta"
+          onPress={() => router.push('/tus-datos' as Href)}
         />
       </View>
 

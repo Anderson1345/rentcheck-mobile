@@ -1,0 +1,229 @@
+// Tus datos (v6, pantalla 131), igual para los dos roles: descargarlos, salir de los otros celulares y cerrar la
+// cuenta. Es un componente y no solo una ruta: también se abre desde la puerta de la política, sin navegar.
+import { useState } from 'react';
+
+import { cerrarCuenta, cerrarOtrasSesiones, obtenerMisDatos } from '../../../api/cuenta';
+import { ErrorApi } from '../../../api/cliente';
+import { esCodigo, mensajeDeError } from '../../../api/errores';
+import { usePoliticaVigente } from '../../../consultas/politica';
+import { useEnvio } from '../../../consultas/useEnvio';
+import { borrarLoGuardado } from '../../../cuenta/borrarLoGuardado';
+import { useSesion } from '../../../sesion/SesionProvider';
+import type { RolSesion } from '../../../sesion/tipos';
+import { compartirTexto, ErrorDescarga } from '../../../utilidades/documentos';
+import { Aviso } from '../../Aviso';
+import { CampoTexto } from '../../CampoTexto';
+import { confirmarAccion } from '../../contratos/AccionesContrato';
+import { abrirVerificacion } from '../../recibos/Recibos';
+import { Enlace } from '../Acciones';
+import { Boton } from '../Boton';
+import { CabeceraTitulo } from '../Cabeceras';
+import { PieDecision } from '../contratos/PieDecision';
+import { AvisoV6, Fila } from '../Listas';
+import { Grupo, Pantalla } from '../Pantalla';
+import { Cuerpo, Seccion } from '../Textos';
+
+interface Props {
+  rol: RolSesion;
+  onVolver: () => void;
+  /** Sin esto (desde la puerta de la política) no se ofrece ir a otra pantalla. */
+  onPerfil?: () => void;
+  onContrato?: (id: string) => void;
+}
+
+interface ContratoVigente {
+  id: string;
+  unidad: string;
+  estado: string;
+}
+
+/** Los arriendos que impiden cerrar la cuenta, si el servidor los nombró. */
+function contratosDe(falla: unknown): ContratoVigente[] {
+  if (!(falla instanceof ErrorApi)) return [];
+  const lista = (falla.detalles as { contratos?: unknown } | null | undefined)?.contratos;
+  if (!Array.isArray(lista)) return [];
+  return lista.filter(
+    (c): c is ContratoVigente => typeof c?.id === 'string' && typeof c?.unidad === 'string',
+  );
+}
+
+const SE_BORRA = 'tu nombre, tu correo, tu celular, tu cédula con su foto y tu contraseña.';
+const SE_CONSERVA =
+  'lo que hace parte de un arriendo: contratos, pagos y recibos, con los nombres que llevan. Son prueba para las dos partes.';
+
+export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
+  const { cerrarSesion, renovarToken } = useSesion();
+  const politica = usePoliticaVigente().data;
+  const [descargando, setDescargando] = useState(false);
+  const [aviso, setAviso] = useState<{ tono: 'exito' | 'peligro'; texto: string } | null>(null);
+  const sesiones = useEnvio(rol);
+  const cierre = useEnvio(rol);
+  const [marcada, setMarcada] = useState(false);
+  const [contrasena, setContrasena] = useState('');
+  const [vigentes, setVigentes] = useState<ContratoVigente[]>([]);
+
+  async function descargar() {
+    if (descargando) return;
+    setDescargando(true);
+    setAviso(null);
+    try {
+      const datos = await obtenerMisDatos();
+      await compartirTexto(JSON.stringify(datos, null, 2), 'mis-datos-rentcheck.json', 'Mis datos');
+    } catch (falla) {
+      setAviso({
+        tono: 'peligro',
+        texto:
+          falla instanceof ErrorDescarga
+            ? 'No pudimos preparar el archivo. Inténtalo de nuevo.'
+            : mensajeDeError(falla),
+      });
+    } finally {
+      setDescargando(false);
+    }
+  }
+
+  const salirDeLosOtros = () =>
+    confirmarAccion(
+      'Salir de los otros celulares',
+      'En este sigues con tu sesión. En los demás habrá que entrar otra vez.',
+      'Salir de los otros',
+      () => {
+        setAviso(null);
+        void sesiones.enviar(
+          () => renovarToken(async () => (await cerrarOtrasSesiones()).access_token),
+          {
+            alExito: () =>
+              setAviso({ tono: 'exito', texto: 'Listo. Tu sesión solo sigue abierta aquí.' }),
+          },
+        );
+      },
+    );
+
+  const cerrar = () => {
+    setVigentes([]);
+    void cierre.enviar(
+      async () => {
+        await cerrarCuenta(contrasena);
+        await borrarLoGuardado();
+        await cerrarSesion('CUENTA_CERRADA');
+      },
+      {
+        atender: (falla) => {
+          setVigentes(contratosDe(falla));
+          if (esCodigo(falla, 'CONTRASENA_INCORRECTA')) setContrasena('');
+          if (esCodigo(falla, 'DEMASIADOS_INTENTOS')) {
+            cierre.setError('La contraseña no coincidió varias veces. Espera 15 minutos e inténtalo de nuevo.');
+            return true;
+          }
+          return false;
+        },
+      },
+    );
+  };
+
+  return (
+    <Pantalla
+      testID="tus-datos"
+      cabecera={
+        <CabeceraTitulo
+          titulo="Tus datos"
+          bajada="Puedes corregirlos o irte cuando quieras"
+          onVolver={onVolver}
+        />
+      }
+      pie={
+        <>
+          {cierre.error ? <Aviso mensaje={cierre.error} /> : null}
+          <PieDecision
+            marcada={marcada}
+            onMarcar={setMarcada}
+            variante="rojo"
+            icono="cerrar"
+            titulo="Cerrar mi cuenta"
+            enviando={cierre.enviando}
+            bloqueado={contrasena === ''}
+            onConfirmar={cerrar}
+          />
+        </>
+      }
+    >
+      <Grupo>
+        <Boton
+          testID="descargar-mis-datos"
+          variante="secundario"
+          titulo="Descargar mis datos"
+          detalle="Un archivo con todo lo que tenemos de ti"
+          cargando={descargando}
+          tituloCargando="Preparando el archivo…"
+          onPress={() => void descargar()}
+        />
+        {onPerfil ? (
+          <Fila dibujo="lapiz" titulo="Corregir mis datos" detalle="En tu perfil" onPress={onPerfil} />
+        ) : null}
+        <Fila
+          testID="cerrar-otras-sesiones"
+          dibujo="celular"
+          titulo="Salir de los otros celulares"
+          detalle={sesiones.enviando ? 'Un momento…' : 'Si perdiste uno o entraste en otro'}
+          onPress={sesiones.enviando ? undefined : salirDeLosOtros}
+        />
+        {politica ? (
+          <Enlace
+            alInicio
+            titulo="Leer la política de datos"
+            onPress={() =>
+              void abrirVerificacion(politica.url).then((falla) =>
+                setAviso(falla ? { tono: 'peligro', texto: falla } : null),
+              )
+            }
+          />
+        ) : null}
+        {sesiones.error ? <Aviso mensaje={sesiones.error} /> : null}
+        {aviso ? <Aviso tono={aviso.tono} mensaje={aviso.texto} /> : null}
+      </Grupo>
+      <Grupo>
+        <Seccion>Si cierras tu cuenta</Seccion>
+        <Cuerpo>{`Se borra ${SE_BORRA}`}</Cuerpo>
+        <Cuerpo>{`Se conserva ${SE_CONSERVA}`}</Cuerpo>
+        <Cuerpo>
+          {rol === 'inquilino'
+            ? 'Tu arriendo sigue igual, y a quien arrienda se le avisa. No se puede deshacer.'
+            : 'Primero tienen que terminar tus arriendos. No se puede deshacer.'}
+        </Cuerpo>
+        {marcada ? (
+          <CampoTexto
+            etiqueta="Tu contraseña"
+            ayuda="Para confirmar que eres tú."
+            contrasena
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+            valor={contrasena}
+            onCambio={setContrasena}
+            editable={!cierre.enviando}
+          />
+        ) : null}
+      </Grupo>
+      {vigentes.length > 0 ? (
+        <Grupo testID="contratos-vigentes">
+          <AvisoV6
+            tono="ambar"
+            dibujo="contrato"
+            titulo="Todavía tienes arriendos"
+            texto="Tu cuenta sigue abierta. Estos tienen que terminar primero:"
+          />
+          {vigentes.map((c) => (
+            <Fila
+              key={c.id}
+              testID={`vigente-${c.id}`}
+              dibujo="llave"
+              titulo={c.unidad}
+              detalle={c.estado === 'PROGRAMADO' ? 'Por empezar' : 'En curso'}
+              onPress={onContrato ? () => onContrato(c.id) : undefined}
+            />
+          ))}
+        </Grupo>
+      ) : null}
+    </Pantalla>
+  );
+}

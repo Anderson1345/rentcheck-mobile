@@ -104,12 +104,12 @@ describe('bienvenida', () => {
     expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
         'RentCheck',
-        'Tus arriendos, al día',
+        'Las cuentas del arriendo, claras para los dos',
         'Contratos, pagos y recibos en el celular.',
         'Tengo inmuebles',
         'Quiero llevar mis arriendos',
-        'Soy inquilino',
-        'Me dieron un código',
+        'Vivo en arriendo',
+        'Quiero ver mis pagos y recibos',
         'Ya tengo cuenta',
       ]),
     );
@@ -151,6 +151,11 @@ describe('mapa de entradas: cada una lleva a su pantalla y con su rol', () => {
   ] as const)('bienvenida %s → %s', async (testID, ruta, titulo, rolEsperado) => {
     const bienvenida = await renderizarPantalla(<Bienvenida />);
     await act(async () => porTestID(bienvenida.raiz, testID).props.onPress());
+    // Quien vive en arriendo dice primero si tiene un código.
+    if (testID === 'entrada-inquilino') {
+      expect(mockPush).not.toHaveBeenCalled();
+      await act(async () => porTestID(bienvenida.raiz, 'tengo-codigo').props.onPress());
+    }
     expect(mockPush).toHaveBeenLastCalledWith(ruta);
     expect(mockPush).toHaveBeenCalledTimes(1);
     const { raiz } = await renderizarPantalla(RUTAS[ruta]());

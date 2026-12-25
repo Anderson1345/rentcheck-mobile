@@ -1,40 +1,50 @@
 import { Stack } from 'expo-router';
 
 import { OPCIONES_STACK } from '@/componentes/navegacion/opcionesStack';
+import { PuertaPolitica } from '@/componentes/v6/cuenta/PuertaPolitica';
+import { clavePerfilInquilino, usePerfilInquilino } from '@/consultas/inquilino';
 import { ContratoSeleccionadoProvider } from '@/inquilino/ContratoSeleccionado';
 
 // El acceso por rol lo protege el layout raíz (Stack.Protected). Las pestañas viven en (pestanas);
 // el resto va en la pila y pone su propia cabecera (título y volver). El contrato seleccionado se comparte
 // con todas las pantallas del grupo y se pierde al salir de él.
 export default function LayoutInquilino() {
+  const perfil = usePerfilInquilino().data;
   return (
-    <ContratoSeleccionadoProvider>
-      <Stack screenOptions={OPCIONES_STACK}>
-        <Stack.Screen name="(pestanas)" options={{ headerShown: false }} />
-        <Stack.Screen name="mis-contratos" options={{ headerShown: false }} />
-        <Stack.Screen name="agregar-contrato" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/index" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/estado-cuenta" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/saldo" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/abonar" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/recibos" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/recibo" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/leer" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/fotos" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/paz-y-salvo" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/irme" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/terminacion" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-contrato/[id]/aviso" options={{ headerShown: false }} />
-        <Stack.Screen name="mi-perfil" options={{ headerShown: false }} />
-        <Stack.Screen name="asistente" options={{ headerShown: false }} />
-        <Stack.Screen name="alertas" options={{ headerShown: false }} />
-        <Stack.Screen name="como-pagar" options={{ headerShown: false }} />
-        <Stack.Screen name="reportar-pago" options={{ headerShown: false }} />
-        <Stack.Screen name="enviados" options={{ headerShown: false }} />
-        <Stack.Screen name="enviado/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="nueva-solicitud" options={{ headerShown: false }} />
-        <Stack.Screen name="solicitud/[id]" options={{ headerShown: false }} />
-      </Stack>
-    </ContratoSeleccionadoProvider>
+    <PuertaPolitica
+      rol="inquilino"
+      requiere={perfil?.requiere_aceptar_politica}
+      clavePerfil={clavePerfilInquilino}
+    >
+      <ContratoSeleccionadoProvider>
+        <Stack screenOptions={OPCIONES_STACK}>
+          <Stack.Screen name="(pestanas)" options={{ headerShown: false }} />
+          <Stack.Screen name="mis-contratos" options={{ headerShown: false }} />
+          <Stack.Screen name="agregar-contrato" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/index" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/estado-cuenta" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/saldo" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/abonar" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/recibos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/recibo" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/leer" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/fotos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/paz-y-salvo" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/irme" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/terminacion" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/aviso" options={{ headerShown: false }} />
+          <Stack.Screen name="mis-datos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-perfil" options={{ headerShown: false }} />
+          <Stack.Screen name="asistente" options={{ headerShown: false }} />
+          <Stack.Screen name="alertas" options={{ headerShown: false }} />
+          <Stack.Screen name="como-pagar" options={{ headerShown: false }} />
+          <Stack.Screen name="reportar-pago" options={{ headerShown: false }} />
+          <Stack.Screen name="enviados" options={{ headerShown: false }} />
+          <Stack.Screen name="enviado/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="nueva-solicitud" options={{ headerShown: false }} />
+          <Stack.Screen name="solicitud/[id]" options={{ headerShown: false }} />
+        </Stack>
+      </ContratoSeleccionadoProvider>
+    </PuertaPolitica>
   );
 }

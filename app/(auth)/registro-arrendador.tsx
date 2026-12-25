@@ -7,9 +7,11 @@ import type { TextInputInstance } from 'react-native';
 import { registrarArrendador, requiereVerificacion } from '@/api/auth';
 import { mensajeDeErrorRegistro } from '@/api/errores';
 import { CampoTexto } from '@/componentes/CampoTexto';
+import { AceptarPolitica, usePoliticaAlCrear } from '@/componentes/v6/acceso/AceptarPolitica';
 import { useEnvioExclusivo } from '@/componentes/v6/acceso/useEnvioExclusivo';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { anotarPoliticaAceptada } from '@/cuenta/politicaAceptada';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
@@ -30,21 +32,29 @@ export default function RegistroArrendador() {
     defaultValues: { nombre: '', correo: '', telefono: '', contrasena: '' },
   });
 
-  const alEnviar = useEnvioExclusivo(handleSubmit(async (datos) => {
-    setErrorServidor(null);
-    try {
-      const respuesta = await registrarArrendador(datos);
-      if (requiereVerificacion(respuesta)) {
-        // Con correo activo el servidor no entrega token: no se inicia sesión.
-        guardarCorreoEnCurso(respuesta.correo);
-        router.replace({ pathname: '/verifica-correo', params: { rol: 'arrendador' } });
-        return;
+  const politica = usePoliticaAlCrear();
+
+  const alEnviar = useEnvioExclusivo(async () => {
+    const lista = politica.revisar();
+    await handleSubmit(async (datos) => {
+      if (!lista) return;
+      setErrorServidor(null);
+      try {
+        const respuesta = await registrarArrendador(datos);
+        // El registro no la recibe: se manda apenas haya sesión (PuertaPolitica).
+        anotarPoliticaAceptada(datos.correo, politica.version);
+        if (requiereVerificacion(respuesta)) {
+          // Con correo activo el servidor no entrega token: no se inicia sesión.
+          guardarCorreoEnCurso(respuesta.correo);
+          router.replace({ pathname: '/verifica-correo', params: { rol: 'arrendador' } });
+          return;
+        }
+        await iniciarSesion(respuesta);
+      } catch (error) {
+        setErrorServidor(mensajeDeErrorRegistro(error));
       }
-      await iniciarSesion(respuesta);
-    } catch (error) {
-      setErrorServidor(mensajeDeErrorRegistro(error));
-    }
-  }));
+    })();
+  });
 
   return (
     <Formulario
@@ -140,6 +150,7 @@ export default function RegistroArrendador() {
           )}
         />
       </GrupoCampos>
+      <AceptarPolitica politica={politica} deshabilitado={isSubmitting} />
       <Enlace titulo="Ya tengo cuenta" onPress={() => router.push('/login-arrendador')} />
     </Formulario>
   );

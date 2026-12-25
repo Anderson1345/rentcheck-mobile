@@ -6,6 +6,8 @@
 import * as SecureStore from 'expo-secure-store';
 
 const PREFIJO = 'rentcheck_recordatorio_';
+/** Qué contratos tienen algo guardado: el llavero no se puede recorrer y al cerrar la cuenta hay que borrarlo todo. */
+const CLAVE_INDICE = 'rentcheck_recordatorios';
 const FORMATO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 const enMemoria = new Map<string, string>();
@@ -40,10 +42,33 @@ export async function guardarRecordatorio(contratoId: string, dia: string): Prom
   enMemoria.set(clave, dia);
   try {
     await SecureStore.setItemAsync(clave, dia);
+    const claves = await leerIndice();
+    if (!claves.includes(clave)) {
+      await SecureStore.setItemAsync(CLAVE_INDICE, JSON.stringify([...claves, clave]));
+    }
   } catch {
     // Se queda en memoria.
   }
   oyentes.forEach((oyente) => oyente());
+}
+
+async function leerIndice(): Promise<string[]> {
+  try {
+    const claves: unknown = JSON.parse((await SecureStore.getItemAsync(CLAVE_INDICE)) ?? '[]');
+    return Array.isArray(claves)
+      ? claves.filter((c): c is string => typeof c === 'string' && c.startsWith(PREFIJO))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Al cerrar la cuenta. */
+export async function borrarRecordatorios(): Promise<void> {
+  const claves = new Set([...(await leerIndice()), ...enMemoria.keys()]);
+  enMemoria.clear();
+  await Promise.allSettled([...claves].map((clave) => SecureStore.deleteItemAsync(clave)));
+  await SecureStore.deleteItemAsync(CLAVE_INDICE);
 }
 
 export async function yaSeRecordoHoy(contratoId: string, hoy: string): Promise<boolean> {

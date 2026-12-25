@@ -15,7 +15,7 @@ export interface DatosSesion {
 }
 
 /** Aviso que la pantalla de acceso muestra al volver a anónimo. */
-export type AvisoSesion = 'SESION_VENCIDA' | null;
+export type AvisoSesion = 'SESION_VENCIDA' | 'CUENTA_CERRADA' | null;
 
 export interface InstantaneaSesion {
   estado: EstadoSesion;

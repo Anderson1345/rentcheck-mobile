@@ -9,7 +9,7 @@ import {
 
 import type { RespuestaAutenticacion } from '../api/auth';
 import type { ControladorSesion } from './controlador';
-import type { EstadoSesion, InstantaneaSesion } from './tipos';
+import type { AvisoSesion, EstadoSesion, InstantaneaSesion } from './tipos';
 
 const Contexto = createContext<ControladorSesion | null>(null);
 
@@ -29,7 +29,8 @@ export function SesionProvider({ controlador, children }: Props) {
 
 export interface SesionActual extends InstantaneaSesion {
   iniciarSesion: (respuesta: RespuestaAutenticacion) => Promise<void>;
-  cerrarSesion: () => Promise<void>;
+  cerrarSesion: (aviso?: AvisoSesion) => Promise<void>;
+  renovarToken: (pedir: () => Promise<string>) => Promise<void>;
   /**
    * Estado ACTUAL de la sesión, leído del controlador en el momento de llamar (no del último render).
    * Sirve para los cleanup de efectos: el controlador publica antes de que React vuelva a
@@ -52,7 +53,8 @@ export function useSesion(): SesionActual {
   return {
     ...instantanea,
     iniciarSesion: controlador.iniciarSesion,
-    cerrarSesion: () => controlador.cerrarSesion(),
+    cerrarSesion: (aviso) => controlador.cerrarSesion(aviso),
+    renovarToken: controlador.renovarToken,
     leerEstado,
   };
 }

@@ -12,6 +12,7 @@ import {
 } from '@/api/auth';
 import { ErrorApi } from '@/api/cliente';
 import { mensajeDeErrorActivacion, MENSAJES_ERROR } from '@/api/errores';
+import { anotarPoliticaAceptada } from '@/cuenta/politicaAceptada';
 import { primerNombre } from '@/pagos/presentacion';
 import { formatearCodigoEscrito, normalizarCodigo, validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente } from '@/sesion/codigoPendiente';
@@ -28,6 +29,7 @@ import { GrupoCampos } from '../Formulario';
 import { AvisoV6 } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Cuerpo } from '../Textos';
+import { AceptarPolitica, usePoliticaAlCrear } from './AceptarPolitica';
 import { AvisoIngreso } from './AvisoIngreso';
 import { useEnvioExclusivo } from './useEnvioExclusivo';
 import { usePegarCodigo } from './usePegarCodigo';
@@ -253,8 +255,12 @@ function PasoCuenta({
     defaultValues: { correo: '', contrasena: '', confirmacion: '' },
   });
 
-  const alEnviar = useEnvioExclusivo(
-    handleSubmit(async (valores) => {
+  const politica = usePoliticaAlCrear();
+
+  const alEnviar = useEnvioExclusivo(async () => {
+    const lista = politica.revisar();
+    await handleSubmit(async (valores) => {
+      if (!lista) return;
       setErrorServidor(null);
       try {
         const respuesta = await completarRegistroInquilino({
@@ -262,6 +268,8 @@ function PasoCuenta({
           correo: valores.correo,
           contrasena: valores.contrasena,
         });
+        // El servidor no la recibe aquí: se manda apenas haya sesión (PuertaPolitica).
+        anotarPoliticaAceptada(valores.correo, politica.version);
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: primero hay que verificar el correo.
           guardarCorreoEnCurso(respuesta.correo);
@@ -278,8 +286,8 @@ function PasoCuenta({
           setErrorServidor(mensajeDeErrorActivacion(error));
         }
       }
-    }),
-  );
+    })();
+  });
 
   const nombre = primerNombre(datos.nombreInquilino ?? '');
   const lugar = [datos.nombreUnidad, datos.direccionInmueble].filter(Boolean).join(', ');
@@ -373,6 +381,7 @@ function PasoCuenta({
           )}
         />
       </GrupoCampos>
+      <AceptarPolitica politica={politica} deshabilitado={isSubmitting} />
     </Pantalla>
   );
 }

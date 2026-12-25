@@ -44,6 +44,10 @@ export const esquemaRegistro = z.object({
   contrasena: esquemaContrasenaNueva,
 });
 
+/** Quien vive en arriendo y no tiene código. */
+export const esquemaRegistroInquilino = esquemaRegistro.omit({ telefono: true });
+
+export type DatosRegistroInquilino = z.infer<typeof esquemaRegistroInquilino>;
 export type DatosLogin = z.infer<typeof esquemaLogin>;
 export type DatosRegistro = z.infer<typeof esquemaRegistro>;
 

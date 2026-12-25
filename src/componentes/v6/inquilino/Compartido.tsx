@@ -13,6 +13,7 @@ import { Esqueleto } from '../Esqueleto';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { EstadoVacio } from '../EstadoVacio';
 import { Pildora } from '../Acciones';
+import { Pasos } from '../Listas';
 import { Boton } from '../Boton';
 import { Grupo } from '../Pantalla';
 
@@ -48,6 +49,13 @@ export function SinContrato() {
         dibujo="llave"
         titulo="Aún no tienes contratos"
         detalle="Agrega tu contrato con el código que te dio tu arrendador."
+      />
+      <Pasos
+        pasos={[
+          { dibujo: 'chat', cuando: 'Primero', que: 'Pídele el código a quien te arrienda' },
+          { dibujo: 'llave', cuando: 'Después', que: 'Escríbelo aquí' },
+          { dibujo: 'recibo', cuando: 'Listo', que: 'Ves tu contrato, tus pagos y tus recibos' },
+        ]}
       />
       <Boton
         titulo="Agregar contrato con código"

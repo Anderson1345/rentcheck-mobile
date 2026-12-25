@@ -144,3 +144,29 @@ Hecho (el recibo conserva todo lo que hacía): `/enlaces`; «Enviar por enlace»
 - Crear un enlace no acepta clave: sin respuesta se pide mirar primero la lista, y un doble toque hace un solo envío.
 - Tocar un enlace abre su pago. El servidor no dice si ya lo abrieron: se quitó «Lo abrió hoy» de la captura.
 - También se quitó «Ver cómo lo abre Julián»: abrirlo gastaría la dirección, y la app no la guarda.
+
+## A5 · Cuenta y datos
+Lo que hoy permiten y debe seguir: entrar con código (y por enlace), crear cuenta de quien arrienda, entrar, recuperar; Cuenta con llave, perfil, contratos, lector con IA y salir.
+Plan:
+1. «Vivo en arriendo» abre una hoja: «Tengo un código» (lo de siempre) y «No tengo código» (`/registro-inquilino`).
+2. La política se acepta al crear cualquier cuenta. El servidor solo la recibe en el registro sin código: en los otros dos se manda apenas hay sesión, y si no llega la vuelve a pedir la puerta.
+3. Puerta de la política sobre los dos roles, si el perfil lo dice: resumen, leerla completa, aceptar; o salir, descargar, cerrar la cuenta.
+4. «Tus datos» en los dos roles (`/tus-datos`, `/mis-datos`): descargar, cerrar las demás sesiones, cerrar la cuenta.
+5. La sesión aprende a cambiar de token sin cerrarse: un 401 del token viejo mientras tanto no la bota.
+6. Al cerrar la cuenta se borran sesión, borradores, recordatorios, preferencias e imágenes guardadas.
+
+Hecho: hoja «¿Tienes un código?» en la bienvenida; `/registro-inquilino`; `/tus-datos` y `/mis-datos`; puerta de la política en los dos layouts; el inicio sin contrato explica los tres pasos para unirse. Todo lo de antes sigue.
+- «Cerrar mi cuenta» en vez de «Borrar mi cuenta»: el servidor conserva contratos, pagos y recibos.
+- La contraseña aparece al marcar la casilla. Tras varias equivocadas el servidor bloquea 15 minutos y la app lo dice.
+- Si la política no se puede leer al crear la cuenta de quien arrienda o con código, no se bloquea: la pide la puerta al entrar.
+- El archivo de mis datos es JSON, tal como lo da el servidor. La app no lo guarda.
+- La política todavía es un borrador (lo dice el servidor) y la puerta lo muestra.
+- Los recordatorios guardados antes de esta versión no tienen índice: solo son una fecha, y se quedan hasta desinstalar.
+
+Pruebas existentes cambiadas:
+| Prueba | Antes | Después | Motivo |
+|---|---|---|---|
+| `accesoRediseno` (2), `pantallas` (1), `apkDemo` (1) | «Tus arriendos, al día», «Soy inquilino», «Me dieron un código» | «Las cuentas del arriendo, claras para los dos», «Vivo en arriendo», «Quiero ver mis pagos y recibos» | Textos de la captura 1 |
+| `accesoRediseno`, entrada de quien vive ahí | Abría `/activar` directo | Toca además «Tengo un código» | El encargo pide ofrecer las dos entradas |
+
+Cierre de A5 (suite completa): `tsc` 0; lint sin errores; 182 suites, 3613 pruebas pasan; `expo export` bien; `expo-doctor` 19/20 (solo parches nuevos de Expo, igual que en A2).

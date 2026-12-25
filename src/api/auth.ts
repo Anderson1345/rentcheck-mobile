@@ -3,6 +3,7 @@
 // Cuando el backend publique los esquemas, se reemplazan por los tipos generados.
 
 import { api } from './cliente';
+import type { components } from './tipos.gen';
 
 export interface Arrendador {
   id: string;
@@ -156,6 +157,14 @@ export function recuperarContrasena(correo: string) {
 
 export function restablecerContrasena(datos: DatosRestablecer) {
   return api.post<RespuestaContrasenaActualizada>('/auth/restablecer-contrasena', datos);
+}
+
+/** Cuenta de quien vive en arriendo, sin código. La versión es la de la política que acaba de leer. */
+export function registrarInquilino(datos: components['schemas']['RegistroInquilinoDto']) {
+  return api.post<RespuestaAutenticacionInquilino | RespuestaRequiereVerificacion>(
+    '/auth/inquilino/registro',
+    datos,
+  );
 }
 
 /** Con sesión de inquilino. Idempotente para la misma cuenta; 404 si el código no es válido para ella. */

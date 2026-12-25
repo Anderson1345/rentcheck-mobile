@@ -47,6 +47,28 @@ export async function descargarYCompartir(
   }
 }
 
+/** Un texto armado aquí (los datos de la cuenta): se comparte y no queda copia. */
+export async function compartirTexto(
+  contenido: string,
+  nombreArchivo: string,
+  titulo: string,
+): Promise<void> {
+  const destino = `${FileSystem.cacheDirectory}${nombreArchivo}`;
+  try {
+    await FileSystem.writeAsStringAsync(destino, contenido);
+    if (!(await Sharing.isAvailableAsync())) throw new ErrorDescarga();
+    await Sharing.shareAsync(destino, {
+      mimeType: 'application/json',
+      dialogTitle: titulo,
+      UTI: 'public.json',
+    });
+  } catch {
+    throw new ErrorDescarga();
+  } finally {
+    await FileSystem.deleteAsync(destino, { idempotent: true }).catch(() => undefined);
+  }
+}
+
 /**
  * Lo mismo con un PDF que se pide con el token (la historia, el cierre, la hoja para la empresa). Lo que
  * responda el servidor (todavía no se puede, no hay conexión) llega tal cual, para decirlo con palabras.

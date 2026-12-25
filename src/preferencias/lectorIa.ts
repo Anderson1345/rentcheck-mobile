@@ -25,6 +25,9 @@ export async function guardarLectorIa(activo: boolean): Promise<boolean> {
   }
 }
 
+/** Al cerrar la cuenta. */
+export const olvidarLectorIa = () => SecureStore.deleteItemAsync(CLAVE_LECTOR_IA);
+
 /** La preferencia en pantalla. `activo` es null mientras se lee. */
 export function useLectorIa() {
   const [activo, setActivo] = useState<boolean | null>(null);

@@ -30,6 +30,11 @@ export interface ControladorSesion {
   arrancar(): Promise<void>;
   iniciarSesion(respuesta: RespuestaAutenticacion): Promise<void>;
   cerrarSesion(aviso?: AvisoSesion): Promise<void>;
+  /**
+   * Cambia el token de este celular por el que devuelve `pedir` (cerrar las demás sesiones) sin cerrar la sesión. El
+   * viejo deja de servir antes de que llegue el nuevo: un 401 mientras tanto no cierra nada.
+   */
+  renovarToken(pedir: () => Promise<string>): Promise<void>;
   /** Un endpoint no público respondió 401 con ese token. */
   alRecibir401(tokenEnviado: string): void;
 }
@@ -69,6 +74,8 @@ export function crearControladorSesion({
   let token: string | null = null;
   let instantanea: InstantaneaSesion = { estado: 'cargando', usuario: null, aviso: null };
   const oyentes = new Set<() => void>();
+  let renovando = false;
+  let rechazado = false;
 
   function publicar(nueva: InstantaneaSesion) {
     instantanea = nueva;
@@ -143,9 +150,39 @@ export function crearControladorSesion({
       if (alCerrarAMano) await intentar(alCerrarAMano);
     },
 
+    async renovarToken(pedir) {
+      const anterior = token;
+      const { usuario } = instantanea;
+      const rol = decodificarToken(anterior ?? '')?.rol;
+      if (anterior === null || usuario === null || rol === undefined || renovando) return;
+      renovando = true;
+      rechazado = false;
+      try {
+        const nuevo = await pedir();
+        // La sesión se cerró mientras tanto: el token nuevo no la revive.
+        if (token !== anterior) return;
+        const payload = decodificarToken(nuevo);
+        if (!payload || payload.rol !== rol || estaVencido(payload.exp, ahora())) {
+          await cerrar('SESION_VENCIDA');
+          throw new ErrorRespuestaSesion();
+        }
+        token = nuevo;
+        await intentar(() => almacen.guardar({ token: nuevo, rol, usuario }));
+      } catch (error) {
+        if (rechazado && token === anterior) await cerrar('SESION_VENCIDA');
+        throw error;
+      } finally {
+        renovando = false;
+      }
+    },
+
     alRecibir401(tokenEnviado) {
       // Un 401 de un token que ya no es el actual (otra sesión, ya cerrada) no debe cerrar la nueva.
       if (token === null || tokenEnviado !== token) return;
+      if (renovando) {
+        rechazado = true;
+        return;
+      }
       void cerrar('SESION_VENCIDA');
     },
   };
