@@ -189,3 +189,19 @@ Hecho. Nuevas rutas: `/inmueble/[id]/unidad/[unidadId]/{ficha,fotos,foto}`. La p
 - La unidad nueva (30) no salta a las fotos: se vuelve a la lista como hoy y las fotos quedan en la unidad.
 
 Pruebas existentes cambiadas: ninguna.
+
+## A7 · Ingresos de 12 meses y avisos
+Lo que hoy permite Ingresos y debe seguir: 3 y 6 meses, este año con su porcentaje, elegir o arrastrar un mes, lista, por inmueble con filtro, mes en curso y fecha de corte.
+Plan:
+1. Con `ultimos_12_meses`: se suma «12 meses», abre ahí todo el año (sin caso especial de enero), y cada mes trae su año anterior y su desglose por inmueble aunque cruce de año. Sin ese dato, todo queda como hoy.
+2. `/avisos-celular` y `/mis-avisos`: un interruptor por grupo del rol, que rige al tocarlo. Un grupo desconocido se ve neutro.
+3. Dice claro por qué todavía no llegan: el servidor no los manda, la app corre en Expo Go o esta versión no registra el celular.
+4. Fila «Avisos al celular» en Cuenta, para los dos roles.
+
+Hecho. Rutas `/avisos-celular` (arrendador) y `/mis-avisos` (inquilino).
+- Con los 12 meses, Ingresos abre en «12 meses» y «Este año» sigue en la barra con su porcentaje. Doce meses en cero no se dibujan.
+- 12 meses no se compara con el año anterior en la cifra grande: el servidor no da ese total y el mes en curso va incompleto. Cada mes sí.
+- La pantalla de avisos dice siempre que todavía no llegan, también con `disponible: true`: esta versión no registra el celular. Al agregarlo basta cambiar `REGISTRA_EL_CELULAR` en `src/cuenta/avisos.ts`.
+- Se quitaron «Me preguntaron», «Resumen del mes» y «Guardar» (185): cada interruptor rige al tocarlo.
+
+Pruebas existentes cambiadas: ninguna.

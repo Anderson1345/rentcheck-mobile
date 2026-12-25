@@ -62,6 +62,13 @@ export function CuentaInquilino() {
           detalle="Descargarlos, tus sesiones y cerrar la cuenta"
           onPress={() => router.push('/mis-datos' as Href)}
         />
+        <Fila
+          testID="avisos-celular"
+          dibujo="campana"
+          titulo="Avisos al celular"
+          detalle="Escoge cuáles quieres"
+          onPress={() => router.push('/mis-avisos' as Href)}
+        />
       </View>
       {iaActiva ? (
         <Grupo testID="grupo-lector-ia">

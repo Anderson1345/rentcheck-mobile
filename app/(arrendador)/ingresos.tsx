@@ -22,13 +22,15 @@ import {
   type Comparacion,
   comparacionDelAnio,
   comparacionDelMes,
-  delAnioDelPanel,
+  hayDesglose,
   ingresosPorInmueble,
+  inmueblesConSusMeses,
   mesesDeInmueble,
   mesesDelRango,
   rangoInicial,
   type RangoIngresos,
   sinAnteriorVacio,
+  tieneDoceMeses,
   tituloDelRango,
 } from '@/inicio/ingresos';
 import type { MesIngreso } from '@/panel/ingresos';
@@ -38,8 +40,8 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaAbreviada } from '@/utilidades/fechas';
 
 // Ingresos (v6, pantalla 22). Todo sale del Panel que ya entrega el servidor (misma consulta y misma caché que el
-// Inicio): el año con el mismo mes del anterior y cada inmueble por mes, y los últimos 6 meses solo con totales. Lo
-// que el servidor no da no se dibuja ni se compara.
+// Inicio): los últimos 12 meses y el año, cada mes con el mismo del año anterior y por inmueble. Un servidor viejo solo
+// da los últimos 6 meses con totales: lo que no llega no se dibuja ni se compara.
 export default function Ingresos() {
   const volver = useVolver('/pagos-arrendador');
   const consulta = usePanelArrendador();
@@ -104,35 +106,42 @@ function ConPanel({
 
   const rango = rangoElegido ?? rangoInicial(panel);
   const totales = sinAnteriorVacio(panel, mesesDelRango(panel, rango));
-  const conDesglose = delAnioDelPanel(panel, totales);
+  const porInmueble = inmueblesConSusMeses(panel);
+  const conDesglose = hayDesglose(panel, totales);
   const inmueble = conDesglose
-    ? (panel.por_inmueble.find((x) => x.inmueble_id === filtro) ?? null)
+    ? (porInmueble.find((x) => x.inmueble_id === filtro) ?? null)
     : null;
   const meses = inmueble ? mesesDeInmueble(totales, inmueble) : totales;
   const mes = meses.find((m) => m.mes === mesElegido) ?? null;
+  // El servidor manda los 12 meses aunque nunca haya entrado nada: eso no es una gráfica.
+  const nadaAun =
+    meses.length === 0 ||
+    (tieneDoceMeses(panel) &&
+      rango !== 'anio' &&
+      mesesDelRango(panel, 12).every((m) => m.ingresosCentavos === 0));
 
   function cambiarRango(siguiente: RangoIngresos) {
     setRango(siguiente);
     setMes(null);
-    // Si el rango nuevo cruza de año no hay desglose: el filtro no se puede sostener.
-    if (!delAnioDelPanel(panel, mesesDelRango(panel, siguiente))) setFiltro(null);
+    // Si del rango nuevo no hay desglose, el filtro no se puede sostener.
+    if (!hayDesglose(panel, mesesDelRango(panel, siguiente))) setFiltro(null);
   }
 
   function filtrar(id: string | null) {
     setFiltro(id);
-    // Con meses del año pasado lo de cada inmueble es el total del año: para verlo hay que pasar al año.
+    // Sin desglose lo de cada inmueble es el total del año: para verlo hay que pasar al año.
     if (id !== null && !conDesglose) {
       setRango('anio');
       setMes(null);
     }
   }
 
-  // De un mes del año pasado no hay desglose por inmueble: esa parte se oculta.
+  // De un mes sin desglose por inmueble, esa parte se oculta.
   const reparto =
     mes === null
-      ? ingresosPorInmueble(panel.anio.anio, totales, panel.por_inmueble)
-      : delAnioDelPanel(panel, [mes])
-        ? ingresosPorInmueble(panel.anio.anio, [mes], panel.por_inmueble)
+      ? ingresosPorInmueble(panel.anio.anio, totales, porInmueble, conDesglose)
+      : hayDesglose(panel, [mes])
+        ? ingresosPorInmueble(panel.anio.anio, [mes], porInmueble, true)
         : null;
 
   return (
@@ -161,12 +170,13 @@ function ConPanel({
           opciones={[
             { clave: '3', etiqueta: '3 meses' },
             { clave: '6', etiqueta: '6 meses' },
+            ...(tieneDoceMeses(panel) ? [{ clave: '12', etiqueta: '12 meses' }] : []),
             { clave: 'anio', etiqueta: 'Este año' },
           ]}
           activa={String(rango)}
-          onCambiar={(clave) => cambiarRango(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6))}
+          onCambiar={(clave) => cambiarRango(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6 | 12))}
         />
-        {meses.length === 0 ? (
+        {nadaAun ? (
           <EstadoVacio
             dibujo="monedas"
             titulo="Aún no hay ingresos para mostrar"

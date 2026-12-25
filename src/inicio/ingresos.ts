@@ -17,15 +17,59 @@ export function mesesDelAnio(panel: PanelArrendador): MesIngreso[] {
     .sort((a, b) => a.mes.localeCompare(b.mes));
 }
 
-/** Los últimos 3 o 6 meses, o el año en curso. */
-export type RangoIngresos = 3 | 6 | 'anio';
+/** Los últimos 3, 6 o 12 meses, o el año en curso. */
+export type RangoIngresos = 3 | 6 | 12 | 'anio';
+
+/** Los 12 meses seguidos del servidor, del más antiguo al actual; null si uno viejo todavía no los da. */
+function ventana(panel: PanelArrendador) {
+  const meses = panel.ultimos_12_meses;
+  return Array.isArray(meses) && meses.length > 0 ? meses : null;
+}
+
+export const tieneDoceMeses = (panel: PanelArrendador): boolean => ventana(panel) !== null;
+
+/** Cada inmueble con todos los meses que da el servidor: los del año y, si vienen, los 12 últimos. */
+export function inmueblesConSusMeses(panel: PanelArrendador): InmueblePanel[] {
+  const doce = ventana(panel);
+  if (doce === null) return panel.por_inmueble;
+  return panel.por_inmueble.map((inmueble) => {
+    const porMes = new Map(inmueble.meses.map((m) => [m.mes, m]));
+    for (const m of doce) {
+      const suyo = m.por_inmueble.find((x) => x.inmueble_id === inmueble.inmueble_id);
+      if (suyo) porMes.set(m.mes, { mes: m.mes, ingresos_centavos: suyo.ingresos_centavos });
+    }
+    return {
+      ...inmueble,
+      meses: [...porMes.values()].sort((a, b) => a.mes.localeCompare(b.mes)),
+    };
+  });
+}
+
+/** ¿De todos estos meses se sabe cuánto dio cada inmueble? */
+export function hayDesglose(
+  panel: PanelArrendador,
+  meses: readonly Pick<MesIngreso, 'mes'>[],
+): boolean {
+  if (delAnioDelPanel(panel, meses)) return true;
+  const doce = new Set(ventana(panel)?.map((m) => m.mes));
+  return meses.length > 0 && meses.every((m) => doce.has(m.mes));
+}
 
 /**
- * Para 3 y 6 meses mandan los meses de `tendencia` (los últimos 6 que da el servidor); si `anio.meses` tiene
+ * Con los 12 meses del servidor, los últimos de ahí. Sin ellos mandan los meses de `tendencia` (los últimos 6 que da el servidor); si `anio.meses` tiene
  * alguno, se usa ese, que trae además el del año anterior.
  */
 export function mesesDelRango(panel: PanelArrendador, rango: RangoIngresos): MesIngreso[] {
   if (rango === 'anio') return mesesDelAnio(panel);
+  const doce = ventana(panel);
+  if (doce !== null) {
+    return doce.slice(-rango).map((m) => ({
+      mes: m.mes,
+      ingresosCentavos: m.actual_centavos,
+      anteriorCentavos: m.anterior_centavos,
+      enCurso: m.mes === panel.mes,
+    }));
+  }
   const deLaTendencia = new Set(panel.tendencia.map((t) => t.mes));
   const serie = serieDeIngresos(panel).filter((m) => deLaTendencia.has(m.mes));
   return ventanaDeIngresos(serie, rango);
@@ -44,11 +88,11 @@ export function tituloDelRango(meses: readonly MesIngreso[]): string {
     : `${inicio} ${desde.slice(0, 4)} – ${fin}`;
 }
 
-/** Con qué rango se abre: en enero el año solo trae un mes, así que se abre en 6 meses. */
+/** Con qué rango se abre: 12 meses. Un servidor viejo no los da: el año o, en enero, que trae un solo mes, 6 meses. */
 export const rangoInicial = (panel: PanelArrendador): RangoIngresos =>
-  panel.mes.endsWith('-01') ? 6 : 'anio';
+  tieneDoceMeses(panel) ? 12 : panel.mes.endsWith('-01') ? 6 : 'anio';
 
-/** ¿Todos los meses son del año del Panel? Solo de ese año hay desglose por inmueble. */
+/** ¿Todos los meses son del año del Panel? */
 export const delAnioDelPanel = (panel: PanelArrendador, meses: readonly Pick<MesIngreso, 'mes'>[]) =>
   meses.length > 0 && meses.every((m) => m.mes.startsWith(`${panel.anio.anio}-`));
 
@@ -67,7 +111,7 @@ export function mesesDeInmueble(
 
 /** Si en todo el año anterior no hubo ingresos no hay con qué comparar: ni marca ni diferencia. */
 export function sinAnteriorVacio(panel: PanelArrendador, meses: readonly MesIngreso[]): MesIngreso[] {
-  return panel.anio.meses.some((m) => m.anterior_centavos > 0)
+  return [...panel.anio.meses, ...(ventana(panel) ?? [])].some((m) => m.anterior_centavos > 0)
     ? [...meses]
     : meses.map((m) => ({ ...m, anteriorCentavos: null }));
 }
@@ -149,13 +193,13 @@ export function millonesCortos(centavos: number): string {
   return `$${conPuntos}${decimales ? `,${decimales}` : ''} M`;
 }
 
-/** Totales por inmueble para los meses visibles; si cruzan de año se conserva el total anual. */
+/** Totales por inmueble para los meses visibles; si de alguno no hay desglose se conserva el total anual. */
 export function ingresosPorInmueble(
   anio: number,
   meses: readonly MesIngreso[],
   inmuebles: readonly InmueblePanel[],
+  delAnio = meses.length > 0 && meses.every((m) => m.mes.startsWith(`${anio}-`)),
 ) {
-  const delAnio = meses.length > 0 && meses.every((m) => m.mes.startsWith(`${anio}-`));
   const rango = new Set(meses.map((m) => m.mes));
   return {
     titulo: delAnio ? tituloDelRango(meses) : `En ${anio}`,

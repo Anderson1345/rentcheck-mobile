@@ -74,6 +74,13 @@ export function CuentaArrendador() {
           detalle="Descargarlos, tus sesiones y cerrar la cuenta"
           onPress={() => router.push('/tus-datos' as Href)}
         />
+        <Fila
+          testID="avisos-celular"
+          dibujo="campana"
+          titulo="Avisos al celular"
+          detalle="Escoge cuáles quieres"
+          onPress={() => router.push('/avisos-celular' as Href)}
+        />
       </View>
 
       <Grupo testID="grupo-sesion">
