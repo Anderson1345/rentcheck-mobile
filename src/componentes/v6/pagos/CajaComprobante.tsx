@@ -26,11 +26,20 @@ interface Props {
   url: string | null;
   /** Vuelve a pedir el pago y entrega su comprobante con la URL FRESCA (null si ya no existe). */
   obtenerFresco: () => Promise<ComprobanteFresco | null | undefined>;
+  /** Qué es: «Recibo de la luz». */
+  descripcion?: string;
+  /** Con qué palabra se nombra el archivo. */
+  que?: string;
 }
 
-const DESCRIPCION = 'Comprobante del pago';
-
-export function CajaComprobante({ pagoId, tipo, url, obtenerFresco }: Props) {
+export function CajaComprobante({
+  pagoId,
+  tipo,
+  url,
+  obtenerFresco,
+  descripcion = 'Comprobante del pago',
+  que = 'Comprobante',
+}: Props) {
   // La URL renovada solo vale mientras el pago siga trayendo la misma URL de partida.
   const [renovada, setRenovada] = useState<{ de: string | null; url: string | null } | null>(null);
   const [grande, setGrande] = useState(false);
@@ -97,7 +106,7 @@ export function CajaComprobante({ pagoId, tipo, url, obtenerFresco }: Props) {
   if (!mostrada) {
     return (
       <View testID="caja-comprobante" style={[estilos.caja, estilos.centrada]}>
-        <Text style={estilos.aviso}>Comprobante no disponible</Text>
+        <Text style={estilos.aviso}>{`${que} no disponible`}</Text>
       </View>
     );
   }
@@ -107,7 +116,7 @@ export function CajaComprobante({ pagoId, tipo, url, obtenerFresco }: Props) {
     return (
       <View testID="caja-comprobante" style={[estilos.caja, estilos.centrada]}>
         <Dibujo nombre="recibosolo" tamano={100} />
-        <Text style={estilos.aviso}>Comprobante en PDF</Text>
+        <Text style={estilos.aviso}>{`${que} en PDF`}</Text>
         {mensaje}
         <Pildora
           titulo={trabajando ? 'Abriendo…' : 'Abrir PDF'}
@@ -124,7 +133,7 @@ export function CajaComprobante({ pagoId, tipo, url, obtenerFresco }: Props) {
     <View testID="caja-comprobante" style={estilos.caja}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Ver grande: ${DESCRIPCION}`}
+        accessibilityLabel={`Ver grande: ${descripcion}`}
         disabled={trabajando}
         onPress={() => void verGrande()}
         style={estilos.hoja}
@@ -134,7 +143,7 @@ export function CajaComprobante({ pagoId, tipo, url, obtenerFresco }: Props) {
           contentFit="contain"
           cachePolicy="memory"
           accessible
-          accessibilityLabel={DESCRIPCION}
+          accessibilityLabel={descripcion}
           onError={() => void alFallarImagen()}
           style={estilos.imagen}
         />
@@ -151,7 +160,7 @@ export function CajaComprobante({ pagoId, tipo, url, obtenerFresco }: Props) {
       <VisorImagen
         visible={grande}
         uri={mostrada}
-        descripcion={DESCRIPCION}
+        descripcion={descripcion}
         cachePolicy="memory"
         onCerrar={() => {
           setGrande(false);

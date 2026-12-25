@@ -26,6 +26,8 @@ interface Props {
   deshabilitado?: boolean;
   /** Mensaje de error del formulario (p. ej. "Adjunta el comprobante del pago."). */
   error?: string;
+  /** Qué se adjunta, para nombrarlo («recibo»). */
+  que?: string;
 }
 
 /**
@@ -34,7 +36,13 @@ interface Props {
  * peso y "Quitar". Si falta el permiso de la cámara o la galería se explica y, si se negó para siempre,
  * se ofrece abrir los ajustes.
  */
-export function SelectorComprobante({ valor, onCambio, deshabilitado = false, error }: Props) {
+export function SelectorComprobante({
+  valor,
+  onCambio,
+  deshabilitado = false,
+  error,
+  que = 'comprobante',
+}: Props) {
   const [preparando, setPreparando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [verAjustes, setVerAjustes] = useState(false);
@@ -124,14 +132,14 @@ export function SelectorComprobante({ valor, onCambio, deshabilitado = false, er
           {esFoto ? (
             <ImagenAmpliable
               uri={valor.uri}
-              descripcion="foto del comprobante"
+              descripcion={`foto del ${que}`}
               cachePolicy="memory"
             >
               <Image
                 source={{ uri: valor.uri }}
                 contentFit="cover"
                 cachePolicy="memory"
-                accessibilityLabel="Foto del comprobante"
+                accessibilityLabel={`Foto del ${que}`}
                 accessible
                 style={estilos.miniatura}
               />
@@ -147,14 +155,14 @@ export function SelectorComprobante({ valor, onCambio, deshabilitado = false, er
           </View>
           <Enlace
             titulo="Quitar"
-            accessibilityLabel="Quitar comprobante"
+            accessibilityLabel={`Quitar ${que}`}
             color={v6.colores.rojo}
             deshabilitado={bloqueado}
             onPress={() => onCambio(null)}
           />
         </View>
       ) : null}
-      {preparando ? <Aviso tono="informacion" mensaje="Preparando el comprobante…" /> : null}
+      {preparando ? <Aviso tono="informacion" mensaje={`Preparando el ${que}…`} /> : null}
       {mensaje ? <Aviso mensaje={mensaje} tono="advertencia" /> : null}
       {verAjustes ? (
         <Boton

@@ -28,6 +28,7 @@ import { Contacto } from '../Contacto';
 import { FilasFicha } from '../ficha/FilasFicha';
 import { Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
+import { FilaAlDia } from '../servicios/FilaAlDia';
 import { Cuerpo, Monto, Seccion } from '../Textos';
 import { CabeceraUnidad, type PropsUnidad } from './CabeceraUnidad';
 import { ElInmueble, FilaArreglos } from './FilasUnidad';
@@ -89,11 +90,17 @@ export function UnidadOcupada({ contrato, siguiente, ...unidad }: Props) {
       />
 
       <Grupo>
-        <Fila
-          dibujo="billetes"
-          titulo="Pagos y recibos"
-          detalle="Mes a mes"
-          onPress={() => router.push({ pathname: '/contrato/[id]/estado-cuenta', params })}
+        <FilaAlDia
+          rol="arrendador"
+          contratoId={contrato.id}
+          sinTablero={
+            <Fila
+              dibujo="billetes"
+              titulo="Pagos y recibos"
+              detalle="Mes a mes"
+              onPress={() => router.push({ pathname: '/contrato/[id]/estado-cuenta', params })}
+            />
+          }
         />
         <Fila
           testID="contrato-unidad"

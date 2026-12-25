@@ -33,6 +33,13 @@ export default function LayoutArrendador() {
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/fotos" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/foto" options={{ headerShown: false }} />
         <Stack.Screen name="avisos-celular" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/al-dia" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/servicio" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/subir-recibo" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/pago-recibo" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/anular-recibo" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/servicios" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/quien-paga" options={{ headerShown: false }} />
         <Stack.Screen name="tus-datos" options={{ headerShown: false }} />
         <Stack.Screen name="perfil" options={{ headerShown: false }} />
         <Stack.Screen name="asistente-arrendador" options={{ headerShown: false }} />

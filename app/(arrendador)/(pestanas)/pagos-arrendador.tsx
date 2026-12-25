@@ -8,6 +8,7 @@ import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Fila } from '@/componentes/v6/Listas';
 import { MesAMes } from '@/componentes/v6/pagos/MesAMes';
 import { NoCoinciden } from '@/componentes/v6/pagos/NoCoinciden';
+import { ServiciosPorConfirmar } from '@/componentes/v6/servicios/PorConfirmar';
 import { PorRevisar } from '@/componentes/v6/pagos/PorRevisar';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Seccion } from '@/componentes/v6/Textos';
@@ -65,6 +66,7 @@ export default function PagosArrendador() {
       <AvisoSinConexion hayDatos={porRevisar.data !== undefined || panel !== undefined} />
       <PorRevisar consulta={porRevisar} />
       <NoCoinciden desacuerdos={panel?.pendientes.desacuerdos_abiertos} />
+      <ServiciosPorConfirmar servicios={panel?.pendientes.servicios_por_confirmar} />
       {panel && panel.ocupacion.ocupadas > 0 ? (
         <Boton
           testID="ya-me-pagaron"

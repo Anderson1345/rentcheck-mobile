@@ -205,3 +205,25 @@ Hecho. Rutas `/avisos-celular` (arrendador) y `/mis-avisos` (inquilino).
 - Se quitaron «Me preguntaron», «Resumen del mes» y «Guardar» (185): cada interruptor rige al tocarlo.
 
 Pruebas existentes cambiadas: ninguna.
+
+## A8 · Todo al día
+Lo que hoy permite: la unidad ocupada lleva a «Pagos y recibos» (estado de cuenta); quien vive ahí llega a sus pagos por la pestaña.
+Plan:
+1. Tablero por rol: `/contrato/[id]/al-dia` y `/mi-contrato/[id]/al-dia`, con otro mes, qué falta y la acción que toca. «Pagos y recibos» queda adentro; con un servidor viejo la fila de siempre sigue en la unidad.
+2. Cada servicio (`…/servicio`): sus recibos, foto y comprobante, confirmar, anotar que se pagó y anular.
+3. Subir un recibo (`…/subir-recibo`), pagado o no, con foto y comprobante en dos envíos; el posible repetido pregunta.
+4. Quién paga cada cosa (`/inmueble/…/servicios` y `/quien-paga`), desde este mes o el que viene.
+5. En Pagos: lo que falta confirmar.
+
+Hecho. Rutas nuevas: `/contrato/[id]/{al-dia,servicio,subir-recibo,pago-recibo,anular-recibo}`, las mismas en `/mi-contrato/[id]/…`, y `/inmueble/[id]/unidad/[unidadId]/{servicios,quien-paga}`.
+- La fila «Todo al día» reemplaza a «Pagos y recibos» solo cuando el servidor responde el tablero; si no, queda la de siempre.
+- `SIN_RECIBO` va en gris y no se cuenta entre lo que falta.
+- «Cobrar el arriendo» sale solo si ya se venció. Se quitó «Debe $3.300.000» del botón (156): el tablero es de un solo mes.
+- Sin lectura con IA: se quitaron «Esto leímos» y «Es el recibo de este mes» (160). La persona dice el valor y si ya se pagó.
+- Lo que dice quien vive ahí sin comprobante termina en «Falta que Rodrigo confirme», nunca en «al día».
+- «Déjalo escrito también en el contrato» (157) es un consejo: el servidor no lo pasa al contrato.
+- `servicios_por_confirmar` del Panel sale en Pagos.
+
+Rotura a propósito: contar `SIN_RECIBO` como deuda en `resumenDelMes`. La detectaron 3 pruebas de `ea1Servicios` («el tablero › quien arrienda…», «… quien vive ahí…» y «sin recibo no es deuda…»). Revertida.
+
+Pruebas existentes cambiadas: ninguna.

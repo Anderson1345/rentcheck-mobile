@@ -47,6 +47,7 @@ import { AvisoV6, Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { dibujoDeUnidad, type TipoUnidad } from '../lugares';
 import { Grupo, Pantalla } from '../Pantalla';
+import { FilaAlDia } from '../servicios/FilaAlDia';
 import { Cuerpo, Monto, Seccion } from '../Textos';
 import { ContratoALaVista } from './Compartido';
 import { diaYMes, estaCerrado, nombreDelMes, vigenciaDelContrato } from './formato';
@@ -165,6 +166,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   const debajo = (
     <>
       <Grupo>
+        {activo ? <FilaAlDia rol="inquilino" contratoId={id} /> : null}
         <Fila
           testID="fila-contrato"
           titulo="Tu contrato"
