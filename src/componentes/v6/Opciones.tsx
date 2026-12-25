@@ -25,7 +25,8 @@ export interface OpcionBarra<C extends string> {
 
 interface PropsBarra<C extends string> {
   opciones: readonly OpcionBarra<C>[];
-  activa: C;
+  /** null: todavía no hay ninguna (una pregunta sin responder). */
+  activa: C | null;
   onCambiar: (clave: C) => void;
   /** `tab`: cambia lo que se ve. `radio`: elige un valor. */
   rol?: 'tab' | 'radio';

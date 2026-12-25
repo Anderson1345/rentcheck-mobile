@@ -8,7 +8,6 @@ import { detalleTecnico, mensajeDeErrorFoto } from '@/api/errores';
 import type { ArchivoFoto } from '@/api/inmuebles';
 import { type Momento, subirFotoInventario } from '@/api/inventario';
 import { Aviso } from '@/componentes/Aviso';
-import { CampoTexto } from '@/componentes/CampoTexto';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { OpcionesFoto } from '@/componentes/inmuebles/OpcionesFoto';
 import { PortadaInmueble } from '@/componentes/inmuebles/PortadaInmueble';
@@ -17,15 +16,16 @@ import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { FotosPorZona, textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
-import type { NombreDibujo } from '@/componentes/v6/dibujos';
-import { AvisoV6, Celda, Cuadricula, Fila } from '@/componentes/v6/Listas';
+import { EscogerZona } from '@/componentes/v6/contratos/EscogerZona';
+import { FotosPorZona } from '@/componentes/v6/contratos/FotosPorZona';
+import { DesdeLaFicha } from '@/componentes/v6/ficha/DesdeLaFicha';
+import { AvisoV6, Fila } from '@/componentes/v6/Listas';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useContrato } from '@/consultas/contratos';
 import { useFotosInventario } from '@/consultas/inventario';
-import { validarZona, ZONAS, type ZonaChip } from '@/contratos/zonas';
+import { validarZona, type ZonaChip } from '@/contratos/zonas';
 import { primerNombre } from '@/pagos/presentacion';
 
 type EstadoFoto = 'pendiente' | 'subiendo' | 'subida' | 'error' | 'incierta';
@@ -56,15 +56,6 @@ const TEXTO_ESTADO: Record<EstadoFoto, string> = {
   incierta: 'incierta, puede haberse subido',
 };
 const MENSAJE_INCIERTA = 'Puede haberse subido; revisa la lista antes de reintentar.';
-
-const DIBUJO_ZONA: Record<ZonaChip, NombreDibujo> = {
-  Sala: 'sofa',
-  Cocina: 'cocina',
-  Baño: 'tina',
-  Habitación: 'cama',
-  Fachada: 'edificio',
-  Otra: 'camara',
-};
 
 // Fotos de entrega y de devolución (v6, pantalla 41): cada lugar es un dibujo que se escoge antes de la foto. Las que faltan por subir van en filas;
 // las subidas, por zona en una cuadrícula ampliable (si la URL firmada ya venció, se vuelve a pedir la lista
@@ -108,8 +99,8 @@ export default function InventarioContrato() {
     return resultado.zona;
   }
 
-  function agregar(foto: ArchivoFoto) {
-    const zona = zonaValida();
+  function agregar(foto: ArchivoFoto, enZona?: string) {
+    const zona = enZona ?? zonaValida();
     if (zona === null) return;
     setFotos((actuales) => [
       ...actuales,
@@ -182,12 +173,6 @@ export default function InventarioContrato() {
 
   const hayPendientes = enCola.some((f) => f.estado === 'pendiente');
   const subidas = lista.data ?? [];
-  /** Las guardadas de un lugar; en «Otra», las de cualquier lugar que no está en la lista. */
-  const subidasEn = (zona: ZonaChip) =>
-    subidas.filter((f) =>
-      zona === 'Otra' ? !(ZONAS as readonly string[]).includes(f.zona) : f.zona === zona,
-    ).length;
-
   const nombre = contrato.data ? primerNombre(contrato.data.inquilino.nombre) : null;
   const deEntrega = momento === 'ENTREGA';
 
@@ -231,41 +216,32 @@ export default function InventarioContrato() {
         onCambiar={setMomento}
       />
 
+      {deEntrega && contrato.data && lista.data !== undefined ? (
+        <DesdeLaFicha
+          contratoId={id}
+          inmuebleId={contrato.data.unidad?.inmueble_id ?? ''}
+          unidadId={contrato.data.unidad?.id ?? ''}
+          estado={contrato.data.estado}
+          yaEntregadas={subidas}
+          onRepetir={(foto, espacio) => agregar(foto, espacio)}
+          alEntregar={() => recargar('ENTREGA')}
+        />
+      ) : null}
+
       <Grupo>
         <Seccion>Toca un lugar y agrega la foto</Seccion>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Zona">
-          <Cuadricula columnas={3}>
-            {ZONAS.map((zona) => {
-              const cuantas = subidasEn(zona);
-              return (
-                <Celda
-                  key={zona}
-                  titulo={zona}
-                  dibujo={DIBUJO_ZONA[zona]}
-                  detalle={cuantas === 0 ? 'Agregar' : textoFotos(cuantas)}
-                  accessibilityLabel={zona}
-                  elegida={chip === zona}
-                  onPress={() => {
-                    setChip(zona);
-                    setErrorZona(null);
-                  }}
-                />
-              );
-            })}
-          </Cuadricula>
-        </View>
-        {chip === 'Otra' ? (
-          <CampoTexto
-            etiqueta="¿Qué lugar es?"
-            valor={otra}
-            onCambio={setOtra}
-            keyboardType="default"
-            autoCapitalize="sentences"
-            returnKeyType="done"
-          />
-        ) : null}
-        {errorZona ? <Aviso mensaje={errorZona} /> : null}
-        <OpcionesFoto onElegida={agregar} antesDeElegir={() => zonaValida() !== null} />
+        <EscogerZona
+          elegida={chip}
+          onElegir={(zona) => {
+            setChip(zona);
+            setErrorZona(null);
+          }}
+          otra={otra}
+          onOtra={setOtra}
+          error={errorZona}
+          lugares={subidas.map((f) => f.zona)}
+        />
+        <OpcionesFoto onElegida={(foto) => agregar(foto)} antesDeElegir={() => zonaValida() !== null} />
       </Grupo>
 
       {enCola.length > 0 ? (

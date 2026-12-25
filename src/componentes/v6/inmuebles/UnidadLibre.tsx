@@ -13,6 +13,7 @@ import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { Dibujo } from '../Dibujo';
 import type { NombreDibujo } from '../dibujos';
+import { FilasFicha } from '../ficha/FilasFicha';
 import { AvisoV6, Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Apoyo, Cuerpo, Monto, Seccion } from '../Textos';
@@ -96,6 +97,7 @@ export function UnidadLibre({ libreDesde, anteriores, ...props }: Props) {
       </Grupo>
 
       <ComoEs unidad={unidad} />
+      <FilasFicha inmuebleId={inmuebleId} unidadId={unidad.id} />
       {unidadPorCompletar(unidad) ? (
         <AvisoV6 tono="ambar" dibujo="regla" titulo="Faltan datos de esta unidad">
           <Enlace alInicio titulo="Completarlos" onPress={props.onEditar} />
@@ -223,6 +225,7 @@ export function UnidadPorEmpezar({
         />
         <FilaArreglos unidadId={props.unidad.id} />
       </Grupo>
+      <FilasFicha inmuebleId={props.inmuebleId} unidadId={props.unidad.id} />
       <QuienVivioAntes contratos={anteriores} />
       {props.unica ? <ElInmueble inmuebleId={props.inmuebleId} direccion={props.direccion} /> : null}
     </Pantalla>

@@ -7,6 +7,7 @@ import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
 import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
+import { FilasFicha } from '@/componentes/v6/ficha/FilasFicha';
 import { dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { useContratos } from '@/consultas/contratos';
 import {
@@ -55,21 +56,24 @@ export default function EditarUnidad() {
               volver();
             }}
             encabezado={
-              <SeccionFoto
-                url={unidad.foto_principal_url}
-                claveCache={claveFotoUnidad(unidad.id)}
-                cachePolicy="memory"
-                dibujo={dibujoDeUnidad(unidad.tipo)}
-                descripcion={`Foto de ${unidad.nombre}`}
-                nota={
-                  unidad.foto_principal_url
-                    ? undefined
-                    : 'Es opcional. Mientras no haya foto, usamos este dibujo.'
-                }
-                subida={subida}
-                onElegida={(foto) => void subida.elegir(foto)}
-                alFallarUrl={() => void refetch({ cancelRefetch: false })}
-              />
+              <>
+                <SeccionFoto
+                  url={unidad.foto_principal_url}
+                  claveCache={claveFotoUnidad(unidad.id)}
+                  cachePolicy="memory"
+                  dibujo={dibujoDeUnidad(unidad.tipo)}
+                  descripcion={`Foto de ${unidad.nombre}`}
+                  nota={
+                    unidad.foto_principal_url
+                      ? undefined
+                      : 'Es opcional. Mientras no haya foto, usamos este dibujo.'
+                  }
+                  subida={subida}
+                  onElegida={(foto) => void subida.elegir(foto)}
+                  alFallarUrl={() => void refetch({ cancelRefetch: false })}
+                />
+                <FilasFicha inmuebleId={id} unidadId={unidadId} conTitulo={false} />
+              </>
             }
             pie={
               <>

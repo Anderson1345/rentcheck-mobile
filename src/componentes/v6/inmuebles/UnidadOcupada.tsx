@@ -25,6 +25,7 @@ import { ErrorConReintento } from '../ErrorConReintento';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { Contacto } from '../Contacto';
+import { FilasFicha } from '../ficha/FilasFicha';
 import { Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Cuerpo, Monto, Seccion } from '../Textos';
@@ -120,6 +121,7 @@ export function UnidadOcupada({ contrato, siguiente, ...unidad }: Props) {
       </Grupo>
 
       <FotosEntrega contratoId={contrato.id} />
+      <FilasFicha inmuebleId={unidad.inmuebleId} unidadId={unidad.unidad.id} />
       {unidad.unica ? (
         <ElInmueble inmuebleId={unidad.inmuebleId} direccion={unidad.direccion} />
       ) : null}

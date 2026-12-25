@@ -170,3 +170,22 @@ Pruebas existentes cambiadas:
 | `accesoRediseno`, entrada de quien vive ahí | Abría `/activar` directo | Toca además «Tengo un código» | El encargo pide ofrecer las dos entradas |
 
 Cierre de A5 (suite completa): `tsc` 0; lint sin errores; 182 suites, 3613 pruebas pasan; `expo export` bien; `expo-doctor` 19/20 (solo parches nuevos de Expo, igual que en A2).
+
+## A6 · Ficha del lugar
+Lo que hoy permiten y debe seguir: unidad libre, ocupada y por empezar (precio, cómo es, faltan datos, quién la tuvo, arreglos, fotos de entrega, inmueble), editar (portada, campos, copiar, eliminar) e inventario (dos momentos, zonas, cola con reintento, guardadas).
+Plan:
+1. Filas «Fotos» y «Datos y lo que incluye» en la unidad (tres caras) y en editar. Con un servidor viejo no aparecen.
+2. `/inmueble/[id]/unidad/[unidadId]/ficha`: todo lo que se pregunta una vez. Solo se ven los campos que el servidor dice que aplican; lo vacío dice «Sin responder». Manda solo lo que cambió.
+3. `/…/fotos`: por espacio, varias a la vez, con cola; y `/…/foto?fotoId=`: nombre, se ve u oculta, mover, repetir y quitar.
+4. Entrega: las fotos de la ficha que aún no están, con «Sigue igual» y «Repetir». Subir a mano queda igual.
+
+Hecho. Nuevas rutas: `/inmueble/[id]/unidad/[unidadId]/{ficha,fotos,foto}`. La portada, las tres caras de la unidad, editar e inventario conservan todo; escoger el lugar de la foto pasó a una pieza común (`EscogerZona`).
+- Qué campos aplican sale de `faltan` y de lo que ya tiene respuesta: la regla no se repite en la app.
+- Las fotos suben solas al escogerlas (hasta 20 en total, el tope del servidor), comprimidas.
+- «Repetir» sube la nueva antes de quitar la de antes: si algo falla no se pierde ninguna.
+- En la entrega cada foto conserva el día en que se tomó: se quitó «quedan confirmadas con la fecha de hoy» (el servidor guarda el día original).
+- Se quitó todo lo del anuncio. «Se ve / Oculta» hoy solo decide si la foto se escoge sola para la entrega.
+- No hay «Historia del lugar» (26): el servidor da la historia por contrato, no por unidad. Quedan «Quién la tuvo antes» y Arreglos.
+- La unidad nueva (30) no salta a las fotos: se vuelve a la lista como hoy y las fotos quedan en la unidad.
+
+Pruebas existentes cambiadas: ninguna.

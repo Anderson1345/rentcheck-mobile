@@ -78,6 +78,30 @@ export async function elegirFoto(origen: OrigenFoto): Promise<ResultadoFoto> {
   }
 }
 
+/** Varias de la galería, en el orden en que se escogieron. Las que no sirven se cuentan aparte. */
+export async function elegirVariasFotos(
+  maximo: number,
+): Promise<{ archivos: ArchivoFoto[]; fallas: ResultadoFoto[] }> {
+  try {
+    const resultado = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: CALIDAD_FOTO,
+      allowsMultipleSelection: true,
+      orderedSelection: true,
+      selectionLimit: maximo,
+      exif: false,
+    });
+    if (resultado.canceled) return { archivos: [], fallas: [] };
+    const todos = (resultado.assets ?? []).slice(0, maximo).map(aResultado);
+    return {
+      archivos: todos.flatMap((r) => (r.tipo === 'elegida' ? [r.archivo] : [])),
+      fallas: todos.filter((r) => r.tipo !== 'elegida'),
+    };
+  } catch {
+    return { archivos: [], fallas: [{ tipo: 'error' }] };
+  }
+}
+
 /** Texto para mostrar ante un resultado que no es una foto; null si no hay nada que decir. */
 export function mensajeDeResultadoFoto(resultado: ResultadoFoto): string | null {
   switch (resultado.tipo) {

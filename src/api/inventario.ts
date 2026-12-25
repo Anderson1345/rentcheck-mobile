@@ -15,6 +15,8 @@ export interface FotoInventario {
   creado_en: string;
   /** URL firmada (caduca): nunca se guarda; se vuelve a pedir la lista. null si no se pudo firmar. */
   foto_url: string | null;
+  /** La foto de la ficha de la que se copió. Falta con un servidor viejo. */
+  foto_unidad_id?: string | null;
 }
 
 /** Sin Idempotency-Key ni restricción de estado del contrato: el cliente evita los duplicados. */
