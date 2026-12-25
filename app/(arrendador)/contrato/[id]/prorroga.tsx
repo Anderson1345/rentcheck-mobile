@@ -25,6 +25,7 @@ import { mesYAnio } from '@/contratos/presentacion';
 import { useAccionContrato } from '@/contratos/useAccionContrato';
 import { RETRASO_VISTA_PREVIA_MS, useValorConRetraso } from '@/contratos/vistaPrevia';
 import { primerNombre } from '@/pagos/presentacion';
+import { yaExistia } from '@/existente/reglas';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
@@ -87,7 +88,9 @@ export default function ProrrogaContrato() {
                 <LineaResultado>{`Ahora va hasta el ${formatearFechaLarga(fin)}.`}</LineaResultado>
               ) : null}
               <LineaResultado>
-                Se generó un otrosí: lo verás en los documentos del contrato.
+                {yaExistia(contrato)
+                  ? 'Quedó anotado. Aquí no sale un otrosí: el contrato no es de RentCheck.'
+                  : 'Se generó un otrosí: lo verás en los documentos del contrato.'}
               </LineaResultado>
             </ResultadoAccion>
           );
@@ -203,7 +206,7 @@ export default function ProrrogaContrato() {
                     cuando: 'Arriendo',
                     que: `${centavosAPesosTexto(contrato.canon_centavos)}, no cambia`,
                   },
-                  { dibujo: 'contrato', cuando: 'Queda por escrito', que: 'Se genera un otrosí' },
+                  { dibujo: 'contrato', cuando: 'Queda por escrito', que: yaExistia(contrato) ? 'En la historia, sin otrosí' : 'Se genera un otrosí' },
                 ]}
               />
             </View>

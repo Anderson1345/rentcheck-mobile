@@ -13,6 +13,7 @@ import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { SubirContratoEscrito } from '@/componentes/v6/existente/ContratoEscrito';
 import { HojaContrato } from '@/componentes/v6/contratos/HojaContrato';
 import { Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -21,6 +22,7 @@ import { useDocumentos } from '@/consultas/contratos';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { ETIQUETA_DOCUMENTO } from '@/contratos/lectura';
 import { clausulasDelContrato, TITULO_CONTRATO } from '@/contratos/presentacion';
+import { yaExistia } from '@/existente/reglas';
 import { useSesion } from '@/sesion/SesionProvider';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
@@ -45,6 +47,7 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
   const direccion = useInmuebles().data?.find((i) => i.id === c.unidad.inmueble_id)?.direccion;
   const { ver, estadoDe, falloDe } = useVerDocumento(c.id, listarDocumentos);
   const { vigente, demas } = ordenarDocumentos(documentos.data ?? []);
+  const existia = yaExistia(c);
 
   const nombreDe = (doc: DocumentoContrato) =>
     `${ETIQUETA_DOCUMENTO[doc.tipo]}, versión ${doc.version}`;
@@ -63,8 +66,14 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
       cabecera={
         <CabeceraMomento
           tema="ambarSuave"
-          titulo="El contrato"
-          bajada={vigente ? `Versión del ${formatearFechaLarga(vigente.generado_en)}` : undefined}
+          titulo={existia ? 'El acuerdo' : 'El contrato'}
+          bajada={
+            existia
+              ? 'Registrado, sin contrato de RentCheck'
+              : vigente
+                ? `Versión del ${formatearFechaLarga(vigente.generado_en)}`
+                : undefined
+          }
           onVolver={volver}
         />
       }
@@ -83,12 +92,16 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
       }
     >
       <HojaContrato
-        titulo={TITULO_CONTRATO[c.tipo_plantilla]}
+        titulo={existia ? 'Lo que anotaste' : TITULO_CONTRATO[c.tipo_plantilla]}
         clausulas={clausulasDelContrato(c, { arrendador: usuario?.nombre, direccion })}
-        partes={[
-          { nombre: usuario?.nombre ?? '', calidad: 'Arrendador' },
-          { nombre: c.inquilino.nombre, calidad: 'Arrendatario' },
-        ]}
+        partes={
+          existia
+            ? []
+            : [
+                { nombre: usuario?.nombre ?? '', calidad: 'Arrendador' },
+                { nombre: c.inquilino.nombre, calidad: 'Arrendatario' },
+              ]
+        }
       />
       {documentos.data === undefined ? (
         documentos.isPending ? (
@@ -101,18 +114,20 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
         )
       ) : (
         <View testID="lista-documentos" style={{ gap: 24 }}>
-          {documentos.data.length === 0 ? <Cuerpo>Aún no hay documentos.</Cuerpo> : null}
+          {documentos.data.length === 0 && !existia ? <Cuerpo>Aún no hay documentos.</Cuerpo> : null}
           {vigente && estado === 'noDisponible' ? (
             <Aviso tono="advertencia" mensaje={NO_DISPONIBLE} />
           ) : null}
           {vigente ? fallo(vigente) : null}
           {demas.length > 0 ? (
             <Grupo>
-              <Seccion>Otros documentos</Seccion>
+              <Seccion>{existia ? 'El contrato que ya tenían' : 'Otros documentos'}</Seccion>
               {demas.map((doc) => {
                 const suEstado = estadoDe(doc);
                 const linea = [
-                  `Versión ${doc.version}, ${formatearFechaLarga(doc.generado_en)}`,
+                  doc.tipo === 'CONTRATO_APORTADO'
+                    ? `Archivo ${doc.version}, del ${formatearFechaLarga(doc.generado_en)}`
+                    : `Versión ${doc.version}, ${formatearFechaLarga(doc.generado_en)}`,
                   doc.tipo === 'CONTRATO_ORIGINAL' ? 'La reemplazó una versión posterior' : null,
                   suEstado === 'noDisponible'
                     ? NO_DISPONIBLE
@@ -144,12 +159,16 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
           ) : null}
         </View>
       )}
-      <Grupo>
-        <Apoyo>
-          Las plantillas de RentCheck son modelos: verifica que el contrato se ajuste a tu caso.
-        </Apoyo>
-        <BotonRegenerar contratoId={c.id} titulo="¿Falta un documento? Generar" conConfirmacion />
-      </Grupo>
+      {existia ? (
+        documentos.data ? <SubirContratoEscrito contratoId={c.id} hay={demas.length > 0} /> : null
+      ) : (
+        <Grupo>
+          <Apoyo>
+            Las plantillas de RentCheck son modelos: verifica que el contrato se ajuste a tu caso.
+          </Apoyo>
+          <BotonRegenerar contratoId={c.id} titulo="¿Falta un documento? Generar" conConfirmacion />
+        </Grupo>
+      )}
     </Pantalla>
   );
 }

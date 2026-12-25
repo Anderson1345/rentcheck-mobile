@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { ContratoResumen } from '@/api/contratos';
@@ -12,9 +12,10 @@ import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { FilaContrato } from '@/componentes/v6/contratos/FilaContrato';
+import { HojaInferior } from '@/componentes/v6/HojaInferior';
 import { Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
@@ -26,6 +27,7 @@ import {
   type FiltroContratos,
 } from '@/contratos/lectura';
 import { resumenDeContratos } from '@/contratos/presentacion';
+import { useBorradorExistente } from '@/existente/useBorradorExistente';
 
 /** Los enlaces que traen ?filtro= muestran solo ese grupo. */
 const SOLO: Record<FiltroContratos, { titulo: string; vacio: string }> = {
@@ -62,6 +64,8 @@ export default function ContratosArrendador() {
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(consulta);
   const { borrador } = useBorradorContrato();
+  const { borrador: existente } = useBorradorExistente();
+  const [preguntando, setPreguntando] = useState(false);
 
   async function arrastrar() {
     setRefrescando(true);
@@ -94,7 +98,6 @@ export default function ContratosArrendador() {
       />
     ));
 
-  const nuevo = () => router.push('/contrato/nuevo');
   const contratos = data ?? [];
   const encontrados = buscarContratos(contratos, busqueda);
   const activos = encontrados.filter(esActivo);
@@ -204,7 +207,7 @@ export default function ContratosArrendador() {
           testID="nuevo-contrato"
           titulo="Hacer un contrato nuevo"
           icono="mas"
-          onPress={nuevo}
+          onPress={() => setPreguntando(true)}
         />
         {borrador ? (
           <Fila
@@ -219,7 +222,53 @@ export default function ContratosArrendador() {
             onPress={() => router.push({ pathname: '/contrato/nuevo', params: { continuar: '1' } })}
           />
         ) : null}
+        {existente ? (
+          <Fila
+            testID="fila-existente"
+            dibujo="llave"
+            titulo="Tienes un arriendo a medias"
+            detalle={`Ya vive alguien ahí. Vas en el paso ${existente.paso + 1} de 3`}
+            tono="azul"
+            onPress={() =>
+              router.push({
+                pathname: '/contrato/existente',
+                params: { continuar: '1' },
+              } as unknown as Href)
+            }
+          />
+        ) : null}
       </Grupo>
+      <HojaInferior
+        visible={preguntando}
+        onCerrar={() => setPreguntando(false)}
+        accessibilityLabel="¿Ya vive alguien ahí?"
+        testID="hoja-ya-vive"
+      >
+        <Grupo>
+          <Seccion>¿Ya vive alguien ahí?</Seccion>
+          <Apoyo>Si ya vive, no tienes que hacer otro contrato.</Apoyo>
+          <Fila
+            testID="ya-vive"
+            dibujo="llave"
+            titulo="Sí, ya le arriendo a alguien"
+            detalle="Lo registras en 3 pasos"
+            onPress={() => {
+              setPreguntando(false);
+              router.push('/contrato/existente' as unknown as Href);
+            }}
+          />
+          <Fila
+            testID="no-vive-nadie"
+            dibujo="contrato"
+            titulo="No, hacer un contrato nuevo"
+            detalle="Sale listo para firmar"
+            onPress={() => {
+              setPreguntando(false);
+              router.push('/contrato/nuevo');
+            }}
+          />
+        </Grupo>
+      </HojaInferior>
       <AvisoSinConexion hayDatos={data !== undefined} />
       {lista}
     </Pantalla>

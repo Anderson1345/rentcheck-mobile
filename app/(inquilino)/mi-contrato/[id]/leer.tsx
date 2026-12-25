@@ -21,6 +21,7 @@ import { ETIQUETA_DOCUMENTO } from '@/contratos/lectura';
 import { clausulasDelContrato } from '@/contratos/presentacion';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { primerNombre } from '@/pagos/presentacion';
+import { yaExistia } from '@/existente/reglas';
 import { useSesion } from '@/sesion/SesionProvider';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
@@ -50,6 +51,7 @@ function Leer({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
   const resumen = lista.data?.find((x) => x.id === c.contratoId);
   const { ver, estadoDe, falloDe } = useVerDocumento(c.contratoId, listarDocumentosInquilino);
   const { vigente, demas } = ordenarDocumentos(c.documentos);
+  const existia = yaExistia(c);
   const nombre = usuario?.nombre ?? '';
   const arrendador = c.arrendador?.nombre;
 
@@ -70,9 +72,13 @@ function Leer({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
       cabecera={
         <CabeceraMomento
           tema="ambarSuave"
-          titulo="Tu contrato"
+          titulo={existia ? 'El acuerdo' : 'Tu contrato'}
           bajada={
-            arrendador ? `El mismo que tiene ${primerNombre(arrendador)}` : 'Con todos sus datos'
+            existia
+              ? 'Registrado, sin contrato de RentCheck'
+              : arrendador
+                ? `El mismo que tiene ${primerNombre(arrendador)}`
+                : 'Con todos sus datos'
           }
           onVolver={volver}
         />
@@ -92,29 +98,41 @@ function Leer({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
       }
     >
       <HojaContrato
-        titulo="Contrato de arrendamiento"
+        titulo={existia ? 'Lo que está anotado' : 'Contrato de arrendamiento'}
         clausulas={clausulasDelContrato(
           { ...c, unidad: { nombre: resumen?.unidad.nombre }, inquilino: { nombre } },
           { arrendador, direccion: resumen?.inmueble.direccion, soloLoQueTrae: true },
         )}
-        partes={[
-          ...(arrendador ? [{ nombre: arrendador, calidad: 'Arrendador' }] : []),
-          { nombre, calidad: 'Arrendatario' },
-        ]}
+        partes={
+          existia
+            ? []
+            : [
+                ...(arrendador ? [{ nombre: arrendador, calidad: 'Arrendador' }] : []),
+                { nombre, calidad: 'Arrendatario' },
+              ]
+        }
       />
       <View testID="lista-documentos" style={{ gap: 24 }}>
-        {c.documentos.length === 0 ? <Cuerpo>Aún no hay documentos.</Cuerpo> : null}
+        {c.documentos.length === 0 ? (
+          <Cuerpo>
+            {existia
+              ? 'Si hay un contrato escrito, aparece aquí cuando quien te arrienda lo suba.'
+              : 'Aún no hay documentos.'}
+          </Cuerpo>
+        ) : null}
         {vigente && estado === 'noDisponible' ? (
           <Aviso tono="advertencia" mensaje={NO_DISPONIBLE} />
         ) : null}
         {vigente ? fallo(vigente) : null}
         {demas.length > 0 ? (
           <Grupo>
-            <Seccion>Otros documentos</Seccion>
+            <Seccion>{existia ? 'El contrato que ya tenían' : 'Otros documentos'}</Seccion>
             {demas.map((doc) => {
               const suEstado = estadoDe(doc);
               const linea = [
-                `Versión ${doc.version}, ${formatearFechaLarga(doc.generado_en)}`,
+                doc.tipo === 'CONTRATO_APORTADO'
+                  ? `Archivo ${doc.version}, del ${formatearFechaLarga(doc.generado_en)}`
+                  : `Versión ${doc.version}, ${formatearFechaLarga(doc.generado_en)}`,
                 doc.tipo === 'CONTRATO_ORIGINAL' ? 'La reemplazó una versión posterior' : null,
                 suEstado === 'noDisponible'
                   ? NO_DISPONIBLE

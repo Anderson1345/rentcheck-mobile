@@ -22,13 +22,18 @@ interface Acceso {
 export function EnviarCodigo({
   acceso,
   nombreInquilino,
+  titulo = 'Enviar por WhatsApp',
+  detalle,
 }: {
   acceso: Acceso;
   nombreInquilino: string;
+  titulo?: string;
+  detalle?: string;
 }) {
   return (
     <Boton
-      titulo="Enviar por WhatsApp"
+      titulo={titulo}
+      detalle={detalle}
       icono="compartir"
       onPress={() =>
         void Share.share({

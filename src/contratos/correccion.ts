@@ -158,13 +158,16 @@ export function camposCambiadosInquilino(
   return cambios;
 }
 
+/** Quien ya vivía ahí puede no tener cédula todavía: `sinCedula` deja el campo vacío. */
 export function erroresInquilino(
   v: ValoresInquilino,
+  { sinCedula = false }: { sinCedula?: boolean } = {},
 ): Partial<Record<keyof ValoresInquilino, string>> {
   const errores: Partial<Record<keyof ValoresInquilino, string>> = {};
   if (v.nombre.trim() === '') errores.nombre = 'Escribe el nombre del inquilino.';
   if (v.telefono.trim() === '') errores.telefono = 'Escribe el teléfono del inquilino.';
   const cedula = normalizarDocumento(v.cedula);
+  if (sinCedula && cedula === '') return errores;
   if (cedula.length < 5 || cedula.length > 20) {
     errores.cedula = 'El documento debe tener entre 5 y 20 caracteres.';
   }

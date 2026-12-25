@@ -28,6 +28,7 @@ import {
 } from '@/contratos/correccion';
 import { numeroDe } from '@/contratos/detallesError';
 import { esPlantillaVivienda } from '@/contratos/plantilla';
+import { yaExistia } from '@/existente/reglas';
 import { useEnvioReintentable } from '@/contratos/useAccionContrato';
 import { primerNombre } from '@/pagos/presentacion';
 import { hoyBogota } from '@/utilidades/fechas';
@@ -64,7 +65,11 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
   if (envio.fase === 'exito' && envio.resultado) {
     return (
       <ResultadoAccion dibujo="contrato" titulo="Datos corregidos">
-        <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
+        <ResultadoCorreccion
+          contratoId={contrato.id}
+          respuesta={envio.resultado}
+          sinDocumento={yaExistia(contrato)}
+        />
       </ResultadoAccion>
     );
   }
@@ -106,7 +111,11 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
       bajada={`${contrato.inquilino.nombre}, ${contrato.unidad.nombre}`}
       titulo={TITULO}
       respaldo="/contratos-arrendador"
-      accion={{ titulo: 'Guardar', detalle: 'Se hace una versión nueva', onPress: guardar }}
+      accion={{
+        titulo: 'Guardar',
+        detalle: yaExistia(contrato) ? undefined : 'Se hace una versión nueva',
+        onPress: guardar,
+      }}
       enviando={envio.fase === 'enviando'}
       sobreElBoton={
         <>

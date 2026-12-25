@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import type { DocumentoContrato } from '../../api/contratos';
 import { detalleTecnico } from '../../api/errores';
-import { nombreArchivoDocumento } from '../../contratos/lectura';
+import { archivoDeDocumento } from '../../contratos/lectura';
 import { descargarYCompartir } from '../../utilidades/documentos';
 
 export type EstadoDocumento = 'listo' | 'descargando' | 'noDisponible' | 'error';
@@ -33,10 +33,10 @@ export function useVerDocumento(
         poner(doc.id, 'noDisponible');
         return;
       }
-      await descargarYCompartir(
-        fresca.url_firmada,
-        nombreArchivoDocumento(contratoId, doc.version),
-      );
+      const { nombre, opciones } = archivoDeDocumento(contratoId, doc, fresca.url_firmada);
+      await (opciones
+        ? descargarYCompartir(fresca.url_firmada, nombre, opciones)
+        : descargarYCompartir(fresca.url_firmada, nombre));
       poner(doc.id, 'listo');
     } catch (falla) {
       poner(doc.id, 'error');

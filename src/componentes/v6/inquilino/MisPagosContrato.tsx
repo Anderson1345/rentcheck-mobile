@@ -26,6 +26,7 @@ import { Enlace } from '../Acciones';
 import { CabeceraMomento } from '../Cabeceras';
 import { type ClaseVentana, Edificio, LeyendaVentanas, VENTANA_DE_ESTADO } from '../Escena';
 import { Fila } from '../Listas';
+import { FilaSaldo } from '../existente/SaldoDeAntes';
 import { VentanasGrandes } from '../pagos/VentanasGrandes';
 import { Grupo, Pantalla } from '../Pantalla';
 import { ContratoALaVista } from './Compartido';
@@ -161,15 +162,23 @@ function Meses(props: Props) {
     puntualidad: (panel.data as { puntualidad?: PuntualidadPanel } | undefined)?.puntualidad,
   });
   const enviados = (
-    <Fila
-      testID="todo-lo-enviado"
-      dibujo="sobre"
-      titulo="Todo lo que has enviado"
-      detalle="Comprobantes y respuestas"
-      onPress={() =>
-        router.push({ pathname: '/enviados', params: { contratoId: id } } as unknown as Href)
-      }
-    />
+    <>
+      <FilaSaldo
+        saldo={cuenta.data.saldo_anterior}
+        onPress={() =>
+          router.push({ pathname: '/mi-contrato/[id]/saldo', params: { id } } as unknown as Href)
+        }
+      />
+      <Fila
+        testID="todo-lo-enviado"
+        dibujo="sobre"
+        titulo="Todo lo que has enviado"
+        detalle="Comprobantes y respuestas"
+        onPress={() =>
+          router.push({ pathname: '/enviados', params: { contratoId: id } } as unknown as Href)
+        }
+      />
+    </>
   );
   if (periodos.length === 0) {
     return (

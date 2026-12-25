@@ -106,3 +106,27 @@ Cierre de A2 (suite completa):
 - `jest`: 179 suites, 3566 pruebas; 1 en rojo (la de arriba), corregida y vuelta a correr.
 - `expo-doctor`: 19 de 20. Falla la de versiones: Expo publicó parches nuevos de 12 paquetes. `package.json` no cambió en esta
   rama y actualizar dependencias no es parte del encargo.
+
+## A3 · Un arriendo que ya existe
+Lo que hoy permiten y debe seguir: hacer un contrato (nuevo, a medias, desde una unidad), empezar desde cero con un inmueble,
+ver y compartir documentos, corregir contrato y persona, subir, alargar, terminar, ver la cuenta por meses y cobrar.
+Plan:
+1. `/contrato/existente` en tres pasos con borrador propio y cifrado; la clave del envío va en el borrador.
+2. Entradas: inicio vacío, Contratos (pregunta «¿Ya vive alguien ahí?») y unidad libre.
+3. Al terminar: invitar con el código o «Por ahora solo yo»; si supera el tope, se avisa.
+4. Su contrato: «Registrado, sin contrato de RentCheck», subir el escrito, agregar la cédula; sin otrosí ni «generar».
+5. Saldo de antes en los dos roles: ver, abonar, no estar de acuerdo, corregir. Avisos y pendientes llevan ahí.
+
+Hecho (lo de antes sigue):
+- `/contrato/existente` (`?unidadId=`, `?continuar=1`), `/contrato/[id]/saldo` (`?corregir=1`), `/mi-contrato/[id]/saldo` y `/mi-contrato/[id]/abonar`.
+- La clave del envío queda en el borrador: cerrar la app sin respuesta y volver a guardar no registra dos arriendos.
+- El borrador se borra al cerrar sesión, igual que el de contrato nuevo.
+- La cédula solo la exige el servidor para hacerle después un contrato: la app lo dice así.
+- El contrato escrito puede ser foto: se comparte con su tipo real y no como PDF.
+- El saldo se corrige mientras no haya pagos ni la persona haya entrado; después, solo si no coinciden.
+- El término y la última subida son opcionales; `termino_meses`, forma de pago y datos de recaudo se completan en «Corregir el contrato».
+
+Pruebas existentes cambiadas:
+| Prueba | Antes | Después | Motivo |
+|---|---|---|---|
+| `contratosLectura.test.tsx` (2) y `navegacionArrendador.test.tsx` (1) | «Hacer un contrato nuevo» abría `/contrato/nuevo` | Toca además «No, hacer un contrato nuevo» | El encargo pide preguntar primero si ya vive alguien ahí |

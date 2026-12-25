@@ -72,6 +72,26 @@ export function nombreArchivoDocumento(contratoId: string, version: number): str
   return `contrato-${contratoId}-v${version}.pdf`;
 }
 
+const IMAGENES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
+
+/**
+ * Con qué nombre y tipo se comparte. Todo es PDF, menos el contrato escrito que se subió en fotos: el tipo sale de la
+ * extensión de la dirección firmada, que no se guarda.
+ */
+export function archivoDeDocumento(
+  contratoId: string,
+  doc: { tipo: TipoDocumentoContrato; version: number },
+  url: string,
+): { nombre: string; opciones?: { mimeType: string; uti: string } } {
+  const extension = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(url)?.[1].toLowerCase() ?? '';
+  const mimeType = doc.tipo === 'CONTRATO_APORTADO' ? IMAGENES[extension] : undefined;
+  if (!mimeType) return { nombre: nombreArchivoDocumento(contratoId, doc.version) };
+  return {
+    nombre: `contrato-${contratoId}-v${doc.version}.${extension}`,
+    opciones: { mimeType, uti: 'public.image' },
+  };
+}
+
 /** expira_en es un instante: el código vence cuando ese momento ya pasó. */
 export function codigoExpirado(expiraEn: string, ahora: number = Date.now()): boolean {
   return new Date(expiraEn).getTime() <= ahora;

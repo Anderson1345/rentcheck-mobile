@@ -1,5 +1,6 @@
 // Cómo se dice un contrato en la v6. Solo da formato a lo que entrega el servidor.
 import type { ContratoDetalle, ContratoResumen } from '../api/contratos';
+import { textoAcuerdo, yaExistia } from '../existente/reglas';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { diaDeNegocio, diasEntre, formatearFechaLarga } from '../utilidades/fechas';
 import { formatearPorcentaje } from './acciones';
@@ -99,6 +100,8 @@ export type DatosDeLaHoja = Pick<
     inquilino: Partial<ContratoDetalle['inquilino']> & { nombre: string };
     deposito_centavos?: number | null;
     datos_recaudo?: string | null;
+    origen?: ContratoDetalle['origen'];
+    acuerdo?: ContratoDetalle['acuerdo'];
   };
 
 /**
@@ -114,6 +117,8 @@ export function clausulasDelContrato(
   }: { arrendador?: string | null; direccion?: string | null; soloLoQueTrae?: boolean },
 ): Clausula[] {
   const { nombre, cedula, telefono, correo } = c.inquilino;
+  const existia = yaExistia(c);
+  const acuerdo = existia ? textoAcuerdo(c.acuerdo) : null;
   const deposito =
     !(c.tipo_plantilla && esPlantillaVivienda(c.tipo_plantilla)) && c.deposito_centavos
       ? c.deposito_centavos
@@ -152,10 +157,12 @@ export function clausulasDelContrato(
       nombre: subidas.length > 1 ? 'Subidas' : 'Última subida',
       texto: subidas.length > 0 ? subidas.join('\n') : 'Aún no ha tenido.',
     },
-    soloLoQueTrae
+    acuerdo ? { nombre: 'Acuerdo', texto: `${acuerdo}.` } : null,
+    // De un arriendo que ya existía solo se dice lo que se anotó: no hay plantilla.
+    soloLoQueTrae || (existia && !c.datos_fiador_o_poliza)
       ? null
       : { nombre: 'Respaldo', texto: c.datos_fiador_o_poliza || 'Sin codeudor, fiador ni póliza.' },
-    soloLoQueTrae
+    soloLoQueTrae || (existia && !c.condicionesParticularesTexto)
       ? null
       : {
           nombre: 'Reglas',

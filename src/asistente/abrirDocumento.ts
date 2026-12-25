@@ -1,6 +1,6 @@
 import { listarDocumentos } from '../api/contratos';
 import { listarDocumentosInquilino } from '../api/inquilino';
-import { nombreArchivoDocumento } from '../contratos/lectura';
+import { archivoDeDocumento } from '../contratos/lectura';
 import type { RolSesion } from '../sesion/tipos';
 import { descargarYCompartir } from '../utilidades/documentos';
 
@@ -28,6 +28,9 @@ export async function abrirDocumentoDelContrato(
 
   const documento = (await pedirLista(contratoId)).find((d) => d.id === documentoId);
   if (!documento?.url_firmada) return false;
-  await descargar(documento.url_firmada, nombreArchivoDocumento(contratoId, documento.version));
+  const { nombre, opciones } = archivoDeDocumento(contratoId, documento, documento.url_firmada);
+  await (opciones
+    ? descargar(documento.url_firmada, nombre, opciones)
+    : descargar(documento.url_firmada, nombre));
   return true;
 }

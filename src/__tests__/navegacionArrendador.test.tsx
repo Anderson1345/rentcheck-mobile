@@ -372,12 +372,15 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     expect(m.textos()).toContain('Aún no tienes contratos');
     expect(m.textos().join('|')).not.toContain('Próximamente');
     expect(m.pestana('Contratos').props).toMatchObject({ accessibilityState: { selected: true } });
-    const boton = m.raiz.root.find(
-      (n) =>
-        n.props.accessibilityRole === 'button' &&
-        n.findAll((h) => h.props.children === 'Hacer un contrato nuevo').length > 0,
-    );
-    await m.rt.act(async () => boton.props.onPress());
+    const boton = (titulo: string) =>
+      m.raiz.root.find(
+        (n) =>
+          n.props.accessibilityRole === 'button' &&
+          n.findAll((h) => h.props.children === titulo).length > 0,
+      );
+    await m.rt.act(async () => boton('Hacer un contrato nuevo').props.onPress());
+    // Primero pregunta si ya vive alguien ahí.
+    await m.rt.act(async () => boton('No, hacer un contrato nuevo').props.onPress());
     expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
   });
 

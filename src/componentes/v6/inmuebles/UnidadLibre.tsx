@@ -61,6 +61,18 @@ export function UnidadLibre({ libreDesde, anteriores, ...props }: Props) {
         />
       }
     >
+      <Fila
+        testID="ya-vive-alguien"
+        dibujo="llave"
+        titulo="Ya vive alguien ahí"
+        detalle="Regístralo sin hacer otro contrato"
+        onPress={() =>
+          router.push({
+            pathname: '/contrato/existente',
+            params: { unidadId: unidad.id },
+          } as unknown as Href)
+        }
+      />
       <Grupo testID="precio-unidad">
         {conPrecio ? (
           <View>

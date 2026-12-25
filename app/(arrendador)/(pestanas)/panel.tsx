@@ -11,7 +11,7 @@ import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { AccesoAsistente } from '@/componentes/v6/inicio/AccesoAsistente';
 import { HoyTeToca } from '@/componentes/v6/inicio/HoyTeToca';
 import { RecaudoDelMes } from '@/componentes/v6/inicio/RecaudoDelMes';
-import { Pasos } from '@/componentes/v6/Listas';
+import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Seccion } from '@/componentes/v6/Textos';
 import { useIaActiva } from '@/consultas/capacidades';
@@ -127,6 +127,13 @@ function TresPasos({ inmuebles }: { inmuebles: readonly Inmueble[] }) {
         titulo={primero ? 'Agregar una unidad' : 'Agregar mi inmueble'}
         icono="mas"
         onPress={() => router.push(destino)}
+      />
+      <Fila
+        testID="ya-arriendo"
+        dibujo="llave"
+        titulo="Ya le arriendo a alguien"
+        detalle="Sin hacer otro contrato, en 3 pasos"
+        onPress={() => router.push('/contrato/existente' as unknown as Href)}
       />
     </Grupo>
   );

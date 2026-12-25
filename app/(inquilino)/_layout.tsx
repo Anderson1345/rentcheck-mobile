@@ -15,6 +15,8 @@ export default function LayoutInquilino() {
         <Stack.Screen name="agregar-contrato" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/index" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/estado-cuenta" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/saldo" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-contrato/[id]/abonar" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/recibos" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/recibo" options={{ headerShown: false }} />
         <Stack.Screen name="mi-contrato/[id]/leer" options={{ headerShown: false }} />

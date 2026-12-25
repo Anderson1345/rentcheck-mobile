@@ -107,14 +107,18 @@ export function HojaTope({
 /** Se iba a hacer uno nuevo y hay otro guardado. */
 export function EleccionBorrador({
   paso,
+  pasos = NOMBRES_PASO.length,
+  titulo = 'Tienes un contrato a medias',
   quien,
   unidad,
   onContinuar,
   onEmpezar,
   onSalir,
 }: {
-  /** Número del paso (1 a 8). */
+  /** Número del paso, desde 1. */
   paso: number;
+  pasos?: number;
+  titulo?: string;
   quien?: string;
   unidad?: string;
   onContinuar: () => void;
@@ -126,8 +130,8 @@ export function EleccionBorrador({
     <Pantalla
       cabecera={
         <CabeceraTitulo
-          titulo="Tienes un contrato a medias"
-          bajada={`${cual.length > 0 ? `Es ${cual.join(', ')}. ` : ''}Ibas en el paso ${paso} de ${NOMBRES_PASO.length}.`}
+          titulo={titulo}
+          bajada={`${cual.length > 0 ? `Es ${cual.join(', ')}. ` : ''}Ibas en el paso ${paso} de ${pasos}.`}
           onVolver={onSalir}
         />
       }

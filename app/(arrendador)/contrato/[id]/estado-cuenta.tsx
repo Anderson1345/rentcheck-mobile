@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { ErrorApi } from '@/api/cliente';
@@ -13,10 +13,12 @@ import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Edificio, LeyendaVentanas, VENTANA_DE_ESTADO } from '@/componentes/v6/Escena';
 import { AvisoV6, Dato } from '@/componentes/v6/Listas';
+import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { DetalleDelMes } from '@/componentes/v6/pagos/DetalleDelMes';
 import { VentanasGrandes } from '@/componentes/v6/pagos/VentanasGrandes';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
+import { yaExistia } from '@/existente/reglas';
 import { deudaDelContrato, enumerar, mesDelPeriodo, primerNombre } from '@/pagos/presentacion';
 import { diaDePeriodo } from '@/pagos/reglas';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -62,6 +64,14 @@ export default function EstadoCuenta() {
 
   // Un 404 manda sobre cualquier dato en caché.
   const noEncontrado = error instanceof ErrorApi && error.status === 404;
+  const saldo = (
+    <FilaSaldo
+      saldo={data?.saldo_anterior}
+      onPress={() =>
+        router.push({ pathname: '/contrato/[id]/saldo', params: { id } } as unknown as Href)
+      }
+    />
+  );
   if (noEncontrado || data === undefined || data.periodos.length === 0) {
     return (
       <Pantalla
@@ -72,11 +82,18 @@ export default function EstadoCuenta() {
         {noEncontrado ? (
           <NoEncontradoContrato />
         ) : data !== undefined ? (
-          <EstadoVacio
-            dibujo="calendario"
-            titulo="Todavía no hay meses por pagar"
-            detalle="Cuando empiece el contrato, verás aquí cada mes."
-          />
+          <>
+            {saldo}
+            <EstadoVacio
+              dibujo="calendario"
+              titulo="Todavía no hay meses por pagar"
+              detalle={
+                detalle && yaExistia(detalle) && detalle.cuentas_desde
+                  ? `Las cuentas van desde ${mesDelPeriodo(detalle.cuentas_desde)}.`
+                  : 'Cuando empiece el contrato, verás aquí cada mes.'
+              }
+            />
+          </>
         ) : isPending ? (
           <Esqueleto filas={4} />
         ) : (
@@ -161,6 +178,7 @@ export default function EstadoCuenta() {
           texto={`Son ${centavosAPesosTexto(deuda.totalCentavos)} en total.`}
         />
       ) : null}
+      {saldo}
       {detalle ? (
         <Grupo>
           <Dato
@@ -168,7 +186,7 @@ export default function EstadoCuenta() {
             valor={`${centavosAPesosTexto(detalle.canon_centavos)}${detalle.dia_pago ? `, el día ${detalle.dia_pago} de cada mes` : ' cada mes'}`}
           />
           <Dato
-            nombre="Contrato"
+            nombre={yaExistia(detalle) ? 'Arriendo desde y hasta' : 'Contrato'}
             valor={`${formatearFechaAbreviada(detalle.fecha_inicio)} a ${formatearFechaAbreviada(detalle.fecha_fin)}`}
           />
         </Grupo>

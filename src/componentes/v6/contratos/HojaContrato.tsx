@@ -51,14 +51,16 @@ export function HojaContrato({ titulo, clausulas, partes }: Props) {
           </Text>
         </View>
       ))}
-      <View style={estilos.partes}>
-        {partes.map((p) => (
-          <View key={p.calidad} style={estilos.parte}>
-            <Text style={estilos.nombre}>{p.nombre}</Text>
-            <Apoyo>{p.calidad}</Apoyo>
-          </View>
-        ))}
-      </View>
+      {partes.length > 0 ? (
+        <View style={estilos.partes}>
+          {partes.map((p) => (
+            <View key={p.calidad} style={estilos.parte}>
+              <Text style={estilos.nombre}>{p.nombre}</Text>
+              <Apoyo>{p.calidad}</Apoyo>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

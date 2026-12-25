@@ -93,10 +93,16 @@ export function BotonRegenerar({
 export function ResultadoCorreccion({
   contratoId,
   respuesta,
+  sinDocumento = false,
 }: {
   contratoId: string;
   respuesta: RespuestaCorreccion;
+  /** Un arriendo que ya existía no tiene documento que volver a hacer. */
+  sinDocumento?: boolean;
 }) {
+  if (sinDocumento) {
+    return <Aviso tono="exito" mensaje="Quedó corregido. El acuerdo que tienen sigue igual." />;
+  }
   if (respuesta.documento) {
     return (
       <Aviso

@@ -285,6 +285,7 @@ describe('Pestaña Contratos (R2-B)', () => {
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
     await pulsar(raiz, 'Hacer un contrato nuevo');
+    await pulsar(raiz, 'No, hacer un contrato nuevo');
     expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
   });
 
@@ -311,6 +312,7 @@ describe('Pestaña Contratos (R2-B)', () => {
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('3 activos y 1 por empezar');
     await pulsar(raiz, 'Hacer un contrato nuevo');
+    await pulsar(raiz, 'No, hacer un contrato nuevo');
     expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
   });
 

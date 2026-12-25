@@ -27,7 +27,7 @@ export function NoCoinciden({ desacuerdos }: { desacuerdos: Desacuerdos | undefi
               (d.pago_id
                 ? { pathname: '/pago/[id]', params: { id: d.pago_id } }
                 : {
-                    pathname: '/contrato/[id]/estado-cuenta',
+                    pathname: '/contrato/[id]/saldo',
                     params: { id: d.contrato_id },
                   }) as unknown as Href,
             )

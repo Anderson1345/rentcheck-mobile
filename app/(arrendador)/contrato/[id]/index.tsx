@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
-import type { ContratoDetalle } from '@/api/contratos';
+import type { ContratoDetalle, EstadoCuenta } from '@/api/contratos';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -18,15 +18,18 @@ import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Monto, Seccion } from '@/componentes/v6/Textos';
+import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { claveFotoUnidad } from '@/consultas/inmuebles';
 import { codigoExpirado, esCerrado } from '@/contratos/lectura';
 import { admitePazYSalvo } from '@/contratos/pazYSalvo';
+import { puedeCorregir } from '@/contratos/acciones';
+import { textoAcuerdo, yaExistia } from '@/existente/reglas';
 import { rutaCobrar } from '@/inicio/cola';
 import { claveCachePortada } from '@/inmuebles/claveImagen';
 import { resumenPeriodosUnidad } from '@/inmuebles/periodosUnidad';
-import { primerNombre, textoDebe } from '@/pagos/presentacion';
+import { mesDelPeriodo, primerNombre, textoDebe } from '@/pagos/presentacion';
 import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
@@ -127,6 +130,7 @@ export default function DetalleContrato() {
         contrato={contrato}
         cerrado={cerrado}
         cuenta={periodos ? resumenPeriodosUnidad(periodos) : undefined}
+        saldo={cuenta.data?.saldo_anterior}
       />
     </Pantalla>
   );
@@ -168,14 +172,17 @@ function Filas({
   contrato: c,
   cerrado,
   cuenta,
+  saldo,
 }: {
   contrato: ContratoDetalle;
   cerrado: boolean;
   /** El resumen del estado de cuenta; sin él no se dice nada de los pagos. */
   cuenta: ReturnType<typeof resumenPeriodosUnidad> | undefined;
+  saldo: EstadoCuenta['saldo_anterior'];
 }) {
   const router = useRouter();
   const nombre = primerNombre(c.inquilino.nombre);
+  const existia = yaExistia(c);
   const abrir = (pantalla: string) =>
     router.push({
       pathname: `/contrato/[id]/${pantalla}`,
@@ -200,10 +207,25 @@ function Filas({
         {cerrado ? null : <Seccion>Documentos</Seccion>}
         <Fila
           dibujo="contrato"
-          titulo="Leer o enviar el contrato"
-          detalle="Con todos los datos"
+          titulo={existia ? 'Registrado, sin contrato de RentCheck' : 'Leer o enviar el contrato'}
+          detalle={
+            existia
+              ? c.acuerdo === 'ESCRITO'
+                ? 'Acuerdo escrito. Ver los datos o subirlo'
+                : `Acuerdo ${(textoAcuerdo(c.acuerdo) ?? 'que ya tenían').toLowerCase()}. Ver los datos`
+              : 'Con todos los datos'
+          }
           onPress={() => abrir('documentos')}
         />
+        {existia && !c.inquilino.cedula && puedeCorregir(c) ? (
+          <Fila
+            testID="agregar-cedula"
+            dibujo="cedula"
+            titulo="Agregar la cédula"
+            detalle="Hace falta si después le haces un contrato"
+            onPress={() => abrir('corregir-inquilino')}
+          />
+        ) : null}
         <Fila
           dibujo="billetes"
           titulo="Pagos y recibos"
@@ -219,6 +241,16 @@ function Filas({
           tono={debe ? 'rojo' : proximo?.estado === 'EN_REVISION' ? 'azul' : undefined}
           onPress={() => abrir('estado-cuenta')}
         />
+        <FilaSaldo saldo={saldo} onPress={() => abrir('saldo')} />
+        {existia && saldo === null && !c.vinculado && c.cuentas_desde && !cerrado ? (
+          <Fila
+            testID="cuentas-desde"
+            dibujo="carpeta"
+            titulo="¿Te debía algo de antes?"
+            detalle={`Las cuentas van desde ${mesDelPeriodo(c.cuentas_desde)}`}
+            onPress={() => abrir('saldo')}
+          />
+        ) : null}
         <Fila
           dibujo="camara"
           titulo="Fotos de entrega"

@@ -22,6 +22,7 @@ import {
   erroresInquilino,
   type ValoresInquilino,
 } from '@/contratos/correccion';
+import { yaExistia } from '@/existente/reglas';
 import { useEnvioReintentable } from '@/contratos/useAccionContrato';
 import { primerNombre } from '@/pagos/presentacion';
 
@@ -46,6 +47,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
     telefono: contrato.inquilino.telefono ?? '',
     cedula: contrato.inquilino.cedula ?? '',
   };
+  const existia = yaExistia(contrato);
   const [valores, setValores] = useState<ValoresInquilino>(original);
   const [errores, setErrores] = useState<Partial<Record<keyof ValoresInquilino, string>>>({});
   const [sinCambios, setSinCambios] = useState(false);
@@ -68,7 +70,11 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
           ) : undefined
         }
       >
-        <ResultadoCorreccion contratoId={contrato.id} respuesta={envio.resultado} />
+        <ResultadoCorreccion
+          contratoId={contrato.id}
+          respuesta={envio.resultado}
+          sinDocumento={existia}
+        />
         {nuevo ? (
           // Solo el código nuevo: el anterior ya no sirve y no se vuelve a mostrar.
           <CodigoAcceso acceso={nuevo} nombreInquilino={nombre} />
@@ -82,7 +88,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
 
   function guardar() {
     setSinCambios(false);
-    const encontrados = erroresInquilino(valores);
+    const encontrados = erroresInquilino(valores, { sinCedula: original.cedula === '' });
     setErrores(encontrados);
     if (Object.keys(encontrados).length > 0) return;
     const cambios = camposCambiadosInquilino(original, valores);
@@ -93,7 +99,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
     const enviar = () => void envio.enviar(() => corregirInquilino(contrato.id, cambios));
     if (cambios.cedula !== undefined) {
       confirmarAccion(
-        'Cambiar la cédula',
+        original.cedula ? 'Cambiar la cédula' : 'Agregar la cédula',
         'El código de acceso anterior dejará de servir y se genera uno nuevo.',
         'Guardar',
         enviar,
@@ -108,7 +114,7 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
       bajada={contrato.unidad.nombre}
       titulo={TITULO}
       respaldo="/contratos-arrendador"
-      accion={{ titulo: 'Guardar', detalle: 'Se hace una versión nueva', onPress: guardar }}
+      accion={{ titulo: 'Guardar', detalle: existia ? undefined : 'Se hace una versión nueva', onPress: guardar }}
       enviando={envio.fase === 'enviando'}
       sobreElBoton={
         <>
@@ -142,7 +148,11 @@ function DatosPorCorregir({ contrato }: { contrato: ContratoDetalle }) {
           etiqueta="Cédula"
           valor={valores.cedula}
           onCambio={(cedula) => poner({ cedula })}
-          ayuda="Si la cambias, se crea un código nuevo y el anterior deja de servir."
+          ayuda={
+            original.cedula
+              ? 'Si la cambias, se crea un código nuevo y el anterior deja de servir.'
+              : 'Hace falta si después le haces un contrato. Al agregarla se crea un código nuevo y el anterior deja de servir.'
+          }
           error={errores.cedula}
           keyboardType="default"
           autoCapitalize="characters"

@@ -11,6 +11,12 @@ const ABREN_EL_PAGO: ReadonlySet<string> = new Set<Alerta['tipo']>([
   'DESACUERDO_RESUELTO',
 ]);
 
+const DEL_SALDO: ReadonlySet<string> = new Set<Alerta['tipo']>([
+  'DESACUERDO_ABIERTO',
+  'DESACUERDO_NUEVA_VERSION',
+  'DESACUERDO_RESUELTO',
+]);
+
 /**
  * A qué pantalla lleva una alerta, según el `recurso` que deriva el servidor y el rol de quien la lee.
  * Devuelve null cuando la alerta es informativa: no tiene recurso, el tipo es uno que esta versión no
@@ -20,8 +26,8 @@ const ABREN_EL_PAGO: ReadonlySet<string> = new Set<Alerta['tipo']>([
  * destino muestra su propio estado de "no encontrado".
  *
  * Rutas de cada rol (los dos grupos no pueden compartir URL, por eso los nombres distintos):
- *  - arrendador: /pago/[id], /mantenimiento/[id], /contrato/[id]/estado-cuenta, /contrato/[id];
- *  - inquilino: /mi-contrato/[id]/estado-cuenta, /pagos, /solicitud/[id], /mi-contrato/[id].
+ *  - arrendador: /pago/[id], /mantenimiento/[id], /contrato/[id]/estado-cuenta, /contrato/[id], /contrato/[id]/saldo;
+ *  - inquilino: /mi-contrato/[id]/estado-cuenta, /pagos, /solicitud/[id], /mi-contrato/[id], /mi-contrato/[id]/saldo.
  * Las alertas de pago del inquilino llevan al estado de cuenta del contrato (o, sin contrato, a la
  * pestaña Pagos), salvo las que piden mirar ese pago (`ABREN_EL_PAGO`).
  */
@@ -68,6 +74,13 @@ export function destinoDeAlerta(
 
     case 'CONTRATO':
       if (!id) return null;
+      // Un desacuerdo que no es de un pago es del saldo de antes.
+      if (tipo && DEL_SALDO.has(tipo)) {
+        return {
+          pathname: rol === 'arrendador' ? '/contrato/[id]/saldo' : '/mi-contrato/[id]/saldo',
+          params: { id },
+        } as unknown as Href;
+      }
       return rol === 'arrendador'
         ? { pathname: '/contrato/[id]', params: { id } }
         : { pathname: '/mi-contrato/[id]', params: { id } };

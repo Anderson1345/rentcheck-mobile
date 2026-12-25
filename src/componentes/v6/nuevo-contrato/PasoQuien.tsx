@@ -113,44 +113,64 @@ export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, on
       )}
 
       {escogiendo ? (
-        <HojaInferior
-          visible
+        <HojaConocidos
+          nota={NOTA}
+          inquilinos={inquilinos}
+          contratos={contratos}
           onCerrar={() => setEscogiendo(false)}
-          accessibilityLabel="¿A quién le arriendas?"
-        >
-          <Grupo>
-            <Seccion>¿A quién le arriendas?</Seccion>
-            <Apoyo>{NOTA}</Apoyo>
-            {inquilinos.map((q) => (
-              <Fila
-                key={q.id}
-                dibujo="cedula"
-                titulo={q.nombre}
-                detalle={[
-                  deDonde(q.id, contratos),
-                  q.cedula ? `Cédula ${q.cedula}` : 'Sin cédula',
-                  q.vinculado ? 'Ya usa RentCheck' : 'Aún no usa RentCheck',
-                ]
-                  .filter(Boolean)
-                  .join('. ')}
-                onPress={() => {
-                  setEscogiendo(false);
-                  cambiar({ modoInquilino: 'existente', inquilinoId: q.id });
-                  onElegido();
-                }}
-              />
-            ))}
-            <Boton
-              variante="secundario"
-              titulo="Es alguien nuevo"
-              onPress={() => {
-                setEscogiendo(false);
-                cambiar({ modoInquilino: 'nuevo' });
-              }}
-            />
-          </Grupo>
-        </HojaInferior>
+          onElegir={(inquilinoId) => {
+            setEscogiendo(false);
+            cambiar({ modoInquilino: 'existente', inquilinoId });
+            onElegido();
+          }}
+          onNuevo={() => {
+            setEscogiendo(false);
+            cambiar({ modoInquilino: 'nuevo' });
+          }}
+        />
       ) : null}
     </>
+  );
+}
+
+/** Las personas que ya le arriendan o le arrendaron. */
+export function HojaConocidos({
+  nota,
+  inquilinos,
+  contratos,
+  onElegir,
+  onNuevo,
+  onCerrar,
+}: {
+  nota: string;
+  inquilinos: readonly InquilinoFicha[];
+  contratos: ContratoResumen[];
+  onElegir: (id: string) => void;
+  onNuevo: () => void;
+  onCerrar: () => void;
+}) {
+  return (
+    <HojaInferior visible onCerrar={onCerrar} accessibilityLabel="¿A quién le arriendas?">
+      <Grupo>
+        <Seccion>¿A quién le arriendas?</Seccion>
+        <Apoyo>{nota}</Apoyo>
+        {inquilinos.map((q) => (
+          <Fila
+            key={q.id}
+            dibujo="cedula"
+            titulo={q.nombre}
+            detalle={[
+              deDonde(q.id, contratos),
+              q.cedula ? `Cédula ${q.cedula}` : 'Sin cédula',
+              q.vinculado ? 'Ya usa RentCheck' : 'Aún no usa RentCheck',
+            ]
+              .filter(Boolean)
+              .join('. ')}
+            onPress={() => onElegir(q.id)}
+          />
+        ))}
+        <Boton variante="secundario" titulo="Es alguien nuevo" onPress={onNuevo} />
+      </Grupo>
+    </HojaInferior>
   );
 }

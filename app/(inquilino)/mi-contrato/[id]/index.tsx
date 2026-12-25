@@ -15,6 +15,7 @@ import { textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
 import { Plazo } from '@/componentes/v6/contratos/Plazo';
 import { Copiable } from '@/componentes/v6/inquilino/Copiable';
 import { estaCerrado, nombreOArrendador } from '@/componentes/v6/inquilino/formato';
+import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { dibujoDeUnidad, type TipoUnidad } from '@/componentes/v6/lugares';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -24,6 +25,7 @@ import { useContratoInquilino, useRefrescarSiNoEncontrado } from '@/consultas/in
 import { accionesInquilino } from '@/contratos/acciones';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { primerNombre } from '@/pagos/presentacion';
+import { yaExistia } from '@/existente/reglas';
 import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
@@ -176,10 +178,13 @@ function Filas({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
         <Seccion>Documentos</Seccion>
         <Fila
           dibujo="contrato"
-          titulo="Leer o enviar el contrato"
-          detalle="Con todos los datos"
+          titulo={
+            yaExistia(c) ? 'Registrado, sin contrato de RentCheck' : 'Leer o enviar el contrato'
+          }
+          detalle={yaExistia(c) ? 'El acuerdo que ya tenían' : 'Con todos los datos'}
           onPress={() => abrir('leer')}
         />
+        <FilaSaldo saldo={c.saldo_anterior} onPress={() => abrir('saldo')} />
         {fotos > 0 ? (
           <Fila
             dibujo="camara"
