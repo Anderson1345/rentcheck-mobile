@@ -28,11 +28,11 @@ export function useHistoria(rol: Rol, contratoId: string, grupo: GrupoHistoria |
   });
 }
 
-export function useCierre(rol: Rol, contratoId: string, mes: string) {
+export function useCierre(rol: Rol, contratoId: string, mes: string, habilitada = true) {
   return useQuery({
     queryKey: clavesHistoria.cierre(rol, contratoId, mes),
     queryFn: () => obtenerCierre(rol, contratoId, mes),
     staleTime: FRESCO_MS,
-    enabled: contratoId !== '' && mes !== '',
+    enabled: habilitada && contratoId !== '' && mes !== '',
   });
 }

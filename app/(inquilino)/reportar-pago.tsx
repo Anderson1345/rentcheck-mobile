@@ -20,11 +20,12 @@ import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/Resu
 import { ComprobanteElegido } from '@/componentes/v6/inquilino/ComprobanteElegido';
 import { nombreDelMes, nombreOArrendador } from '@/componentes/v6/inquilino/formato';
 import { LecturaDelComprobante } from '@/componentes/v6/inquilino/LecturaDelComprobante';
-import { PasoMes } from '@/componentes/v6/inquilino/PasoMes';
+import { MesesParaEscoger, PasoMes } from '@/componentes/v6/inquilino/PasoMes';
 import { ReportarEfectivo } from '@/componentes/v6/inquilino/ReportarEfectivo';
 import { AvisoV6 } from '@/componentes/v6/Listas';
 import { Interruptor } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { RespuestaPuesta } from '@/componentes/v6/RespuestaPuesta';
 import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useIaActiva } from '@/consultas/capacidades';
 import {
@@ -56,7 +57,7 @@ import { useRevisionComprobante } from '@/pagos/useRevisionComprobante';
 import { useLectorIa } from '@/preferencias/lectorIa';
 import type { Comprobante } from '@/utilidades/comprobante';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
-import { hoyBogota } from '@/utilidades/fechas';
+import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
 const TITULO = 'Envía el comprobante';
 const TITULO_EFECTIVO = 'Pagaste en efectivo';
@@ -77,16 +78,18 @@ export default function ReportarPago() {
   if (!contrato) {
     return (
       <Pantalla
-        cabecera={
-          <CabeceraTitulo titulo={efectivo ? TITULO_EFECTIVO : TITULO} onVolver={volver} />
-        }
+        cabecera={<CabeceraTitulo titulo={efectivo ? TITULO_EFECTIVO : TITULO} onVolver={volver} />}
       >
         {lista.data !== undefined ? (
           <ContratoNoEncontrado />
         ) : lista.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
+          <ErrorConReintento
+            que="tus contratos"
+            error={lista.error}
+            onReintentar={() => void lista.refetch()}
+          />
         )}
       </Pantalla>
     );
@@ -118,9 +121,7 @@ function Formulario({
   const noEncontrado = useRefrescarSiNoEncontrado(cuenta.error);
   const marco = (contenido: ReactNode) => (
     <Pantalla
-      cabecera={
-        <CabeceraTitulo titulo={efectivo ? TITULO_EFECTIVO : TITULO} onVolver={onVolver} />
-      }
+      cabecera={<CabeceraTitulo titulo={efectivo ? TITULO_EFECTIVO : TITULO} onVolver={onVolver} />}
     >
       {contenido}
     </Pantalla>
@@ -139,7 +140,11 @@ function Formulario({
       cuenta.isPending ? (
         <Esqueleto filas={3} />
       ) : (
-        <ErrorConReintento que="los meses por pagar" error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
+        <ErrorConReintento
+          que="los meses por pagar"
+          error={cuenta.error}
+          onReintentar={() => void cuenta.refetch()}
+        />
       ),
     );
   }
@@ -207,8 +212,6 @@ function Campos({
   // La casilla arranca según la preferencia guardada; lo que se toque aquí manda.
   const [casilla, setCasilla] = useState<boolean | null>(null);
   const aMano = !iaActiva || (casilla ?? lector.activo === false);
-  // Volvió al primer paso a cambiar el mes, sin soltar la foto.
-  const [enMes, setEnMes] = useState(false);
   const [aplicado, setAplicado] = useState<RespuestaLecturaComprobante | null>(null);
 
   const periodo = periodos.find((p) => p.periodo === periodoElegido) ?? inicial;
@@ -245,12 +248,16 @@ function Campos({
   }
 
   /** Lee la foto con IA (solo JPEG o PNG; un PDF va a mano). Nunca envía el reporte. */
-  function leer(foto: Comprobante, datos: { monto: number | null; fecha: string }) {
+  function leer(
+    foto: Comprobante,
+    datos: { monto: number | null; fecha: string },
+    delMes = periodo,
+  ) {
     if (aMano || !esFotoParaIa(foto)) return;
     revision.revisar({
       contratoId: contrato.id,
       comprobante: foto,
-      periodo: diaDePeriodo(periodo.periodo),
+      periodo: diaDePeriodo(delMes.periodo),
       montoCentavos: datos.monto,
       fechaReportada: datos.fecha,
     });
@@ -268,7 +275,6 @@ function Campos({
     const limpio = montoEscrito ? monto : falta;
     setMonto(limpio);
     setComprobante(foto);
-    setEnMes(false);
     if (foto) leer(foto, { monto: limpio, fecha: fechaEscrita ? fecha : hoy });
   }
 
@@ -279,12 +285,9 @@ function Campos({
     setPeriodoElegido(clave);
     setMonto(montoSugerido(nuevo));
     setMontoEscrito(false);
-  }
-
-  function continuar() {
-    setEnMes(false);
-    if (comprobante && !revision.resultado && !revision.revisando) {
-      leer(comprobante, { monto, fecha });
+    // Con la foto puesta, se lee contra el mes que quedó.
+    if (comprobante) {
+      leer(comprobante, { monto: montoSugerido(nuevo), fecha: fechaEscrita ? fecha : hoy }, nuevo);
     }
   }
 
@@ -340,17 +343,16 @@ function Campos({
     );
   }
 
-  if (comprobante === null || enMes) {
+  if (comprobante === null) {
     return (
       <Pantalla
         cabecera={
           <CabeceraTitulo
             titulo={TITULO}
-            bajada={`Para ${quien}, ${contrato.unidad.nombre}`}
+            bajada={`${arrendador ?? 'Tu arrendador'} lo va a revisar`}
             onVolver={onVolver}
           />
         }
-        pie={comprobante ? <Boton titulo="Continuar" onPress={continuar} /> : undefined}
       >
         <PasoMes periodos={periodos} periodo={periodo} hoy={hoy} onCambiar={cambiarPeriodo} />
         {reemplazo}
@@ -440,17 +442,6 @@ function Campos({
           ) : null}
           {revision.resultado ? <LecturaDelComprobante resultado={revision.resultado} /> : null}
           {reemplazo}
-          <Grupo>
-            <Cuerpo>{`Es el arriendo de ${mes.toLowerCase()}`}</Cuerpo>
-            {periodos.length > 1 ? (
-              <Enlace
-                alInicio
-                titulo="Cambiar el mes"
-                deshabilitado={enviando}
-                onPress={() => setEnMes(true)}
-              />
-            ) : null}
-          </Grupo>
           <CampoDinero
             etiqueta="Cuánto pagaste"
             valorCentavos={monto}
@@ -462,19 +453,45 @@ function Campos({
             error={errores.monto}
             ayuda={`De ${mes.toLowerCase()} faltan ${centavosAPesosTexto(falta)}`}
           />
-          <SelectorFecha
-            etiqueta="Qué día"
-            valor={fecha}
-            hoy={hoy}
-            minimo={minimo}
-            maximo={hoy}
-            error={errores.fecha}
-            onCambio={(f) => {
-              setFecha(f);
-              setFechaEscrita(true);
-              setErrores((e) => ({ ...e, fecha: undefined }));
-            }}
-          />
+          <View>
+            {periodos.length > 1 ? (
+              <RespuestaPuesta testID="respuesta-mes" pregunta="Es el pago de" respuesta={mes}>
+                {(cerrar) => (
+                  <MesesParaEscoger
+                    periodos={periodos}
+                    elegido={periodo.periodo}
+                    onElegir={(clave) => {
+                      cerrar();
+                      cambiarPeriodo(clave);
+                    }}
+                  />
+                )}
+              </RespuestaPuesta>
+            ) : null}
+            <RespuestaPuesta
+              testID="respuesta-fecha"
+              pregunta="Lo pagaste"
+              respuesta={fecha === hoy ? 'Hoy' : formatearFechaLarga(fecha)}
+              conListo
+              abierta={errores.fecha !== undefined}
+            >
+              {() => (
+                <SelectorFecha
+                  etiqueta="Qué día"
+                  valor={fecha}
+                  hoy={hoy}
+                  minimo={minimo}
+                  maximo={hoy}
+                  error={errores.fecha}
+                  onCambio={(f) => {
+                    setFecha(f);
+                    setFechaEscrita(true);
+                    setErrores((e) => ({ ...e, fecha: undefined }));
+                  }}
+                />
+              )}
+            </RespuestaPuesta>
+          </View>
           {frase && aviso === null ? <AvisoV6 dibujo="medalla" texto={frase} /> : null}
           {frase && aviso !== null ? (
             <Grupo>

@@ -6,7 +6,7 @@ import { mesCorto } from '../../../pagos/presentacion';
 import { montoSugerido } from '../../../pagos/reglas';
 import { NOTA_REFERENCIA_COMPROBANTE } from '../../../pagos/textos';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { Opciones } from '../Opciones';
+import { BarraOpciones, Opciones } from '../Opciones';
 import { Grupo } from '../Pantalla';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';
 import { Copiable } from './Copiable';
@@ -30,6 +30,25 @@ export function MesesParaEscoger({
   onElegir: (clave: string) => void;
 }) {
   const conAnio = new Set(periodos.map((p) => p.periodo.slice(0, 4))).size > 1;
+  const elegir = (clave: string) => {
+    if (clave !== elegido) onElegir(clave);
+  };
+  if (periodos.length <= 4 && !conAnio) {
+    return (
+      <BarraOpciones
+        testID="mes"
+        rol="radio"
+        accessibilityLabel="Qué mes pagaste"
+        opciones={periodos.map((p) => ({
+          clave: p.periodo,
+          etiqueta: mesCorto(p.periodo),
+          etiquetaAccesible: mesDePeriodo(p.periodo),
+        }))}
+        activa={elegido}
+        onCambiar={elegir}
+      />
+    );
+  }
   return (
     <Opciones
       testID="mes"
@@ -42,9 +61,7 @@ export function MesesParaEscoger({
         etiquetaAccesible: mesDePeriodo(p.periodo),
       }))}
       elegida={elegido}
-      onElegir={(clave) => {
-        if (clave !== elegido) onElegir(clave);
-      }}
+      onElegir={elegir}
     />
   );
 }

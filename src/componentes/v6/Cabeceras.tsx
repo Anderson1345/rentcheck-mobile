@@ -105,6 +105,8 @@ interface PropsMomento extends PropsBarra {
   /** Sin título cuando la franja lleva una cifra (`children`). */
   titulo?: string;
   bajada?: string;
+  /** Lo que falta, en negrilla debajo de la bajada («Falta la luz»). */
+  destacado?: string | null;
   /** Nunca con una cifra en la misma franja. */
   dibujo?: NombreDibujo;
   children?: ReactNode;
@@ -118,6 +120,7 @@ export function CabeceraMomento({
   tema,
   titulo,
   bajada,
+  destacado,
   dibujo,
   children,
   recta = false,
@@ -139,6 +142,7 @@ export function CabeceraMomento({
               {titulo}
             </Text>
             {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}
+            {destacado ? <Text style={[estilos.bajada, estilos.destacado]}>{destacado}</Text> : null}
           </View>
           {dibujo ? (
             <Dibujo
@@ -240,6 +244,7 @@ const estilos = StyleSheet.create({
   lugar: { ...tipografiaV6.lugar, color: c.tinta },
   bajada: { ...tipografiaV6.bajada, color: c.apoyo },
   sobreColor: { color: c.tinta },
+  destacado: { fontFamily: tipografiaV6.fila.fontFamily, color: c.tinta },
   banda: {
     paddingHorizontal: v6.medidas.margen,
     paddingBottom: 24,

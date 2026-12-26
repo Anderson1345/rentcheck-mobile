@@ -41,6 +41,7 @@ const PANTALLAS = [
   '(arrendador)/contrato/[id]/decidir',
   '(arrendador)/contrato/[id]/historia',
   '(arrendador)/contrato/[id]/hoja-empresa',
+  '(arrendador)/contrato/[id]/mes/[periodo]',
   '(arrendador)/contrato/[id]/pago-recibo',
   '(arrendador)/contrato/[id]/paz-completo',
   '(arrendador)/contrato/[id]/saldo',
@@ -77,6 +78,7 @@ const PANTALLAS = [
   '(inquilino)/mi-contrato/[id]/anular-recibo',
   '(inquilino)/mi-contrato/[id]/cierre',
   '(inquilino)/mi-contrato/[id]/historia',
+  '(inquilino)/mi-contrato/[id]/mes/[periodo]',
   '(inquilino)/mi-contrato/[id]/pago-recibo',
   '(inquilino)/mi-contrato/[id]/parte',
   '(inquilino)/mi-contrato/[id]/partes',
@@ -120,7 +122,9 @@ it.each(PANTALLAS)('%s', async (ruta) => {
     reclamoId: 'x1',
     fotoId: 'f1',
     servicio: 'AGUA',
-    mes: '2026-09',
+    // Con su mes, un enlace viejo va derecho a esa pantalla: se abre sin él, que es cuando pregunta.
+    ...(/\/(al-dia|cierre)$/.test(ruta) ? {} : { mes: '2026-09' }),
+    periodo: '2026-09',
     momento: 'pagos',
     accion: 'subir',
   });

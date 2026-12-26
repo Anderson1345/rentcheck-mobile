@@ -20,6 +20,7 @@ import {
 import { crearToken } from '../pruebas/crearToken';
 import {
   botonDe,
+  cambiar,
   campoDe,
   escribirEn,
   hayBoton,
@@ -227,11 +228,18 @@ const elegirPdf = (raiz: Raiz) => {
   });
   return pulsar(raiz, 'Subir PDF');
 };
-const fechaDelFormulario = (raiz: Raiz) => raiz.root.findAllByType(SelectorFecha)[0].props.valor;
-const cambiarFecha = (raiz: Raiz, fecha: string) =>
-  act(async () => {
-    raiz.root.findAllByType(SelectorFecha)[0].props.onCambio(fecha);
-  });
+/** El día que se va a enviar, detrás de «Cambiar» en «Lo pagaste». */
+const abrirFecha = async (raiz: Raiz) => {
+  if (raiz.root.findAllByType(SelectorFecha).length === 0) await cambiar(raiz, 'Lo pagaste');
+};
+const fechaDelFormulario = async (raiz: Raiz) => {
+  await abrirFecha(raiz);
+  return raiz.root.findAllByType(SelectorFecha)[0].props.valor;
+};
+const cambiarFecha = async (raiz: Raiz, fecha: string) => {
+  await abrirFecha(raiz);
+  await act(async () => raiz.root.findAllByType(SelectorFecha)[0].props.onCambio(fecha));
+};
 const hayTarjeta = (raiz: Raiz) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'tarjeta-lectura-ia')
     .length > 0;
@@ -477,7 +485,7 @@ describe('RP20-B: los datos leídos quedan prellenados', () => {
     await elegirFoto(raiz);
     expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
     expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.400.000');
-    expect(fechaDelFormulario(raiz)).toBe('2026-10-01');
+    expect(await fechaDelFormulario(raiz)).toBe('2026-10-01');
     // Nada se envía solo.
     expect(alerta).not.toHaveBeenCalled();
     expect(llamadasA('/pagos')).toHaveLength(0);
@@ -497,7 +505,7 @@ describe('RP20-B: los datos leídos quedan prellenados', () => {
     await elegirFoto(raiz);
     expect(hayTarjeta(raiz)).toBe(true);
     expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.450.000');
-    expect(fechaDelFormulario(raiz)).toBe('2026-09-30');
+    expect(await fechaDelFormulario(raiz)).toBe('2026-09-30');
   });
 
   it('con el monto escrito solo llena la fecha', async () => {
@@ -508,7 +516,7 @@ describe('RP20-B: los datos leídos quedan prellenados', () => {
     await pulsar(raiz, 'Cambiar el archivo');
     await elegirFoto(raiz);
     expect(campoDe(raiz, 'Cuánto pagaste')?.props.value).toBe('1.450.000');
-    expect(fechaDelFormulario(raiz)).toBe('2026-10-01');
+    expect(await fechaDelFormulario(raiz)).toBe('2026-10-01');
   });
 
   it('una fecha leída futura o anterior al contrato no se usa', async () => {
@@ -522,7 +530,7 @@ describe('RP20-B: los datos leídos quedan prellenados', () => {
     const { raiz } = await montar(<ReportarPago />);
     await elegirFoto(raiz);
     expect(hayBoton(raiz, 'Usar datos leídos')).toBe(false);
-    expect(fechaDelFormulario(raiz)).toBe(HOY_PRUEBAS);
+    expect(await fechaDelFormulario(raiz)).toBe(HOY_PRUEBAS);
   });
 });
 

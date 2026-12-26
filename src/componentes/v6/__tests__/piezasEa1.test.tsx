@@ -3,12 +3,10 @@ import { StyleSheet, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { v6 } from '../../../tema';
-import { PapelCierre } from '../Cierre';
 import { Contador } from '../Contador';
 import { DosVersiones, FRASE_DOS_VERSIONES } from '../DosVersiones';
 import { FacturaCortada } from '../FacturaCortada';
 import { EntradaDeHistoria } from '../LineaHistoria';
-import { Tablero } from '../Tablero';
 
 async function montar(elemento: ReactElement): Promise<ReactTestRenderer> {
   let raiz!: ReactTestRenderer;
@@ -25,24 +23,6 @@ const tocable = (raiz: ReactTestRenderer, etiqueta: string) =>
   raiz.root.find(
     (n) => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function',
   );
-
-describe('Tablero', () => {
-  it('cada casilla dice su estado con palabras y se puede tocar solo si lleva a alguna parte', async () => {
-    const abrir = jest.fn();
-    const raiz = await montar(
-      <Tablero
-        casillas={[
-          { clave: 'luz', dibujo: 'bombillo', nombre: 'Luz', valor: '$84.300', estado: 'Falta', tono: 'rojo', onPress: abrir },
-          { clave: 'gas', dibujo: 'gas', nombre: 'Gas', estado: 'Nadie ha subido el recibo', tono: 'gris' },
-        ]}
-      />,
-    );
-    expect(textos(raiz)).toEqual(['Luz', '$84.300', 'Falta', 'Gas', 'Nadie ha subido el recibo']);
-    await act(async () => tocable(raiz, 'Luz, $84.300, Falta').props.onPress());
-    expect(abrir).toHaveBeenCalledTimes(1);
-    expect(conEtiqueta(raiz, 'Gas, Nadie ha subido el recibo').props.accessibilityRole).toBeUndefined();
-  });
-});
 
 describe('Dos versiones', () => {
   it('los dos papeles se ven iguales y se dice que nadie decide', async () => {
@@ -96,19 +76,11 @@ describe('Contador', () => {
   });
 });
 
-describe('Historia y cierre', () => {
+describe('Historia', () => {
   it('una entrada sin destino no es un botón', async () => {
     const raiz = await montar(
       <EntradaDeHistoria dibujo="contrato" cuando="1 de enero" titulo="Empezó" ultima />,
     );
     expect(conEtiqueta(raiz, '1 de enero, Empezó').props.accessibilityRole).toBeUndefined();
-  });
-
-  it('el sello solo sale si se lo dan', async () => {
-    const renglones = [{ clave: 'a', dibujo: 'casa' as const, nombre: 'Arriendo', valor: '$1' }];
-    expect(textos(await montar(<PapelCierre renglones={renglones} />))).toEqual(['Arriendo', '$1']);
-    expect(textos(await montar(<PapelCierre renglones={renglones} sello="Todo pagado" />))).toContain(
-      'Todo pagado',
-    );
   });
 });

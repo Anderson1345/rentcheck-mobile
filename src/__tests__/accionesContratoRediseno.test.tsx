@@ -244,9 +244,7 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     const { raiz } = await montar(<EstadoCuentaPantalla />);
 
     // La frase cuenta los estados que dio el servidor (no se calcula ninguna mora).
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Debe septiembre', 'Son $1.000.000 en total.']),
-    );
+    expect(textosDe(raiz)).toContain('Debe septiembre');
     expect(ventanasDe(raiz)).toEqual([
       'julio: Pagó',
       'agosto: Pagó',
@@ -254,10 +252,12 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
       'octubre: Por revisar',
       'noviembre: Aún no toca',
     ]);
-    // La fecha límite de cada mes se ve al tocarlo.
+    // Cuánto y hasta cuándo, en la pantalla de ese mes (sus pruebas están en cuadernoArrendador y ea1cMes).
     await act(async () => porEtiqueta(raiz, 'septiembre: Debe').props.onPress());
-    await esperar();
-    expect(textosDe(raiz)).toContain('Fecha límite: 5 de septiembre de 2026');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/mes/[periodo]',
+      params: { id: 'c1', periodo: '2026-09' },
+    });
   });
 
   it('sin períodos: estado vacío que explica qué verá aquí', async () => {

@@ -7,6 +7,7 @@ import MisPagos from '../../app/(inquilino)/(pestanas)/pagos';
 import ComoPagar from '../../app/(inquilino)/como-pagar';
 import Enviado from '../../app/(inquilino)/enviado/[id]';
 import Enviados from '../../app/(inquilino)/enviados';
+import UnMes from '../../app/(inquilino)/mi-contrato/[id]/mes/[periodo]';
 import ReciboInquilino from '../../app/(inquilino)/mi-contrato/[id]/recibo';
 import ReportarPago from '../../app/(inquilino)/reportar-pago';
 import { destinoDeAlerta } from '../alertas/destino';
@@ -17,7 +18,15 @@ import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado'
 import { crearToken } from '../pruebas/crearToken';
 import { cuentaDelMes, desacuerdoEjemplo, pagoEjemplo } from '../pruebas/datosPagos';
 import { navegacion } from '../pruebas/navegacion';
-import { escribirEn, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import {
+  cambiar,
+  escribirEn,
+  hayBoton,
+  pulsar,
+  renderizarPantalla,
+  respuestaDe,
+  textosDe,
+} from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
 import type { DatosSesion } from '../sesion/tipos';
@@ -79,6 +88,7 @@ beforeEach(() => {
     .cuando('GET /inquilino/contratos', [contrato()])
     .cuando('GET /inquilino/contratos/c1/recibos', [])
     .cuando('GET /inquilino/contratos/c1', {
+      fecha_inicio: '2026-01-01T00:00:00.000Z',
       contratoId: 'c1',
       estado: 'ACTIVO',
       datos_recaudo: null,
@@ -110,7 +120,7 @@ const montar = async (pantalla: React.ReactElement) => {
   await espera();
   return r;
 };
-const espera = () => act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+const espera = (ms = 10) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 const tocar = async (raiz: ReactTestRenderer, testID: string) => {
   await act(async () => {
     raiz.root
@@ -122,6 +132,17 @@ const tocar = async (raiz: ReactTestRenderer, testID: string) => {
 const existe = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.findAll((n) => n.props.testID === testID).length > 0;
 const todo = (raiz: ReactTestRenderer) => textosDe(raiz).join(' | ');
+/** Lo que se oye de la ventana de un mes en Mis pagos. */
+const ventana = (raiz: ReactTestRenderer, mes: string) =>
+  raiz.root.findAll((n) => n.props.testID === `mes-${mes}` && n.props.accessibilityLabel)[0].props
+    .accessibilityLabel as string;
+const abrirMes = async (periodo: string) => {
+  navegacion.reiniciar({ id: 'c1', periodo });
+  const delMes = await montar(<UnMes />);
+  // El contrato, sus cuentas y lo enviado se piden uno después de otro.
+  await espera(60);
+  return delMes;
+};
 const SE_VE_PAGADO = /está pagado|quedó pagado|Aprobado|Aprobaron/;
 
 describe('Pagar en efectivo', () => {
@@ -155,10 +176,17 @@ describe('Pagar en efectivo', () => {
       servidor.cuando(RUTA, pagoEjemplo('p9'));
       const { raiz } = await montar(<ReportarPago />);
       expect(textosDe(raiz)).toEqual(
-        expect.arrayContaining(['Cuéntale a Marta', 'Pagaste octubre en efectivo']),
+        expect.arrayContaining(['¿Cuánto le diste a Marta?', 'En efectivo']),
       );
       expect(todo(raiz)).not.toMatch(/\bIA\b/);
+      // Lo que se va a enviar se ve antes, puesto.
+      expect(respuestaDe(raiz, 'Es el pago de')).toBe('Octubre');
+      expect(respuestaDe(raiz, 'Se lo diste')).toBe('Hoy');
+      expect(respuestaDe(raiz, 'Lo recibió')).toBe('Marta');
+      await cambiar(raiz, 'Se lo diste');
       await tocar(raiz, 'cuando-AYER');
+      expect(respuestaDe(raiz, 'Se lo diste')).toBe('Ayer');
+      await cambiar(raiz, 'Lo recibió');
       await tocar(raiz, 'a-quien-OTRA');
       await tocar(raiz, 'enviar-efectivo');
       expect(textosDe(raiz)).toContain('Escribe a quién se la diste.');
@@ -187,6 +215,7 @@ describe('Pagar en efectivo', () => {
     it('un doble toque envía una vez; sin respuesta queda lo escrito y se reintenta con la misma clave', async () => {
       servidor.cuando(RUTA, new ErrorTimeout());
       const { raiz } = await montar(<ReportarPago />);
+      await cambiar(raiz, 'Lo recibió');
       await tocar(raiz, 'a-quien-OTRA');
       await escribirEn(raiz, 'A quién se la diste', 'Pedro');
       const boton = raiz.root.findAll(
@@ -254,9 +283,11 @@ describe('Un efectivo por confirmar no se ve como pagado', () => {
 
   it('en Mis pagos y en lo enviado', async () => {
     const pagos = await montar(<MisPagos />);
-    expect(textosDe(pagos.raiz)).toEqual(
-      expect.arrayContaining(['Debes octubre', 'Anotaste $1.000.000 en efectivo', 'Falta que lo confirmen']),
-    );
+    expect(textosDe(pagos.raiz)).toContain('Debes octubre');
+    expect(ventana(pagos.raiz, '2026-10')).not.toContain('Pagado');
+    const delMes = await abrirMes('2026-10');
+    expect(textosDe(delMes.raiz)).toContain('En revisión');
+    expect(todo(delMes.raiz)).not.toMatch(SE_VE_PAGADO);
     const enviados = await montar(<Enviados />);
     expect(textosDe(enviados.raiz)).toContain('En efectivo: falta que lo confirmen');
     expect(todo(enviados.raiz)).not.toMatch(SE_VE_PAGADO);
@@ -456,8 +487,12 @@ describe('No coinciden', () => {
     expect(textosDe(otro.raiz)).toContain('No coinciden en el pago de octubre');
     expect(todo(otro.raiz)).not.toMatch(SE_VE_PAGADO);
     const pagos = await montar(<MisPagos />);
-    expect(textosDe(pagos.raiz)).toContain('Octubre cuenta como pagado, pero no coinciden');
-    expect(textosDe(pagos.raiz)).not.toContain('Octubre está pagado');
+    expect(ventana(pagos.raiz, '2026-10')).toContain('Por revisar');
+    const delMes = await abrirMes('2026-10');
+    expect(textosDe(delMes.raiz)).toEqual(
+      expect.arrayContaining(['No coinciden', 'No coinciden en un pago de octubre']),
+    );
+    expect(textosDe(delMes.raiz)).not.toContain('Pagado');
   });
 
   it('un pago anulado dice por qué y deja decir que no está de acuerdo', async () => {

@@ -287,7 +287,7 @@ export function SubirRecibo({
       {pagado === 'si' ? (
         <>
           <CampoCuando
-            accessibilityLabel="Qué día se pagó"
+            pregunta="Se pagó"
             cuando={cuando}
             onCuando={(c) => {
               setCuando(c);

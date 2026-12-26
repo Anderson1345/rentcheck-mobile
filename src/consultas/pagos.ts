@@ -75,12 +75,14 @@ export function usePagos(estado: FiltroPagos) {
   });
 }
 
-/** Los pagos de un solo contrato, en un estado (G-13). */
-export function usePagosDeContrato(contratoId: string, estado: FiltroPagos) {
+/** Los pagos de un solo contrato, en un estado (G-13). Un servidor que no filtre no mezcla los de otro. */
+export function usePagosDeContrato(contratoId: string, estado: FiltroPagos, habilitada = true) {
   return useQuery({
     queryKey: clavesPagos.deContrato(contratoId, estado),
     queryFn: () => listarPagosDeContrato(contratoId, estado),
     staleTime: 30_000,
+    select: (pagos) => pagos.filter((p) => p.contrato_id === contratoId),
+    enabled: habilitada,
   });
 }
 

@@ -201,7 +201,7 @@ describe('Estado de cuenta', () => {
     await esperar();
   };
 
-  it('dice qué meses debe y cada mes con su estado; al tocarlo, su detalle', async () => {
+  it('dice qué meses debe y cada mes con su estado; tocarlo abre ese mes', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [
@@ -244,10 +244,7 @@ describe('Estado de cuenta', () => {
     };
     const { raiz } = await montar();
     expect(mockGet).toHaveBeenCalledWith('/contratos/c1/estado-cuenta');
-    // Lo que falta de septiembre (abonó la mitad) más octubre completo.
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Debe septiembre y octubre', 'Son $1.500.000 en total.']),
-    );
+    expect(textosDe(raiz)).toContain('Debe septiembre y octubre');
     for (const mes of [
       'agosto: Pagó',
       'septiembre: Debe',
@@ -259,12 +256,12 @@ describe('Estado de cuenta', () => {
         raiz.root.findAll((n) => n.props.accessibilityLabel === mes).length,
       ).toBeGreaterThan(0);
     }
-    // El detalle de cada mes solo se ve al tocarlo.
-    expect(textosDe(raiz)).not.toContain('Ya aprobaste $500.000 de $1.000.000.');
+    // Lo que falta de cada uno, en la pantalla de ese mes (sus pruebas están en cuadernoArrendador y ea1cMes).
     await abrirMes(raiz, 'septiembre');
-    expect(textosDe(raiz)).toContain('Ya aprobaste $500.000 de $1.000.000.');
-    await abrirMes(raiz, 'octubre');
-    expect(textosDe(raiz)).toContain('Fecha límite: 5 de octubre de 2026');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/mes/[periodo]',
+      params: { id: 'c1', periodo: '2026-09' },
+    });
   });
 
   it('sin períodos: texto vacío', async () => {

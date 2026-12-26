@@ -1,6 +1,6 @@
-// «Mis pagos» del inquilino (v6, pantalla 74): el titular y la frase de resumen. Puras: reciben «hoy».
+// «Mis pagos» del inquilino (v6, pantalla 74): lo que dice la cabecera y la puntualidad. Puras: reciben «hoy».
 import type { PeriodoCuenta } from '../../api/contratos';
-import { fraseDeMisPagos, titularDeMisPagos } from '../misPagos';
+import { textoPuntualidad, titularDeMisPagos } from '../misPagos';
 
 const HOY = '2026-12-02';
 
@@ -16,156 +16,93 @@ const periodo = (
   montoAprobadoCentavos: aprobado,
 });
 
-const frase = (periodos: PeriodoCuenta[], estadoContrato = 'ACTIVO' as const, hoy = HOY) =>
-  fraseDeMisPagos({
-    estadoContrato,
-    fechaInicio: '2026-01-01T00:00:00.000Z',
+const titular = (periodos: PeriodoCuenta[]) =>
+  titularDeMisPagos({
+    estadoContrato: 'ACTIVO',
+    fechaInicio: '2025-10-01T00:00:00.000Z',
     periodos,
-    hoy,
+    hoy: HOY,
   });
 
-describe('fraseDeMisPagos', () => {
-  it('al día: hasta el último mes pagado', () => {
-    expect(frase([periodo('2026-10', 'PAGADO'), periodo('2026-11', 'PAGADO')])).toBe(
-      'Al día hasta noviembre.',
+describe('titularDeMisPagos', () => {
+  it('al día: lo dice, y que cada mes se puede tocar', () => {
+    expect(titular([periodo('2026-10', 'PAGADO'), periodo('2026-11', 'PAGADO')])).toEqual({
+      titulo: 'Vas al día',
+      bajada: 'Toca un mes para ver su recibo',
+    });
+  });
+
+  it('solo por pagar: no debe nada, y todavía no hay recibos', () => {
+    expect(titular([periodo('2026-12', 'PENDIENTE')])).toEqual({
+      titulo: 'Vas al día',
+      bajada: 'Toca un mes para ver cómo va',
+    });
+  });
+
+  it('dice qué meses se revisan', () => {
+    expect(titular([periodo('2026-12', 'EN_REVISION'), periodo('2026-11', 'PAGADO')]).bajada).toBe(
+      'Diciembre está por revisar',
     );
-  });
-
-  it('en revisión: dice hasta dónde está al día y qué mes se revisa', () => {
-    expect(frase([periodo('2026-12', 'EN_REVISION'), periodo('2026-11', 'PAGADO')])).toBe(
-      'Al día hasta noviembre. Diciembre está por revisar.',
-    );
-  });
-
-  it('en revisión sin meses pagados', () => {
-    expect(frase([periodo('2026-12', 'EN_REVISION')])).toBe('Diciembre está por revisar.');
-  });
-
-  it('no salta un mes sin resolver para decir «al día hasta»', () => {
     expect(
-      frase([
+      titular([periodo('2026-12', 'EN_REVISION'), periodo('2026-11', 'EN_REVISION')]).bajada,
+    ).toBe('Noviembre y diciembre están por revisar');
+  });
+
+  it('debe meses: los cuenta y los nombra, en segunda persona y sin cifras', () => {
+    expect(titular([periodo('2026-11', 'VENCIDO')])).toEqual({
+      titulo: 'Debes noviembre',
+      bajada: 'Toca el mes para pagarlo',
+    });
+    expect(
+      titular([
         periodo('2026-09', 'PAGADO'),
-        periodo('2026-10', 'EN_REVISION'),
-        periodo('2026-11', 'PAGADO'),
-      ]),
-    ).toBe('Al día hasta septiembre. Octubre está por revisar.');
-  });
-
-  it('varios meses en revisión', () => {
-    expect(frase([periodo('2026-11', 'EN_REVISION'), periodo('2026-12', 'EN_REVISION')])).toBe(
-      'Noviembre y diciembre están por revisar.',
-    );
-  });
-
-  it('debe meses: los cuenta y los nombra, en segunda persona', () => {
-    expect(
-      frase([
-        periodo('2026-09', 'PAGADO'),
-        periodo('2026-10', 'VENCIDO'),
-        periodo('2026-11', 'VENCIDO'),
-        periodo('2026-12', 'PENDIENTE'),
-      ]),
-    ).toBe('Debes 2 meses: octubre y noviembre.');
-    expect(frase([periodo('2026-11', 'VENCIDO')])).toBe('Debes 1 mes: noviembre.');
-    expect(
-      frase([
-        periodo('2026-09', 'VENCIDO'),
         periodo('2026-10', 'PARCIAL', 50_000_000),
         periodo('2026-11', 'VENCIDO'),
+        periodo('2026-12', 'EN_REVISION'),
       ]),
-    ).toBe('Debes 3 meses: septiembre, octubre y noviembre.');
+    ).toEqual({ titulo: 'Debes 2 meses', bajada: 'Octubre y noviembre' });
   });
 
-  it('debe meses y además tiene uno en revisión', () => {
-    expect(frase([periodo('2026-11', 'VENCIDO'), periodo('2026-12', 'EN_REVISION')])).toBe(
-      'Debes 1 mes: noviembre. Diciembre está por revisar.',
+  it('con más de cuatro no los nombra', () => {
+    const cinco = ['07', '08', '09', '10', '11'].map((m) => periodo(`2026-${m}`, 'VENCIDO'));
+    expect(titular(cinco)).toEqual({ titulo: 'Debes 5 meses', bajada: 'Toca un mes para pagarlo' });
+  });
+
+  it('pagado en parte, cuando es lo único que debe; un mes de otro año lleva el año', () => {
+    expect(titular([periodo('2025-12', 'PARCIAL', 100_000_000)]).titulo).toBe(
+      'Te falta una parte de diciembre de 2025',
+    );
+    expect(titular([periodo('2025-12', 'VENCIDO'), periodo('2026-01', 'VENCIDO')]).bajada).toBe(
+      'Diciembre de 2025 y enero',
     );
   });
 
-  it('pagado en parte: cuando es lo único que debe', () => {
-    expect(frase([periodo('2026-11', 'PAGADO'), periodo('2026-12', 'PARCIAL', 50_000_000)])).toBe(
-      'Diciembre está pagado en parte.',
-    );
-  });
-
-  it('un mes de otro año lleva el año', () => {
-    expect(frase([periodo('2025-12', 'VENCIDO'), periodo('2026-01', 'VENCIDO')])).toBe(
-      'Debes 2 meses: diciembre de 2025 y enero.',
-    );
-  });
-
-  it('solo por pagar: no debe nada', () => {
-    expect(frase([periodo('2026-12', 'PENDIENTE')])).toBe('No debes ningún mes.');
-  });
-
-  it('programado: cuándo empieza y que no hay cobros', () => {
+  it('programado: cuándo empieza y que no hay cobros; sin meses, que todavía no hay', () => {
     expect(
-      fraseDeMisPagos({
+      titularDeMisPagos({
         estadoContrato: 'PROGRAMADO',
         fechaInicio: '2027-01-01T00:00:00.000Z',
         periodos: [],
         hoy: HOY,
       }),
-    ).toBe('Tu contrato empieza el 1 de enero de 2027. Todavía no hay cobros.');
-  });
-
-  it('sin períodos: todavía no hay cobros', () => {
-    expect(frase([])).toBe('Todavía no hay cobros.');
+    ).toEqual({
+      titulo: 'Tu contrato empieza el 1 de enero de 2027',
+      bajada: 'Todavía no hay cobros',
+    });
+    expect(titular([])).toEqual({ titulo: 'Todavía no hay cobros' });
   });
 });
 
-describe('titularDeMisPagos', () => {
-  const titular = (
-    periodos: PeriodoCuenta[],
-    puntualidad?: { a_tiempo: number; total: number } | null,
-  ) =>
-    titularDeMisPagos({
-      estadoContrato: 'ACTIVO',
-      fechaInicio: '2025-10-01T00:00:00.000Z',
-      periodos,
-      hoy: HOY,
-      puntualidad,
-    });
-
-  it('con deuda manda la deuda, aunque haya puntualidad', () => {
-    expect(
-      titular([periodo('2026-10', 'VENCIDO'), periodo('2026-11', 'PARCIAL', 50_000_000)], {
-        a_tiempo: 6,
-        total: 6,
-      }),
-    ).toEqual({ titulo: 'Debes 2 meses', bajada: 'Son $2.100.000 en total' });
-    expect(titular([periodo('2026-11', 'VENCIDO')])).toEqual({
-      titulo: 'Debes noviembre',
-      bajada: 'Son $1.300.000',
-    });
-    expect(titular([periodo('2025-12', 'PARCIAL', 100_000_000)])).toEqual({
-      titulo: 'Te falta una parte de diciembre de 2025',
-      bajada: 'Son $300.000',
-    });
+describe('textoPuntualidad', () => {
+  it('la del servidor', () => {
+    expect(textoPuntualidad({ a_tiempo: 6, total: 6 })).toBe('Has pagado 6 meses a tiempo');
+    expect(textoPuntualidad({ a_tiempo: 8, total: 9 })).toBe('Has pagado 8 de 9 meses a tiempo');
+    expect(textoPuntualidad({ a_tiempo: 1, total: 1 })).toBe('Has pagado 1 mes a tiempo');
   });
 
-  it('al día: la puntualidad del servidor y lo aprobado en todo el contrato', () => {
-    const pagados = [periodo('2025-12', 'PAGADO'), periodo('2026-11', 'PAGADO')];
-    expect(titular(pagados, { a_tiempo: 6, total: 6 })).toEqual({
-      titulo: 'Has pagado 6 meses a tiempo',
-      bajada: 'Van $2.600.000 en este contrato',
-    });
-    expect(titular(pagados, { a_tiempo: 8, total: 9 }).titulo).toBe(
-      'Has pagado 8 de 9 meses a tiempo',
-    );
-    expect(titular(pagados, { a_tiempo: 1, total: 1 }).titulo).toBe('Has pagado 1 mes a tiempo');
-  });
-
-  it('sin puntualidad, en cero o sin pagos a tiempo no se afirma nada de eso', () => {
+  it('sin ella, en cero o sin pagos a tiempo no se afirma nada', () => {
     for (const p of [undefined, null, { a_tiempo: 0, total: 0 }, { a_tiempo: 0, total: 3 }]) {
-      expect(titular([periodo('2026-11', 'PAGADO')], p).titulo).toBe('Al día hasta noviembre');
+      expect(textoPuntualidad(p)).toBeNull();
     }
-  });
-
-  it('sin nada aprobado no hay cifra', () => {
-    expect(titular([periodo('2026-12', 'PENDIENTE')])).toEqual({
-      titulo: 'No debes ningún mes',
-      bajada: undefined,
-    });
   });
 });

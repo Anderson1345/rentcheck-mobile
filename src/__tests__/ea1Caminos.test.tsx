@@ -3,6 +3,7 @@
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import CierreArrendador from '../../app/(arrendador)/contrato/[id]/cierre';
+import MesArrendador from '../../app/(arrendador)/contrato/[id]/mes/[periodo]';
 import Contrato from '../../app/(arrendador)/contrato/[id]/index';
 import SaldoArrendador from '../../app/(arrendador)/contrato/[id]/saldo';
 import ServicioArrendador from '../../app/(arrendador)/contrato/[id]/servicio';
@@ -16,6 +17,7 @@ import ResponderReclamo from '../../app/(arrendador)/recibo-compartido/[id]/recl
 import Repartir from '../../app/(arrendador)/recibo-compartido/[id]/repartir';
 import Enviado from '../../app/(inquilino)/enviado/[id]';
 import CierreInquilino from '../../app/(inquilino)/mi-contrato/[id]/cierre';
+import MesInquilino from '../../app/(inquilino)/mi-contrato/[id]/mes/[periodo]';
 import MiParte from '../../app/(inquilino)/mi-contrato/[id]/parte';
 import Reclamar from '../../app/(inquilino)/mi-contrato/[id]/reclamar';
 import { destinoDeAlerta } from '../alertas/destino';
@@ -78,6 +80,7 @@ const PANTALLAS: Record<string, [Rol, React.ComponentType]> = {
   '/contrato/[id]/saldo': ['arrendador', SaldoArrendador],
   '/contrato/[id]/servicio': ['arrendador', ServicioArrendador],
   '/contrato/[id]/cierre': ['arrendador', CierreArrendador],
+  '/contrato/[id]/mes/[periodo]': ['arrendador', MesArrendador],
   '/me-pago': ['arrendador', MePago],
   '/pago/[id]': ['arrendador', PagoArrendador],
   '/pago/[id]/anular': ['arrendador', AnularPago],
@@ -87,6 +90,7 @@ const PANTALLAS: Record<string, [Rol, React.ComponentType]> = {
   '/recibo-compartido/[id]/reclamo': ['arrendador', ResponderReclamo],
   '/enviado/[id]': ['inquilino', Enviado],
   '/mi-contrato/[id]/cierre': ['inquilino', CierreInquilino],
+  '/mi-contrato/[id]/mes/[periodo]': ['inquilino', MesInquilino],
   '/mi-contrato/[id]/parte': ['inquilino', MiParte],
   '/mi-contrato/[id]/reclamar': ['inquilino', Reclamar],
 };
@@ -117,6 +121,11 @@ async function abrir(ruta: unknown): Promise<ReactTestRenderer> {
   await espera();
   abierta = raiz;
   return raiz;
+}
+/** Un aviso de antes abre el cierre, y el cierre lleva a su mes. */
+async function abrirCierre(pathname: string, params: object) {
+  const [vista] = textosDe(await abrir({ pathname, params }));
+  return abrir(JSON.parse(vista.replace('redirige:', '')));
 }
 /** Sigue a donde llevó el último toque. */
 const seguir = () =>
@@ -312,6 +321,7 @@ it('un arriendo que ya existe, hasta su primer pago', async () => {
       pagado += l.cuerpo.monto_centavos;
       abonos.push(
         pagoEjemplo('p1', {
+          contrato_id: 'c9',
           estado: 'APROBADO',
           situacion: 'CONFIRMADO',
           concepto: 'SALDO_ANTERIOR',
@@ -358,7 +368,7 @@ it('un arriendo que ya existe, hasta su primer pago', async () => {
   expect(textos(raiz)).toContain('$400.000');
   await tocar(raiz, 'anotar-abono');
   raiz = await seguir();
-  expect(textos(raiz)).toContain('Faltan $400.000 del saldo de antes');
+  expect(textos(raiz)).toContain('Apto 302, el saldo de antes');
   await tocar(raiz, 'medio-EFECTIVO');
   await pulsar(raiz, 'Anotar el pago');
   const [enviado] = servidor.hechas('POST /contratos/c9/pagos');
@@ -522,10 +532,10 @@ it('las dos partes aceptan el cierre, algo cambia y se vuelve a mirar', async ()
       });
   }
   const params = { id: 'c1', mes: '2026-09' };
-  let raiz = await abrir({ pathname: '/mi-contrato/[id]/cierre', params });
+  let raiz = await abrirCierre('/mi-contrato/[id]/cierre', params);
   await tocar(raiz, 'de-acuerdo');
-  raiz = await abrir({ pathname: '/contrato/[id]/cierre', params });
-  expect(textos(raiz)).toContain('Todo pagado');
+  raiz = await abrirCierre('/contrato/[id]/cierre', params);
+  expect(textos(raiz)).toContain('Todo está pagado');
   await tocar(raiz, 'de-acuerdo');
   expect(nodo(raiz, 'de-acuerdo', 'onPress')).toBeUndefined();
 
@@ -538,15 +548,15 @@ it('las dos partes aceptan el cierre, algo cambia y se vuelve a mirar', async ()
     conformes: { arrendador: cambio, inquilino: cambio },
     aviso: 'Cambió después de que lo aceptaron.',
   };
-  raiz = await abrir({ pathname: '/contrato/[id]/cierre', params });
+  raiz = await abrirCierre('/contrato/[id]/cierre', params);
   expect(textos(raiz)).toContain('Cambió después de que lo aceptaron.');
-  expect(textos(raiz)).not.toContain('Todo pagado');
+  expect(textos(raiz)).not.toContain('Todo está pagado');
   await pulsar(raiz, 'Algo no está bien');
   await tocar(raiz, 'corregir-LUZ');
   raiz = await seguir();
   expect(textos(raiz)).toContain('Septiembre de 2026');
 
-  raiz = await abrir({ pathname: '/contrato/[id]/cierre', params });
+  raiz = await abrirCierre('/contrato/[id]/cierre', params);
   await tocar(raiz, 'de-acuerdo');
   expect(servidor.hechas('POST /contratos/c1/meses/2026-09/cierre/conforme').map((l) => l.cuerpo)).toEqual([
     { huella: 'k1' },

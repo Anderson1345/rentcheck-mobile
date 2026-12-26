@@ -34,16 +34,16 @@ import { EstadoVacio } from '../EstadoVacio';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Cuerpo } from '../Textos';
 import { rutaCompartido, rutaMiParte, rutaServicioCompartido } from '../reparto/rutas';
-import { type Arriendo, rutaArriendo } from './ConArriendo';
+import { type Arriendo, rutaArriendo, rutaMes } from './ConArriendo';
 import { quienDijo, TarjetaRecibo } from './TarjetaRecibo';
 
-const TEMA = { verde: 'menta', rojo: 'rojoSuave', azul: 'azulSuave', gris: 'gris' } as const;
+const TEMA = { verde: 'menta', rojo: 'rojoSuave', azul: 'azulSuave', apoyo: 'gris' } as const;
 
 export function DetalleServicio({ arriendo }: { arriendo: Arriendo }) {
   const { rol, contratoId, otra } = arriendo;
   const router = useRouter();
   const { servicio, mes } = useLocalSearchParams<{ servicio: TipoServicio; mes: string }>();
-  const volver = useVolver(rutaArriendo(arriendo, 'al-dia', { mes }));
+  const volver = useVolver(rutaMes(arriendo, mes));
   const consulta = useAlDia(rol, contratoId, mes);
   useRefrescarAlEnfocar(consulta);
   const [refrescando, setRefrescando] = useState(false);

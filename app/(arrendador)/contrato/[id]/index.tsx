@@ -18,7 +18,7 @@ import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Monto, Seccion } from '@/componentes/v6/Textos';
-import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
+import { TiraSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { claveFotoUnidad } from '@/consultas/inmuebles';
@@ -242,7 +242,7 @@ function Filas({
           tono={debe ? 'rojo' : proximo?.estado === 'EN_REVISION' ? 'azul' : undefined}
           onPress={() => abrir('estado-cuenta')}
         />
-        <FilaSaldo saldo={saldo} onPress={() => abrir('saldo')} />
+        <TiraSaldo saldo={saldo} onPress={() => abrir('saldo')} />
         {existia && saldo === null && !c.vinculado && c.cuentas_desde && !cerrado ? (
           <Fila
             testID="cuentas-desde"

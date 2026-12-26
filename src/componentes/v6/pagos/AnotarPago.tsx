@@ -1,5 +1,5 @@
-// «Ya me pagó» (v6, pantallas 138 y 139): qué mes, cuánto, cuándo y cómo; en efectivo, además, quién entregó la plata y
-// quién la recibió. Nace aprobado y con recibo. El servidor decide si se puede: si ese mes tiene un pago por revisar se
+// Anotar lo que alguien ya pagó: el valor, grande; el mes, cuándo y quién lo entregó van respondidos y se pueden cambiar.
+// Cómo pagó no se supone: se pregunta. Nace aprobado y con recibo. El servidor decide si se puede: si ese mes tiene un pago por revisar se
 // lleva a ese pago, y si parece repetido se muestra el que ya hay y solo con un sí se anota otro.
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,7 +15,7 @@ import {
 } from '../../../api/pagos';
 import { usePago } from '../../../consultas/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
-import { conMayuscula, mesCorto, mesDelPeriodo, primerNombre } from '../../../pagos/presentacion';
+import { conMayuscula, mesDelPeriodo, primerNombre } from '../../../pagos/presentacion';
 import {
   avisoDeMonto,
   diaDePeriodo,
@@ -30,6 +30,7 @@ import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { CampoDinero } from '../../CampoDinero';
+import { PieCampo } from '../../CampoTexto';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { LineaResultado, ResultadoAccion } from '../contratos/ResultadoAccion';
@@ -39,7 +40,8 @@ import { EstadoVacio } from '../EstadoVacio';
 import { HojaInferior } from '../HojaInferior';
 import { AvisoV6 } from '../Listas';
 import { BarraOpciones, Opciones } from '../Opciones';
-import { Grupo, Pantalla } from '../Pantalla';
+import { Pantalla } from '../Pantalla';
+import { RespuestaPuesta } from '../RespuestaPuesta';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';
 import { CampoCuando, type Cuando, fechaDeCuando, Persona, type Quien } from './CamposDePago';
 
@@ -47,7 +49,7 @@ import { CampoCuando, type Cuando, fechaDeCuando, Persona, type Quien } from './
 const SALDO = 'SALDO';
 
 const MEDIOS: readonly { clave: Exclude<MedioPago, 'CONSIGNACION'>; etiqueta: string }[] = [
-  { clave: 'EFECTIVO', etiqueta: 'Efectivo' },
+  { clave: 'EFECTIVO', etiqueta: 'En efectivo' },
   { clave: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
   { clave: 'OTRO', etiqueta: 'Otro' },
 ];
@@ -112,27 +114,23 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
         : mesCuenta.estado === 'PAGADO'
           ? `${Mes} quedó pagado`
           : `${Mes} tiene un abono`;
+    const irAlRecibo = (extra: { enviar?: string }) =>
+      router.replace({
+        pathname: '/pago/[id]/recibo',
+        params: { id: anotado.id, ...extra },
+      } as unknown as Href);
     return (
       <ResultadoAccion
-        dibujo="recibo"
+        dibujo="billetes"
         titulo={titulo}
         acciones={
           <>
             <Boton
-              titulo="Ver y enviar el recibo"
+              titulo="Enviarle el recibo"
               icono="compartir"
-              onPress={() =>
-                router.replace({
-                  pathname: '/pago/[id]/recibo',
-                  params: { id: anotado.id },
-                } as unknown as Href)
-              }
+              onPress={() => irAlRecibo({ enviar: '1' })}
             />
-            <Boton
-              variante="secundario"
-              titulo="Volver a Pagos"
-              onPress={() => router.dismissTo('/pagos-arrendador')}
-            />
+            <Boton variante="secundario" titulo="Ver el recibo" onPress={() => irAlRecibo({})} />
           </>
         }
       >
@@ -147,7 +145,7 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
 
   if (meses.length === 0 && saldo === 0) {
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo="Ya me pagó" onVolver={onVolver} />}>
+      <Pantalla cabecera={<CabeceraTitulo titulo={`Un pago de ${nombre}`} onVolver={onVolver} />}>
         <EstadoVacio
           dibujo="medalla"
           titulo={`${nombre} no tiene meses por pagar`}
@@ -160,6 +158,19 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
 
   const mes = meses.find((p) => diaDePeriodo(p.periodo) === que);
   const conAnio = new Set(meses.map((p) => p.periodo.slice(0, 4))).size > 1;
+  const opcionesDeMes = [
+    ...(saldo > 0 ? [{ clave: SALDO, etiqueta: 'Saldo de antes', nombre: 'Saldo de antes' }] : []),
+    ...meses.map((p) => {
+      const nombreMes = mesDelPeriodo(p.periodo);
+      const anio = p.periodo.slice(0, 4);
+      return {
+        clave: diaDePeriodo(p.periodo),
+        etiqueta: conAnio ? `${nombreMes} ${anio}` : nombreMes,
+        etiquetaAccesible: `${nombreMes} de ${anio}`,
+        nombre: conMayuscula(conAnio ? `${nombreMes} de ${anio}` : nombreMes),
+      };
+    }),
+  ];
   const aviso = mes ? avisoDeMonto(monto, mes) : null;
   const delMes = mes ? `de ${mesDelPeriodo(mes.periodo)}` : 'del saldo de antes';
   const fecha = fechaDeCuando(cuando, hoy, otroDia);
@@ -221,7 +232,12 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
       null,
     );
     void envio.enviar(
-      () => anotarPago(contrato.id, confirmado ? { ...cuerpo, confirmar_duplicado: true } : cuerpo, clave),
+      () =>
+        anotarPago(
+          contrato.id,
+          confirmado ? { ...cuerpo, confirmar_duplicado: true } : cuerpo,
+          clave,
+        ),
       {
         alExito: (pago) => {
           borrador.reiniciar();
@@ -253,8 +269,12 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
         testID="anotar-pago"
         cabecera={
           <CabeceraTitulo
-            titulo={`¿Qué te pagó ${nombre}?`}
-            bajada={contrato.unidad?.nombre}
+            titulo={`¿Cuánto te dio ${nombre}?`}
+            bajada={
+              opcionesDeMes.length > 1
+                ? contrato.unidad?.nombre
+                : `${contrato.unidad?.nombre}, ${delMes.replace(/^de(l?) /, (_, l) => (l ? 'el ' : 'el arriendo de '))}`
+            }
             onVolver={onVolver}
           />
         }
@@ -282,26 +302,8 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
             <Boton titulo="Revisar ese pago" onPress={() => abrirPago(porRevisar)} />
           </AvisoV6>
         ) : null}
-        <Grupo>
-          <Seccion>¿Qué mes?</Seccion>
-          <Opciones
-            testID="mes"
-            accessibilityLabel="Qué mes te pagó"
-            columnas={saldo > 0 ? 2 : 4}
-            opciones={[
-              ...(saldo > 0 ? [{ clave: SALDO, etiqueta: 'Saldo de antes' }] : []),
-              ...meses.map((p) => ({
-                clave: diaDePeriodo(p.periodo),
-                etiqueta: conMayuscula(mesCorto(p.periodo)),
-                detalle: conAnio ? p.periodo.slice(0, 4) : undefined,
-                etiquetaAccesible: `${mesDelPeriodo(p.periodo)} de ${p.periodo.slice(0, 4)}`,
-              })),
-            ]}
-            elegida={que}
-            onElegir={cambiarMes}
-          />
-        </Grupo>
         <CampoDinero
+          grande
           etiqueta="¿Cuánto te dio?"
           valorCentavos={monto}
           onCambio={(valor) => {
@@ -310,7 +312,11 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
             limpiar('monto');
           }}
           error={errores.monto}
-          ayuda={`Faltan ${centavosAPesosTexto(sugerido(que) ?? 0)} ${delMes}`}
+          ayuda={
+            monto === sugerido(que)
+              ? undefined
+              : `Faltan ${centavosAPesosTexto(sugerido(que) ?? 0)} ${delMes}`
+          }
         />
         {aviso ? (
           <Cuerpo>
@@ -319,75 +325,110 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
               : 'Es más de lo que falta. Lo que sobra no paga otros meses: cada mes se anota aparte.'}
           </Cuerpo>
         ) : null}
-        <CampoCuando
-          accessibilityLabel="Cuándo te pagó"
-          cuando={cuando}
-          onCuando={(c) => {
-            setCuando(c);
-            limpiar('fecha');
-          }}
-          otroDia={otroDia}
-          onOtroDia={(f) => {
-            setOtroDia(f);
-            limpiar('fecha');
-          }}
-          hoy={hoy}
-          minimo={minimo}
-          error={errores.fecha}
-        />
-        <Grupo>
-          <Seccion>¿Cómo te pagó?</Seccion>
-          <BarraOpciones
-            testID="medio"
-            rol="radio"
-            accessibilityLabel="Cómo te pagó"
-            opciones={MEDIOS}
-            activa={medio as (typeof MEDIOS)[number]['clave']}
-            onCambiar={(m) => {
-              setMedio(m);
-              limpiar('medio');
+        <View>
+          {opcionesDeMes.length > 1 ? (
+            <RespuestaPuesta
+              testID="respuesta-mes"
+              pregunta="Es el pago de"
+              respuesta={opcionesDeMes.find((o) => o.clave === que)?.nombre ?? null}
+            >
+              {(cerrar) => {
+                const comun = {
+                  testID: 'mes',
+                  accessibilityLabel: 'Es el pago de',
+                  opciones: opcionesDeMes,
+                };
+                const elegir = (clave: string) => {
+                  cambiarMes(clave);
+                  cerrar();
+                };
+                return opcionesDeMes.length <= 3 ? (
+                  <BarraOpciones {...comun} rol="radio" activa={que} onCambiar={elegir} />
+                ) : (
+                  <Opciones {...comun} elegida={que} onElegir={elegir} />
+                );
+              }}
+            </RespuestaPuesta>
+          ) : null}
+          <CampoCuando
+            pregunta="Te lo dio"
+            cuando={cuando}
+            onCuando={(c) => {
+              setCuando(c);
+              limpiar('fecha');
             }}
+            otroDia={otroDia}
+            onOtroDia={(f) => {
+              setOtroDia(f);
+              limpiar('fecha');
+            }}
+            hoy={hoy}
+            minimo={minimo}
+            error={errores.fecha}
           />
-          {errores.medio ? <Aviso mensaje={errores.medio} /> : null}
-        </Grupo>
-        {efectivo ? (
-          <>
-            <Persona
-              testID="entrego"
-              pregunta="¿Quién te entregó la plata?"
-              propia={nombre}
-              elegida={entrego}
-              onElegir={(q) => {
-                setEntrego(q);
-                limpiar('entrego');
-              }}
-              texto={entregoOtra}
-              onTexto={(t) => {
-                setEntregoOtra(t);
-                limpiar('entrego');
-              }}
-              etiqueta="Quién la entregó"
-              error={errores.entrego}
-            />
-            <Persona
-              testID="recibio"
-              pregunta="¿Quién la recibió?"
-              propia="Yo"
-              elegida={recibio}
-              onElegir={(q) => {
-                setRecibio(q);
-                limpiar('recibio');
-              }}
-              texto={recibioOtra}
-              onTexto={(t) => {
-                setRecibioOtra(t);
-                limpiar('recibio');
-              }}
-              etiqueta="Quién la recibió"
-              error={errores.recibio}
-            />
-          </>
-        ) : null}
+          {/* Nadie ha dicho cómo: queda abierta. */}
+          <RespuestaPuesta
+            testID="respuesta-medio"
+            pregunta="Te pagó"
+            respuesta={MEDIOS.find((m) => m.clave === medio)?.etiqueta ?? null}
+          >
+            {(cerrar) => (
+              <>
+                <BarraOpciones
+                  testID="medio"
+                  rol="radio"
+                  accessibilityLabel="Cómo te pagó"
+                  opciones={MEDIOS}
+                  activa={medio}
+                  onCambiar={(m) => {
+                    setMedio(m);
+                    limpiar('medio');
+                    cerrar();
+                  }}
+                />
+                <PieCampo error={errores.medio} />
+              </>
+            )}
+          </RespuestaPuesta>
+          {efectivo ? (
+            <>
+              <Persona
+                testID="entrego"
+                pregunta="Te lo entregó"
+                propia={nombre}
+                elegida={entrego}
+                onElegir={(q) => {
+                  setEntrego(q);
+                  limpiar('entrego');
+                }}
+                texto={entregoOtra}
+                onTexto={(t) => {
+                  setEntregoOtra(t);
+                  limpiar('entrego');
+                }}
+                etiqueta="Quién la entregó"
+                error={errores.entrego}
+              />
+              <Persona
+                testID="recibio"
+                pregunta="Lo recibió"
+                propia="Yo"
+                elegida={recibio}
+                onElegir={(q) => {
+                  setRecibio(q);
+                  limpiar('recibio');
+                }}
+                texto={recibioOtra}
+                onTexto={(t) => {
+                  setRecibioOtra(t);
+                  limpiar('recibio');
+                }}
+                etiqueta="Quién la recibió"
+                error={errores.recibio}
+              />
+            </>
+          ) : null}
+        </View>
       </Pantalla>
       <HojaRepetido
         pagoId={repetido}
@@ -472,7 +513,11 @@ function ElQueYaHay({ id }: { id: string }) {
     return isPending ? (
       <Esqueleto filas={1} />
     ) : (
-      <ErrorConReintento que="el pago que ya hay" error={error} onReintentar={() => void refetch()} />
+      <ErrorConReintento
+        que="el pago que ya hay"
+        error={error}
+        onReintentar={() => void refetch()}
+      />
     );
   }
   return (

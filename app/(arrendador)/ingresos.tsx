@@ -1,3 +1,4 @@
+import { type Href, useRouter } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -12,7 +13,7 @@ import { RecaudoDelMes } from '@/componentes/v6/inicio/RecaudoDelMes';
 import { GraficaMeses } from '@/componentes/v6/ingresos/GraficaMeses';
 import { ListaMeses } from '@/componentes/v6/ingresos/ListaMeses';
 import { PorInmueble } from '@/componentes/v6/ingresos/PorInmueble';
-import { Dato } from '@/componentes/v6/Listas';
+import { Dato, Fila } from '@/componentes/v6/Listas';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Apoyo } from '@/componentes/v6/Textos';
@@ -35,7 +36,7 @@ import {
   tituloDelRango,
 } from '@/inicio/ingresos';
 import type { MesIngreso } from '@/panel/ingresos';
-import { mesYAnio, nombreDelMes } from '@/panel/presentacion';
+import { mesYAnio, nombreDelMes, plural } from '@/panel/presentacion';
 import { tipografiaV6, v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaAbreviada } from '@/utilidades/fechas';
@@ -71,7 +72,11 @@ export default function Ingresos() {
         {consulta.isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento que="lo que has recibido" error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento
+            que="lo que has recibido"
+            error={consulta.error}
+            onReintentar={() => void consulta.refetch()}
+          />
         )}
       </Pantalla>
     );
@@ -100,6 +105,7 @@ function ConPanel({
   inmuebles: ComponentProps<typeof PorInmueble>['inmuebles'];
   renovar: ComponentProps<typeof PorInmueble>['renovar'];
 }) {
+  const router = useRouter();
   const [rangoElegido, setRango] = useState<RangoIngresos | null>(null);
   const [mesElegido, setMes] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<string | null>(null);
@@ -109,9 +115,7 @@ function ConPanel({
   const totales = sinAnteriorVacio(panel, mesesDelRango(panel, rango));
   const porInmueble = inmueblesConSusMeses(panel);
   const conDesglose = hayDesglose(panel, totales);
-  const inmueble = conDesglose
-    ? (porInmueble.find((x) => x.inmueble_id === filtro) ?? null)
-    : null;
+  const inmueble = conDesglose ? (porInmueble.find((x) => x.inmueble_id === filtro) ?? null) : null;
   const meses = inmueble ? mesesDeInmueble(totales, inmueble) : totales;
   const mes = meses.find((m) => m.mes === mesElegido) ?? null;
   // El servidor manda los 12 meses aunque nunca haya entrado nada: eso no es una gráfica.
@@ -175,7 +179,9 @@ function ConPanel({
             { clave: 'anio', etiqueta: 'Este año' },
           ]}
           activa={String(rango)}
-          onCambiar={(clave) => cambiarRango(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6 | 12))}
+          onCambiar={(clave) =>
+            cambiarRango(clave === 'anio' ? 'anio' : (Number(clave) as 3 | 6 | 12))
+          }
         />
         {nadaAun ? (
           <EstadoVacio
@@ -198,11 +204,17 @@ function ConPanel({
         )}
       </Grupo>
       {mes === null && !inmueble ? (
-        <RecaudoDelMes mes={nombreDelMes(panel.calculado_para.slice(0, 7))} recaudo={panel.recaudo} />
+        <RecaudoDelMes
+          mes={nombreDelMes(panel.calculado_para.slice(0, 7))}
+          recaudo={panel.recaudo}
+        />
       ) : null}
       {mes?.enCurso && !inmueble && panel.recaudo.esperado_centavos > 0 ? (
         <View testID="mes-en-curso">
-          <Dato nombre="Por revisar" valor={centavosAPesosTexto(panel.recaudo.en_revision_centavos)} />
+          <Dato
+            nombre="Por revisar"
+            valor={centavosAPesosTexto(panel.recaudo.en_revision_centavos)}
+          />
           <Dato nombre="Falta" valor={centavosAPesosTexto(panel.recaudo.sin_reportar_centavos)} />
           <Dato
             nombre="Esperas este mes"
@@ -226,6 +238,20 @@ function ConPanel({
           onFiltrar={filtrar}
         />
       ) : null}
+      {panel.mora.total_centavos > 0 ? (
+        <Fila
+          testID="por-cobrar"
+          dibujo="calendario"
+          titulo="Por cobrar"
+          detalle={`${centavosAPesosTexto(panel.mora.total_centavos)}, de ${panel.mora.contratos} ${plural(panel.mora.contratos, 'persona', 'personas')}`}
+          onPress={() => router.push('/cobrar')}
+        />
+      ) : null}
+      <Enlace
+        testID="no-aprobados"
+        titulo="Pagos que no aprobaste"
+        onPress={() => router.push('/pagos-no-aprobados' as Href)}
+      />
       <Apoyo>
         {`Son pagos aprobados, según la fecha en que el inquilino dice haber pagado. Datos del ${formatearFechaAbreviada(panel.calculado_para)}`}
       </Apoyo>

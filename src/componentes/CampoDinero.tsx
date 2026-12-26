@@ -14,6 +14,8 @@ interface Props {
   /** Texto de ayuda debajo de la caja ("Saldo del período: $ 1.850.000"). */
   ayuda?: string;
   error?: string;
+  /** Lo único que se pregunta: grande y sin repetir el título de la pantalla. */
+  grande?: boolean;
 }
 
 /** Centavos → texto del campo sin el "$" ("1.850.000"). */
@@ -26,10 +28,12 @@ function aTextoCampo(centavos: number | null): string {
  * Campo de dinero: la caja de CampoTexto con «$» delante y cifras del mismo ancho. Solo admite pesos enteros; el
  * texto se convierte a centavos con utilidades/dinero.ts.
  */
-export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }: Props) {
+export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error, grande = false }: Props) {
   const [enfocado, setEnfocado] = useState(false);
   const texto = aTextoCampo(valorCentavos);
   const { escribir } = useEsLaPregunta(etiqueta);
+  // Ya es grande: con letra 1,6, «10.300.000» no cabría en un renglón.
+  const tope = grande ? 1.25 : undefined;
 
   function alEscribir(nuevo: string) {
     const digitos = nuevo.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
@@ -44,18 +48,22 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
 
   return (
     <View style={estilosCampo.contenedor}>
-      <EtiquetaCampo>{etiqueta}</EtiquetaCampo>
+      {grande ? null : <EtiquetaCampo>{etiqueta}</EtiquetaCampo>}
       <View
         testID="campo-caja"
         style={[
           estilosCampo.caja,
+          grande && estilos.cajaGrande,
           enfocado && estilosCampo.enfocado,
           error ? estilosCampo.conError : null,
         ]}
       >
-        <Text style={estilos.prefijo}>$</Text>
+        <Text maxFontSizeMultiplier={tope} style={[estilos.prefijo, grande && estilos.grande]}>
+          $
+        </Text>
         <TextInput
           value={texto}
+          maxFontSizeMultiplier={tope}
           autoFocus={escribir}
           onChangeText={alEscribir}
           onFocus={() => setEnfocado(true)}
@@ -65,7 +73,7 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
           accessibilityLabel={etiqueta}
           cursorColor={v6.colores.tinta}
           selectionColor={v6.colores.ambar}
-          style={[estilos.entrada, cifras]}
+          style={[estilos.entrada, cifras, grande && estilos.grande]}
         />
       </View>
       <PieCampo error={error} ayuda={ayuda} />
@@ -74,6 +82,8 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
 }
 
 const estilos = StyleSheet.create({
+  cajaGrande: { minHeight: 82, gap: 2 },
+  grande: { fontFamily: fuentes.extranegrita, fontSize: 36, letterSpacing: -1.2, color: v6.colores.tinta },
   prefijo: { fontFamily: fuentes.negrita, fontSize: 19, color: v6.colores.apoyo },
   entrada: {
     flexGrow: 1,

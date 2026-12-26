@@ -9,7 +9,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 | C2 | Figuras y piezas | Hecha | `ea1c-c2` |
 | C3 | Inicio y «Busca o pregunta algo» | Hecha | `ea1c-c3` |
 | C4 | Inmuebles y el lugar | Hecha | `ea1c-c4` |
-| C5 | Pagos y el mes | Pendiente | `ea1c-c5` |
+| C5 | Pagos y el mes | Hecha | `ea1c-c5` |
 | C6 | Contratos y papeles | Pendiente | `ea1c-c6` |
 | C7 | Arreglos, servicios, Cuenta y lo demás | Pendiente | `ea1c-c7` |
 | C8 | Que cualquiera la pueda usar | Pendiente | `ea1c-c8` |
@@ -46,6 +46,14 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
   Editar a Fotos. Se quitaron el resumen «3 inmuebles, 4 unidades» y la señal «Al día».
 - C4 · Estrato y ciudad se proponen con los del primer inmueble que ya está en memoria: no se pide nada.
 - C3 · La miniatura del Inicio ya no usa como respaldo la foto que traen los pagos. El plazo del contrato se ve en Mi contrato.
+- C5 · Un mes puede mostrar cinco servicios (la administración es uno de ellos): son los del servidor, no puertas de una sección.
+- C5 · «Está bien» solo sale en meses terminados, aunque la captura de diciembre muestre el resumen: es la regla de hoy del servidor.
+- C5 · La pantalla del mes espera a saber si hay un pago por revisar antes de ofrecer «Cobrar».
+- C5 · «Te pagó» queda abierta: nadie ha dicho cómo, y no se supone. Con transferencia no se pregunta quién la entregó.
+- C5 · «Van $X en este contrato» salió de Mis pagos (R24); la puntualidad quedó como texto debajo de la leyenda.
+- C5 · Al enviar un comprobante siguen las tres formas de hoy: tomar foto, elegir foto y PDF.
+- C5 · «Enlaces que enviaste» pasó de Pagos a Cuenta; en C7 queda en «Quién ve lo tuyo».
+- C5 · La cifra grande de anotar o pagar en efectivo crece hasta 1,25: con más, «10.300.000» se partía en dos renglones.
 - Duda · En «¿Qué vas a agregar?» no hay una opción para quien tiene un solo apartamento.
 
 ## Pruebas que cambiaron
@@ -60,3 +68,9 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C4 · `unidadesPantallas`, `inmuebleDetalle`, `inmueblesLista`, `inmuebleCrear`, `inmuebleEditar`, `ea1Ficha`, `navegacionArrendador`,
   `presentacion`, `esquemas` y `consultas/inmuebles`: lo de cada unidad se prueba en sus puertas y en «El lugar»; las respuestas
   puestas, con «Cambiar». Nueva pantalla en `ea1Pantallas`: `lugar`.
+- C5 · El tablero y el cierre se prueban en `ea1cMes` (nueva), con los enlaces viejos; `ea1Servicios`, `ea1Historia`, `ea1Reparto` y
+  `ea1Caminos` llegan por ahí. Lo que decía cada mes al tocarlo se prueba abriendo la pantalla del mes: `cuadernoArrendador`,
+  `misPagos`, `pagosInquilino`, `portalInquilino`, `accionesContrato*`. `pagosArrendador` y `pisos`: una ventana por persona.
+- C5 · `ea1PagosArrendador`, `ea1PagosInquilino`, `reportar` y `revisionComprobanteIa`: las respuestas puestas, con «Cambiar».
+  `cuadernoArrendador`: el canon, el día de pago y las fechas ya no van en los pagos; se prueban en Leer o enviar (C6).
+- C5 · `ea1cCaida`: Mis pagos baja de 6 a 5 peticiones (los recibos se piden al abrir el mes).

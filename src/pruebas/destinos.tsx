@@ -29,11 +29,11 @@ const d = (base: Partial<Destino>, nombre: string, pantalla: React.ReactNode, ca
 export const DESTINOS = {
   panel: d(enPestanasA, 'panel', <Panel />, 'Camilo te debe 1 mes'),
   inmuebles: d(enPestanasA, 'inmuebles', <Inmuebles />, 'Bogotá, 3 unidades'),
-  pagosArrendador: d(enPestanasA, 'pagos-arrendador', <PagosArrendador />, 'Zoe Paz'),
+  pagosArrendador: d(enPestanasA, 'pagos-arrendador', <PagosArrendador />, 'Zoe'),
   contratos: d(enPestanasA, 'contratos-arrendador', <Contratos />, 'Zoe Paz'),
   cuentaArrendador: d(enPestanasA, 'mas-arrendador', <CuentaArrendador />, 'Agrega tu llave Bre-B'),
   miPanel: d(enPestanasI, 'mi-panel', <MiPanel />, 'Te toca pagar octubre'),
-  misPagos: d(enPestanasI, 'pagos', <MisPagos />, 'Al día hasta septiembre'),
+  misPagos: d(enPestanasI, 'pagos', <MisPagos />, 'Vas al día'),
   arreglos: d(enPestanasI, 'solicitudes', <Arreglos />, 'Goteo en el lavaplatos'),
   cuentaInquilino: d(enPestanasI, 'mas', <CuentaInquilino />, 'Marta Ríos'),
   avisosArrendador: d(ARRENDADOR, 'avisos-celular', <AvisosArrendador />, 'De noche no suenan'),

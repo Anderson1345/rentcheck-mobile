@@ -266,7 +266,7 @@ function Campos({
         ayuda="Puede ser una parte."
       />
       <CampoCuando
-        accessibilityLabel="Cuándo pagaste"
+        pregunta={efectivo ? 'Se lo diste' : 'Lo pagaste'}
         cuando={cuando}
         onCuando={(x) => {
           setCuando(x);
@@ -284,9 +284,8 @@ function Campos({
       {efectivo ? (
         <Persona
           testID="a-quien"
-          pregunta="¿A quién se la diste?"
-          propia={`A ${nombreOArrendador(arrendador)}`}
-          otra="A otra persona"
+          pregunta="Lo recibió"
+          propia={arrendador ?? 'Tu arrendador'}
           elegida={quien}
           onElegir={(q) => {
             setQuien(q);

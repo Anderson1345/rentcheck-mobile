@@ -7,7 +7,8 @@ import { Caras, type DatosCara } from '@/componentes/v6/Caras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
-import { dibujoDeInmueble, dibujoDeUnidad } from '@/componentes/v6/lugares';
+import { caraDeContrato, casaDeContrato } from '@/componentes/v6/contratos/caraDeContrato';
+import { dibujoDeInmueble } from '@/componentes/v6/lugares';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useContratos } from '@/consultas/contratos';
 import { useInmuebles } from '@/consultas/inmuebles';
@@ -61,14 +62,9 @@ function Escoger({ accion }: { accion: ConPregunta }) {
   const opciones: (Omit<DatosCara, 'onPress'> & { ruta: Href })[] = [];
   if (accion.necesita === 'arriendo') {
     for (const c of (contratos.data ?? []).filter(accion.aplica ?? vigente)) {
-      const casa = casas.find((i) => i.unidades?.some((u) => u.id === c.unidad.id));
-      const orden = casa?.unidades?.findIndex((u) => u.id === c.unidad.id) ?? 0;
+      const { casa } = casaDeContrato(c, casas);
       opciones.push({
-        clave: c.id,
-        nombre: c.inquilino.nombre,
-        uri: casa?.unidades?.[orden]?.foto_principal_url,
-        dibujo: dibujoDeUnidad(c.unidad.tipo, orden),
-        accessibilityLabel: `${c.inquilino.nombre}, ${c.unidad.nombre}`,
+        ...caraDeContrato(c, casas),
         ruta: accion.ruta({ contratoId: c.id, inmuebleId: casa?.id ?? '', unidadId: c.unidad.id }),
       });
     }

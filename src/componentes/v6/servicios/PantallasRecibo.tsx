@@ -11,7 +11,7 @@ import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
 import { EstadoVacio } from '../EstadoVacio';
 import { Pantalla } from '../Pantalla';
-import { type Arriendo, rutaArriendo } from './ConArriendo';
+import { type Arriendo, rutaArriendo, rutaMes } from './ConArriendo';
 import { AnularRecibo, PagarRecibo } from './PagoDeRecibo';
 import { SubirRecibo } from './SubirRecibo';
 
@@ -24,7 +24,7 @@ interface ParamsRecibo extends Record<string, string> {
 export function SubirReciboDelArriendo({ arriendo }: { arriendo: Arriendo }) {
   const router = useRouter();
   const { servicio, mes } = useLocalSearchParams<ParamsRecibo>();
-  const volver = useVolver(rutaArriendo(arriendo, 'al-dia', { mes }));
+  const volver = useVolver(rutaMes(arriendo, mes));
   const { rol, contratoId, otra } = arriendo;
   return (
     <SubirRecibo

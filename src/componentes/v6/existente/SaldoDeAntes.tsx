@@ -14,6 +14,7 @@ import { Fila } from '../Listas';
 import { type AccionDeAclarar, Aclarar } from '../pagos/Aclarar';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
+import { Tira } from '../Tira';
 
 /** «Faltan $400.000», «Ya está pagado», «No coinciden»: lo que dice la fila que lleva aquí. */
 export function resumenDeSaldo(saldo: {
@@ -26,7 +27,8 @@ export function resumenDeSaldo(saldo: {
     : { detalle: 'Ya está pagado' };
 }
 
-export function FilaSaldo({
+/** El saldo de antes en una franja: va aparte de los meses. */
+export function TiraSaldo({
   saldo,
   onPress,
 }: {
@@ -35,11 +37,11 @@ export function FilaSaldo({
 }) {
   if (!saldo) return null;
   return (
-    <Fila
+    <Tira
       testID="saldo-de-antes"
       dibujo="carpeta"
       titulo="Saldo de antes"
-      detalle={resumenDeSaldo(saldo).detalle}
+      dato={resumenDeSaldo(saldo).detalle}
       onPress={onPress}
     />
   );

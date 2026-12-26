@@ -362,10 +362,10 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     expect(m.etiquetasTabs()).toHaveLength(5);
   });
 
-  it('pagos-arrendador: ya es la cola de validación (no "Próximamente") y la pestaña queda activa', async () => {
+  it('pagos-arrendador: ya no es "Próximamente" y la pestaña queda activa', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'pagos-arrendador']);
     expect(m.textos()).not.toContain('Próximamente (E7)');
-    expect(m.textos()).toContain('Ya revisaste todo');
+    expect(m.textos()).toContain('No hay contratos activos');
     expect(m.pestana('Pagos').props).toMatchObject({ accessibilityState: { selected: true } });
   });
 

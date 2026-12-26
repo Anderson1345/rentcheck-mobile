@@ -1,21 +1,16 @@
-// EA1 A8: «Todo al día», quién paga cada cosa y los recibos de los servicios, para los dos roles.
+// EA1 A8: quién paga cada cosa y los recibos de los servicios, para los dos roles. El mes está en ea1cMes.test.tsx.
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
-import AlDiaArrendador from '../../app/(arrendador)/contrato/[id]/al-dia';
 import AnularArrendador from '../../app/(arrendador)/contrato/[id]/anular-recibo';
 import ServicioArrendador from '../../app/(arrendador)/contrato/[id]/servicio';
 import QuienPaga from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/quien-paga';
 import Servicios from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/servicios';
-import AlDiaInquilino from '../../app/(inquilino)/mi-contrato/[id]/al-dia';
 import PagoInquilino from '../../app/(inquilino)/mi-contrato/[id]/pago-recibo';
 import ServicioInquilino from '../../app/(inquilino)/mi-contrato/[id]/servicio';
 import SubirInquilino from '../../app/(inquilino)/mi-contrato/[id]/subir-recibo';
 import { ErrorApi, ErrorTimeout } from '../api/cliente';
-import { MENSAJE_AUN_NO_DISPONIBLE } from '../api/errores';
 import { SelectorComprobante } from '../componentes/pagos/SelectorComprobante';
-import { Fila } from '../componentes/v6/Listas';
-import { FilaAlDia } from '../componentes/v6/servicios/FilaAlDia';
-import { ServiciosPorConfirmar } from '../componentes/v6/servicios/PorConfirmar';
+import { PorAtender } from '../componentes/v6/pagos/PorAtender';
 import { crearToken } from '../pruebas/crearToken';
 import {
   alDiaEjemplo,
@@ -24,10 +19,10 @@ import {
   servicioEjemplo,
 } from '../pruebas/datosServicios';
 import { navegacion } from '../pruebas/navegacion';
-import { campoDe, escribirEn, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { campoDe, escribirEn, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
-import { aspectoAlDia, resumenDelMes, textoServicio, tipoDeArchivo } from '../servicios/textos';
+import { tipoDeArchivo } from '../servicios/textos';
 import type { DatosSesion } from '../sesion/tipos';
 
 jest.mock('expo-router', () => jest.requireActual('../pruebas/navegacion').routerFalso);
@@ -62,8 +57,6 @@ const escoger = (raiz: ReactTestRenderer, testID: string, clave: string) =>
   act(async () => nodo(raiz, testID, 'onCambiar').props.onCambiar(clave));
 const existe = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.findAll((n) => n.props.testID === testID).length > 0;
-const casilla = (raiz: ReactTestRenderer, clave: string) =>
-  nodo(raiz, `casilla-${clave}`)?.props.accessibilityLabel as string | undefined;
 const ponerValor = (raiz: ReactTestRenderer, centavos: number) =>
   act(async () =>
     raiz.root
@@ -123,127 +116,6 @@ beforeEach(() => {
   }
 });
 afterEach(restaurarReloj);
-
-describe('el tablero', () => {
-  it('quien arrienda: qué falta, qué está por confirmar y lo que nadie ha subido no es deuda', async () => {
-    const { raiz } = await montar(<AlDiaArrendador />);
-    await espera();
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining([
-        'Octubre de Julián',
-        'Faltan 2 de 4',
-        'Apto 202. El arriendo y el agua',
-        'Julián ve este mismo tablero.',
-      ]),
-    );
-    expect(casilla(raiz, 'ARRIENDO')).toBe('Arriendo, $1.300.000, Falta');
-    expect(casilla(raiz, 'LUZ')).toBe('Luz, $48.200, Por confirmar');
-    expect(casilla(raiz, 'GAS')).toBe('Gas, Nadie ha subido el recibo');
-    expect(casilla(raiz, 'ADMINISTRACION')).toBe('Administración, Va en el arriendo, No le toca');
-    // Lo que no hay no ocupa lugar.
-    expect(casilla(raiz, 'INTERNET')).toBeUndefined();
-    // Todavía no se vence: no se cobra; lo que sigue es confirmar la luz.
-    expect(existe(raiz, 'cobrar-arriendo')).toBe(false);
-    await tocar(raiz, 'revisar-servicio');
-    expect(navegacion.push).toHaveBeenCalledWith({
-      pathname: '/contrato/[id]/servicio',
-      params: { id: 'c1', servicio: 'LUZ', mes: '2026-10' },
-    });
-    await tocar(raiz, 'pagos-y-recibos');
-    expect(navegacion.push).toHaveBeenLastCalledWith({
-      pathname: '/contrato/[id]/estado-cuenta',
-      params: { id: 'c1' },
-    });
-  });
-
-  it('lo vencido se cobra', async () => {
-    servidor.cuando('GET /contratos/c1/al-dia', {
-      ...AL_DIA,
-      arriendo: { ...AL_DIA.arriendo, vence: '2026-10-01' },
-    });
-    const { raiz } = await montar(<AlDiaArrendador />);
-    await espera();
-    await tocar(raiz, 'cobrar-arriendo');
-    expect(navegacion.push).toHaveBeenCalledWith({
-      pathname: '/cobrar',
-      params: { contratoId: 'c1' },
-    });
-  });
-
-  it('quien vive ahí ve lo mismo, sin «Cambiar», y sube el recibo que le toca', async () => {
-    servidor.cuando(`GET ${DE.inquilino}/al-dia`, {
-      ...AL_DIA,
-      arriendo: alDiaEjemplo().arriendo,
-    });
-    const { raiz } = await montar(<AlDiaInquilino />, 'inquilino');
-    await espera();
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Tu octubre', 'Falta 1 de 4']));
-    expect(casilla(raiz, 'ADMINISTRACION')).toContain('No te toca');
-    expect(existe(raiz, 'cambiar-servicios')).toBe(false);
-    await tocar(raiz, 'subir-recibo');
-    expect(navegacion.push).toHaveBeenCalledWith({
-      pathname: '/mi-contrato/[id]/subir-recibo',
-      params: { id: 'c1', servicio: 'GAS', mes: '2026-10' },
-    });
-  });
-
-  it('otro mes: hacia atrás hasta el primero y de vuelta', async () => {
-    servidor
-      .cuando('GET /contratos/c1/al-dia?mes=2026-09', alDiaEjemplo({ mes: '2026-09' }))
-      .cuando('GET /contratos/c1/al-dia?mes=2026-08', fallo(400, 'MES_FUERA_DEL_CONTRATO'));
-    const { raiz } = await montar(<AlDiaArrendador />);
-    await espera();
-    expect(existe(raiz, 'mes-siguiente')).toBe(false);
-    await tocar(raiz, 'mes-anterior');
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Septiembre de Julián', 'Todo al día', 'Octubre de 2026']),
-    );
-    await tocar(raiz, 'mes-anterior');
-    expect(textosDe(raiz)).toContain('De agosto de 2026 no hay cuentas');
-    await pulsar(raiz, 'Volver a este mes');
-    expect(textosDe(raiz)).toContain('Octubre de Julián');
-  });
-
-  it('sin servicios dichos invita a decirlo, no muestra un tablero vacío', async () => {
-    servidor.cuando('GET /contratos/c1/al-dia', alDiaEjemplo());
-    const { raiz } = await montar(<AlDiaArrendador />);
-    await espera();
-    expect(existe(raiz, 'invitar-servicios')).toBe(true);
-    await pulsar(raiz, 'Decirlo');
-    expect(navegacion.push).toHaveBeenCalledWith({
-      pathname: '/inmueble/[id]/unidad/[unidadId]/servicios',
-      params: { id: 'i1', unidadId: 'u1' },
-    });
-  });
-
-  it('un servidor viejo: en la unidad queda «Pagos y recibos» y la pantalla lo dice', async () => {
-    servidor.cuando('GET /contratos/c1/al-dia', fallo(404, null, 'Cannot GET /contratos/c1/al-dia'));
-    const fila = await montar(
-      <FilaAlDia rol="arrendador" contratoId="c1" sinTablero={<Fila titulo="Pagos y recibos" />} />,
-    );
-    await espera();
-    expect(textosDe(fila.raiz)).toEqual(['Pagos y recibos']);
-    await act(async () => fila.raiz.unmount());
-    const { raiz } = await montar(<AlDiaArrendador />);
-    await espera();
-    expect(textosDe(raiz)).toContain(MENSAJE_AUN_NO_DISPONIBLE);
-  });
-
-  it('un estado o un servicio que la app no conoce se ve neutro y nunca «al día»', () => {
-    const raro = 'EN_ESTUDIO' as never;
-    expect(aspectoAlDia(raro, 'arrendador')).toEqual({ texto: 'Por verificar', tono: 'gris' });
-    expect(textoServicio('TELEVISION' as never).nombre).toBe('Otro servicio');
-    const resumen = resumenDelMes(alDiaEjemplo({ servicios: [servicioEjemplo({ estado: raro })] }));
-    expect(resumen.cifra).toBe('Por verificar');
-  });
-
-  it('sin recibo no es deuda, ni solo ni con lo demás pagado', () => {
-    const resumen = resumenDelMes(alDiaEjemplo({ servicios: [servicioEjemplo()] }));
-    expect(resumen).toMatchObject({ cifra: '1 sin recibo', tono: 'apoyo' });
-    expect(resumen.cuales).toBe('Nadie ha subido el recibo de la luz');
-    expect(aspectoAlDia('SIN_RECIBO', 'inquilino').tono).toBe('gris');
-  });
-});
 
 describe('quién paga cada cosa', () => {
   const RUTA = '/inmuebles/i1/unidades/u1/servicios';
@@ -478,21 +350,23 @@ describe('un recibo que ya está', () => {
 
 it('en Pagos, lo que falta confirmar lleva a su servicio', async () => {
   const { raiz } = await montar(
-    <ServiciosPorConfirmar
-      servicios={{
-        cantidad: 2,
-        elementos: [
-          {
-            contrato_id: 'c1',
-            unidad: 'Apto 202',
-            inmueble: 'Carrera 15',
-            factura_id: 'f1',
-            servicio: 'LUZ',
-            mes: '2026-10',
-            valor_centavos: 4_820_000,
-            pagada_en: '2026-10-01',
-          },
-        ],
+    <PorAtender
+      pendientes={{
+        servicios_por_confirmar: {
+          cantidad: 2,
+          elementos: [
+            {
+              contrato_id: 'c1',
+              unidad: 'Apto 202',
+              inmueble: 'Carrera 15',
+              factura_id: 'f1',
+              servicio: 'LUZ',
+              mes: '2026-10',
+              valor_centavos: 4_820_000,
+              pagada_en: '2026-10-01',
+            },
+          ],
+        },
       }}
     />,
   );

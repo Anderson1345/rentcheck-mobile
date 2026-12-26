@@ -177,7 +177,7 @@ describe.each<[string, () => ReactElement, boolean, Esperado]>([
   ],
   ['Panel del arrendador', () => <PanelArrendador />, true, { texto: 'Hola, Marta' }],
   ['Contratos del arrendador', () => <ContratosArrendador />, true, { texto: 'Contratos' }],
-  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Te toca revisar' }],
+  ['Pagos del arrendador', () => <PagosArrendador />, true, { texto: 'Lo que has recibido' }],
   ['Pagos que no aprobaste', () => <PagosNoAprobados />, true, { texto: 'Pagos que no aprobaste' }],
   ['Recibo de un pago', () => <ReciboDelPago />, true, { texto: 'Recibo' }],
   ['Ingresos', () => <Ingresos />, true, { texto: 'Lo que has recibido' }],

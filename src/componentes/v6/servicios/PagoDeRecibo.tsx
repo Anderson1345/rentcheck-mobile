@@ -121,7 +121,7 @@ export function PagarRecibo({ factura, rol, contratoId, otra, onVolver, volverA 
     >
       {soloComprobante ? null : (
         <CampoCuando
-          accessibilityLabel="Qué día se pagó"
+          pregunta="Se pagó"
           cuando={cuando}
           onCuando={(c) => {
             setCuando(c);

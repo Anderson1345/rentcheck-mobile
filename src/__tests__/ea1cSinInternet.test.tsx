@@ -63,7 +63,7 @@ describe('la red vuelve tarde', () => {
     expect(dice(raiz)).toEqual(UNA_VEZ);
     borde.despertar();
     await pasar(30);
-    expect(textosDe(raiz)).toContain('Zoe Paz');
+    expect(textosDe(raiz)).toContain('Zoe');
     expect(dice(raiz)).toEqual(NADA);
   });
 
@@ -91,11 +91,11 @@ describe('con datos en pantalla', () => {
     borde.caer('sin-red');
     await act(async () => void cliente.invalidateQueries({ queryKey: clavesContratos.todos }));
     await pasar(14);
-    expect(textosDe(raiz)).toContain('Zoe Paz');
+    expect(textosDe(raiz)).toContain('Zoe');
     expect(dice(raiz)).toEqual(UNA_VEZ);
     borde.despertar();
     await pasar(26);
-    expect(textosDe(raiz)).toContain('Zoe Paz');
+    expect(textosDe(raiz)).toContain('Zoe');
     expect(dice(raiz)).toEqual(NADA);
   });
 });

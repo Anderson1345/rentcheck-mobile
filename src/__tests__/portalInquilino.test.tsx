@@ -14,6 +14,7 @@ import AgregarContrato from '../../app/(inquilino)/agregar-contrato';
 import MiContrato from '../../app/(inquilino)/mi-contrato/[id]/index';
 import ComoPagar from '../../app/(inquilino)/como-pagar';
 import EstadoCuentaInquilino from '../../app/(inquilino)/mi-contrato/[id]/estado-cuenta';
+import UnMes from '../../app/(inquilino)/mi-contrato/[id]/mes/[periodo]';
 import FotosDeEntrega from '../../app/(inquilino)/mi-contrato/[id]/fotos';
 import LeerContrato from '../../app/(inquilino)/mi-contrato/[id]/leer';
 import MisContratos from '../../app/(inquilino)/mis-contratos';
@@ -1112,12 +1113,18 @@ describe('Estado de cuenta del inquilino, en Mis pagos', () => {
   });
   afterEach(() => restaurarReloj());
 
-  const abrirMes = async (raiz: Raiz, dia: string) => {
+  const abrirMes = async (raiz: Raiz, mes: string) => {
     const [ventana] = raiz.root.findAll(
-      (n) => n.props.testID === `mes-${dia}` && typeof n.props.onPress === 'function',
+      (n) => n.props.testID === `mes-${mes}` && typeof n.props.onPress === 'function',
     );
     await act(async () => ventana.props.onPress());
-    await esperar();
+    const destino = { pathname: '/mi-contrato/[id]/mes/[periodo]', params: { id: 'c1', periodo: mes } };
+    expect(mockPush).toHaveBeenLastCalledWith(destino);
+    mockParams = destino.params;
+    const { raiz: delMes } = await montar(<UnMes />);
+    // El contrato, sus cuentas y lo enviado se piden uno después de otro.
+    await act(async () => void (await new Promise((r) => setTimeout(r, 60))));
+    return delMes;
   };
 
   it('la frase de cómo va, un mes por ventana y lo que dice al tocarlo', async () => {
@@ -1125,13 +1132,14 @@ describe('Estado de cuenta del inquilino, en Mis pagos', () => {
     const t = todo(raiz);
     expect(mockGet).toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
     expect(t).toContain('Debes octubre');
-    expect(t).toContain('Son $1.500.000');
-    await abrirMes(raiz, '2026-10-01');
-    expect(todo(raiz)).toContain('5 de octubre');
+    const mes = todo(await abrirMes(raiz, '2026-10'));
+    expect(mes).toContain('$1.500.000');
+    expect(mes).toContain('5 de octubre');
   });
 
   it('«Pagar» solo en los meses que hoy se pueden reportar; EN_REVISION lleva a lo enviado', async () => {
     montarContrato('c1', {
+      detalle: DETALLE,
       panel: PANEL_ACTIVO,
       'estado-cuenta': {
         estadoPago: 'en_mora',
@@ -1148,12 +1156,9 @@ describe('Estado de cuenta del inquilino, en Mis pagos', () => {
       },
     });
     const { raiz } = await montar(<PagosInquilino />);
-    await abrirMes(raiz, '2026-09-01');
-    expect(todo(raiz)).not.toMatch(/\| Pagar /);
-    await abrirMes(raiz, '2026-11-01');
-    expect(todo(raiz)).not.toMatch(/\| Pagar /);
-    await abrirMes(raiz, '2026-10-01');
-    await pulsar(raiz, 'Pagar octubre');
+    expect(todo(await abrirMes(raiz, '2026-09'))).not.toMatch(/\| Pagar /);
+    expect(todo(await abrirMes(raiz, '2026-11'))).not.toMatch(/\| Pagar /);
+    await pulsar(await abrirMes(raiz, '2026-10'), 'Pagar octubre');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/como-pagar',
       params: { contratoId: 'c1', periodo: '2026-10-01' },

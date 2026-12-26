@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { mensajeDeErrorEnvio } from '../../api/errores';
 import { descargarConSesionYCompartir, ErrorDescarga } from '../../utilidades/documentos';
 import { Aviso } from '../Aviso';
+import { Enlace } from './Acciones';
 import { Boton } from './Boton';
 
 export function DescargarPdf({
@@ -20,7 +21,8 @@ export function DescargarPdf({
   archivo: string;
   titulo?: string;
   detalle?: string;
-  variante?: 'principal' | 'secundario';
+  /** `enlace`: texto subrayado, para lo de menos uso. */
+  variante?: 'principal' | 'secundario' | 'enlace';
   deshabilitado?: boolean;
   testID?: string;
 }) {
@@ -49,17 +51,26 @@ export function DescargarPdf({
 
   return (
     <>
-      <Boton
-        testID={testID}
-        variante={variante}
-        titulo={titulo}
-        detalle={detalle}
-        icono="compartir"
-        cargando={bajando}
-        tituloCargando="Bajando el PDF…"
-        deshabilitado={deshabilitado}
-        onPress={() => void descargar()}
-      />
+      {variante === 'enlace' ? (
+        <Enlace
+          testID={testID}
+          titulo={bajando ? 'Bajando el PDF…' : titulo}
+          deshabilitado={bajando || deshabilitado}
+          onPress={() => void descargar()}
+        />
+      ) : (
+        <Boton
+          testID={testID}
+          variante={variante}
+          titulo={titulo}
+          detalle={detalle}
+          icono="compartir"
+          cargando={bajando}
+          tituloCargando="Bajando el PDF…"
+          deshabilitado={deshabilitado}
+          onPress={() => void descargar()}
+        />
+      )}
       {error ? <Aviso mensaje={error} /> : null}
     </>
   );

@@ -11,10 +11,10 @@ import type {
   TipoServicio,
 } from '../api/servicios';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
-import type { TonoCasilla } from '../componentes/v6/Tablero';
+import type { TonoV6 } from '../componentes/v6/Listas';
 import { sumarMeses } from '../contratos/fechasContrato';
 import { enumerar } from '../pagos/presentacion';
-import { nombreDelMes } from '../panel/presentacion';
+import type { TemaV6 } from '../tema';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
 interface TextoServicio {
@@ -77,18 +77,18 @@ export const textoModo = (modo: ModoServicio): string => MODO_CORTO[modo] ?? 'Po
 export const mesVecino = (mes: string, cuantos: number): string =>
   sumarMeses(`${mes}-01`, cuantos).slice(0, 7);
 
-const ESTADO: Record<EstadoAlDia, { texto: string; tono: TonoCasilla }> = {
+const ESTADO: Record<EstadoAlDia, { texto: string; tono: TonoV6 }> = {
   PAGADO: { texto: 'Pagado', tono: 'verde' },
   POR_CONFIRMAR: { texto: 'Por confirmar', tono: 'azul' },
   FALTA: { texto: 'Falta', tono: 'rojo' },
   // No es una deuda: nadie sabe todavía.
-  SIN_RECIBO: { texto: 'Nadie ha subido el recibo', tono: 'gris' },
-  NO_LE_TOCA: { texto: 'No le toca', tono: 'gris' },
+  SIN_RECIBO: { texto: 'Nadie ha subido el recibo', tono: 'apoyo' },
+  NO_LE_TOCA: { texto: 'No le toca', tono: 'apoyo' },
 };
 
-export function aspectoAlDia(estado: EstadoAlDia, rol: Rol): { texto: string; tono: TonoCasilla } {
-  if (estado === 'NO_LE_TOCA' && rol === 'inquilino') return { texto: 'No te toca', tono: 'gris' };
-  return ESTADO[estado] ?? { texto: 'Por verificar', tono: 'gris' };
+export function aspectoAlDia(estado: EstadoAlDia, rol: Rol): { texto: string; tono: TonoV6 } {
+  if (estado === 'NO_LE_TOCA' && rol === 'inquilino') return { texto: 'No te toca', tono: 'apoyo' };
+  return ESTADO[estado] ?? { texto: 'Por verificar', tono: 'apoyo' };
 }
 
 /** Lo que va debajo del nombre en la casilla. */
@@ -96,13 +96,6 @@ export function valorDeServicio(s: ServicioAlDia): string | null {
   if (s.modo === 'VA_EN_EL_ARRIENDO') return textoModo(s.modo);
   if (s.valor_centavos !== null) return centavosAPesosTexto(s.valor_centavos);
   return s.modo === 'SE_REPARTE' ? textoModo(s.modo) : null;
-}
-
-export function valorDelArriendo({ valor_centavos: valor, pagado_centavos: pagado }: AlDia['arriendo']) {
-  if (valor === null) return null;
-  return pagado > 0 && pagado < valor
-    ? `Van ${centavosAPesosTexto(pagado)} de ${centavosAPesosTexto(valor)}`
-    : centavosAPesosTexto(valor);
 }
 
 /** Lo que no hay en ese lugar no ocupa una casilla. */
@@ -115,67 +108,75 @@ export const esAlDia = (x: unknown): x is AlDia => {
   return !!alDia?.arriendo && typeof alDia.mes === 'string' && Array.isArray(alDia.servicios);
 };
 
-export interface ResumenDelMes {
-  /** «Faltan 3 de 5». */
-  cifra: string;
-  /** «El arriendo, el agua y el gas»; null si no hace falta decir más. */
-  cuales: string | null;
-  /** «En diciembre faltan 3 cosas». */
-  frase: string;
-  tono: 'rojo' | 'azul' | 'verde' | 'apoyo';
+export interface LoQueFalta {
+  /** «Falta la luz»; null si no hay nada que decir. */
+  texto: string | null;
+  tema: TemaV6;
+  /** Todo lo que tocaba está pagado. */
+  completo: boolean;
 }
 
-/** Manda lo menos resuelto. Lo que no tiene recibo nunca se cuenta como deuda. */
-export function resumenDelMes(alDia: AlDia): ResumenDelMes {
-  const mes = nombreDelMes(alDia.mes);
+/** Con más cosas que estas, se cuentan en vez de nombrarlas. */
+const COSAS_NOMBRADAS = 3;
+
+/**
+ * Lo que falta de un mes, en una línea. Manda lo menos resuelto. Lo que no tiene recibo nunca se cuenta como deuda, y
+ * un pago en el que no coinciden no se da ni por pagado ni por debido.
+ */
+export function loQueFaltaDelMes(
+  { arriendo, servicios }: Pick<AlDia, 'arriendo' | 'servicios'>,
+  rol: Rol,
+  { arriendoPorRevisar = false, noCoincide = false, tarde = true } = {},
+): LoQueFalta {
   const cosas = [
-    { con: 'el arriendo', estado: alDia.arriendo.estado },
-    ...serviciosDelTablero(alDia).map((s) => ({
-      con: textoServicio(s.servicio).con,
-      estado: s.estado,
-    })),
+    ...(noCoincide
+      ? []
+      : [
+          {
+            con: 'el arriendo',
+            de: 'del arriendo',
+            estado: arriendoPorRevisar ? ('POR_CONFIRMAR' as const) : arriendo.estado,
+          },
+        ]),
+    ...servicios
+      .filter((s) => s.modo !== 'NO_HAY')
+      .map((s) => ({ ...textoServicio(s.servicio), estado: s.estado })),
   ].filter((x) => x.estado !== 'NO_LE_TOCA');
   const con = (estado: EstadoAlDia) => cosas.filter((x) => x.estado === estado);
-  const nombres = (lista: typeof cosas) => conMayuscula(enumerar(lista.map((x) => x.con)));
+  const nombres = (lista: typeof cosas) => enumerar(lista.map((x) => x.con));
 
   const faltan = con('FALTA');
   if (faltan.length > 0) {
-    const verbo = faltan.length === 1 ? 'falta' : 'faltan';
+    const soloLoQueNoSeVence = !tarde && faltan.length === 1 && faltan[0].con === 'el arriendo';
     return {
-      cifra: `${conMayuscula(verbo)} ${faltan.length} de ${cosas.length}`,
-      cuales: nombres(faltan),
-      frase: `En ${mes} ${verbo} ${faltan.length} ${faltan.length === 1 ? 'cosa' : 'cosas'}`,
-      tono: 'rojo',
+      texto:
+        faltan.length > COSAS_NOMBRADAS
+          ? `Faltan ${faltan.length} cosas`
+          : `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${nombres(faltan)}`,
+      tema: soloLoQueNoSeVence ? 'ambarSuave' : 'rojoSuave',
+      completo: false,
     };
   }
   const porConfirmar = con('POR_CONFIRMAR');
   if (porConfirmar.length > 0) {
     return {
-      cifra: `${porConfirmar.length} por confirmar`,
-      cuales: nombres(porConfirmar),
-      frase: `En ${mes} hay ${porConfirmar.length} por confirmar`,
-      tono: 'azul',
+      texto: rol === 'arrendador' ? `Te toca revisar ${nombres(porConfirmar)}` : `En revisión: ${nombres(porConfirmar)}`,
+      tema: 'azulSuave',
+      completo: false,
     };
   }
   const sinRecibo = con('SIN_RECIBO');
   if (sinRecibo.length > 0) {
     return {
-      cifra: `${sinRecibo.length} sin recibo`,
-      cuales: `Nadie ha subido el recibo ${enumerar(
-        serviciosDelTablero(alDia)
-          .filter((s) => s.estado === 'SIN_RECIBO')
-          .map((s) => textoServicio(s.servicio).de),
-      )}`,
-      frase: `En ${mes} hay ${sinRecibo.length} sin recibo`,
-      tono: 'apoyo',
+      texto: `Nadie ha subido el recibo ${enumerar(sinRecibo.map((x) => x.de))}`,
+      tema: 'gris',
+      completo: false,
     };
   }
-  if (cosas.length === 0) {
-    return { cifra: 'Nada por pagar', cuales: null, frase: `Nada en ${mes}`, tono: 'apoyo' };
-  }
+  if (noCoincide || cosas.length === 0) return { texto: null, tema: 'gris', completo: false };
   return cosas.every((x) => x.estado === 'PAGADO')
-    ? { cifra: 'Todo al día', cuales: null, frase: `${conMayuscula(mes)} está al día`, tono: 'verde' }
-    : { cifra: 'Por verificar', cuales: null, frase: `Mira cómo va ${mes}`, tono: 'apoyo' };
+    ? { texto: 'Todo está pagado', tema: 'menta', completo: true }
+    : { texto: 'Falta verificar algo', tema: 'gris', completo: false };
 }
 
 /** Lo que falta de los servicios, para su puerta: «Falta la luz». El arriendo va aparte. */

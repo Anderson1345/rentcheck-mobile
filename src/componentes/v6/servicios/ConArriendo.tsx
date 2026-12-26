@@ -2,6 +2,7 @@
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
 
+import type { EstadoContratoApi } from '../../../api/contratos';
 import type { ContratoInquilinoDetalle } from '../../../api/inquilino';
 import type { Rol } from '../../../api/servicios';
 import { useDetalleInquilino } from '../../../consultas/inquilino';
@@ -12,6 +13,7 @@ import { ContratoNoEncontrado } from '../../inquilino/PortalInquilino';
 export interface Arriendo {
   rol: Rol;
   contratoId: string;
+  estado: EstadoContratoApi;
   /** Primer nombre de la otra parte. */
   otra: string;
   /** «Apto 202». */
@@ -32,8 +34,7 @@ export type PantallaArriendo =
   | 'estado-cuenta'
   | 'partes'
   | 'reclamar'
-  | 'historia'
-  | 'cierre';
+  | 'historia';
 
 export const rutaArriendo = (
   { rol, contratoId }: Pick<Arriendo, 'rol' | 'contratoId'>,
@@ -43,6 +44,13 @@ export const rutaArriendo = (
   ({
     pathname: `/${rol === 'arrendador' ? 'contrato' : 'mi-contrato'}/[id]${pantalla ? `/${pantalla}` : ''}`,
     params: { id: contratoId, ...params },
+  }) as unknown as Href;
+
+/** La pantalla de un mes («AAAA-MM»). */
+export const rutaMes = (arriendo: Pick<Arriendo, 'rol' | 'contratoId'>, mes: string): Href =>
+  ({
+    pathname: `/${arriendo.rol === 'arrendador' ? 'contrato' : 'mi-contrato'}/[id]/mes/[periodo]`,
+    params: { id: arriendo.contratoId, periodo: mes },
   }) as unknown as Href;
 
 export function ConArriendo({
@@ -64,6 +72,7 @@ export function ConArriendo({
           children({
             rol,
             contratoId,
+            estado: c.estado,
             otra: primerNombre(c.inquilino.nombre),
             lugar: c.unidad.nombre,
             primerMes: (c.cuentas_desde ?? c.fecha_inicio).slice(0, 7),
@@ -86,6 +95,7 @@ export function ConArriendo({
         children({
           rol,
           contratoId,
+          estado: c.estado,
           otra: c.arrendador ? primerNombre(c.arrendador.nombre) : 'Tu arrendador',
           lugar: c.unidad?.nombre ?? '',
           primerMes: c.fecha_inicio.slice(0, 7),

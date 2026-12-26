@@ -1,6 +1,7 @@
-// «Cuéntale a Rodrigo» (v6, pantalla 144): lo que se pagó en efectivo, sin comprobante obligatorio y sin IA. No cuenta
+// Lo que se pagó en efectivo, sin comprobante obligatorio y sin IA: el valor, grande, y lo demás ya respondido. No cuenta
 // como pagado hasta que quien arrienda lo confirme.
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import type { PeriodoCuenta } from '../../../api/contratos';
 import { ErrorApi } from '../../../api/cliente';
@@ -24,9 +25,16 @@ import { SelectorComprobante } from '../../pagos/SelectorComprobante';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
-import { CampoCuando, type Cuando, fechaDeCuando, Persona, type Quien } from '../pagos/CamposDePago';
+import {
+  CampoCuando,
+  type Cuando,
+  fechaDeCuando,
+  Persona,
+  type Quien,
+} from '../pagos/CamposDePago';
 import { Grupo, Pantalla } from '../Pantalla';
-import { Apoyo, Cuerpo, Seccion } from '../Textos';
+import { RespuestaPuesta } from '../RespuestaPuesta';
+import { Cuerpo } from '../Textos';
 import { ComprobanteElegido } from './ComprobanteElegido';
 import { EfectivoPorConfirmar } from './EfectivoPorConfirmar';
 import { nombreDelMes, nombreOArrendador } from './formato';
@@ -148,8 +156,8 @@ export function ReportarEfectivo({
       testID="reportar-efectivo"
       cabecera={
         <CabeceraTitulo
-          titulo={`Cuéntale a ${nombreOArrendador(arrendador)}`}
-          bajada={`Pagaste ${mes} en efectivo`}
+          titulo={`¿Cuánto le diste a ${nombreOArrendador(arrendador)}?`}
+          bajada={periodos.length > 1 ? 'En efectivo' : `El arriendo de ${mes}`}
           onVolver={onVolver}
         />
       }
@@ -159,7 +167,6 @@ export function ReportarEfectivo({
           <Boton
             testID="enviar-efectivo"
             titulo={`Enviar a ${nombreOArrendador(arrendador)}`}
-            detalle="Falta que diga si la recibió"
             cargando={envio.enviando}
             tituloCargando="Enviando…"
             onPress={enviar}
@@ -167,22 +174,8 @@ export function ReportarEfectivo({
         </>
       }
     >
-      {periodos.length > 1 ? (
-        <Grupo>
-          <Seccion>¿Qué mes?</Seccion>
-          <MesesParaEscoger
-            periodos={periodos}
-            elegido={periodo.periodo}
-            onElegir={(clave) => {
-              setElegido(clave);
-              const nuevo = periodos.find((p) => p.periodo === clave);
-              if (nuevo && !montoEscrito) setMonto(montoSugerido(nuevo));
-              limpiar('monto');
-            }}
-          />
-        </Grupo>
-      ) : null}
       <CampoDinero
+        grande
         etiqueta="¿Cuánto le diste?"
         valorCentavos={monto}
         onCambio={(valor) => {
@@ -191,66 +184,98 @@ export function ReportarEfectivo({
           limpiar('monto');
         }}
         error={errores.monto}
-        ayuda={`De ${mes} faltan ${centavosAPesosTexto(montoSugerido(periodo))}`}
+        ayuda={
+          monto === montoSugerido(periodo)
+            ? undefined
+            : `De ${mes} faltan ${centavosAPesosTexto(montoSugerido(periodo))}`
+        }
       />
       {aviso ? <Cuerpo>{aviso === 'parcial' ? AVISO_PARCIAL : AVISO_MAYOR}</Cuerpo> : null}
-      <CampoCuando
-        accessibilityLabel="Cuándo le diste la plata"
-        cuando={cuando}
-        onCuando={(c) => {
-          setCuando(c);
-          limpiar('fecha');
-        }}
-        otroDia={otroDia}
-        onOtroDia={(f) => {
-          setOtroDia(f);
-          limpiar('fecha');
-        }}
-        hoy={hoy}
-        minimo={minimo}
-        error={errores.fecha}
-      />
-      <Persona
-        testID="a-quien"
-        pregunta="¿A quién se la diste?"
-        propia={`A ${nombreOArrendador(arrendador)}`}
-        otra="A otra persona"
-        elegida={quien}
-        onElegir={(q) => {
-          setQuien(q);
-          limpiar('quien');
-        }}
-        texto={otra}
-        onTexto={(t) => {
-          setOtra(t);
-          limpiar('quien');
-        }}
-        etiqueta="A quién se la diste"
-        error={errores.quien}
-      />
-      <Grupo>
-        <Seccion>¿Te dio un recibo de papel?</Seccion>
-        <Apoyo>Si te dio uno, ponle foto. Si no, envíalo así.</Apoyo>
-        {foto ? (
-          <>
-            <ComprobanteElegido comprobante={foto} leyendo={false} />
-            <Enlace
-              titulo={foto.type === 'application/pdf' ? 'Quitar el archivo' : 'Quitar la foto'}
-              deshabilitado={envio.enviando}
-              onPress={() => setFoto(null)}
-            />
-          </>
-        ) : (
-          <SelectorComprobante
-            valor={foto}
-            onCambio={(archivo) => {
-              setFoto(archivo);
-              envio.setError(null);
-            }}
-            deshabilitado={envio.enviando}
-          />
-        )}
-      </Grupo>
+      <View>
+        {periodos.length > 1 ? (
+          <RespuestaPuesta
+            testID="respuesta-mes"
+            pregunta="Es el pago de"
+            respuesta={nombreDelMes(periodo.periodo)}
+          >
+            {(cerrar) => (
+              <MesesParaEscoger
+                periodos={periodos}
+                elegido={periodo.periodo}
+                onElegir={(clave) => {
+                  setElegido(clave);
+                  const nuevo = periodos.find((p) => p.periodo === clave);
+                  if (nuevo && !montoEscrito) setMonto(montoSugerido(nuevo));
+                  limpiar('monto');
+                  cerrar();
+                }}
+              />
+            )}
+          </RespuestaPuesta>
+        ) : null}
+        <CampoCuando
+          pregunta="Se lo diste"
+          cuando={cuando}
+          onCuando={(c) => {
+            setCuando(c);
+            limpiar('fecha');
+          }}
+          otroDia={otroDia}
+          onOtroDia={(f) => {
+            setOtroDia(f);
+            limpiar('fecha');
+          }}
+          hoy={hoy}
+          minimo={minimo}
+          error={errores.fecha}
+        />
+        <Persona
+          testID="a-quien"
+          pregunta="Lo recibió"
+          propia={arrendador ?? 'Tu arrendador'}
+          elegida={quien}
+          onElegir={(q) => {
+            setQuien(q);
+            limpiar('quien');
+          }}
+          texto={otra}
+          onTexto={(t) => {
+            setOtra(t);
+            limpiar('quien');
+          }}
+          etiqueta="A quién se la diste"
+          error={errores.quien}
+        />
+        <RespuestaPuesta
+          testID="respuesta-papel"
+          pregunta="Recibo de papel"
+          respuesta={foto ? 'Sí, con foto' : 'No me dio'}
+          conListo
+          abierta={envio.error === FALTA_FOTO}
+        >
+          {() =>
+            foto ? (
+              <Grupo>
+                <ComprobanteElegido comprobante={foto} leyendo={false} />
+                <Enlace
+                  titulo={foto.type === 'application/pdf' ? 'Quitar el archivo' : 'Quitar la foto'}
+                  deshabilitado={envio.enviando}
+                  onPress={() => setFoto(null)}
+                />
+              </Grupo>
+            ) : (
+              <SelectorComprobante
+                valor={foto}
+                onCambio={(archivo) => {
+                  setFoto(archivo);
+                  envio.setError(null);
+                }}
+                deshabilitado={envio.enviando}
+              />
+            )
+          }
+        </RespuestaPuesta>
+      </View>
     </Pantalla>
   );
 }

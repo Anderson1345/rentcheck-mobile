@@ -1,0 +1,319 @@
+// El arriendo de un mes, para cada rol: cómo va, qué recibo o comprobante lo respalda y qué se puede hacer. El estado
+// y los montos son del servidor.
+import type { UseQueryResult } from '@tanstack/react-query';
+import { type Href, useRouter } from 'expo-router';
+
+import { ErrorApi } from '../../../api/cliente';
+import type { PeriodoCuenta } from '../../../api/contratos';
+import type { PagoRespuesta } from '../../../api/pagos';
+import type { PagoConReciboVista } from '../../../api/recibos';
+import type { AlDia } from '../../../api/servicios';
+import { useEstadoCuenta } from '../../../consultas/contratos';
+import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
+import { useEstadoCuentaInquilino } from '../../../consultas/inquilino';
+import { useMisPagos, usePagosDeContrato } from '../../../consultas/pagos';
+import { useRecibosDeContrato, useRecibosInquilino } from '../../../consultas/recibos';
+import { rutaCobrar } from '../../../inicio/cola';
+import {
+  efectivoPorConfirmar,
+  pagoEnDesacuerdo,
+  pagosDelMes,
+} from '../../../inquilino/mesQueManda';
+import { nombreDelMes } from '../../../panel/presentacion';
+import { diaDePeriodo, periodosReportables, textoMotivoRechazo } from '../../../pagos/reglas';
+import { esperaRespuesta, esSaldoAnterior, situacionDe } from '../../../pagos/situacion';
+import { centavosAPesosTexto } from '../../../utilidades/dinero';
+import { hoyBogota } from '../../../utilidades/fechas';
+import { diaYMes } from '../inquilino/formato';
+import type { TonoV6 } from '../Listas';
+import type { Arriendo } from '../servicios/ConArriendo';
+import { Tira } from '../Tira';
+
+type ArriendoAlDia = AlDia['arriendo'];
+
+/** Lo que hay que saber del arriendo de ese mes, venga de donde venga. */
+export interface ArriendoDelMes {
+  isPending: boolean;
+  /** La falla que no deja decir cómo va. */
+  error: unknown;
+  /** Lo que no se pudo traer: el mes se ve igual, y se dice. */
+  falla: { que: string; error: unknown } | null;
+  /** Está pagado y su recibo no aparece. */
+  sinRecibo: boolean;
+  /** `null`: el estado de cuenta no tiene ese mes. */
+  periodo: PeriodoCuenta | null;
+  reintentar: () => Promise<unknown>;
+  /** El comprobante o el efectivo que espera una respuesta. */
+  porRevisar: PagoRespuesta | null;
+  /** El pago en el que no coinciden. */
+  noCoincide: PagoRespuesta | null;
+  /** Debe y ya se pasó la fecha. */
+  vencido: boolean;
+  recibos: readonly { id: string; valor: string; abrir: () => void }[];
+  abrirPago: (id: string) => void;
+  /** Lo que toca hacer con el arriendo de ese mes. `null`: nada. */
+  accion: { testID: string; titulo: string; icono?: 'camara'; onPress: () => void } | null;
+  /** Quien arrienda puede anotar lo que ya le pagaron de ese mes. */
+  anotar: (() => void) | null;
+  /** Lo que alguien dijo de ese mes y espera. */
+  avisos: React.ReactNode;
+}
+
+const DEBE: readonly PeriodoCuenta['estado'][] = ['VENCIDO', 'PARCIAL'];
+const delMes = (periodos: readonly PeriodoCuenta[] | undefined, mes: string) =>
+  periodos?.find((p) => p.periodo.slice(0, 7) === mes) ?? null;
+/** Un abono al saldo de antes trae un período, pero no es de ningún mes. */
+const recibosDe = (recibos: readonly PagoConReciboVista[] | undefined, mes: string) =>
+  (recibos ?? []).filter((r) => r.periodo.slice(0, 7) === mes && !esSaldoAnterior(r));
+
+type Consulta = Pick<UseQueryResult, 'isLoadingError' | 'error'>;
+function loQueFallo(pagos: readonly Consulta[], recibos: Consulta): ArriendoDelMes['falla'] {
+  const dePagos = pagos.find((c) => c.isLoadingError);
+  if (dePagos) return { que: 'los pagos de este mes', error: dePagos.error };
+  return recibos.isLoadingError ? { que: 'el recibo de este mes', error: recibos.error } : null;
+}
+const noTieneRecibo = (
+  periodo: PeriodoCuenta | null,
+  recibos: { data?: readonly PagoConReciboVista[] },
+  mes: string,
+) =>
+  periodo?.estado === 'PAGADO' &&
+  recibos.data !== undefined &&
+  recibosDe(recibos.data, mes).length === 0;
+
+function NoCoinciden({ mes, onPress }: { mes: string; onPress: () => void }) {
+  return (
+    <Tira
+      testID="mes-no-coincide"
+      fondo="azulSuave"
+      dibujo="balanza"
+      titulo={`No coinciden en un pago de ${nombreDelMes(mes)}`}
+      dato="Mira las dos versiones"
+      onPress={onPress}
+    />
+  );
+}
+
+/** Un contrato que ya no está manda sobre lo guardado. */
+const noExiste = (error: unknown) => error instanceof ErrorApi && error.status === 404;
+
+export function useArriendoDeQuienArrienda({ contratoId }: Arriendo, mes: string): ArriendoDelMes {
+  const router = useRouter();
+  const cuenta = useEstadoCuenta(contratoId);
+  const periodo = noExiste(cuenta.error) ? null : delMes(cuenta.data?.periodos, mes);
+  const conAprobado = (periodo?.montoAprobadoCentavos ?? 0) > 0;
+  const pendientes = usePagosDeContrato(
+    contratoId,
+    'PENDIENTE',
+    periodo !== null && periodo.estado !== 'PAGADO',
+  );
+  const aprobados = usePagosDeContrato(contratoId, 'APROBADO', conAprobado);
+  const recibos = useRecibosDeContrato(contratoId, conAprobado);
+  useRefrescarAlEnfocar(cuenta);
+
+  const esDelMes = (p: PagoRespuesta) => p.periodo.slice(0, 7) === mes && !esSaldoAnterior(p);
+  const porRevisar = pendientes.data?.find((p) => p.estado === 'PENDIENTE' && esDelMes(p)) ?? null;
+  const noCoincide =
+    aprobados.data?.find((p) => esDelMes(p) && situacionDe(p) === 'EN_DESACUERDO') ?? null;
+  const vencido = periodo !== null && DEBE.includes(periodo.estado);
+  const abrirPago = (id: string) => router.push({ pathname: '/pago/[id]', params: { id } });
+  const anotar = () =>
+    router.push({
+      pathname: '/me-pago',
+      params: { contratoId, periodo: `${mes}-01` },
+    } as unknown as Href);
+  return {
+    // Hasta saber si hay un pago por revisar o en desacuerdo no se ofrece cobrar.
+    isPending: cuenta.isPending || pendientes.isLoading || aprobados.isLoading,
+    error: cuenta.data === undefined || noExiste(cuenta.error) ? cuenta.error : null,
+    falla: loQueFallo([pendientes, aprobados], recibos),
+    sinRecibo: noTieneRecibo(periodo, recibos, mes),
+    periodo,
+    reintentar: () =>
+      Promise.all([
+        cuenta.refetch(),
+        ...(pendientes.isLoadingError ? [pendientes.refetch()] : []),
+        ...(conAprobado ? [recibos.refetch(), aprobados.refetch()] : []),
+      ]),
+    porRevisar,
+    noCoincide,
+    vencido,
+    recibos: recibosDe(recibos.data, mes).map((r) => ({
+      id: r.pago_id,
+      valor: centavosAPesosTexto(r.monto_centavos),
+      abrir: () =>
+        router.push({
+          pathname: '/pago/[id]/recibo',
+          params: { id: r.pago_id },
+        } as unknown as Href),
+    })),
+    abrirPago,
+    accion: porRevisar
+      ? {
+          testID: 'revisar-pago',
+          titulo: 'Revisar el pago',
+          onPress: () => abrirPago(porRevisar.id),
+        }
+      : vencido && !noCoincide
+        ? {
+            testID: 'cobrar-arriendo',
+            titulo: 'Cobrar',
+            onPress: () => router.push(rutaCobrar(contratoId)),
+          }
+        : null,
+    anotar:
+      periodo !== null && periodo.estado !== 'PAGADO' && !porRevisar && !noCoincide ? anotar : null,
+    avisos: noCoincide ? <NoCoinciden mes={mes} onPress={() => abrirPago(noCoincide.id)} /> : null,
+  };
+}
+
+export function useArriendoDeQuienVive(
+  { contratoId, estado }: Arriendo,
+  mes: string,
+): ArriendoDelMes {
+  const router = useRouter();
+  const cuenta = useEstadoCuentaInquilino(contratoId);
+  const periodo = noExiste(cuenta.error) ? null : delMes(cuenta.data?.periodos, mes);
+  const pagos = useMisPagos(contratoId, periodo !== null);
+  const conAprobado = (periodo?.montoAprobadoCentavos ?? 0) > 0;
+  const recibos = useRecibosInquilino(contratoId, conAprobado);
+  useRefrescarAlEnfocar(cuenta);
+
+  const suyos = periodo ? pagosDelMes(pagos.data ?? [], periodo.periodo) : [];
+  const porRevisar =
+    periodo?.estado === 'PAGADO'
+      ? null
+      : (efectivoPorConfirmar(suyos) ?? suyos.find((p) => p.estado === 'PENDIENTE') ?? null);
+  const noCoincide = pagoEnDesacuerdo(suyos);
+  const porResponder = suyos.find(esperaRespuesta);
+  const rechazado =
+    !noCoincide && periodo?.estado !== 'PAGADO' && suyos[0]?.estado === 'RECHAZADO'
+      ? suyos[0]
+      : null;
+  const motivo = rechazado
+    ? textoMotivoRechazo(rechazado.motivo_rechazo, rechazado.mensaje_rechazo)
+    : null;
+  const abrirPago = (id: string) =>
+    router.push({ pathname: '/enviado/[id]', params: { id, contratoId } } as unknown as Href);
+  const puedePagar =
+    periodo !== null &&
+    periodo.estado !== 'EN_REVISION' &&
+    periodosReportables([periodo], estado).length > 0 &&
+    !porRevisar;
+  return {
+    isPending: cuenta.isPending || pagos.isLoading,
+    error: cuenta.data === undefined || noExiste(cuenta.error) ? cuenta.error : null,
+    falla: loQueFallo([pagos], recibos),
+    sinRecibo: noTieneRecibo(periodo, recibos, mes),
+    periodo,
+    reintentar: () =>
+      Promise.all([
+        cuenta.refetch(),
+        pagos.refetch(),
+        ...(conAprobado ? [recibos.refetch()] : []),
+      ]),
+    porRevisar,
+    noCoincide,
+    vencido: periodo !== null && DEBE.includes(periodo.estado),
+    recibos: recibosDe(recibos.data, mes).map((r) => ({
+      id: r.pago_id,
+      valor: centavosAPesosTexto(r.monto_centavos),
+      abrir: () =>
+        router.push({
+          pathname: '/mi-contrato/[id]/recibo',
+          params: { id: contratoId, pagoId: r.pago_id },
+        } as unknown as Href),
+    })),
+    abrirPago,
+    accion: puedePagar
+      ? {
+          testID: 'pagar-arriendo',
+          titulo: `Pagar ${nombreDelMes(mes)}`,
+          onPress: () =>
+            router.push({
+              pathname: '/como-pagar',
+              params: { contratoId, periodo: diaDePeriodo(periodo.periodo) },
+            } as unknown as Href),
+        }
+      : null,
+    anotar: null,
+    avisos: (
+      <>
+        {noCoincide ? <NoCoinciden mes={mes} onPress={() => abrirPago(noCoincide.id)} /> : null}
+        {porResponder ? (
+          <Tira
+            testID="mes-por-responder"
+            fondo="azulSuave"
+            dibujo="billetes"
+            titulo="Te anotaron este pago"
+            dato="Di si está bien"
+            tono="azul"
+            onPress={() => abrirPago(porResponder.id)}
+          />
+        ) : null}
+        {rechazado ? (
+          <Tira
+            testID="mes-no-aprobado"
+            dibujo="calendario_x"
+            titulo="No aprobaron tu último envío"
+            dato={motivo?.motivo ?? motivo?.mensaje ?? 'Mira qué pasó'}
+            tono="rojo"
+            onPress={() => abrirPago(rechazado.id)}
+          />
+        ) : null}
+      </>
+    ),
+  };
+}
+
+/** Lo mismo que «al día», armado con el estado de cuenta: para un servidor que todavía no tiene el mes por servicios. */
+export function arriendoDePeriodo(p: PeriodoCuenta): ArriendoAlDia {
+  return {
+    estado:
+      p.estado === 'PAGADO' ? 'PAGADO' : p.estado === 'EN_REVISION' ? 'POR_CONFIRMAR' : 'FALTA',
+    valor_centavos: p.canonVigenteCentavos,
+    pagado_centavos: p.montoAprobadoCentavos,
+    vence: p.fechaLimite,
+    dicho_por: null,
+    con_comprobante: false,
+  };
+}
+
+/** Cómo va, debajo del valor. */
+export function comoVaElArriendo(
+  a: ArriendoAlDia,
+  {
+    porRevisar,
+    noCoincide,
+    vencido,
+  }: Pick<ArriendoDelMes, 'porRevisar' | 'noCoincide' | 'vencido'>,
+  { rol, pagadoEl }: { rol: Arriendo['rol']; pagadoEl?: string },
+): { dato: string; tono: TonoV6 } {
+  if (noCoincide) return { dato: 'No coinciden', tono: 'apoyo' };
+  if (porRevisar || a.estado === 'POR_CONFIRMAR') {
+    return { dato: rol === 'arrendador' ? 'Por revisar' : 'En revisión', tono: 'azul' };
+  }
+  switch (a.estado) {
+    case 'PAGADO':
+      return { dato: pagadoEl ? `Pagado el ${diaYMes(pagadoEl)}` : 'Pagado', tono: 'verde' };
+    case 'FALTA': {
+      const falta = (a.valor_centavos ?? 0) - a.pagado_centavos;
+      const tarde = vencido || (a.vence !== null && a.vence.slice(0, 10) < hoyBogota());
+      const tono = tarde ? 'rojo' : 'apoyo';
+      if (a.pagado_centavos > 0 && falta > 0) {
+        return {
+          dato: `Van ${centavosAPesosTexto(a.pagado_centavos)}. Faltan ${centavosAPesosTexto(falta)}`,
+          tono,
+        };
+      }
+      if (a.vence === null) return { dato: 'Falta', tono };
+      return tarde
+        ? { dato: `Falta. Era hasta el ${diaYMes(a.vence)}`, tono }
+        : { dato: `Hasta el ${diaYMes(a.vence)}`, tono };
+    }
+    case 'NO_LE_TOCA':
+      return { dato: 'Ese mes no se cobraba', tono: 'apoyo' };
+    default:
+      return { dato: 'Por verificar', tono: 'apoyo' };
+  }
+}

@@ -48,9 +48,13 @@ const PARAMS = {
   fotoId: 'f1',
   servicio: 'AGUA',
   mes: '2026-09',
+  periodo: '2026-09',
   momento: 'pagos',
   accion: 'subir',
 };
+
+/** Con su mes, un enlace viejo va derecho a esa pantalla: aquí se abre sin él, que es cuando pregunta. */
+const SIN_MES = /\/(al-dia|cierre)$/;
 
 const que = (raiz: ReactTestRenderer) => {
   const textos = textosDe(raiz);
@@ -80,7 +84,7 @@ function abrir(ruta: string) {
     grupo: rol === 'arrendador' ? LayoutArrendador : LayoutInquilino,
     nombre: ruta.replace(/^\([a-z]+\)\//, ''),
     pantalla: <Pantalla />,
-    params: PARAMS,
+    params: SIN_MES.test(ruta) ? { id: PARAMS.id } : PARAMS,
   });
 }
 

@@ -50,11 +50,12 @@ export function useRecibo(pagoId: string, habilitada: boolean) {
 }
 
 /** Los pagos aprobados de un contrato con su recibo, en una sola petición (arrendador, G-13). */
-export function useRecibosDeContrato(contratoId: string) {
+export function useRecibosDeContrato(contratoId: string, habilitada = true) {
   return useQuery({
     queryKey: clavesRecibos.recibosDeContrato(contratoId),
     queryFn: async () => (await listarRecibosDeContrato(contratoId)).map(sinUrlPagoConRecibo),
     staleTime: STALE_TIME_DOCUMENTOS_MS,
+    enabled: habilitada,
   });
 }
 
@@ -88,11 +89,12 @@ export function usePazYSalvoInquilino(contratoId: string) {
 }
 
 /** Pagos aprobados del contrato con su recibo (o null), del más reciente al más antiguo. */
-export function useRecibosInquilino(contratoId: string) {
+export function useRecibosInquilino(contratoId: string, habilitada = true) {
   return useQuery({
     queryKey: clavesRecibos.recibosInquilino(contratoId),
     queryFn: async () => (await listarRecibos(contratoId)).map(sinUrlPagoConRecibo),
     staleTime: STALE_TIME_CONTRATOS_MS,
+    enabled: habilitada,
   });
 }
 

@@ -40,7 +40,7 @@ import { formatearFechaLarga } from '@/utilidades/fechas';
 // dice «Generando recibo…» y si falla, el papel sale sin número y con «Reintentar». La URL firmada del PDF nunca se
 // guarda: «Enviar o descargar» vuelve a pedir el recibo justo antes.
 export default function ReciboDelPago() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, enviar } = useLocalSearchParams<{ id: string; enviar?: string }>();
   const router = useRouter();
   const volver = useVolver('/pagos-arrendador');
   const { usuario } = useSesion();
@@ -51,7 +51,8 @@ export default function ReciboDelPago() {
   const { data: recibo, error, refetch } = consulta;
   const refrescarPago = consultaPago.refetch;
   const descarga = useDescarga();
-  const [conEnlace, setConEnlace] = useState(false);
+  // Recién anotado: llega a enviarlo. El enlace se crea cuando la persona lo pide.
+  const [conEnlace, setConEnlace] = useState(enviar === '1');
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'peligro'; texto: string } | null>(null);
 
   useEffect(() => {

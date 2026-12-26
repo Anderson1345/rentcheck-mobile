@@ -13,7 +13,16 @@ import { crearToken } from '../pruebas/crearToken';
 import { cuentaDelMes, desacuerdoEjemplo, pagoEjemplo } from '../pruebas/datosPagos';
 import { panelEjemplo } from '../pruebas/datosPanel';
 import { navegacion } from '../pruebas/navegacion';
-import { escribirEn, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import {
+  cambiar,
+  campoDe,
+  escribirEn,
+  hayBoton,
+  pulsar,
+  renderizarPantalla,
+  respuestaDe,
+  textosDe,
+} from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
 import type { DatosSesion } from '../sesion/tipos';
@@ -105,18 +114,29 @@ describe('Ya me pagó', () => {
     );
     const { raiz } = await montar(<MePago />);
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['¿Qué te pagó Camilo?', 'Faltan $600.000 de agosto']),
+      expect.arrayContaining(['¿Cuánto te dio Camilo?', 'Es el pago de', 'Agosto']),
     );
+    expect(campoDe(raiz, '¿Cuánto te dio?')?.props.value).toBe('600.000');
+    // Lo que se va a anotar se ve antes, puesto; cómo pagó no se supone.
+    expect(respuestaDe(raiz, 'Es el pago de')).toBe('Agosto');
+    expect(respuestaDe(raiz, 'Te lo dio')).toBe('Hoy');
+    expect(respuestaDe(raiz, 'Te pagó')).toBeUndefined();
     // Lo que no es efectivo no pregunta quién entregó ni quién recibió.
     await tocar(raiz, 'medio-TRANSFERENCIA');
-    expect(textosDe(raiz)).not.toContain('¿Quién te entregó la plata?');
+    expect(textosDe(raiz)).not.toContain('Te lo entregó');
+    await cambiar(raiz, 'Te pagó');
     await tocar(raiz, 'medio-EFECTIVO');
+    expect(respuestaDe(raiz, 'Te lo entregó')).toBe('Camilo');
+    expect(respuestaDe(raiz, 'Lo recibió')).toBe('Yo');
+    await cambiar(raiz, 'Te lo entregó');
     await tocar(raiz, 'entrego-OTRA');
     await pulsar(raiz, 'Anotar el pago');
     expect(servidor.hechas(NOTA_ANOTAR)).toHaveLength(0);
     expect(textosDe(raiz)).toContain('Escribe quién te la entregó.');
     await escribirEn(raiz, 'Quién la entregó', ' Rosa Pardo ');
+    await cambiar(raiz, 'Te lo dio');
     await tocar(raiz, 'cuando-AYER');
+    expect(respuestaDe(raiz, 'Te lo dio')).toBe('Ayer');
     await pulsar(raiz, 'Anotar el pago');
 
     const [llamada] = servidor.hechas(NOTA_ANOTAR);
@@ -129,10 +149,15 @@ describe('Ya me pagó', () => {
     });
     expect(llamada.encabezados?.['Idempotency-Key']).toMatch(/^[A-Za-z0-9_-]{32,64}$/);
     expect(textosDe(raiz)).toContain('Agosto quedó pagado');
-    await pulsar(raiz, 'Ver y enviar el recibo');
-    expect(navegacion.replace).toHaveBeenCalledWith({
+    await pulsar(raiz, 'Ver el recibo');
+    expect(navegacion.replace).toHaveBeenLastCalledWith({
       pathname: '/pago/[id]/recibo',
       params: { id: 'p9' },
+    });
+    await pulsar(raiz, 'Enviarle el recibo');
+    expect(navegacion.replace).toHaveBeenLastCalledWith({
+      pathname: '/pago/[id]/recibo',
+      params: { id: 'p9', enviar: '1' },
     });
   });
 
@@ -163,6 +188,7 @@ describe('Ya me pagó', () => {
     servidor.cuando(NOTA_ANOTAR, new ErrorTimeout());
     const { raiz } = await montar(<MePago />);
     await tocar(raiz, 'medio-EFECTIVO');
+    await cambiar(raiz, 'Lo recibió');
     await tocar(raiz, 'recibio-OTRA');
     await escribirEn(raiz, 'Quién la recibió', 'Pedro');
     await pulsar(raiz, 'Anotar el pago');
@@ -230,7 +256,8 @@ describe('Ya me pagó', () => {
       })
       .cuando(NOTA_ANOTAR, pagoEjemplo('p9', { estado: 'APROBADO', concepto: 'SALDO_ANTERIOR' }));
     const { raiz } = await montar(<MePago />);
-    expect(textosDe(raiz)).toContain('Faltan $700.000 del saldo de antes');
+    expect(respuestaDe(raiz, 'Es el pago de')).toBe('Saldo de antes');
+    expect(campoDe(raiz, '¿Cuánto te dio?')?.props.value).toBe('700.000');
     await tocar(raiz, 'medio-TRANSFERENCIA');
     await pulsar(raiz, 'Anotar el pago');
     expect(servidor.hechas(NOTA_ANOTAR)[0].cuerpo).toEqual({
@@ -247,7 +274,8 @@ describe('Ya me pagó', () => {
     await tocar(raiz, 'medio-EFECTIVO');
     await pulsar(raiz, 'Anotar el pago');
     expect(textosDe(raiz)).toContain(MENSAJE_AUN_NO_DISPONIBLE);
-    expect(textosDe(raiz)).toContain('¿Quién te entregó la plata?');
+    expect(respuestaDe(raiz, 'Te pagó')).toBe('En efectivo');
+    expect(campoDe(raiz, '¿Cuánto te dio?')?.props.value).toBe('600.000');
   });
 
   it('desde Pagos, primero se escoge quién', async () => {
@@ -259,9 +287,9 @@ describe('Ya me pagó', () => {
     const { raiz } = await montar(<MePago />);
     expect(textosDe(raiz)).toContain('¿Quién te pagó?');
     expect(textosDe(raiz)).not.toContain('Laura Díaz');
-    await tocar(raiz, 'quien-pago');
+    await tocar(raiz, 'cara-c1');
     await espera();
-    expect(textosDe(raiz)).toContain('¿Qué te pagó Camilo?');
+    expect(textosDe(raiz)).toContain('¿Cuánto te dio Camilo?');
   });
 });
 
@@ -533,10 +561,10 @@ describe('Las listas', () => {
         },
       });
     const { raiz } = await montar(<PagosArrendador />);
-    expect(textosDe(raiz)).toContain('Camilo pagó en efectivo');
-    await pulsar(raiz, 'Apto 302: un pago');
+    expect(textosDe(raiz)).toContain('Tienes 1 pago por revisar');
+    await pulsar(raiz, 'Apto 302: no coinciden en un pago');
     expect(navegacion.push).toHaveBeenLastCalledWith({ pathname: '/pago/[id]', params: { id: 'p5' } });
-    await pulsar(raiz, 'Ya me pagaron');
+    await pulsar(raiz, 'Anotar un pago');
     expect(navegacion.push).toHaveBeenLastCalledWith('/me-pago');
   });
 

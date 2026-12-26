@@ -110,11 +110,11 @@ describe('se cae a mitad de uso', () => {
   it('los datos se quedan, una barra lo dice una vez y se va sola al volver', async () => {
     const { raiz, cliente } = await abrirApp(DESTINOS.pagosArrendador, { despierto: true });
     await pasar(1);
-    expect(textosDe(raiz)).toContain('Zoe Paz');
+    expect(textosDe(raiz)).toContain('Zoe');
     borde.caer(502);
     await act(async () => void cliente.invalidateQueries({ queryKey: clavesContratos.todos }));
     await pasar(10);
-    expect(textosDe(raiz)).toContain('Zoe Paz');
+    expect(textosDe(raiz)).toContain('Zoe');
     expect({ barras: hay(raiz, 'barra-conectando'), mensajes: veces(raiz, CONECTANDO) }).toEqual({
       barras: 1,
       mensajes: 1,
@@ -247,7 +247,7 @@ describe('no vuelve en 2 minutos', () => {
     borde.caer('sin-red');
     await act(async () => void cliente.invalidateQueries({ queryKey: clavesContratos.todos }));
     await pasar(130);
-    expect(textosDe(raiz)).toContain('Zoe Paz');
+    expect(textosDe(raiz)).toContain('Zoe');
     expect({ barras: hay(raiz, 'barra-sin-conexion'), botones: veces(raiz, 'Probar otra vez') }).toEqual({
       barras: 1,
       botones: 1,
@@ -279,7 +279,7 @@ describe('con el servidor despierto', () => {
     ['contratos', 4],
     ['cuentaArrendador', 3],
     ['miPanel', 8],
-    ['misPagos', 6],
+    ['misPagos', 5],
     ['arreglos', 3],
     ['cuentaInquilino', 3],
   ] as const)('%s: %d peticiones, sin preguntar ni esperar', async (destino, cuantas) => {

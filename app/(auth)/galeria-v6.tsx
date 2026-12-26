@@ -11,7 +11,6 @@ import { BotonDoble, Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { BarraInferior } from '@/componentes/v6/BarraInferior';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraCifra, CabeceraLugar, CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { PapelCierre } from '@/componentes/v6/Cierre';
 import { Contador } from '@/componentes/v6/Contador';
 import { DIBUJOS, type NombreDibujo } from '@/componentes/v6/dibujos';
 import { Dibujo } from '@/componentes/v6/Dibujo';
@@ -40,7 +39,6 @@ import { PuertaAncha, Puertas } from '@/componentes/v6/Puertas';
 import { RespuestaPuesta } from '@/componentes/v6/RespuestaPuesta';
 import { Tira } from '@/componentes/v6/Tira';
 import { VerMas } from '@/componentes/v6/VerMas';
-import { Tablero } from '@/componentes/v6/Tablero';
 import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { tipografiaV6, v6 } from '@/tema';
 
@@ -304,18 +302,6 @@ function Piezas() {
       </Grupo>
 
       <Grupo>
-        <Seccion>Todo al día</Seccion>
-        <Tablero
-          casillas={[
-            { clave: 'arriendo', dibujo: 'casa', nombre: 'Arriendo', valor: '$1.250.000', estado: 'Pagado', tono: 'verde', onPress: tocar },
-            { clave: 'luz', dibujo: 'bombillo', nombre: 'Luz', valor: '$84.300', estado: 'Falta', tono: 'rojo', onPress: tocar },
-            { clave: 'gas', dibujo: 'gas', nombre: 'Gas', valor: '$38.200', estado: 'Por confirmar', tono: 'azul', onPress: tocar },
-            { clave: 'internet', dibujo: 'internet', nombre: 'Internet', valor: 'Va en el arriendo', estado: 'No le toca', tono: 'gris' },
-          ]}
-        />
-      </Grupo>
-
-      <Grupo>
         <Seccion>Dos versiones</Seccion>
         <DosVersiones
           papeles={[
@@ -343,10 +329,6 @@ function Piezas() {
         <Seccion>Historia y cierre</Seccion>
         <EntradaDeHistoria dibujo="recibo" cuando="3 de noviembre" titulo="Pagó noviembre" detalle="$1.250.000" onPress={tocar} />
         <EntradaDeHistoria dibujo="contrato" cuando="1 de enero" titulo="Empezó el arriendo" ultima />
-        <PapelCierre
-          renglones={[{ clave: 'arriendo', dibujo: 'casa', nombre: 'Arriendo', valor: '$1.250.000' }]}
-          sello="Todo pagado"
-        />
       </Grupo>
 
       <Grupo>

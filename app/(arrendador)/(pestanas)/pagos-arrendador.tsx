@@ -2,31 +2,39 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { Enlace } from '@/componentes/v6/Acciones';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Boton } from '@/componentes/v6/Boton';
-import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { Fila } from '@/componentes/v6/Listas';
-import { MesAMes } from '@/componentes/v6/pagos/MesAMes';
-import { NoCoinciden } from '@/componentes/v6/pagos/NoCoinciden';
-import { PartesPorAtender } from '@/componentes/v6/reparto/PartesPorAtender';
-import { ServiciosPorConfirmar } from '@/componentes/v6/servicios/PorConfirmar';
-import { PorRevisar } from '@/componentes/v6/pagos/PorRevisar';
+import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { Fachada } from '@/componentes/v6/Escena';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { pisosDePagos, ventanasDePisos } from '@/componentes/v6/pagos/pisos';
+import { PorAtender } from '@/componentes/v6/pagos/PorAtender';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Seccion } from '@/componentes/v6/Textos';
+import { Puertas } from '@/componentes/v6/Puertas';
+import { Apoyo } from '@/componentes/v6/Textos';
+import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePagos } from '@/consultas/pagos';
 import { usePanelArrendador } from '@/consultas/panel';
+import { textoTope } from '@/inicio/cobrar';
 import { plural } from '@/panel/presentacion';
-import { centavosAPesosTexto } from '@/utilidades/dinero';
 
-// Pagos del arrendador (v6, pantalla 14), sin pestañas internas: cuánto le deben, lo que le toca revisar, cómo va
-// cada persona mes a mes y, al final, lo recibido y lo que no aprobó. El total y los conteos son del Panel.
+/** Con más personas que esto, las demás quedan detrás de «Ver a todos». Quien debe siempre se ve. */
+const PERSONAS_A_LA_VISTA = 12;
+
+// Pagos: el edificio con una ventana por persona. Primero quien debe, después lo que está por revisar y al final quien
+// está al día. Los conteos son del Panel; el total que deben está en «Lo que has recibido». Nada se pide por persona.
 export default function PagosArrendador() {
   const router = useRouter();
   const cliente = useQueryClient();
   const consulta = usePanelArrendador();
   const porRevisar = usePagos('PENDIENTE');
+  const contratos = useContratos();
   const [refrescando, setRefrescando] = useState(false);
+  const [todos, setTodos] = useState(false);
   const { data: panel } = consulta;
   useRefrescarAlEnfocar(consulta);
 
@@ -43,66 +51,117 @@ export default function PagosArrendador() {
     }
   }
 
+  const { atentos, alDia } = pisosDePagos(contratos.data ?? [], panel, porRevisar.data);
+  const personas = [...atentos, ...alDia];
+  const visibles = todos ? personas : personas.filter((p, i) => p.debe || i < PERSONAS_A_LA_VISTA);
+  const listas = contratos.data !== undefined;
   const debe = panel?.mora.contratos ?? 0;
-  return (
-    <Pantalla
-      enPestana
-      refrescando={refrescando}
-      onRefrescar={() => void arrastrar()}
-      cabecera={
-        panel && debe > 0 ? (
-          <CabeceraCifra
-            raiz="Pagos"
-            frase="Te deben"
-            cifra={centavosAPesosTexto(panel.mora.total_centavos)}
-            explicacion={`En ${debe} ${plural(debe, 'arriendo atrasado', 'arriendos atrasados')}`}
-          />
-        ) : panel && panel.ocupacion.ocupadas > 0 ? (
-          <CabeceraTitulo raiz="Pagos" titulo="Nadie te debe" />
-        ) : (
-          <CabeceraTitulo titulo="Pagos" />
-        )
-      }
-    >
+  const revisar = porRevisar.data?.length ?? 0;
+  const tope = panel ? textoTope(panel.mora.contratos, panel.morosos.length) : null;
+  const marco = {
+    enPestana: true,
+    refrescando,
+    onRefrescar: () => void arrastrar(),
+  };
+
+  const cuerpo = (
+    <>
       <AvisoSinConexion hayDatos={porRevisar.data !== undefined || panel !== undefined} />
-      <PorRevisar consulta={porRevisar} />
-      <NoCoinciden desacuerdos={panel?.pendientes.desacuerdos_abiertos} />
-      <ServiciosPorConfirmar servicios={panel?.pendientes.servicios_por_confirmar} />
-      <PartesPorAtender pendientes={panel?.pendientes} />
-      {panel && panel.ocupacion.ocupadas > 0 ? (
-        <Boton
-          testID="ya-me-pagaron"
-          variante="secundario"
-          titulo="Ya me pagaron"
-          detalle="Anotas el pago y sale el recibo"
-          onPress={() => router.push('/me-pago' as Href)}
+      {listas ? null : contratos.isPending ? (
+        <Esqueleto filas={4} />
+      ) : (
+        <ErrorConReintento
+          que="tus contratos"
+          error={contratos.error}
+          onReintentar={() => void contratos.refetch()}
+        />
+      )}
+      {porRevisar.data === undefined && !porRevisar.isPending ? (
+        <ErrorConReintento
+          que="los pagos por revisar"
+          error={porRevisar.error}
+          onReintentar={() => void porRevisar.refetch()}
         />
       ) : null}
-      <MesAMes panel={panel} porRevisar={porRevisar.data} />
-      <Grupo>
-        <Seccion>Más</Seccion>
-        <Fila
-          dibujo="grafica"
-          titulo="Lo que has recibido"
-          detalle={
-            panel ? `${centavosAPesosTexto(panel.anio.total_actual_centavos)} este año` : undefined
+      {tope || visibles.length < personas.length ? (
+        <Grupo>
+          {tope ? <Apoyo>{tope}</Apoyo> : null}
+          {visibles.length < personas.length ? (
+            <Enlace
+              testID="ver-a-todos"
+              titulo={`Ver a todos (${personas.length})`}
+              onPress={() => setTodos(true)}
+            />
+          ) : null}
+        </Grupo>
+      ) : null}
+      {listas && personas.length === 0 ? (
+        <EstadoVacio
+          dibujo="contrato"
+          titulo="No hay contratos activos"
+          detalle="Cuando tengas uno, verás aquí cómo va el pago de cada persona."
+        />
+      ) : (
+        <Boton
+          testID="anotar-un-pago"
+          icono="mas"
+          titulo="Anotar un pago"
+          onPress={() => router.push('/me-pago' as Href)}
+        />
+      )}
+      <PorAtender pendientes={panel?.pendientes} />
+      <Puertas
+        puertas={[
+          {
+            clave: 'recibido',
+            titulo: 'Lo que has recibido',
+            dibujo: 'grafica',
+            onPress: () => router.push('/ingresos'),
+          },
+        ]}
+      />
+    </>
+  );
+
+  if (!listas || personas.length === 0) {
+    return (
+      <Pantalla {...marco} cabecera={<CabeceraTitulo titulo="Pagos" />}>
+        {cuerpo}
+      </Pantalla>
+    );
+  }
+  return (
+    <Pantalla
+      {...marco}
+      cabecera={
+        <CabeceraMomento
+          tema="cielo"
+          recta
+          raiz="Pagos"
+          titulo={
+            panel
+              ? debe > 0
+                ? `${debe} ${plural(debe, 'persona te debe', 'personas te deben')}`
+                : 'Nadie te debe'
+              : 'Cómo va cada persona'
           }
-          onPress={() => router.push('/ingresos')}
-        />
-        <Fila
-          dibujo="calendario_x"
-          titulo="Pagos que no aprobaste"
-          detalle="Se guardan por si hay una duda"
-          onPress={() => router.push('/pagos-no-aprobados' as Href)}
-        />
-        <Fila
-          testID="ver-enlaces"
-          dibujo="enlace"
-          titulo="Enlaces que enviaste"
-          detalle="Recibos para ver sin cuenta"
-          onPress={() => router.push('/enlaces' as unknown as Href)}
-        />
-      </Grupo>
+          bajada={
+            revisar > 0
+              ? `${debe > 0 ? 'Y tienes' : 'Tienes'} ${revisar} ${plural(revisar, 'pago', 'pagos')} por revisar`
+              : undefined
+          }
+        >
+          <Fachada
+            prefijo="persona"
+            ventanas={ventanasDePisos(visibles)}
+            onElegir={(id) =>
+              router.push({ pathname: '/contrato/[id]/estado-cuenta', params: { id } })
+            }
+          />
+        </CabeceraMomento>
+      }
+    >
+      {cuerpo}
     </Pantalla>
   );
 }

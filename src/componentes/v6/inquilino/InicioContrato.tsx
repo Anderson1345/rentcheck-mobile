@@ -45,7 +45,7 @@ import { AccesoBuscar } from '../inicio/AccesoBuscar';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Puertas } from '../Puertas';
 import { rutaMiParte } from '../reparto/rutas';
-import { rutaArriendo } from '../servicios/ConArriendo';
+import { rutaArriendo, rutaMes } from '../servicios/ConArriendo';
 import { Cuerpo, Seccion } from '../Textos';
 import { Tira } from '../Tira';
 import { ContratoALaVista } from './Compartido';
@@ -182,7 +182,8 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             titulo: 'Servicios',
             dibujo: 'grifo',
             ...faltaDeServicios(servicios),
-            onPress: () => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'al-dia')),
+            onPress: () =>
+              router.push(rutaMes({ rol: 'inquilino', contratoId: id }, servicios.mes)),
           },
           {
             clave: 'contrato',

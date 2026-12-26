@@ -2,61 +2,52 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { ErrorApi } from '@/api/cliente';
-import type { PeriodoCuenta } from '@/api/contratos';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
-import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
-import { Esqueleto } from '@/componentes/v6/Esqueleto';
-import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { Fachada, LeyendaVentanas, VENTANA_DE_ESTADO } from '@/componentes/v6/Escena';
-import { AvisoV6, Dato } from '@/componentes/v6/Listas';
-import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
-import { DetalleDelMes } from '@/componentes/v6/pagos/DetalleDelMes';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { Fachada, LeyendaVentanas } from '@/componentes/v6/Escena';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { TiraSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
+import { DosCampos } from '@/componentes/v6/Formulario';
+import { ventanasDeMeses } from '@/componentes/v6/pagos/meses';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { rutaMes } from '@/componentes/v6/servicios/ConArriendo';
+import { Tira } from '@/componentes/v6/Tira';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
+import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
+import { usePagosDeContrato } from '@/consultas/pagos';
 import { yaExistia } from '@/existente/reglas';
 import { deudaDelContrato, enumerar, mesDelPeriodo, primerNombre } from '@/pagos/presentacion';
-import { diaDePeriodo } from '@/pagos/reglas';
-import { centavosAPesosTexto } from '@/utilidades/dinero';
-import { formatearFechaAbreviada } from '@/utilidades/fechas';
+import { deLoQueCubre } from '@/pagos/situacion';
 
-/** Más meses que estos quedan detrás de «Ver meses anteriores». */
-const MESES_A_LA_VISTA = 12;
-/** Con más meses que estos, el aviso dice cuántos son en vez de nombrarlos. */
+/** Con más meses que estos, se dice cuántos son en vez de nombrarlos. */
 const MESES_NOMBRADOS = 4;
 
-const clave = (p: PeriodoCuenta) => diaDePeriodo(p.periodo);
-
-/** Con cuál se abre: lo que está por revisar si nadie debe; si no, el último mes pagado; si no, el último. */
-function mesInicial(periodos: readonly PeriodoCuenta[], debe: boolean): string {
-  const alReves = [...periodos].reverse();
-  const porRevisar = debe ? undefined : periodos.find((p) => p.estado === 'EN_REVISION');
-  return clave(porRevisar ?? alReves.find((p) => p.estado === 'PAGADO') ?? alReves[0]);
-}
-
-// Los pagos de una persona (v6, pantalla 40): cada mes del contrato es una ventana; tocarla dice cómo va y abre su
-// recibo o su comprobante. Los meses y sus estados son los del estado de cuenta del servidor (hasta hoy: los que no
-// han llegado no se dibujan). El nombre y las condiciones salen del contrato; si este falla, lo demás se ve igual.
+// Los pagos de una persona: cada mes del arriendo es una ventana y tocarla abre ese mes. Los meses y sus estados son
+// los del estado de cuenta del servidor; los que no han llegado solo completan la fila. El nombre sale del contrato; si
+// este falla, lo demás se ve igual.
 export default function EstadoCuenta() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const volver = useVolver('/pagos-arrendador');
   const cuenta = useEstadoCuenta(id);
   const contrato = useContrato(id);
+  const pendientes = usePagosDeContrato(id, 'PENDIENTE');
   const [refrescando, setRefrescando] = useState(false);
-  const [elegidoPorTi, setElegidoPorTi] = useState<string | null>(null);
   const [todos, setTodos] = useState(false);
+  useRefrescarAlEnfocar(cuenta);
   const { data, isPending, error } = cuenta;
   const detalle = contrato.data;
 
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([cuenta.refetch(), contrato.refetch()]);
+      await Promise.all([cuenta.refetch(), contrato.refetch(), pendientes.refetch()]);
     } finally {
       setRefrescando(false);
     }
@@ -64,8 +55,14 @@ export default function EstadoCuenta() {
 
   // Un 404 manda sobre cualquier dato en caché.
   const noEncontrado = error instanceof ErrorApi && error.status === 404;
+  const porRevisar = pendientes.data?.find((p) => p.estado === 'PENDIENTE');
+  const revisar = () => {
+    if (porRevisar) router.push({ pathname: '/pago/[id]', params: { id: porRevisar.id } });
+  };
+  const anotar = () =>
+    router.push({ pathname: '/me-pago', params: { contratoId: id } } as unknown as Href);
   const saldo = (
-    <FilaSaldo
+    <TiraSaldo
       saldo={data?.saldo_anterior}
       onPress={() =>
         router.push({ pathname: '/contrato/[id]/saldo', params: { id } } as unknown as Href)
@@ -78,6 +75,11 @@ export default function EstadoCuenta() {
         cabecera={<CabeceraTitulo titulo="Pagos del contrato" onVolver={volver} />}
         refrescando={refrescando}
         onRefrescar={noEncontrado ? undefined : () => void arrastrar()}
+        pie={
+          !noEncontrado && data && porRevisar ? (
+            <Boton titulo="Revisar el pago" onPress={revisar} />
+          ) : undefined
+        }
       >
         {noEncontrado ? (
           <NoEncontradoContrato />
@@ -97,26 +99,22 @@ export default function EstadoCuenta() {
         ) : isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento que="los pagos del contrato" error={error} onReintentar={() => void cuenta.refetch()} />
+          <ErrorConReintento
+            que="los pagos del contrato"
+            error={error}
+            onReintentar={() => void cuenta.refetch()}
+          />
         )}
       </Pantalla>
     );
   }
 
-  const periodos = [...data.periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
-  const deuda = deudaDelContrato(periodos);
-  const debe = deuda.periodos.length > 0;
-  const ocultos = todos ? 0 : Math.max(0, periodos.length - MESES_A_LA_VISTA);
-  const visibles = periodos.slice(ocultos);
-  // El año solo se escribe si el mismo mes sale dos veces.
-  const conAnio = visibles.length > MESES_A_LA_VISTA;
-  const nombreDe = (p: PeriodoCuenta) =>
-    conAnio ? `${mesDelPeriodo(p.periodo)} ${p.periodo.slice(0, 4)}` : mesDelPeriodo(p.periodo);
-  const elegido =
-    periodos.find((p) => clave(p) === elegidoPorTi) ??
-    periodos.find((p) => clave(p) === mesInicial(periodos, debe)) ??
-    periodos[periodos.length - 1];
-
+  const { periodos: deben } = deudaDelContrato(data.periodos);
+  const debe = deben.length > 0;
+  const { ventanas, ocultos, nombreDe, siguientes } = ventanasDeMeses(data.periodos, {
+    todos,
+    hasta: detalle?.fecha_fin ?? null,
+  });
   const nombre = detalle ? primerNombre(detalle.inquilino.nombre) : null;
   return (
     <Pantalla
@@ -128,26 +126,42 @@ export default function EstadoCuenta() {
           recta
           onVolver={volver}
           titulo={nombre ? `Pagos de ${nombre}` : 'Pagos del contrato'}
-          bajada={detalle?.unidad ? `${detalle.unidad.nombre}. Toca un mes` : 'Toca un mes'}
+          bajada={
+            !debe
+              ? 'Toca un mes para ver su recibo'
+              : deben.length > MESES_NOMBRADOS
+                ? `Debe ${deben.length} meses`
+                : `Debe ${enumerar(deben.map(nombreDe))}`
+          }
         >
           <Fachada
-              ventanas={visibles.map((p) => ({
-                clave: clave(p),
-                nombre: nombreDe(p),
-                clase: VENTANA_DE_ESTADO[p.estado],
-              }))}
-              elegida={clave(elegido)}
-              onElegir={setElegidoPorTi}
-            />
+            ventanas={ventanas}
+            siguientes={siguientes}
+            onElegir={(mes) => router.push(rutaMes({ rol: 'arrendador', contratoId: id }, mes))}
+          />
         </CabeceraMomento>
       }
       pie={
         debe ? (
-          <Boton
-            titulo="Cobrar"
-            onPress={() => router.push({ pathname: '/cobrar', params: { contratoId: id } })}
-          />
-        ) : undefined
+          <DosCampos>
+            <Boton
+              compacto
+              titulo="Cobrar"
+              onPress={() => router.push({ pathname: '/cobrar', params: { contratoId: id } })}
+            />
+            <Boton
+              testID="ya-me-pago"
+              compacto
+              variante="secundario"
+              titulo="Ya me pagó"
+              onPress={anotar}
+            />
+          </DosCampos>
+        ) : porRevisar ? (
+          <Boton titulo="Revisar el pago" onPress={revisar} />
+        ) : (
+          <Boton testID="anotar-un-pago" icono="mas" titulo="Anotar un pago" onPress={anotar} />
+        )
       }
     >
       <AvisoSinConexion hayDatos />
@@ -157,38 +171,18 @@ export default function EstadoCuenta() {
           <Enlace titulo="Ver meses anteriores" onPress={() => setTodos(true)} />
         ) : null}
       </Grupo>
-      <DetalleDelMes
-        key={clave(elegido)}
-        periodo={elegido}
-        contratoId={id}
-        conPrincipal={debe}
-      />
-      {debe ? (
-        <AvisoV6
-          testID="aviso-deuda"
-          tono="rojo"
-          dibujo="alerta"
-          titulo={
-            deuda.periodos.length > MESES_NOMBRADOS
-              ? `Debe ${deuda.periodos.length} meses`
-              : `Debe ${enumerar(deuda.periodos.map(nombreDe))}`
-          }
-          texto={`Son ${centavosAPesosTexto(deuda.totalCentavos)} en total.`}
+      {debe && porRevisar ? (
+        <Tira
+          testID="pago-por-revisar"
+          fondo="azulSuave"
+          dibujo="recibosolo"
+          titulo="Te envió un pago"
+          dato={`Falta revisar el ${deLoQueCubre(porRevisar)}`}
+          tono="azul"
+          onPress={revisar}
         />
       ) : null}
       {saldo}
-      {detalle ? (
-        <Grupo>
-          <Dato
-            nombre="Arriendo"
-            valor={`${centavosAPesosTexto(detalle.canon_centavos)}${detalle.dia_pago ? `, el día ${detalle.dia_pago} de cada mes` : ' cada mes'}`}
-          />
-          <Dato
-            nombre={yaExistia(detalle) ? 'Arriendo desde y hasta' : 'Contrato'}
-            valor={`${formatearFechaAbreviada(detalle.fecha_inicio)} a ${formatearFechaAbreviada(detalle.fecha_fin)}`}
-          />
-        </Grupo>
-      ) : null}
     </Pantalla>
   );
 }

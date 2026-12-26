@@ -68,6 +68,13 @@ export function CuentaArrendador() {
           onPress={editar}
         />
         <Fila
+          testID="ver-enlaces"
+          dibujo="enlace"
+          titulo="Enlaces que enviaste"
+          detalle="Recibos para ver sin cuenta"
+          onPress={() => router.push('/enlaces' as unknown as Href)}
+        />
+        <Fila
           testID="tus-datos"
           dibujo="candado"
           titulo="Tus datos"

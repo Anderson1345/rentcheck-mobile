@@ -137,6 +137,8 @@ export interface VentanaDeFachada {
   clase: ClaseVentana;
   /** Debajo del nombre («Debe 3 meses»). Si no va, el estado se dice solo en voz alta. */
   estado?: string;
+  /** Lo que se dice en voz alta si el nombre de la losa va recortado. */
+  etiqueta?: string;
 }
 
 interface PropsFachada {
@@ -149,6 +151,8 @@ interface PropsFachada {
   textos?: Record<ClaseVentana, string>;
   /** El comienzo del testID de cada ventana. */
   prefijo?: string;
+  /** Lo que sigue, solo para completar la fila (los meses que no han llegado). `null`: ya no hay más. */
+  siguientes?: (i: number) => string | null;
 }
 
 const TONO_VENTANA: Record<ClaseVentana, string> = {
@@ -159,10 +163,18 @@ const TONO_VENTANA: Record<ClaseVentana, string> = {
 };
 
 /** El edificio con una ventana por persona o por mes, y debajo la losa con los nombres. De a tres; de a dos con letra grande. */
-export function Fachada({ ventanas, onElegir, elegida, textos = TEXTO_VENTANA, prefijo = 'mes' }: PropsFachada) {
+export function Fachada({ ventanas, onElegir, elegida, textos = TEXTO_VENTANA, prefijo = 'mes', siguientes }: PropsFachada) {
   const porFila = useEspacioJusto() ? 2 : 3;
-  const filas = Array.from({ length: Math.ceil(ventanas.length / porFila) }, (_, i) =>
-    ventanas.slice(i * porFila, (i + 1) * porFila),
+  const faltan = (porFila - (ventanas.length % porFila)) % porFila;
+  const relleno = siguientes
+    ? Array.from({ length: faltan }, (_, i) => siguientes(i)).filter((n): n is string => n !== null)
+    : [];
+  const todas: (VentanaDeFachada & { relleno?: boolean })[] = [
+    ...ventanas,
+    ...relleno.map((nombre) => ({ clave: `sigue-${nombre}`, nombre, clase: 'futuro' as const, relleno: true })),
+  ];
+  const filas = Array.from({ length: Math.ceil(todas.length / porFila) }, (_, i) =>
+    todas.slice(i * porFila, (i + 1) * porFila),
   );
   return (
     <Edificio>
@@ -171,7 +183,7 @@ export function Fachada({ ventanas, onElegir, elegida, textos = TEXTO_VENTANA, p
           <View key={fila[0].clave} style={estilos.piso}>
             {fila.map((v) => {
               const puesta = v.clave === elegida;
-              const etiqueta = v.estado ? `${v.nombre}, ${v.estado}` : `${v.nombre}: ${textos[v.clase]}`;
+              const etiqueta = v.etiqueta ?? (v.estado ? `${v.nombre}, ${v.estado}` : `${v.nombre}: ${textos[v.clase]}`);
               const contenido = (
                 <>
                   <VentanaMes clase={v.clase} alto={102} />
@@ -188,7 +200,7 @@ export function Fachada({ ventanas, onElegir, elegida, textos = TEXTO_VENTANA, p
                   </LinearGradient>
                 </>
               );
-              return onElegir ? (
+              return onElegir && !v.relleno ? (
                 <Pressable
                   key={v.clave}
                   testID={`${prefijo}-${v.clave}`}

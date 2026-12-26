@@ -2,12 +2,9 @@
 import type { Href } from 'expo-router';
 
 import type { CierreMes, EntradaHistoria, GrupoHistoria, TipoEntradaHistoria } from '../api/historia';
-import type { Rol, ServicioAlDia } from '../api/servicios';
-import type { RenglonCierre } from '../componentes/v6/Cierre';
+import type { Rol } from '../api/servicios';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
 import { plural } from '../panel/presentacion';
-import { textoServicio, valorDeServicio } from '../servicios/textos';
-import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaLarga } from '../utilidades/fechas';
 
 export type FiltroHistoria = GrupoHistoria | 'TODO';
@@ -153,7 +150,7 @@ export function destinoDeEntrada(
     case 'SALDO':
       return contrato('/saldo');
     case 'CIERRE':
-      return mes ? contrato('/cierre', { mes }) : null;
+      return mes ? contrato('/mes/[periodo]', { periodo: mes }) : null;
     case 'PAZ':
       return contrato('/paz-y-salvo');
     case 'ENLACES':
@@ -187,101 +184,33 @@ export function destinoDeEntrada(
 
 // ---- El cierre de un mes ----
 
-function detalleDelArriendo({ arriendo, pagos }: CierreMes): string {
-  switch (arriendo.estado) {
-    case 'PAGADO': {
-      const ultimo = pagos.filter((p) => p.estado === 'APROBADO').at(-1);
-      if (!ultimo) return 'Pagado';
-      return `Pagado el ${formatearFechaLarga(ultimo.fecha)}${ultimo.recibo === null ? '' : `, recibo ${ultimo.recibo}`}`;
-    }
-    case 'POR_CONFIRMAR':
-      return 'Falta confirmarlo';
-    case 'FALTA':
-      return arriendo.pagado_centavos > 0
-        ? `Van ${centavosAPesosTexto(arriendo.pagado_centavos)}`
-        : 'Sin pagar';
-    case 'NO_LE_TOCA':
-      return 'Ese mes no se cobraba';
-    default:
-      return 'Por verificar';
-  }
-}
-
-function detalleDelServicio(s: ServicioAlDia): string {
-  switch (s.estado) {
-    case 'PAGADO':
-      return s.con_comprobante ? 'Pagado, con comprobante' : 'Pagado';
-    case 'POR_CONFIRMAR':
-      return 'Falta confirmarlo';
-    case 'FALTA':
-      return 'Sin pagar';
-    case 'SIN_RECIBO':
-      return 'Nadie subió el recibo';
-    case 'NO_LE_TOCA':
-      return s.modo === 'VA_EN_EL_ARRIENDO' ? 'Va en el arriendo' : 'No tocaba';
-    default:
-      return 'Por verificar';
-  }
-}
-
-export function renglonesDelCierre(cierre: CierreMes): RenglonCierre[] {
-  const { arriendo, arreglos, desacuerdos } = cierre;
+/** Los que se pidieron ese mes; null si no hubo. */
+export function arreglosDelCierre({ arreglos }: CierreMes): { titulo: string; detalle: string } | null {
+  const n = arreglos.length;
+  if (n === 0) return null;
   const sinResolver = arreglos.filter((a) => a.estado !== 'RESUELTO').length;
-  const abiertos = desacuerdos.filter((d) => d.abierto).length;
-  return [
-    {
-      clave: 'ARRIENDO',
-      dibujo: 'billetes',
-      nombre: 'Arriendo',
-      detalle: detalleDelArriendo(cierre),
-      valor: arriendo.valor_centavos === null ? undefined : centavosAPesosTexto(arriendo.valor_centavos),
-    },
-    ...cierre.servicios
-      .filter((s) => s.modo !== 'NO_HAY')
-      .map((s) => {
-        const { nombre, dibujo } = textoServicio(s.servicio);
-        return {
-          clave: s.servicio,
-          dibujo,
-          nombre,
-          detalle: detalleDelServicio(s),
-          valor: s.valor_centavos === null ? undefined : (valorDeServicio(s) ?? undefined),
-        };
-      }),
-    {
-      clave: 'ARREGLOS',
-      dibujo: 'grifo',
-      nombre: 'Arreglos',
-      detalle:
-        arreglos.length === 0
-          ? 'Ese mes no se pidió ninguno'
-          : sinResolver === 0
-            ? 'Quedaron resueltos'
-            : `${sinResolver} sin resolver al terminar el mes`,
-      valor: arreglos.length === 0 ? 'Ninguno' : String(arreglos.length),
-    },
-    ...(desacuerdos.length > 0
-      ? [
-          {
-            clave: 'DESACUERDOS',
-            dibujo: 'balanza' as const,
-            nombre: 'Lo que no coincidía',
-            detalle:
-              abiertos === 0
-                ? 'Ya se aclaró'
-                : `${abiertos} ${plural(abiertos, 'sigue', 'siguen')} sin aclarar`,
-            valor: String(desacuerdos.length),
-          },
-        ]
-      : []),
-  ];
+  return {
+    titulo: `${n} ${plural(n, 'arreglo', 'arreglos')}`,
+    detalle:
+      sinResolver === 0
+        ? plural(n, 'Quedó resuelto', 'Quedaron resueltos')
+        : `${sinResolver} sin resolver al terminar el mes`,
+  };
 }
 
-/** Solo si todo lo que tocaba está pagado y nada quedó por aclarar. */
-export const todoPagado = ({ arriendo, servicios, desacuerdos }: CierreMes): boolean =>
-  arriendo.estado === 'PAGADO' &&
-  servicios.every((s) => s.estado === 'PAGADO' || s.estado === 'NO_LE_TOCA') &&
-  desacuerdos.every((d) => !d.abierto);
+/** Lo que no coincidía de los pagos y los recibos de ese mes; null si no hubo. */
+export function desacuerdosDelCierre({ desacuerdos }: CierreMes): { titulo: string; detalle: string } | null {
+  const n = desacuerdos.length;
+  if (n === 0) return null;
+  const abiertos = desacuerdos.filter((d) => d.abierto).length;
+  return {
+    titulo: `En ${n} ${plural(n, 'cosa', 'cosas')} no coincidían`,
+    detalle:
+      abiertos === 0
+        ? 'Ya se aclaró'
+        : `${abiertos} ${plural(abiertos, 'sigue', 'siguen')} sin aclarar`,
+  };
+}
 
 export function textoConforme(
   { estado, aceptado_en }: CierreMes['conformes']['arrendador'],

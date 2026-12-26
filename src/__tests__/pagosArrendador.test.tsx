@@ -289,107 +289,80 @@ beforeEach(() => {
 
 // ---------------------------------------------------------------------------------------------
 
-describe('pestaña Pagos: la cabecera y lo que toca revisar', () => {
-  it('sin pestañas internas: lo que toca revisar, mes a mes y los enlaces, todo en la misma pantalla', async () => {
+/** Las personas del edificio, como se oyen. */
+const personas = (raiz: Raiz) =>
+  raiz.root
+    .findAll(
+      (n) => typeof n.type === 'string' && String(n.props.testID ?? '').startsWith('persona-'),
+    )
+    .map((n) => n.props.accessibilityLabel as string);
+const tocarPersona = (raiz: Raiz, id: string) =>
+  act(async () => pulsables(raiz, `persona-${id}`)[0].props.onPress());
+
+describe('pestaña Pagos: la cabecera y lo que falta revisar', () => {
+  beforeEach(() => {
+    datos.lista = {
+      PENDIENTE: [
+        pago('p1', { contrato_id: 'c1', contrato: otroInquilino('Camilo Pardo') }),
+        pago('p2', { contrato_id: 'c2', contrato: otroInquilino('Laura Gómez', 'Apto 101') }),
+      ],
+    };
+  });
+
+  it('una sola pantalla: el edificio, «Anotar un pago» y «Lo que has recibido»', async () => {
     const { raiz } = await montar(<PagosArrendador />);
     await esperar();
     expect(mockGet).toHaveBeenCalledWith('/pagos?estado=PENDIENTE');
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Pagos', 'Te toca revisar', 'Mes a mes', 'Más']),
+      expect.arrayContaining(['Pagos', 'Anotar un pago', 'Lo que has recibido']),
     );
     expect(raiz.root.findAll((n) => n.props.accessibilityRole === 'tab')).toHaveLength(0);
     // Los no aprobados viven en su pantalla: aquí no se piden.
     expect(llamadasA('/pagos?estado=RECHAZADO')).toBe(0);
+    await pulsar(raiz, 'Anotar un pago');
+    expect(mockPush).toHaveBeenLastCalledWith('/me-pago');
+    await pulsar(raiz, 'Lo que has recibido');
+    expect(mockPush).toHaveBeenLastCalledWith('/ingresos');
   });
 
-  it('arriba, cuánto le deben según el Panel; sin deuda, «Nadie te debe»', async () => {
+  it('arriba, cuántos deben según el Panel y cuántos pagos falta revisar; ninguna cifra de plata', async () => {
     datos.panel = panelEjemplo({
       mora: { contratos: 2, periodos: 3, total_centavos: 210_000_000 },
       morosos: [morosoEjemplo(), morosoEjemplo({ contrato_id: 'm2' })],
     });
     let { raiz } = await montar(<PagosArrendador />);
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Te deben', '$2.100.000', 'En 2 arriendos atrasados']),
+      expect.arrayContaining(['2 personas te deben', 'Y tienes 2 pagos por revisar']),
     );
-    datos.panel = panelEjemplo({
-      ocupacion: { ...panelEjemplo().ocupacion, unidades: 2, ocupadas: 1 },
-    });
+    expect(todo(raiz)).not.toContain('$');
+    datos.panel = panelEjemplo();
     ({ raiz } = await montar(<PagosArrendador />));
-    expect(textosDe(raiz)).toContain('Nadie te debe');
+    expect(textosDe(raiz)).toEqual(
+      expect.arrayContaining(['Nadie te debe', 'Tienes 2 pagos por revisar']),
+    );
   });
 
   it('si el Panel falla, los pagos por revisar se ven igual y no se dice nada de deudas', async () => {
     datos.panel = new ErrorSinConexion();
     const { raiz } = await montar(<PagosArrendador />);
-    expect(todo(raiz)).toContain('Camilo Pardo');
-    expect(todo(raiz)).not.toMatch(/Te deben|Nadie te debe/);
+    expect(personas(raiz)).toContain('Camilo Pardo, Apto 302, Por revisar');
+    expect(todo(raiz)).not.toMatch(/te debe|Al día/);
   });
 
-  it('«Lo que has recibido» y «Pagos que no aprobaste» abren sus pantallas', async () => {
+  it('un pago por revisar está en la ventana de quien lo envió, también si su contrato ya terminó', async () => {
     const { raiz } = await montar(<PagosArrendador />);
-    await pulsar(raiz, 'Lo que has recibido');
-    expect(mockPush).toHaveBeenLastCalledWith('/ingresos');
-    await pulsar(raiz, 'Pagos que no aprobaste');
-    expect(mockPush).toHaveBeenLastCalledWith('/pagos-no-aprobados');
-  });
-
-  it('cada fila: nombre, mes, valor y cuándo llegó; toda la fila es tocable y se oye con su unidad', async () => {
-    const { raiz } = await montar(<PagosArrendador />);
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining([
-        'Camilo Pardo',
-        'Laura Gómez',
-        'Octubre, $600.000\nLlegó el 6 oct',
-        'Octubre, $1.000.000\nLlegó el 6 oct',
-      ]),
-    );
-    const filas = porTestID(raiz, 'fila-pago');
-    expect(filas).toHaveLength(2);
-    expect(filas[0].props.accessibilityLabel).toBe(
-      'Camilo Pardo, Apto 302, Octubre, $600.000, Llegó el 6 oct',
-    );
-    expect(pulsables(raiz, 'fila-pago')).toHaveLength(2); // toda la fila es el control
-    // Sin el saldo esperado en la lista: eso se ve al revisar.
-    expect(todo(raiz)).not.toMatch(/esperado/i);
-  });
-
-  it('la imagen de la fila es la foto del lugar, solo en memoria; el comprobante no se carga en la lista', async () => {
-    const conFoto = otroInquilino('Camilo Pardo');
-    datos.lista = {
-      PENDIENTE: [
-        pago('p1', {
-          contrato: {
-            ...conFoto,
-            unidad: { ...conFoto.unidad, foto_principal_url: 'https://b.test/s/u.jpg?token=FOTO1' },
-          },
-        }),
-      ],
-    };
-    const { raiz } = await montar(<PagosArrendador />);
-    const fotos = raiz.root.findAll(
-      (n) => n.props.source?.uri?.includes('FOTO1') && n.props.cachePolicy !== undefined,
-    );
-    expect(fotos.length).toBeGreaterThan(0);
-    for (const f of fotos) expect(f.props.cachePolicy).toBe('memory');
+    // El orden es el del servidor.
+    expect(personas(raiz)).toEqual([
+      'Camilo Pardo, Apto 302, Por revisar',
+      'Laura Gómez, Apto 101, Por revisar',
+    ]);
+    await tocarPersona(raiz, 'c2');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/contrato/[id]/estado-cuenta',
+      params: { id: 'c2' },
+    });
+    // El comprobante no se carga en la lista.
     expect(raiz.root.findAll((n) => n.props.source?.uri?.includes('SECRETO1'))).toHaveLength(0);
-  });
-
-  it('el orden es el del servidor', async () => {
-    const { raiz } = await montar(<PagosArrendador />);
-    const t = textosDe(raiz);
-    expect(t.indexOf('Camilo Pardo')).toBeLessThan(t.indexOf('Laura Gómez'));
-  });
-
-  it('tocar una fila abre «Revisar el pago»', async () => {
-    const { raiz } = await montar(<PagosArrendador />);
-    await act(async () => pulsables(raiz, 'fila-pago')[1].props.onPress());
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/pago/[id]', params: { id: 'p2' } });
-  });
-
-  it('sin comprobantes: estado vacío con una frase concreta', async () => {
-    datos.lista = {};
-    const { raiz } = await montar(<PagosArrendador />);
-    expect(todo(raiz)).toContain('Ya revisaste todo');
   });
 
   it('error al cargar: aviso y «Probar otra vez»', async () => {
@@ -400,7 +373,7 @@ describe('pestaña Pagos: la cabecera y lo que toca revisar', () => {
     expect(todo(raiz)).toMatch(/No pudimos traer/);
     mockGet.mockImplementation(responder);
     await pulsar(raiz, 'Probar otra vez');
-    expect(todo(raiz)).toContain('Camilo Pardo');
+    expect(personas(raiz)).toContain('Camilo Pardo, Apto 302, Por revisar');
   });
 
   it('mientras carga muestra un esqueleto', async () => {
@@ -410,8 +383,11 @@ describe('pestaña Pagos: la cabecera y lo que toca revisar', () => {
   });
 });
 
-describe('pestaña Pagos: Mes a mes', () => {
-  const preparar = () => {
+describe('pestaña Pagos: una ventana por persona', () => {
+  const cuentasPedidas = () =>
+    mockGet.mock.calls.filter(([u]) => /estado-cuenta$/.test(u as string));
+
+  it('primero quien debe, luego quien tiene un pago por revisar y al final quien está al día, en palabras', async () => {
     datos.lista = { PENDIENTE: [pago('p9', { contrato_id: 'c2' })] };
     datos.panel = panelEjemplo({
       mora: { contratos: 1, periodos: 2, total_centavos: 200_000_000 },
@@ -421,11 +397,6 @@ describe('pestaña Pagos: Mes a mes', () => {
           inquilino: { nombre: 'Camilo Pardo' },
           unidad: { id: 'u-c1', nombre: 'Apto 302' },
           periodos: 2,
-          periodos_detalle: ['2026-09-01', '2026-10-01'].map((periodo) => ({
-            periodo,
-            estado: 'VENCIDO',
-            saldo_centavos: 100_000_000,
-          })),
         }),
       ],
     });
@@ -435,53 +406,35 @@ describe('pestaña Pagos: Mes a mes', () => {
       contratoLista('c1', 'Camilo Pardo', 'Apto 302'),
       contratoLista('c3', 'Ex Inquilino', 'Apto 9', 'TERMINADO_ANTICIPADAMENTE'),
     ];
-  };
-  const cuentasPedidas = () =>
-    mockGet.mock.calls.filter(([u]) => /estado-cuenta$/.test(u as string));
-  const montarPagos = async () => {
-    const montado = await montar(<PagosArrendador />);
+    const { raiz } = await montar(<PagosArrendador />);
     await esperar();
-    return montado;
-  };
-
-  it('primero quien debe, luego quien tiene un pago por revisar y al final los que están al día, en palabras', async () => {
-    preparar();
-    const { raiz } = await montarPagos();
-    expect(porTestID(raiz, 'fila-inquilino').map((f) => f.props.accessibilityLabel)).toEqual([
-      'Camilo Pardo, Apto 302. Debe 2 meses',
-      'Laura Gómez, Apto 101. Por revisar',
-      'Zoe Paz, Casa. Al día',
+    expect(personas(raiz)).toEqual([
+      'Camilo Pardo, Apto 302, Debe 2 meses',
+      'Laura Gómez, Apto 101, Por revisar',
+      'Zoe Paz, Casa, Al día',
     ]);
-    expect(textosDe(raiz)).not.toContain('Ex Inquilino');
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Camilo', 'Laura', 'Zoe']));
     expect(cuentasPedidas()).toHaveLength(0);
-    // Los meses por atender, encima de las ventanas, solo para la vista.
-    expect(porTestID(raiz, 'meses-cabecera')[0].props.accessibilityElementsHidden).toBe(true);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['sep', 'oct']));
-  });
-
-  it('tocar a alguien abre sus pagos', async () => {
-    preparar();
-    const { raiz } = await montarPagos();
-    await act(async () => pulsables(raiz, 'fila-inquilino')[0].props.onPress());
+    await tocarPersona(raiz, 'c1');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/[id]/estado-cuenta',
       params: { id: 'c1' },
     });
   });
 
-  it('muchos al día: quedan detrás de un enlace; al abrirlo salen 12 y dice «y N más», sin pedir nada', async () => {
+  it('muchos al día: se ven 12, y «Ver a todos» abre los demás sin pedir nada', async () => {
     datos.lista = {};
     datos.contratos = Array.from({ length: 14 }, (_, i) =>
       contratoLista(`k${i + 1}`, `Inquilino ${i + 1}`, `Apto ${i + 1}`),
     );
-    const { raiz } = await montarPagos();
+    const { raiz } = await montar(<PagosArrendador />);
+    await esperar();
     const antes = mockGet.mock.calls.length;
-    expect(porTestID(raiz, 'fila-inquilino')).toHaveLength(0);
-    await pulsar(raiz, 'Ver a los que están al día (14)');
+    expect(personas(raiz)).toHaveLength(12);
+    await pulsar(raiz, 'Ver a todos (14)');
     expect(mockGet.mock.calls).toHaveLength(antes);
-    expect(porTestID(raiz, 'fila-inquilino')).toHaveLength(12);
-    await pulsar(raiz, 'y 2 más. Ver en Contratos');
-    expect(mockPush).toHaveBeenCalledWith('/contratos-arrendador');
+    expect(personas(raiz)).toHaveLength(14);
+    expect(hayTestID(raiz, 'ver-a-todos')).toBe(false);
   });
 
   it('quien debe siempre se ve, aunque sean muchos', async () => {
@@ -489,21 +442,62 @@ describe('pestaña Pagos: Mes a mes', () => {
     datos.panel = panelEjemplo({
       mora: { contratos: 60, periodos: 60, total_centavos: 6_000_000_000 },
       morosos: Array.from({ length: 50 }, (_, i) =>
-        morosoEjemplo({ contrato_id: `d${i}`, inquilino: { nombre: `Persona ${i}` } }),
+        morosoEjemplo({ contrato_id: `d${i}`, inquilino: { nombre: `Persona${i} Paz` } }),
       ),
     });
-    const { raiz } = await montarPagos();
-    const filas = porTestID(raiz, 'fila-inquilino');
-    expect(filas).toHaveLength(50);
-    expect(filas[49].props.accessibilityLabel).toBe('Persona 49, Apto 202. Debe 1 mes');
+    const { raiz } = await montar(<PagosArrendador />);
+    await esperar();
+    expect(personas(raiz)).toHaveLength(50);
+    expect(personas(raiz)[49]).toBe('Persona49 Paz, Apto 202, Debe 1 mes');
     expect(cuentasPedidas()).toHaveLength(0);
     // Y se dice que hay más de los que trae el Panel.
     expect(todo(raiz)).toMatch(/50.*60|60.*50/);
   });
 
-  it('sin contratos activos: estado vacío', async () => {
-    const { raiz } = await montarPagos();
+  it('sin contratos activos: estado vacío, y nada que anotar', async () => {
+    datos.lista = {};
+    const { raiz } = await montar(<PagosArrendador />);
+    await esperar();
     expect(todo(raiz)).toContain('No hay contratos activos');
+    expect(hayBoton(raiz, 'Anotar un pago')).toBe(false);
+  });
+});
+
+describe('pestaña Pagos: lo que alguien dijo y espera', () => {
+  const desacuerdos = (cuantos: number, cantidad = cuantos) =>
+    panelEjemplo({
+      pendientes: {
+        ...panelEjemplo().pendientes,
+        desacuerdos_abiertos: {
+          cantidad,
+          elementos: Array.from({ length: cuantos }, (_, i) => ({
+            contrato_id: 'c1',
+            unidad: `Apto ${i + 1}`,
+            inmueble: 'Calle 45 # 12-30',
+            desacuerdo_id: `d${i + 1}`,
+            pago_id: `p${i + 1}`,
+            tipo: 'NO_LO_ENTREGUE' as const,
+            abierto_en: '2026-10-01T15:00:00.000Z',
+          })),
+        },
+      },
+    });
+
+  it('tres a la vista; los otros, detrás de un enlace; y dice cuántos faltan en la lista', async () => {
+    datos.panel = desacuerdos(5, 7);
+    const { raiz } = await montar(<PagosArrendador />);
+    const franjas = () => todo(raiz).match(/no coinciden en un pago/g)?.length ?? 0;
+    expect(franjas()).toBe(3);
+    expect(textosDe(raiz)).toContain('Y 2 más.');
+    await pulsar(raiz, 'Ver los otros 2');
+    expect(franjas()).toBe(5);
+    await pulsar(raiz, 'Apto 5: no coinciden en un pago');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/pago/[id]', params: { id: 'p5' } });
+  });
+
+  it('sin nada que esperar no ocupa sitio', async () => {
+    const { raiz } = await montar(<PagosArrendador />);
+    expect(hayTestID(raiz, 'por-atender')).toBe(false);
   });
 });
 

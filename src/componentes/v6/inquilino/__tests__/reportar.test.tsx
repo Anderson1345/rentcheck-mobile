@@ -10,7 +10,7 @@ import { SelectorComprobante } from '../../../pagos/SelectorComprobante';
 import { ContratoSeleccionadoProvider } from '../../../../inquilino/ContratoSeleccionado';
 import { CLAVE_LECTOR_IA } from '../../../../preferencias/lectorIa';
 import { crearToken } from '../../../../pruebas/crearToken';
-import { campoDe, escribirEn, renderizarPantalla, textosDe } from '../../../../pruebas/pantallas';
+import { campoDe, escribirEn, renderizarPantalla, respuestaDe, textosDe } from '../../../../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../../../../pruebas/reloj';
 import type { DatosSesion } from '../../../../sesion/tipos';
 
@@ -207,11 +207,11 @@ const monto = (raiz: ReactTestRenderer) => campoDe(raiz, 'Cuánto pagaste')?.pro
 describe('Reportar pago: el mes, la foto y la IA', () => {
   it('dice de qué mes es y para quién, en el primer paso y en los datos', async () => {
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Para Marta, Apto 302');
+    expect(todo(raiz)).toContain('Marta lo va a revisar');
     expect(todo(raiz)).toContain('Octubre: $1.500.000');
     expect(todo(raiz)).toContain('Se paga el 5 de octubre.');
     await pulsar(raiz, 'Elegir foto');
-    expect(todo(raiz)).toContain('Es el arriendo de octubre');
+    expect(respuestaDe(raiz, 'Es el pago de')).toBe('Octubre');
     expect(todo(raiz)).toContain('Enviar a Marta');
   });
 
@@ -221,7 +221,7 @@ describe('Reportar pago: el mes, la foto y la IA', () => {
     expect(todo(raiz)).toContain('Noviembre: $1.500.000');
     expect(todo(raiz)).toContain('Por adelantado, se paga el 5 de noviembre.');
     await pulsar(raiz, 'Subir PDF');
-    expect(todo(raiz)).toContain('Es el arriendo de noviembre');
+    expect(respuestaDe(raiz, 'Es el pago de')).toBe('Noviembre');
   });
 
   it('sin preferencia guardada arranca encendida y la foto va a la IA una sola vez', async () => {

@@ -6,16 +6,17 @@ import type { ContratoResumen } from '@/api/contratos';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { Caras } from '@/componentes/v6/Caras';
+import { caraDeContrato } from '@/componentes/v6/contratos/caraDeContrato';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
-import { Fila } from '@/componentes/v6/Listas';
-import { dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { AnotarPago } from '@/componentes/v6/pagos/AnotarPago';
-import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useContrato, useContratos, useEstadoCuenta } from '@/consultas/contratos';
+import { useInmueblesEnMemoria } from '@/consultas/inmuebles';
 
-const TITULO = 'Ya me pagó';
+const TITULO = 'Anotar un pago';
 
 // Anotar un pago que ya llegó, por cualquier medio (v6, pantalla 138). Con `?contratoId=` va directo a esa persona; sin
 // él, primero se escoge quién. `?periodo=` propone ese mes; si no, el más viejo sin pagar.
@@ -49,22 +50,28 @@ const ADMITE_PAGOS: Record<ContratoResumen['estado'], boolean> = {
 
 function Quien({ onVolver, onElegir }: { onVolver: () => void; onElegir: (id: string) => void }) {
   const contratos = useContratos();
+  // Las fotos, solo si ya se tienen: escoger una persona no las espera.
+  const casas = useInmueblesEnMemoria() ?? [];
   const lista = (contratos.data ?? []).filter((c) => ADMITE_PAGOS[c.estado]);
   const vigente = (c: ContratoResumen) => c.estado === 'ACTIVO' || c.estado === 'PROXIMO_A_VENCER';
   const activos = lista.filter(vigente);
   const terminados = lista.filter((c) => !vigente(c));
-  const fila = (c: ContratoResumen, i: number) => (
-    <Fila
-      key={c.id}
-      testID="quien-pago"
-      dibujo={dibujoDeUnidad(c.unidad.tipo, i)}
-      titulo={c.inquilino.nombre}
-      detalle={vigente(c) ? c.unidad.nombre : `${c.unidad.nombre}. Ya terminó`}
-      onPress={() => onElegir(c.id)}
-    />
-  );
+  const caras = [...activos, ...terminados].map((c) => {
+    const cara = caraDeContrato(c, casas);
+    return {
+      ...cara,
+      ...(vigente(c)
+        ? {}
+        : { dato: 'Ya terminó', accessibilityLabel: `${cara.accessibilityLabel}, ya terminó` }),
+      onPress: () => onElegir(c.id),
+    };
+  });
   return (
-    <Pantalla cabecera={<CabeceraTitulo titulo="¿Quién te pagó?" onVolver={onVolver} />}>
+    <Pantalla
+      cabecera={
+        <CabeceraTitulo titulo="¿Quién te pagó?" bajada="Anotar un pago" onVolver={onVolver} />
+      }
+    >
       {contratos.data === undefined ? (
         contratos.isPending ? (
           <Esqueleto filas={4} />
@@ -82,7 +89,7 @@ function Quien({ onVolver, onElegir }: { onVolver: () => void; onElegir: (id: st
           detalle="Cuando tengas uno, aquí anotas lo que te paguen."
         />
       ) : (
-        <Grupo>{[...activos, ...terminados].map(fila)}</Grupo>
+        <Caras testID="quien-pago" caras={caras} />
       )}
     </Pantalla>
   );
@@ -101,7 +108,9 @@ function Anotar({
   const contrato = useContrato(contratoId);
   const cuenta = useEstadoCuenta(contratoId);
   const marco = (contenido: ReactNode) => (
-    <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={onVolver} />}>{contenido}</Pantalla>
+    <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={onVolver} />}>
+      {contenido}
+    </Pantalla>
   );
   const falla = contrato.error ?? cuenta.error;
   if (falla instanceof ErrorApi && falla.status === 404) return marco(<NoEncontradoContrato />);

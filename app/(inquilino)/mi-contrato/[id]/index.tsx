@@ -15,7 +15,7 @@ import { textoFotos } from '@/componentes/v6/contratos/FotosPorZona';
 import { Plazo } from '@/componentes/v6/contratos/Plazo';
 import { Copiable } from '@/componentes/v6/inquilino/Copiable';
 import { estaCerrado, nombreOArrendador } from '@/componentes/v6/inquilino/formato';
-import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
+import { TiraSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { dibujoDeUnidad, type TipoUnidad } from '@/componentes/v6/lugares';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -184,7 +184,7 @@ function Filas({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
           detalle={yaExistia(c) ? 'El acuerdo que ya tenían' : 'Con todos los datos'}
           onPress={() => abrir('leer')}
         />
-        <FilaSaldo saldo={c.saldo_anterior} onPress={() => abrir('saldo')} />
+        <TiraSaldo saldo={c.saldo_anterior} onPress={() => abrir('saldo')} />
         {fotos > 0 ? (
           <Fila
             dibujo="camara"

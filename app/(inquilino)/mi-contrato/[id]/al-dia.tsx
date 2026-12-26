@@ -1,13 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { IrAlMes } from '@/componentes/v6/mes/PantallaMes';
 
-import { ConArriendo } from '@/componentes/v6/servicios/ConArriendo';
-import { TodoAlDia } from '@/componentes/v6/servicios/TodoAlDia';
-
+// Enlace viejo: «Todo al día» es ahora la pantalla de ese mes.
 export default function AlDiaInquilino() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return (
-    <ConArriendo rol="inquilino" contratoId={id} titulo="Todo al día">
-      {(arriendo) => <TodoAlDia arriendo={arriendo} />}
-    </ConArriendo>
-  );
+  return <IrAlMes rol="inquilino" />;
 }

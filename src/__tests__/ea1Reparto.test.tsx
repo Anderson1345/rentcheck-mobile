@@ -14,7 +14,7 @@ import Reclamar from '../../app/(inquilino)/mi-contrato/[id]/reclamar';
 import { destinoDeAlerta } from '../alertas/destino';
 import { ErrorApi, ErrorTimeout } from '../api/cliente';
 import { MENSAJE_AUN_NO_DISPONIBLE } from '../api/errores';
-import { PartesPorAtender } from '../componentes/v6/reparto/PartesPorAtender';
+import { PorAtender } from '../componentes/v6/pagos/PorAtender';
 import { partesPorDar } from '../inquilino/pendientes';
 import { crearToken } from '../pruebas/crearToken';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
@@ -573,7 +573,7 @@ describe('las entradas', () => {
       parte_id: 'p2',
     };
     const { raiz } = await montar(
-      <PartesPorAtender
+      <PorAtender
         pendientes={{
           partes_por_confirmar: {
             cantidad: 1,
