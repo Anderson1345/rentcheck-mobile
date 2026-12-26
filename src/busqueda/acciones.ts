@@ -136,6 +136,23 @@ export const ACCIONES: readonly AccionArrendador[] = [
     ruta: h('/contrato/existente'),
   },
   {
+    clave: 'invitacion',
+    momento: 'arrendar',
+    nombre: 'Me mandaron una invitación',
+    dibujo: 'sobre',
+    palabras: 'enlace código invitó inquilino llevar su arriendo aceptar pagos',
+    necesita: null,
+    ruta: h('/invitacion'),
+  },
+  {
+    clave: 'invitaciones',
+    nombre: 'Invitaciones que tomaste',
+    dibujo: 'sobre',
+    palabras: 'enlace código respondió esperando inquilino',
+    necesita: null,
+    ruta: h('/invitaciones'),
+  },
+  {
     clave: 'arreglos',
     momento: 'arreglos',
     nombre: 'Ver los pendientes',

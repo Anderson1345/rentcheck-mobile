@@ -28,6 +28,13 @@ export default function YaVive() {
           detalle="Quedan sus pagos y sus recibos"
           onPress={() => router.push('/contrato/existente' as unknown as Href)}
         />
+        <Fila
+          testID="tengo-invitacion"
+          dibujo="sobre"
+          titulo="Me mandaron una invitación"
+          detalle="Con un enlace o un código"
+          onPress={() => router.push('/invitacion' as Href)}
+        />
       </View>
     </Pantalla>
   );

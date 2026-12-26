@@ -13,7 +13,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - [x] B5 · Acuerdo de pago
 - [x] B6 · Papeles y expediente
 - [x] B7 · «Mi arriendo»
-- [ ] B8 · Tomar una invitación
+- [x] B8 · Tomar una invitación
 - [ ] B9 · Unir y comprobar
 - [ ] B10 · Segunda vuelta
 
@@ -49,6 +49,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B5 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/contrato/[id]/{acuerdo,proponer-acuerdo}` y `/mi-contrato/[id]/{acuerdo,proponer-acuerdo}`.
 - B6 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas, en los dos roles: `/{contrato,mi-contrato}/[id]/{expediente,cartas,carta,guardar-carta,anular-paz}`.
 - B7 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/mis-arriendos`, `/mi-arriendo/nuevo`, `/mi-arriendo/[id]` y sus pantallas `editar`, `pagos`, `mes`, `pago`, `danos`, `dano`, `fotos`, `invitar` y `quien-arrienda` (esta es de B8).
+- B8 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/invitacion` y `/invitaciones`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -89,6 +90,11 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B7, «Solo lo ves tú»:** con una invitación abierta dice además que quien la tenga ve lo compartido, porque es la verdad.
 - **B7, «Doña Elvira todavía no los ha visto» (captura):** no se dice, porque el servidor no sabe quién abrió el enlace.
 - **B7, fecha de pago que ya pasó:** no se cuentan días ni se dice que está vencido; solo «sin anotar».
+- **B8, pagos recibidos:** ninguno viene marcado (la captura los trae marcados): quien arrienda dice cuáles recibió. Hay «Los recibí todos».
+- **B8, datos:** son los tres pasos de «Ya vive alguien ahí», ya llenos, y al final «Revisa los datos». Ese formulario recibió un modo sin borrador ni envío propio; registrar un arriendo sigue igual.
+- **B8, cuentas desde:** propone desde el primer mes anotado, porque un pago marcado de antes no entra. Si alguien lo cambia, se avisa antes de enviar.
+- **B8, corregir una que ya se envió:** el código no se guarda, así que después de salir hay que abrir otra vez el enlace; la lista lo dice.
+- **B8, avisos de una invitación:** el servidor no manda cuál es; llevan a la lista de cada rol.
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.

@@ -84,6 +84,8 @@ export default function LayoutArrendador() {
         <Stack.Screen name="contrato/nuevo" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/existente" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/ya-vive" options={{ headerShown: false }} />
+        <Stack.Screen name="invitacion" options={{ headerShown: false }} />
+        <Stack.Screen name="invitaciones" options={{ headerShown: false }} />
         <Stack.Screen name="contratos-terminados" options={{ headerShown: false }} />
         <Stack.Screen name="pago/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="pago/[id]/recibo" options={{ headerShown: false }} />

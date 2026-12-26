@@ -44,6 +44,15 @@ interface Props {
   contratos: ContratoResumen[];
   inquilinos: readonly InquilinoFicha[];
   onSalir: () => void;
+  /** Los datos son para responder una invitación: no se registra nada ni se guarda un borrador. */
+  invitacion?: {
+    /** Con todo lleno, se pasa a revisarlo. */
+    onRevisar: (datos: DatosExistente) => void;
+    /** Lo que respondió el servidor cuando se intentó enviar. */
+    error: string | null;
+    /** Algo que no deja seguir con las cuentas desde ese mes. */
+    revisarDesde: (datos: DatosExistente) => string | null;
+  };
 }
 
 export interface PropsPaso {
@@ -60,6 +69,7 @@ export function RegistrarArriendo({
   contratos,
   inquilinos,
   onSalir,
+  invitacion,
 }: Props) {
   const envio = useEnvio('arrendador');
   const [hoy] = useState(() => hoyBogota());
@@ -74,14 +84,14 @@ export function RegistrarArriendo({
   // Se guarda un momento después de lo último que se escribió, y al salir.
   const tocado = datos !== inicial.datos || paso !== inicial.paso;
   useEffect(() => {
-    if (listo || !tocado) return undefined;
+    if (listo || !tocado || invitacion) return undefined;
     porGuardar.current = { paso, datos, clave };
     const espera = setTimeout(() => {
       porGuardar.current = null;
       void guardarBorradorExistente(arrendadorId, { paso, datos, clave });
     }, MS_GUARDAR);
     return () => clearTimeout(espera);
-  }, [arrendadorId, paso, datos, clave, listo, tocado]);
+  }, [arrendadorId, paso, datos, clave, listo, tocado, invitacion]);
   useEffect(
     () => () => {
       if (porGuardar.current) void guardarBorradorExistente(arrendadorId, porGuardar.current);
@@ -144,6 +154,12 @@ export function RegistrarArriendo({
       setErrores(erroresExistente(pendiente, datos, contexto));
       return;
     }
+    if (invitacion) {
+      const fuera = invitacion.revisarDesde(datos);
+      if (fuera) envio.setError(fuera);
+      else invitacion.onRevisar(datos);
+      return;
+    }
     void envio.enviar(
       async () => {
         const suya = clave ?? generarClaveIdempotencia();
@@ -170,7 +186,12 @@ export function RegistrarArriendo({
   }
 
   const TITULOS = [
-    { titulo: '¿Quién vive ahí?', bajada: 'No tienes que hacer otro contrato' },
+    {
+      titulo: '¿Quién vive ahí?',
+      bajada: invitacion
+        ? 'Ya llenamos lo que te compartieron. Corrige lo que no esté bien'
+        : 'No tienes que hacer otro contrato',
+    },
     {
       titulo: nombre ? `¿Cuánto paga ${nombre}?` : '¿Cuánto paga?',
       bajada: 'Si no recuerdas algo, pon un aproximado',
@@ -184,7 +205,8 @@ export function RegistrarArriendo({
   return (
     <Pantalla
       key={paso}
-      conBorrador
+      // Lo de una invitación no se guarda en el teléfono: salir pregunta antes.
+      conBorrador={!invitacion}
       testID={`existente-paso-${paso + 1}`}
       cabecera={
         <CabeceraTitulo
@@ -195,11 +217,13 @@ export function RegistrarArriendo({
       }
       pie={
         <>
-          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          {envio.error || (invitacion?.error && !tocado) ? (
+            <Aviso mensaje={envio.error ?? invitacion?.error ?? ''} />
+          ) : null}
           <Boton
             testID="seguir-existente"
-            titulo={paso < 2 ? 'Siguiente' : 'Guardar'}
-            detalle={paso < 2 ? undefined : `${nombre} no recibe nada todavía`}
+            titulo={paso < 2 ? 'Siguiente' : invitacion ? 'Revisar los datos' : 'Guardar'}
+            detalle={paso < 2 || invitacion ? undefined : `${nombre} no recibe nada todavía`}
             cargando={enviando}
             tituloCargando="Guardando…"
             onPress={seguir}

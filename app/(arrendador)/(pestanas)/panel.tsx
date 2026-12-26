@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Inmueble } from '@/api/inmuebles';
 import { CampanaAlertas } from '@/componentes/v6/alertas/CampanaAlertas';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, type PropsBarra } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -105,6 +106,11 @@ function Empezar({ inmuebles, derecha }: { inmuebles: readonly Inmueble[]; derec
         onPress={() => router.push('/contrato/existente' as unknown as Href)}
       />
       <Boton variante="secundario" titulo="No, tengo un lugar libre" onPress={() => router.push(destino)} />
+      <Enlace
+        testID="me-invitaron"
+        titulo="Me mandaron una invitación"
+        onPress={() => router.push('/invitacion' as Href)}
+      />
     </EscenaMomento>
   );
 }
