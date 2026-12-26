@@ -140,7 +140,7 @@ export const MENSAJES_ERROR: Record<string, string> = {
   PAGO_POR_REVISAR: 'Ese mes tiene un pago por revisar. Revísalo antes de anotar otro.',
   POSIBLE_PAGO_DUPLICADO: 'Ya hay un pago por el mismo valor. Si es otro, confírmalo.',
   PAGO_CUBIERTO_POR_PAZ_Y_SALVO:
-    'Después de este pago salió un paz y salvo: ya no se puede anular.',
+    'Después de este pago salió un paz y salvo. Para anular el pago, primero hay que anular el paz y salvo.',
   MOTIVO_NO_CORRESPONDE: 'Ese motivo es solo para pagos en efectivo.',
   PAGO_NO_ADMITE_RESPUESTA: 'Este pago ya no se puede responder. Mira cómo quedó.',
   PAGO_YA_RESPONDIDO: 'Este pago ya se respondió.',
@@ -208,7 +208,7 @@ export const MENSAJES_ERROR: Record<string, string> = {
   FACTURA_CAMBIO: 'El recibo cambió mientras tanto. Míralo otra vez.',
   FACTURA_NO_SE_PUEDE_ANULAR: 'Solo puedes anular un recibo que subiste y que no se ha confirmado.',
   FACTURA_CUBIERTA_POR_PAZ_Y_SALVO:
-    'Después de este recibo salió un paz y salvo completo: ya no se puede anular.',
+    'Después de este recibo salió un paz y salvo completo. Para anular el recibo, primero hay que anular el paz y salvo.',
 
   // El recibo que se reparte
   PORCENTAJES_NO_SUMAN_100: 'Los porcentajes tienen que sumar 100.',
