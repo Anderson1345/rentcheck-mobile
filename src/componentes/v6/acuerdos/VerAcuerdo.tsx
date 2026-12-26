@@ -20,8 +20,11 @@ import {
   aEscritas,
   comoVaLaCuota,
   deQueEs,
+  claveDeDeuda,
   elQueManda,
   escalones,
+  loQueNoCubre,
+  nombreDeDeuda,
   textoCuotas,
   textoEstado,
   valorDeCuotas,
@@ -105,7 +108,11 @@ export function VerAcuerdo({ arriendo, acuerdoId }: { arriendo: Arriendo; acuerd
   if (acuerdo.estado === 'PROPUESTO') {
     return acuerdoPropio(acuerdo, rol) ? <Mio {...comun} /> : <Responder {...comun} />;
   }
-  return acuerdo.estado === 'VIGENTE' ? <Vigente {...comun} /> : <Cerrado {...comun} />;
+  return acuerdo.estado === 'VIGENTE' ? (
+    <Vigente {...comun} aparte={loQueNoCubre(datos, acuerdo)} />
+  ) : (
+    <Cerrado {...comun} />
+  );
 }
 
 interface Props {
@@ -283,7 +290,12 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
   );
 }
 
-function Vigente({ arriendo, acuerdo, onVolver }: Props) {
+function Vigente({
+  arriendo,
+  acuerdo,
+  aparte,
+  onVolver,
+}: Props & { aparte: ReturnType<typeof loQueNoCubre> }) {
   const router = useRouter();
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
@@ -371,6 +383,16 @@ function Vigente({ arriendo, acuerdo, onVolver }: Props) {
           }
         />
       ) : null}
+      {aparte.map(({ deuda, falta }) => (
+        <AvisoV6
+          key={claveDeDeuda(deuda)}
+          testID="no-lo-cubre"
+          tono="rojo"
+          dibujo="alerta"
+          titulo={`${nombreDeDeuda(deuda)}: faltan ${centavosAPesosTexto(falta)} que el acuerdo no cubre`}
+          texto="Para pagarlos también en cuotas, hay que cambiar el acuerdo."
+        />
+      ))}
       <EscaleraDeCuotas cuotas={escalones(acuerdo.cuotas)} />
       <LasCuotas arriendo={arriendo} acuerdo={acuerdo} />
       <QueCubre acuerdo={acuerdo} />
@@ -544,7 +566,7 @@ function LasCuotas({
       <Seccion>Las cuotas</Seccion>
       {vista.map(fila)}
       {resto.length > 0 ? (
-        <VerMas testID="ver-cuotas" titulo={`Ver las otras ${resto.length}`}>
+        <VerMas testID="ver-cuotas" titulo={resto.length === 1 ? 'Ver la otra' : `Ver las otras ${resto.length}`}>
           {resto.map(fila)}
         </VerMas>
       ) : null}

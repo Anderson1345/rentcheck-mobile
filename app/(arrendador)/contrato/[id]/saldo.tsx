@@ -22,7 +22,7 @@ import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useSaldoAnterior } from '@/consultas/existente';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
-import { usePagosDeContrato } from '@/consultas/pagos';
+import { useTodosLosPagosDeContrato } from '@/consultas/pagos';
 import { useEnvio } from '@/consultas/useEnvio';
 import { yaExistia } from '@/existente/reglas';
 import { estaAbierto } from '@/pagos/desacuerdo';
@@ -46,17 +46,18 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
   const volver = useVolver({ pathname: '/contrato/[id]', params: { id: c.id } });
   const consulta = useSaldoAnterior('arrendador', c.id);
   const acuerdo = useCuentaDe('arrendador', c.id).data?.acuerdo_vigente;
-  const aprobados = usePagosDeContrato(c.id, 'APROBADO');
-  const pendientes = usePagosDeContrato(c.id, 'PENDIENTE');
-  const anulados = usePagosDeContrato(c.id, 'ANULADO');
+  const suyos = useTodosLosPagosDeContrato(c.id);
   const [refrescando, setRefrescando] = useState(false);
   const [cediendo, setCediendo] = useState(false);
   useRefrescarAlEnfocar(consulta);
 
   const nombre = primerNombre(c.inquilino.nombre);
-  const pagos = [aprobados, pendientes, anulados].flatMap((q) => q.data ?? []);
+  // Los que no aprobó y los que se reemplazaron por otro envío no son abonos.
+  const pagos = (suyos.data ?? []).filter(
+    (p) => p.estado === 'APROBADO' || p.estado === 'PENDIENTE' || p.estado === 'ANULADO',
+  );
   // El servidor decide; aquí solo se deja de ofrecer cuando ya se sabe que no.
-  const corregible = yaExistia(c) && !c.vinculado && pagos.length === 0;
+  const corregible = yaExistia(c) && !c.vinculado && (suyos.data ?? []).length === 0;
   const { data: saldo, error } = consulta;
   const sinSaldo = saldo === undefined && error instanceof ErrorApi && error.status === 404;
 
@@ -89,12 +90,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([
-        consulta.refetch(),
-        aprobados.refetch(),
-        pendientes.refetch(),
-        anulados.refetch(),
-      ]);
+      await Promise.all([consulta.refetch(), suyos.refetch()]);
     } finally {
       setRefrescando(false);
     }

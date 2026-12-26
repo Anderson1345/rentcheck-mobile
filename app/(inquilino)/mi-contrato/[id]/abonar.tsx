@@ -3,6 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { ContratoInquilinoDetalle } from '@/api/inquilino';
+import { ErrorApi } from '@/api/cliente';
+import { esCodigo } from '@/api/errores';
 import { type MedioPago, type PagoCreado, reportarPago } from '@/api/pagos';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoDinero } from '@/componentes/CampoDinero';
@@ -194,6 +196,13 @@ function Carga({
   return <Campos contrato={contrato} cobro={abierto} onVolver={volver} />;
 }
 
+/** Un valor de `detalles`. */
+const numeroDeError = (falla: unknown, campo: string): number | null => {
+  const detalles = falla instanceof ErrorApi ? (falla.detalles as Record<string, unknown> | null) : null;
+  const valor = detalles?.[campo];
+  return typeof valor === 'number' ? valor : null;
+};
+
 interface Errores {
   monto?: string;
   fecha?: string;
@@ -216,6 +225,7 @@ function Campos({
   const pagos = useMisPagos(c.contratoId);
   const [borrador] = useState(() => new BorradorIdempotente());
   const [hoy] = useState(() => hoyBogota());
+  const [falta, setFalta] = useState(cobro.pendiente);
   const [monto, setMonto] = useState<number | null>(cobro.pendiente);
   const [medio, setMedio] = useState<MedioPago>('TRANSFERENCIA');
   const [cuando, setCuando] = useState<Cuando>('HOY');
@@ -273,7 +283,7 @@ function Campos({
   function enviar() {
     const nuevos: Errores = {};
     if (monto === null || monto < 1) nuevos.monto = 'Escribe cuánto pagaste.';
-    else if (monto > cobro.pendiente) nuevos.monto = 'Es más de lo que falta.';
+    else if (monto > falta) nuevos.monto = 'Es más de lo que falta.';
     if (fecha > hoy || fecha < minimo) {
       nuevos.fecha = `Escoge un día entre el ${formatearFechaLarga(minimo)} y hoy.`;
     }
@@ -304,6 +314,21 @@ function Campos({
           borrador.reiniciar();
           setEnviado(pago);
         },
+        atender: (falla) => {
+          // Se abonó algo mientras se escribía: el servidor dice cuánto falta ahora.
+          const ahora = numeroDeError(falla, 'pendiente_centavos');
+          if (ahora === null || !esCodigo(falla, 'SUPERA_EL_COBRO', 'SUPERA_LA_CUOTA', 'SUPERA_EL_SALDO')) {
+            return false;
+          }
+          setFalta(ahora);
+          setErrores({
+            monto:
+              ahora > 0
+                ? `Mientras tanto se abonó algo: ahora faltan ${centavosAPesosTexto(ahora)}.`
+                : 'Mientras tanto se pagó: ya no falta nada.',
+          });
+          return true;
+        },
       },
     );
   }
@@ -314,7 +339,7 @@ function Campos({
       cabecera={
         <CabeceraTitulo
           titulo={textos.titulo}
-          bajada={`${cobro.concepto === 'SALDO_ANTERIOR' ? '' : `${cobro.nombre}. `}Faltan ${centavosAPesosTexto(cobro.pendiente)}`}
+          bajada={`${cobro.concepto === 'SALDO_ANTERIOR' ? '' : `${cobro.nombre}. `}Faltan ${centavosAPesosTexto(falta)}`}
           onVolver={onVolver}
         />
       }

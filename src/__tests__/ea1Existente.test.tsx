@@ -399,7 +399,7 @@ describe('su contrato y el saldo de antes, para quien arrienda', () => {
       .cuando('GET /contratos/c1/saldo-anterior', () => saldo())
       .cuando('GET /pagos?contratoId=c1&estado=APROBADO', [])
       .cuando('GET /pagos?contratoId=c1&estado=PENDIENTE', [])
-      .cuando('GET /pagos?contratoId=c1&estado=ANULADO', []);
+      .cuando('GET /pagos?contratoId=c1', []);
   });
 
   it('dice que no tiene contrato de RentCheck, ofrece la cédula y lleva al saldo', async () => {
@@ -501,7 +501,7 @@ describe('su contrato y el saldo de antes, para quien arrienda', () => {
   it('con un abono ya no ofrece corregir; se ve el abono y se puede anotar otro', async () => {
     servidor
       .cuando('GET /contratos/c1/saldo-anterior', saldo({ pagado: 10_000_000, pendiente: 30_000_000 }))
-      .cuando('GET /pagos?contratoId=c1&estado=APROBADO', [
+      .cuando('GET /pagos?contratoId=c1', [
         pagoEjemplo('p1', {
           concepto: 'SALDO_ANTERIOR',
           estado: 'APROBADO',

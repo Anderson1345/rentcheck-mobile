@@ -82,6 +82,29 @@ export function cuotaDeAcuerdo(datos: AcuerdosDelContrato | undefined) {
     : null;
 }
 
+/** De estos meses, los que no van en el acuerdo vigente: se deben aparte de su cuota. */
+export function fueraDelAcuerdo<P extends { periodo: string }>(
+  datos: AcuerdosDelContrato | undefined,
+  periodos: readonly P[],
+): P[] {
+  const vigente = datos?.acuerdos.find((a) => a.estado === 'VIGENTE');
+  if (!vigente) return [];
+  const suyos = new Set(vigente.cubiertos.flatMap((c) => (c.periodo ? [diaDePeriodo(c.periodo)] : [])));
+  return periodos.filter((p) => !suyos.has(diaDePeriodo(p.periodo)));
+}
+
+/** Lo que hoy se debe de lo mismo que cubre el acuerdo y no va en sus cuotas. Los valores son del servidor. */
+export function loQueNoCubre(
+  { se_puede_cubrir: deudas }: Pick<AcuerdosDelContrato, 'se_puede_cubrir'>,
+  acuerdo: Pick<Acuerdo, 'cubiertos'>,
+): { deuda: DeudaPorCubrir; falta: number }[] {
+  return acuerdo.cubiertos.flatMap((c) => {
+    const deuda = deudas.find((d) => claveDeDeuda(d) === claveDeDeuda(c));
+    const falta = deuda ? deuda.valor_centavos - (c.valor_centavos - c.abonado_centavos) : 0;
+    return deuda && falta > 0 ? [{ deuda, falta }] : [];
+  });
+}
+
 const ESTADO: Record<Acuerdo['estado'], string> = {
   PROPUESTO: 'Sin responder',
   VIGENTE: 'Vigente',
@@ -110,19 +133,40 @@ export const escalones = (cuotas: readonly CuotaDicha[]): Escalon[] =>
     ...(c.estado ? { estado: c.estado } : {}),
   }));
 
-/** Todas valen lo mismo, salvo quizás la última, que ajusta los pesos. */
+/** De la más alta a la más baja. El servidor reparte los pesos que sobran de a uno, empezando por las primeras. */
+const diferencia = (cuotas: readonly CuotaDicha[]) => {
+  const valores = cuotas.map((c) => c.valor_centavos);
+  return Math.max(...valores) - Math.min(...valores);
+};
+const UN_PESO = 100;
+
+/** Lo que vale la mayoría y lo que hay que decir de las demás. */
 export function valorDeCuotas(cuotas: readonly CuotaDicha[]): {
   valor: number;
   /** Lo que hay que decir si no son todas iguales. */
   salvo: string | null;
 } {
-  const valor = cuotas[0]?.valor_centavos ?? 0;
-  const distintas = cuotas.filter((c) => c.valor_centavos !== valor);
-  if (distintas.length === 0) return { valor, salvo: null };
-  const ultima = cuotas[cuotas.length - 1];
-  return distintas.length === 1 && distintas[0] === ultima
-    ? { valor, salvo: `La última, de ${centavosAPesosTexto(ultima.valor_centavos)}` }
-    : { valor, salvo: 'No todas valen lo mismo' };
+  const primera = cuotas.at(0);
+  const ultima = cuotas.at(-1);
+  if (!primera || !ultima) return { valor: 0, salvo: null };
+  const deLas = (valor: number) => cuotas.filter((c) => c.valor_centavos !== valor);
+  if (deLas(primera.valor_centavos).length === 0) return { valor: primera.valor_centavos, salvo: null };
+  // Con dos cuotas distintas, la que se nombra aparte es la última.
+  for (const [comun, otra, cual] of [
+    [primera, ultima, 'última'],
+    [ultima, primera, 'primera'],
+  ] as const) {
+    const distintas = deLas(comun.valor_centavos);
+    if (distintas.length === 1 && distintas[0] === otra) {
+      return {
+        valor: comun.valor_centavos,
+        salvo: `La ${cual}, de ${centavosAPesosTexto(otra.valor_centavos)}`,
+      };
+    }
+  }
+  return diferencia(cuotas) <= UN_PESO
+    ? { valor: ultima.valor_centavos, salvo: 'Algunas, de un peso más' }
+    : { valor: primera.valor_centavos, salvo: 'No todas valen lo mismo' };
 }
 
 /** Cómo va una cuota, en palabras. */
@@ -163,12 +207,10 @@ export function comoIguales(
 ): { cantidad: number; primera: string } | null {
   if (cuotas.length < 2) return null;
   const primera = diaDeNegocio(cuotas[0].vence);
-  const base = cuotas[0].valor_centavos;
-  const parejas = cuotas.every(
-    (c, i) =>
-      diaDeNegocio(c.vence) === sumarMeses(primera, i) &&
-      (c.valor_centavos === base || i === cuotas.length - 1),
-  );
+  // Lo que no se puede dividir exacto deja unos pesos de diferencia: siguen siendo iguales.
+  const parejas =
+    diferencia(cuotas) < UN_PESO * cuotas.length &&
+    cuotas.every((c, i) => diaDeNegocio(c.vence) === sumarMeses(primera, i));
   return parejas ? { cantidad: cuotas.length, primera } : null;
 }
 

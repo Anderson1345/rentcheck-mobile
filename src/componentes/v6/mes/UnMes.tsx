@@ -255,7 +255,11 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
             ))
           : null}
         {delArriendo.sinRecibo ? (
-          <Apoyo>Todavía no encontramos el recibo de este mes.</Apoyo>
+          <Apoyo>
+            {delArriendo.sinRecibo === 'CON_CUOTAS'
+              ? 'Se pagó con las cuotas de un acuerdo: cada cuota tiene su recibo.'
+              : 'Todavía no encontramos el recibo de este mes.'}
+          </Apoyo>
         ) : null}
       </Grupo>
       {delArriendo.falla ? (

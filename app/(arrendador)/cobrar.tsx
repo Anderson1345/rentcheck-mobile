@@ -10,7 +10,7 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { CobrarleA } from '@/componentes/v6/pagos/CobrarleA';
 import { Pantalla } from '@/componentes/v6/Pantalla';
-import { cuotaDeAcuerdo } from '@/acuerdos/textos';
+import { cuotaDeAcuerdo, fueraDelAcuerdo } from '@/acuerdos/textos';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { rutaAcuerdo, rutaProponerAcuerdo } from '@/componentes/v6/acuerdos/rutas';
 import { useAcuerdos } from '@/consultas/acuerdos';
@@ -130,6 +130,7 @@ function Recorrer({ desde }: { desde: string }) {
       moroso={moroso}
       cuota={cuotaVencida}
       averiguando={delPanel === null && acuerdos.isLoading}
+      aparte={cuotaVencida ? fueraDelAcuerdo(acuerdos.data, moroso.periodos_detalle) : []}
       onProponer={
         !conAcuerdo && (acuerdos.data?.se_puede_cubrir.length ?? 0) > 0
           ? () => router.push(rutaProponerAcuerdo({ rol: 'arrendador', contratoId: actual }))

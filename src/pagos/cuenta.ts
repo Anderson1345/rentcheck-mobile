@@ -32,13 +32,25 @@ export function cuotaQueToca(acuerdo: AcuerdoVigente | null | undefined): CuotaC
   return acuerdo.cuotas.find((c) => c.id === acuerdo.cuota_que_toca) ?? null;
 }
 
+/**
+ * Un mes del acuerdo en mora sin ninguna cuota vencida: debe algo que el acuerdo no cubre (por ejemplo, se anuló un pago
+ * que ya se había descontado).
+ */
+export const debePorFuera = (
+  p: Pick<Mes, 'estado' | 'en_mora' | 'en_acuerdo'>,
+  acuerdo: Pick<AcuerdoVigente, 'con_cuota_vencida'> | null | undefined,
+): boolean => Boolean(acuerdo) && !acuerdo?.con_cuota_vencida && estaEnAcuerdo(p) && estaEnMora(p);
+
 /** «En acuerdo, vas al día» o «Hay una cuota vencida». `null`: no hay acuerdo. */
 export function comoVaElAcuerdo(
-  cuenta: Pick<EstadoCuenta, 'acuerdo_vigente'>,
+  cuenta: Pick<EstadoCuenta, 'acuerdo_vigente'> & Partial<Pick<EstadoCuenta, 'periodos'>>,
   rol: 'arrendador' | 'inquilino',
 ): { texto: string; vencida: boolean } | null {
   const acuerdo = cuenta.acuerdo_vigente;
   if (!acuerdo) return null;
   if (acuerdo.con_cuota_vencida) return { texto: 'Hay una cuota vencida', vencida: true };
+  if (cuenta.periodos?.some((p) => debePorFuera(p, acuerdo))) {
+    return { texto: 'Falta algo que el acuerdo no cubre', vencida: true };
+  }
   return { texto: `En acuerdo, ${rol === 'arrendador' ? 'va' : 'vas'} al día`, vencida: false };
 }

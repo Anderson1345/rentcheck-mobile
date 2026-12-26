@@ -22,7 +22,7 @@ import {
 import { useMisArriendos } from '../../../consultas/miArriendo';
 import { useMisPagos } from '../../../consultas/pagos';
 import { useAlDia } from '../../../consultas/servicios';
-import { comoVaElAcuerdo } from '../../../pagos/cuenta';
+import { comoVaElAcuerdo, debeElMes } from '../../../pagos/cuenta';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
 import { partesPorDar, type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
@@ -293,11 +293,12 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   // Con una cuota vencida ya sale entre lo que espera respuesta; al día, se dice sin alarma.
   const comoVa = cuenta.data ? comoVaElAcuerdo(cuenta.data, 'inquilino') : null;
   const tiraDelAcuerdo =
-    comoVa && !comoVa.vencida ? (
+    comoVa && acuerdo?.con_cuota_vencida !== true ? (
       <Tira
         testID="acuerdo-en-inicio"
-        fondo="azulSuave"
-        dibujo="calendario"
+        fondo={comoVa.vencida ? undefined : 'azulSuave'}
+        dibujo={comoVa.vencida ? 'calendario_x' : 'calendario'}
+        tono={comoVa.vencida ? 'rojo' : undefined}
         titulo="Acuerdo de pago"
         dato={comoVa.texto}
         onPress={verAcuerdo}
@@ -331,8 +332,22 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             : '/pagos',
         ),
     });
+  // Con una cuota vencida el servidor cuenta otra vez los meses del acuerdo. Esos se pagan con su cuota, que ya sale aparte:
+  // aquí solo van los que se pagan directo.
+  const cuotaVencida = acuerdo?.con_cuota_vencida === true;
+  const directos = cuotaVencida ? (cuenta.data?.periodos ?? []).filter(debeElMes).length : null;
   const delMes =
-    deuda && deuda.cantidad > 1 ? (
+    directos !== null ? (
+      directos > 1 ? (
+        <Tira
+          testID="aviso-deuda"
+          dibujo="calendario_x"
+          titulo={`Debes ${directos} meses`}
+          dato="Aparte de las cuotas del acuerdo. Empieza por el más viejo."
+          onPress={() => router.push('/pagos')}
+        />
+      ) : null
+    ) : deuda && deuda.cantidad > 1 ? (
       <Tira
         testID="aviso-deuda"
         dibujo="calendario_x"

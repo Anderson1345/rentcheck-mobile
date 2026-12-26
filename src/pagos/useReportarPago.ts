@@ -29,12 +29,15 @@ export function useReportarPago(contratoId: string) {
   const enCurso = useRef(false);
   const [fase, setFase] = useState<Fase>('inactivo');
   const [error, setError] = useState<string | null>(null);
+  /** El fallo tal cual, para llevar a lo que nombra (ver `ErrorDeEnvio`). */
+  const [falla, setFalla] = useState<unknown>(null);
 
   async function enviar(datos: DatosEnvio) {
     if (enCurso.current) return;
     enCurso.current = true;
     setFase('enviando');
     setError(null);
+    setFalla(null);
     try {
       const claveIdempotencia = borrador.claveParaEnvio({
         periodo: datos.periodo,
@@ -59,10 +62,11 @@ export function useReportarPago(contratoId: string) {
       }
       setFase('inactivo');
       setError(mensajeDeErrorPago(falla));
+      setFalla(falla);
     } finally {
       enCurso.current = false;
     }
   }
 
-  return { fase, error, enviar };
+  return { fase, error, falla, enviar };
 }

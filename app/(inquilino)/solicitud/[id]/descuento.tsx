@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { mensajeDeErrorEnvio } from '@/api/errores';
+import { detalleDeError, esCodigo, mensajeDeErrorEnvio } from '@/api/errores';
 import { type DetalleInquilino, pedirDescuento } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoDinero } from '@/componentes/CampoDinero';
@@ -9,6 +9,7 @@ import { CampoTexto } from '@/componentes/CampoTexto';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
 import { MAXIMO_MOTIVO } from '@/componentes/v6/arreglos/CampoQuienPaga';
 import { ConArregloInquilino } from '@/componentes/v6/arreglos/CargaArreglo';
+import { rutaCobroDeArreglo } from '@/componentes/v6/arreglos/QuienPaga';
 import { CuentaPorMeses } from '@/componentes/v6/CuentaPorMeses';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
@@ -50,6 +51,13 @@ function Pedir({ arreglo, otra }: { arreglo: DetalleInquilino; otra: string }) {
     if (valor === null || !factura || Object.keys(nuevos).length > 0) return;
     void envio.enviar(() => pedirDescuento(arreglo.id, valor, motivo, factura), {
       alExito: () => router.back(),
+      atender: (falla) => {
+        // Ya había una (o esta misma, si la respuesta anterior se perdió): se abre esa.
+        const cobroId = detalleDeError(falla, 'cobro_arreglo_id');
+        if (!cobroId || !esCodigo(falla, 'YA_HAY_UN_COBRO')) return false;
+        router.replace(rutaCobroDeArreglo('inquilino', arreglo.id, cobroId));
+        return true;
+      },
     });
   }
 

@@ -177,7 +177,7 @@ function Meses(props: Props) {
     verDe: (p) =>
       p.estado === 'PAGADO' && pagoEnDesacuerdo(pagosDelMes(pagos.data ?? [], p.periodo))
         ? comoSeVe({ ...p, desacuerdo_abierto: true })
-        : comoSeVe(p),
+        : comoSeVe(p, cuenta.data.acuerdo_vigente),
   });
   return (
     <Marco

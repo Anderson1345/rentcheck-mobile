@@ -19,7 +19,7 @@ import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
 import type { Comprobante } from '../../../utilidades/comprobante';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
-import { Aviso } from '../../Aviso';
+import { ErrorDeEnvio } from '../ErrorDeEnvio';
 import { CampoDinero } from '../../CampoDinero';
 import { SelectorComprobante } from '../../pagos/SelectorComprobante';
 import { Enlace } from '../Acciones';
@@ -72,8 +72,9 @@ export function ReportarEfectivo({
   const envio = useEnvio('inquilino');
   const [borrador] = useState(() => new BorradorIdempotente());
   const [hoy] = useState(() => hoyBogota());
-  const [elegido, setElegido] = useState(inicial.periodo);
-  const periodo = periodos.find((p) => p.periodo === elegido) ?? inicial;
+  const [elegido, setElegido] = useState(inicial);
+  // Si ya no se puede pagar (se pagó mientras tanto), sigue siendo ese: nunca se pasa solo a otro mes.
+  const periodo = periodos.find((p) => p.periodo === elegido.periodo) ?? elegido;
   const [monto, setMonto] = useState<number | null>(montoSugerido(inicial));
   const [montoEscrito, setMontoEscrito] = useState(false);
   const [cuando, setCuando] = useState<Cuando>('HOY');
@@ -163,7 +164,7 @@ export function ReportarEfectivo({
       }
       pie={
         <>
-          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          <ErrorDeEnvio envio={envio} rol="inquilino" contratoId={contrato.id} />
           <Boton
             testID="enviar-efectivo"
             titulo={`Enviar a ${nombreOArrendador(arrendador)}`}
@@ -203,8 +204,8 @@ export function ReportarEfectivo({
                 periodos={periodos}
                 elegido={periodo.periodo}
                 onElegir={(clave) => {
-                  setElegido(clave);
                   const nuevo = periodos.find((p) => p.periodo === clave);
+                  if (nuevo) setElegido(nuevo);
                   if (nuevo && !montoEscrito) setMonto(montoSugerido(nuevo));
                   limpiar('monto');
                   cerrar();

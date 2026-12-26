@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { detalleDeError, esCodigo } from '@/api/errores';
 import { type DetalleArrendador, proponerCobro } from '@/api/mantenimiento';
 import {
   CampoQuienPaga,
@@ -10,6 +11,7 @@ import {
   valorDeParte,
 } from '@/componentes/v6/arreglos/CampoQuienPaga';
 import { ConArregloArrendador } from '@/componentes/v6/arreglos/CargaArreglo';
+import { rutaCobroDeArreglo } from '@/componentes/v6/arreglos/QuienPaga';
 import { Formulario } from '@/componentes/v6/Formulario';
 import { useEnvio } from '@/consultas/useEnvio';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -42,6 +44,13 @@ function Proponer({ arreglo, otra }: { arreglo: DetalleArrendador; otra: string 
     // Sin respuesta no se repite a ciegas: solo cabe una y el servidor lo diría.
     void envio.enviar(() => proponerCobro(arreglo.id, valor, paga.motivo), {
       alExito: () => router.back(),
+      atender: (falla) => {
+        // Ya había una (o esta misma, si la respuesta anterior se perdió): se abre esa.
+        const cobroId = detalleDeError(falla, 'cobro_arreglo_id');
+        if (!cobroId || !esCodigo(falla, 'YA_HAY_UN_COBRO')) return false;
+        router.replace(rutaCobroDeArreglo('arrendador', arreglo.id, cobroId));
+        return true;
+      },
     });
   }
 

@@ -7,7 +7,7 @@ import { type Moroso, useAnotarAviso, useRecordatorioMoroso } from '../../../cob
 import type { CuotaPorCobrar } from '../../../cobro/whatsapp';
 import { useAvisosCobro } from '../../../consultas/papeles';
 import { mesesVencidos } from '../../../inicio/cobrar';
-import { primerNombre } from '../../../pagos/presentacion';
+import { enumerar, mesDelPeriodo, primerNombre } from '../../../pagos/presentacion';
 import { textoDias } from '../../../panel/presentacion';
 import { tipografiaV6, v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -25,6 +25,9 @@ import { AvisoV6, Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
 
+/** Con más meses que estos, se dice cuántos son. */
+const MESES_NOMBRADOS = 4;
+
 interface Props {
   moroso: Moroso;
   /** Tiene un acuerdo y una cuota vencida: se le cobra esa, no el total. */
@@ -38,6 +41,8 @@ interface Props {
   ahora: Date;
   /** Al volver de WhatsApp. Nunca se dice que el mensaje se envió. */
   abierto: boolean;
+  /** Los meses que debe por fuera de su acuerdo, cuando lo que se le cobra es la cuota. */
+  aparte: readonly { periodo: string }[];
   /** Con quién seguir después; null si no queda nadie. */
   siguiente: Moroso | null;
   /** Lo que se le va a cobrar a esa persona: su cuota o el total. */
@@ -60,6 +65,7 @@ export function CobrarleA({
   cuota,
   onProponer,
   averiguando,
+  aparte,
   anioActual,
   ahora,
   abierto,
@@ -200,6 +206,14 @@ export function CobrarleA({
         </View>
         <NotaRecordatorio />
       </Grupo>
+      {cuota && aparte.length > 0 ? (
+        <AvisoV6
+          testID="debe-aparte"
+          dibujo="calendario_x"
+          titulo={`También debe ${aparte.length > MESES_NOMBRADOS ? `${aparte.length} meses` : enumerar(aparte.map((p) => mesDelPeriodo(p.periodo)))}`}
+          texto="Va aparte del acuerdo: este mensaje solo habla de la cuota."
+        />
+      ) : null}
       {!conTelefono ? (
         <AvisoV6 dibujo="celular" titulo={TEXTO_SIN_TELEFONO} texto="Corrígelo en su contrato." />
       ) : sinNumero ? (
