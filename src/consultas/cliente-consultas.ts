@@ -55,12 +55,15 @@ export function crearClienteDeConsultas(): QueryClient {
     }
   });
 
-  // Se había acabado la espera y el servidor volvió: lo que está a la vista y falló por eso se pide solo.
+  // Se había acabado la espera y volvió el servidor, o la red: lo que está a la vista y falló por eso se pide solo.
   let huboFalla = false;
+  let faltabaInternet = false;
   conexionDeLaApp.suscribir(() => {
-    const { estado } = conexionDeLaApp.leer();
+    const { estado, sinInternet } = conexionDeLaApp.leer();
+    const volvioLaRed = faltabaInternet && !sinInternet;
+    faltabaInternet = sinInternet;
     if (estado === 'sinRespuesta') huboFalla = true;
-    if (estado !== 'despierto' || !huboFalla) return;
+    if (!huboFalla || (estado !== 'despierto' && !volvioLaRed)) return;
     huboFalla = false;
     void pedirLoQueFallo(cliente);
   });
@@ -74,4 +77,10 @@ export function pedirLoQueFallo(cliente: QueryClient): Promise<void> {
     { type: 'active', predicate: (consulta) => esFallaDeConexion(consulta.state.error) },
     { cancelRefetch: false },
   );
+}
+
+/** «Probar otra vez»: pregunta ya por el servidor y vuelve a pedir lo que falló. */
+export function probarOtraVez(cliente: QueryClient | undefined): void {
+  if (cliente) void pedirLoQueFallo(cliente);
+  conexionDeLaApp.insistir();
 }

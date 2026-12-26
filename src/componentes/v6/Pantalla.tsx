@@ -38,7 +38,7 @@ export function Pantalla({
   const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   const abajo = enPestana ? 0 : bottom;
   const { marco, ve, reintentar } = useMarcoConexion();
-  const alCentro = ve.modo === 'conectando' || ve.modo === 'no-cargo';
+  const alCentro = ve.modo === 'conectando' || ve.modo === 'no-cargo' || ve.modo === 'sin-internet';
   return (
     <View
       ref={ref}
@@ -60,7 +60,7 @@ export function Pantalla({
         {alCentro ? (
           <View style={estilos.alCentro}>
             <MensajeConexion
-              estado={ve.modo === 'conectando' ? 'conectando' : 'no-cargo'}
+              estado={ve.modo}
               que={ve.que}
               onReintentar={reintentar}
             />

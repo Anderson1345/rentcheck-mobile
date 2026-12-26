@@ -13,8 +13,8 @@ import {
   useState,
 } from 'react';
 
-import { pedirLoQueFallo } from '../../consultas/cliente-consultas';
-import { useConectando, useSinConexion } from '../../consultas/conexion';
+import { probarOtraVez } from '../../consultas/cliente-consultas';
+import { useConectando, useSinConexion, useSinInternet } from '../../consultas/conexion';
 
 export type Bloque =
   /** Hay algo cargado a la vista, aunque a otro bloque le falte lo suyo. */
@@ -29,9 +29,9 @@ export type Bloque =
 export type QueSeVe =
   | { modo: 'normal'; conDatos: boolean }
   /** Nada que mostrar todavía: el mensaje va en el centro, en lugar del contenido. */
-  | { modo: 'conectando' | 'no-cargo'; conDatos: false; que: string }
+  | { modo: 'conectando' | 'no-cargo' | 'sin-internet'; conDatos: false; que: string }
   /** Lo que ya se ve se deja, con una barra arriba. */
-  | { modo: 'barra-conectando' | 'barra-no-cargo'; conDatos: true; que: string | null };
+  | { modo: 'barra-conectando' | 'barra-no-cargo' | 'barra-sin-internet'; conDatos: true; que: string | null };
 
 interface Marco {
   registrar: (id: string, bloque: Bloque) => () => void;
@@ -45,10 +45,15 @@ interface Conexion {
   conectando: boolean;
   /** Lo último que se pidió no llegó. */
   sinSenal: boolean;
+  /** Ni siquiera hay red: lo que se diga, dice eso. */
+  sinInternet: boolean;
 }
 
 /** Con los bloques en el orden en que están en la pantalla. */
-export function queSeVe(bloques: readonly Bloque[], { conectando, sinSenal }: Conexion): QueSeVe {
+export function queSeVe(
+  bloques: readonly Bloque[],
+  { conectando, sinSenal, sinInternet }: Conexion,
+): QueSeVe {
   const fallo = bloques.find((b) => b.clase === 'fallo');
   const esperando = bloques.some((b) => b.clase === 'esperando');
   // Una pantalla que no espera ni le falló nada (un formulario) ya muestra lo suyo.
@@ -57,14 +62,16 @@ export function queSeVe(bloques: readonly Bloque[], { conectando, sinSenal }: Co
   if (!conDatos) {
     if (esperando) {
       return conectando
-        ? { modo: 'conectando', conDatos, que: que ?? '' }
+        ? { modo: sinInternet ? 'sin-internet' : 'conectando', conDatos, que: que ?? '' }
         : { modo: 'normal', conDatos };
     }
-    return { modo: 'no-cargo', conDatos, que: que ?? '' };
+    return { modo: sinInternet ? 'sin-internet' : 'no-cargo', conDatos, que: que ?? '' };
   }
   if (bloques.some((b) => b.clase === 'boton')) return { modo: 'normal', conDatos };
+  const algoFalta = fallo !== undefined || sinSenal;
+  if (sinInternet && (conectando || algoFalta)) return { modo: 'barra-sin-internet', conDatos, que };
   if (conectando) return { modo: 'barra-conectando', conDatos, que };
-  if (fallo || sinSenal) return { modo: 'barra-no-cargo', conDatos, que };
+  if (algoFalta) return { modo: 'barra-no-cargo', conDatos, que };
   return { modo: 'normal', conDatos };
 }
 
@@ -73,6 +80,7 @@ export function useMarcoConexion(): { marco: Marco; ve: QueSeVe; reintentar: () 
   const [bloques, setBloques] = useState<ReadonlyMap<string, Bloque>>(() => new Map());
   const conectando = useConectando();
   const sinSenal = useSinConexion();
+  const sinInternet = useSinInternet();
   const cliente = useContext(QueryClientContext);
   const registrar = useCallback((id: string, bloque: Bloque) => {
     setBloques((antes) => new Map(antes).set(id, bloque));
@@ -84,14 +92,14 @@ export function useMarcoConexion(): { marco: Marco; ve: QueSeVe; reintentar: () 
       });
   }, []);
   const ve = useMemo(
-    () => queSeVe([...bloques.values()], { conectando, sinSenal }),
-    [bloques, conectando, sinSenal],
+    () => queSeVe([...bloques.values()], { conectando, sinSenal, sinInternet }),
+    [bloques, conectando, sinSenal, sinInternet],
   );
   const marco = useMemo(() => ({ registrar, ve }), [registrar, ve]);
   const reintentar = () => {
     for (const b of bloques.values()) if (b.clase === 'fallo') b.reintentar();
     // Y lo demás que falló; se salta lo que ya va en camino.
-    if (cliente) void pedirLoQueFallo(cliente);
+    probarOtraVez(cliente);
   };
   return { marco, ve, reintentar };
 }

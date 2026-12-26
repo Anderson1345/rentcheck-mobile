@@ -14,7 +14,7 @@ import {
   TEXTO_YA_ABIERTO_HOY,
   useAhora,
 } from '@/componentes/v6/Recordatorio';
-import { useConectando } from '@/consultas/conexion';
+import { useConectando, useSinInternet } from '@/consultas/conexion';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
@@ -31,7 +31,7 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
-import { DETALLE_CONECTANDO, TITULO_CONECTANDO } from '../MensajeConexion';
+import { fraseDeEspera } from '../MensajeConexion';
 import { Apoyo } from '../Textos';
 import { DatoBorrador, ErrorBorrador, MarcoBorrador } from './MarcoBorrador';
 
@@ -52,6 +52,7 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
   useRefrescarAlEnfocar(consulta);
   const { data: panel } = consulta;
   const conectando = useConectando();
+  const sinInternet = useSinInternet();
   const ahora = useAhora();
   const recorrido = mensaje.recorrido ?? RECORRIDO_INICIAL;
   const { id } = mensaje;
@@ -126,7 +127,7 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
       </View>
       {panel === undefined && !reemplazado ? (
         consulta.isPending ? (
-          <Apoyo>{conectando ? `${TITULO_CONECTANDO}. ${DETALLE_CONECTANDO}` : 'Buscando los teléfonos…'}</Apoyo>
+          <Apoyo>{conectando ? fraseDeEspera(sinInternet) : 'Buscando los teléfonos…'}</Apoyo>
         ) : (
           <>
             <ErrorBorrador mensaje="No pudimos traer los teléfonos." />

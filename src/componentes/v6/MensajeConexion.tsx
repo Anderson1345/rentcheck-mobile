@@ -1,8 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useConectando } from '../../consultas/conexion';
+import { conexionDeLaApp } from '../../api/conexion';
+import { useConectando, useSinInternet } from '../../consultas/conexion';
 import { v6 } from '../../tema';
-import { Pildora } from './Acciones';
+import { Enlace, Pildora } from './Acciones';
 import { AvisoIngreso } from './acceso/AvisoIngreso';
 import { BarraSinConexion } from './BarraSinConexion';
 import { Boton } from './Boton';
@@ -15,10 +16,19 @@ export const DETALLE_CONECTANDO = 'Puede tardar un minuto. No tienes que hacer n
 export const tituloNoCargo = (que: string) => `No pudimos traer ${que}`;
 export const DETALLE_NO_CARGO =
   'Tus datos están guardados. Mira si tienes internet y prueba otra vez.';
+export const TITULO_SIN_INTERNET = 'Parece que no tienes internet';
+export const DETALLE_SIN_INTERNET =
+  'Revisa el wifi o los datos del celular. Cuando vuelva, seguimos solos.';
 export const PROBAR_OTRA_VEZ = 'Probar otra vez';
 
+/** Lo mismo en una sola frase, para donde no cabe el mensaje del centro. */
+export const fraseDeEspera = (sinInternet: boolean) =>
+  sinInternet
+    ? `${TITULO_SIN_INTERNET}. ${DETALLE_SIN_INTERNET}`
+    : `${TITULO_CONECTANDO}. ${DETALLE_CONECTANDO}`;
+
 interface Props {
-  estado: 'conectando' | 'no-cargo';
+  estado: 'conectando' | 'no-cargo' | 'sin-internet';
   /** «tus contratos»: completa «No pudimos traer…». */
   que?: string;
   onReintentar?: () => void;
@@ -27,6 +37,11 @@ interface Props {
 /** El mensaje del centro, cuando todavía no hay nada que mostrar. */
 export function MensajeConexion({ estado, que = 'esto', onReintentar }: Props) {
   const conectando = estado === 'conectando';
+  const [titulo, detalle] = {
+    conectando: [TITULO_CONECTANDO, DETALLE_CONECTANDO],
+    'no-cargo': [tituloNoCargo(que), DETALLE_NO_CARGO],
+    'sin-internet': [TITULO_SIN_INTERNET, DETALLE_SIN_INTERNET],
+  }[estado];
   return (
     <View
       testID={`conexion-${estado}`}
@@ -34,9 +49,9 @@ export function MensajeConexion({ estado, que = 'esto', onReintentar }: Props) {
       style={estilos.centro}
     >
       <Dibujo nombre={conectando ? 'reloj' : 'internet'} />
-      <Seccion style={estilos.texto}>{conectando ? TITULO_CONECTANDO : tituloNoCargo(que)}</Seccion>
+      <Seccion style={estilos.texto}>{titulo}</Seccion>
       <Cuerpo color={v6.colores.apoyo} style={estilos.texto}>
-        {conectando ? DETALLE_CONECTANDO : DETALLE_NO_CARGO}
+        {detalle}
       </Cuerpo>
       {!conectando && onReintentar ? (
         <Boton titulo={PROBAR_OTRA_VEZ} onPress={onReintentar} style={estilos.boton} />
@@ -51,19 +66,21 @@ export function BarraConexion({ ve, onReintentar }: { ve: QueSeVe; onReintentar:
     return (
       <BarraSinConexion
         testID="barra-conectando"
-        mensaje={`${TITULO_CONECTANDO}. ${DETALLE_CONECTANDO}`}
+        mensaje={fraseDeEspera(false)}
       />
     );
   }
-  if (ve.modo !== 'barra-no-cargo') return null;
+  if (ve.modo !== 'barra-no-cargo' && ve.modo !== 'barra-sin-internet') return null;
   return (
     <View style={estilos.barra}>
       <BarraSinConexion
         testID="barra-sin-conexion"
         mensaje={
-          ve.que
-            ? `${tituloNoCargo(ve.que)}. Mira si tienes internet y prueba otra vez.`
-            : 'Sin conexión. Ves lo último que se cargó.'
+          ve.modo === 'barra-sin-internet'
+            ? fraseDeEspera(true)
+            : ve.que
+              ? `${tituloNoCargo(ve.que)}. Mira si tienes internet y prueba otra vez.`
+              : 'Sin conexión. Ves lo último que se cargó.'
         }
       />
       <View style={estilos.alInicio}>
@@ -77,8 +94,14 @@ export function BarraConexion({ ve, onReintentar }: { ve: QueSeVe; onReintentar:
 export function ConectandoBajoElBoton({ enviando }: { enviando: boolean }) {
   useBloque({ clase: 'boton' });
   const conectando = useConectando();
+  const sinInternet = useSinInternet();
   if (!enviando || !conectando) return null;
-  return <AvisoIngreso tono="info" mensaje={`${TITULO_CONECTANDO}. ${DETALLE_CONECTANDO}`} />;
+  return (
+    <>
+      <AvisoIngreso tono="info" mensaje={fraseDeEspera(sinInternet)} />
+      {sinInternet ? <Enlace titulo={PROBAR_OTRA_VEZ} alInicio onPress={conexionDeLaApp.insistir} /> : null}
+    </>
+  );
 }
 
 const estilos = StyleSheet.create({

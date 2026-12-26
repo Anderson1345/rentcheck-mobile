@@ -9,7 +9,11 @@ Expo (SDK estable actual) + TypeScript estricto + Expo Router + TanStack Query +
 - Token solo en expo-secure-store. Nada sensible en AsyncStorage ni en logs.
 - URLs firmadas de archivos: nunca guardarlas; volver a pedir el recurso.
 - Errores: mostrar según error.codigo de la API; un mensaje genérico si no hay código.
-- La primera petición puede tardar hasta 60 s (Render dormido): mostrar "Conectando con el servidor…".
+- Quién contestó (src/api/cliente.ts): el servidor, si es 2xx o trae JSON con `statusCode` y `codigo`. Un 429, 502, 503 o 504 sin eso es del borde de Render (dormido o despertando): `ErrorDespertando`, nunca «Demasiados intentos seguidos», que sale solo con `DEMASIADAS_SOLICITUDES`.
+- Una sola petición pregunta si ya despertó (src/api/conexion.ts) y las demás esperan. Nadie más sondea, repite ni pone su propio tiempo de espera.
+- Se reenvían solas las lecturas y, de las escrituras y subidas, solo las que devolvió el 429 del borde. Con 502, 503, 504, tiempo agotado o red cortada una escritura pudo quedar: no se reenvía sola; la persona repite con la misma Idempotency-Key.
+- Ninguna pantalla muestra su propio error de conexión: usa `Esqueleto`, `ErrorConReintento` (con `que`) y `AvisoSinConexion` dentro de `Pantalla`, que decide y lo dice una sola vez (src/componentes/v6/MarcoConexion.tsx). `useConectando` es para lo que no carga con esas piezas.
+- Una lista no pide algo por cada persona: con muchos contratos son muchas peticiones a la vez.
 - Imágenes: comprimir con expo-image-manipulator (ancho máximo 1600, JPEG 0.75) antes de subir.
 - Asistente: nada se crea, envía ni aprueba desde el chat; prepara un borrador y la persona confirma en la pantalla de siempre. «Creado», «Enviado» o «Abierto» solo cuando la app lo sabe con certeza.
 - La conversación y los borradores del asistente viven en src/asistente/memoria.ts (solo en memoria): nunca en la URL, en disco ni en logs. Se borran con la sesión. La única excepción es «Guardar borrador», que usa el borrador de contrato de siempre.

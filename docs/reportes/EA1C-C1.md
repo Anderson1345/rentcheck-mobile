@@ -314,9 +314,9 @@ El aviso «A worker process has failed to exit gracefully» sale solo en la corr
 ## 6. Sin probar o con duda
 
 - **No se probó en un teléfono ni contra Render.** El borde de mentira se hizo con lo que dice el encargo; si Render contesta distinto, no se vería aquí.
-- **`AGENTS.md` quedó sin cambiar.** El permiso automático de la sesión bloqueó la edición. El texto propuesto está abajo.
+- **`AGENTS.md` quedó sin cambiar** en `ea1c-c1`. Resuelto en «Ajustes».
 - **La pregunta al abrir cuesta una petición aunque el servidor esté despierto**: al abrir no se sabe si lo está. No frena nada si contesta rápido, pero las primeras lecturas esperan esa respuesta.
-- **Sin internet**, una lectura también espera los 2 minutos antes de «No pudimos traer…», porque no se distingue de un servidor que no contesta.
+- **Sin internet**, una lectura también esperaba los 2 minutos antes de «No pudimos traer…». Resuelto en «Ajustes».
 - **Mes a mes** cambió de contenido (sección 2).
 - El límite de 100 peticiones por minuto no se probó con carga; solo se contó lo que pide cada pestaña.
 
@@ -327,7 +327,7 @@ El aviso «A worker process has failed to exit gracefully» sale solo en la corr
 4. Anotar un pago con el modo avión: dice que no se sabe si quedó. Quitarlo y repetir: queda **un** pago.
 5. Abrir «Avisos al celular» con el servidor dormido: no se queda en esqueleto.
 
-### Texto propuesto para `AGENTS.md`
+### Texto propuesto para `AGENTS.md` (ya aplicado, ver «Ajustes»)
 Reemplaza la línea «La primera petición puede tardar hasta 60 s (Render dormido): mostrar "Conectando con el servidor…".» por:
 
 ```markdown
@@ -337,3 +337,166 @@ Reemplaza la línea «La primera petición puede tardar hasta 60 s (Render dormi
 - Ninguna pantalla muestra su propio error de conexión: usa `Esqueleto`, `ErrorConReintento` (con `que`) y `AvisoSinConexion` dentro de `Pantalla`, que decide y lo dice una sola vez (src/componentes/v6/MarcoConexion.tsx). `useConectando` es para lo que no carga con esas piezas.
 - Una lista no pide algo por cada persona: con muchos contratos son muchas peticiones a la vez.
 ```
+
+## Ajustes (etiqueta `ea1c-c1b`)
+
+Los tres ajustes de la revisión de C1. Igual que antes, todo se probó con la red y el borde de mentira: **ni teléfono, ni
+Render, ni producción.**
+
+### Qué cambió
+
+1. **`AGENTS.md`**: el texto propuesto, tal cual. El permiso automático lo bloqueó una vez más y se aplicó cuando la
+   persona lo aprobó en el chat.
+2. **`package.json`**: `npm test` corre `jest --maxWorkers=3`.
+3. **Sin internet**: a la segunda pregunta seguida que la red rechaza (a los 5 s, más lo que tarde el teléfono en rechazarlas) sale «Parece que no tienes
+   internet» con «Probar otra vez».
+   - `src/api/conexion.ts` y `src/api/cliente.ts`: cuentan solo la petición rechazada por la red. Un tiempo agotado o una
+     respuesta del borde ponen la cuenta en cero.
+   - Se sigue preguntando por detrás, también pasados los 2 minutos (cada 25 s). Al volver la red carga solo, en 25 s o
+     menos si el servidor está despierto. Si está dormido, pasa a «Estamos conectando» y sus 2 minutos empiezan ahí.
+   - «Probar otra vez» pregunta en ese momento, sin esperar la pausa. Mientras prueba se ve «Estamos conectando».
+   - `MarcoConexion`, `MensajeConexion`, `Pantalla`, `Esqueleto`, `ErrorConReintento`: el mensaje en el centro, en la
+     barra si ya hay datos, o debajo del botón en Entrar. El chat lo dice en su burbuja.
+   - `src/consultas/conexion.ts` y `cliente-consultas.ts`: lo leen y vuelven a pedir lo que falló cuando vuelve la red.
+
+**No cambió qué se reenvía solo.** Una escritura que salió y se cortó sigue sin repetirse. Una que todavía no salió espera
+hasta 2 minutos, como en C1, y si no hay red dice que no se envió. Esos 2 minutos empiezan otra vez si vuelve
+la red o se toca «Probar otra vez».
+
+### Rojo, con el código de `ea1c-c1`
+
+De cada fallo repetido solo va el primero completo. Las 6 que pasan son las que comprueban que con el borde **no** se diga
+que falta internet.
+
+```text
+$ npx jest src/__tests__/ea1cSinInternet.test.tsx
+FAIL src/__tests__/ea1cSinInternet.test.tsx (17.886 s)
+  ● panel sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 3
+    + Received  + 3
+      Object {
+    -   "botones": 1,
+    -   "otros": 0,
+    -   "sinInternet": 1,
+    +   "botones": 0,
+    +   "otros": 1,
+    +   "sinInternet": 0,
+      }
+      45 |     const { raiz } = await abrirApp(destino);
+      46 |     await pasar(14);
+    > 47 |     expect(dice(raiz)).toEqual(UNA_VEZ);
+         |                        ^
+      48 |     borde.despertar();
+      49 |     await pasar(26);
+      50 |     expect(textosDe(raiz)).toContain(destino.cargada);
+  ● inmuebles sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● pagosArrendador sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● contratos sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● cuentaArrendador sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● miPanel sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● misPagos sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● arreglos sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● cuentaInquilino sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● avisosArrendador sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● avisosInquilino sin internet › lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ● la red vuelve tarde › pasados los 2 minutos lo sigue diciendo una vez, y carga sola
+  ● la red vuelve tarde › a los 100 s, con el servidor dormido: pasa a «Estamos conectando» y carga sola
+  ● la red vuelve tarde › a los 300 s, con el servidor dormido: pasa a «Estamos conectando» y carga sola
+  ● con datos en pantalla › los datos se quedan y lo dice la barra; al volver se va sola
+  ● entrar › arrendador: lo dice debajo del botón, y entra al volver la red, con un solo envío
+  ● entrar › inquilino: lo dice debajo del botón, y entra al volver la red, con un solo envío
+  ● «Probar otra vez» › pregunta en ese momento, sin esperar la pausa
+  ● «Probar otra vez» › si sigue sin red, muestra que lo está intentando y lo vuelve a decir
+Test Suites: 1 failed, 1 total
+Tests:       19 failed, 6 passed, 25 total
+Time:        18.958 s
+```
+
+### Verde
+
+Las pruebas de `ea1cCaida`, `ea1cCliente` y `ea1cDormido` pasan sin tocarlas. `ea1cPantallas` ahora abre las 109 pantallas
+dos veces: con el servidor dormido y sin internet. Las dos de «donde no hay una Pantalla que lo diga» se agregaron después
+del cambio: no se vieron en rojo.
+
+```text
+PASS ea1cCaida.test.tsx  (34 de 34)
+PASS ea1cCliente.test.ts  (21 de 21)
+PASS ea1cDormido.test.tsx  (13 de 13)
+PASS ea1cPantallas.test.tsx  (218 de 218)
+PASS ea1cSinInternet.test.tsx  (27 de 27)
+  ✓ panel sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ inmuebles sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ pagosArrendador sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ contratos sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ cuentaArrendador sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ miPanel sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ misPagos sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ arreglos sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ cuentaInquilino sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ avisosArrendador sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ avisosInquilino sin internet lo dice antes de 15 s, una vez, y al volver la red carga sin tocar nada
+  ✓ la red vuelve tarde pasados los 2 minutos lo sigue diciendo una vez, y carga sola
+  ✓ la red vuelve tarde a los 100 s, con el servidor dormido: pasa a «Estamos conectando» y carga sola
+  ✓ la red vuelve tarde a los 300 s, con el servidor dormido: pasa a «Estamos conectando» y carga sola
+  ✓ con datos en pantalla los datos se quedan y lo dice la barra; al volver se va sola
+  ✓ entrar arrendador: lo dice debajo del botón, y entra al volver la red, con un solo envío
+  ✓ entrar inquilino: lo dice debajo del botón, y entra al volver la red, con un solo envío
+  ✓ donde no hay una Pantalla que lo diga el chat lo dice en su burbuja y manda la pregunta, una vez, al volver la red
+  ✓ donde no hay una Pantalla que lo diga una lista que carga suelta (en una hoja) lo dice ella misma
+  ✓ «Probar otra vez» pregunta en ese momento, sin esperar la pausa
+  ✓ «Probar otra vez» si sigue sin red, muestra que lo está intentando y lo vuelve a decir
+  ✓ cuándo NO es falta de internet con «429» no lo dice nunca
+  ✓ cuándo NO es falta de internet con «502» no lo dice nunca
+  ✓ cuándo NO es falta de internet con «503» no lo dice nunca
+  ✓ cuándo NO es falta de internet con «504» no lo dice nunca
+  ✓ cuándo NO es falta de internet con «cuelga» no lo dice nunca
+  ✓ cuándo NO es falta de internet una falla de red suelta entre respuestas del borde tampoco cuenta
+PASS marcoConexion.test.ts  (18 de 18)
+Test Suites: 6 passed, 6 total
+Tests:       331 passed, 331 total
+Time:        29.408 s
+```
+
+### Los tres comandos
+
+```text
+$ npm run lint
+> rentcheck-mobile@1.0.0 lint
+> expo lint
+
+env: load .env
+env: export EXPO_PUBLIC_API_URL
+salida 0
+
+$ npx tsc --noEmit
+salida 0
+
+$ npm test
+> jest --maxWorkers=3
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+Test Suites: 196 passed, 196 total
+Tests:       4088 passed, 4088 total
+Snapshots:   0 total
+Time:        218.309 s, estimated 248 s
+salida 0
+```
+
+### Dudas
+
+- **Hay internet pero no se llega al servidor** (un DNS o un wifi que bloquea la dirección): la app ve lo mismo que sin red
+  y dirá «Parece que no tienes internet». Por eso dice «parece».
+- **Los 15 segundos dependen de que el teléfono rechace la petición enseguida**, como en modo avión. Con una señal muy
+  mala que no rechaza sino que se queda callada, cuenta como tiempo agotado y sigue «Estamos conectando».
+- **El texto de apoyo es mío**: «Revisa el wifi o los datos del celular. Cuando vuelva, seguimos solos.» El encargo solo
+  daba el título y el botón.
+- **El aviso «A worker process has failed to exit gracefully» sigue saliendo** en la corrida completa, con salida 0. No se
+  buscó más la causa.
+
+### Para probar en el teléfono
+
+1. Modo avión y abrir la app con sesión: antes de 15 s, un solo «Parece que no tienes internet». Quitar el modo avión sin
+   tocar nada: carga sola. En los dos roles.
+2. Lo mismo con Pagos ya abierta, refrescando: los datos se quedan y lo dice la barra.
+3. Modo avión, abrir la app sin sesión y entrar: lo dice debajo del botón. Al quitarlo, entra.
+4. Dejarla 5 minutos en modo avión y quitarlo: carga sola.

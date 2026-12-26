@@ -20,6 +20,10 @@ export function useConectando(): boolean {
   return esperandoDesde !== null && avisada === esperandoDesde;
 }
 
+/** ¿La espera (o lo que no cargó) es porque falta internet? Solo no dice nada: matiza a `useConectando`. */
+export const useSinInternet = () =>
+  useSyncExternalStore(conexionDeLaApp.suscribir, () => conexionDeLaApp.leer().sinInternet);
+
 /**
  * ¿Lo último que respondió alguna consulta fue una falla de conexión? Se lee de la caché, sin sondear la red:
  * se enciende cuando una consulta que está a la vista falla por conexión y se apaga en cuanto cualquiera vuelve a

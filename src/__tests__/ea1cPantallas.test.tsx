@@ -70,16 +70,20 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-it.each(PANTALLAS)('%s', async (ruta) => {
+function abrir(ruta: string) {
   const Pantalla = jest.requireActual<{ default: ComponentType }>(`../../app/${ruta}`).default;
   const rol = ruta.startsWith('(arrendador)') ? 'arrendador' : 'inquilino';
-  const { raiz } = await abrirApp({
+  return abrirApp({
     rol,
     grupo: rol === 'arrendador' ? LayoutArrendador : LayoutInquilino,
     nombre: ruta.replace(/^\([a-z]+\)\//, ''),
     pantalla: <Pantalla />,
     params: PARAMS,
   });
+}
+
+it.each(PANTALLAS)('%s', async (ruta) => {
+  const { raiz } = await abrir(ruta);
   await pasar(5);
   const alConectar = que(raiz);
   await pasar(125);
@@ -89,4 +93,19 @@ it.each(PANTALLAS)('%s', async (ruta) => {
     alConectar: { conectando: uno, botones: 0, errores: 0 },
     alCansarse: { conectando: 0, botones: uno, errores: 0, cargando: 0 },
   });
+});
+
+it.each(PANTALLAS)('sin internet: %s', async (ruta) => {
+  borde.caer('sin-red');
+  const { raiz } = await abrir(ruta);
+  const sinInternet = () => ({
+    ...que(raiz),
+    sinInternet: textosDe(raiz).filter((t) => t.startsWith('Parece que no tienes internet')).length,
+  });
+  const uno = NADA_QUE_CARGAR.includes(ruta) ? 0 : 1;
+  const unaVez = { sinInternet: uno, botones: uno, conectando: 0, errores: 0 };
+  await pasar(14);
+  expect(sinInternet()).toMatchObject(unaVez);
+  await pasar(120);
+  expect(sinInternet()).toEqual({ ...unaVez, cargando: 0 });
 });

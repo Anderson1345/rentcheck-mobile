@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { esFallaDeConexion } from '../../api/cliente';
 import { mensajeDeError } from '../../api/errores';
-import { pedirLoQueFallo } from '../../consultas/cliente-consultas';
+import { probarOtraVez } from '../../consultas/cliente-consultas';
+import { useSinInternet } from '../../consultas/conexion';
 import { Aviso } from '../Aviso';
 import { Boton } from './Boton';
 import { useBloque } from './MarcoConexion';
@@ -25,14 +26,21 @@ interface Props {
 export function ErrorConReintento({ error, que, onReintentar }: Props) {
   const cliente = useContext(QueryClientContext);
   const deConexion = esFallaDeConexion(error);
+  const sinInternet = useSinInternet();
   const ve = useBloque(deConexion ? { clase: 'fallo', que, reintentar: onReintentar } : null);
   if (deConexion) {
     if (ve === null) {
       const reintentar = () => {
         onReintentar();
-        if (cliente) void pedirLoQueFallo(cliente);
+        probarOtraVez(cliente);
       };
-      return <MensajeConexion estado="no-cargo" que={que} onReintentar={reintentar} />;
+      return (
+        <MensajeConexion
+          estado={sinInternet ? 'sin-internet' : 'no-cargo'}
+          que={que}
+          onReintentar={reintentar}
+        />
+      );
     }
     return ve.conDatos ? <Apoyo testID="falta-por-cargar">Falta por cargar.</Apoyo> : null;
   }

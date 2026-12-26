@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { useConectando } from '../../consultas/conexion';
+import { conexionDeLaApp } from '../../api/conexion';
+import { useConectando, useSinInternet } from '../../consultas/conexion';
 import { v6 } from '../../tema';
 import { useBloque } from './MarcoConexion';
 import { MensajeConexion } from './MensajeConexion';
@@ -19,8 +20,16 @@ const ANCHOS: readonly (readonly [`${number}%`, `${number}%`])[] = [
 export function Esqueleto({ filas = 3 }: { filas?: number }) {
   const ve = useBloque({ clase: 'esperando' });
   const conectando = useConectando();
-  if (ve === null && conectando) return <MensajeConexion estado="conectando" />;
-  if (ve?.modo === 'conectando') return null;
+  const sinInternet = useSinInternet();
+  if (ve === null && conectando) {
+    return (
+      <MensajeConexion
+        estado={sinInternet ? 'sin-internet' : 'conectando'}
+        onReintentar={conexionDeLaApp.insistir}
+      />
+    );
+  }
+  if (ve?.modo === 'conectando' || ve?.modo === 'sin-internet') return null;
   return (
     <View accessibilityRole="progressbar" accessibilityLabel="Cargando">
       {Array.from({ length: filas }, (_, i) => {

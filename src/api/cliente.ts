@@ -8,7 +8,7 @@
 
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { type Conexion, conexionDeLaApp } from './conexion';
+import { type Conexion, conexionDeLaApp, FallaDeRed } from './conexion';
 import {
   MENSAJE_FOTO_GRANDE,
   MENSAJE_FOTO_ILEGIBLE,
@@ -400,6 +400,8 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
         // Una respuesta guardada no dice si el servidor despertó.
         headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
         signal: control.signal,
+      }).catch((causa: unknown) => {
+        throw control.signal.aborted ? causa : new FallaDeRed();
       });
       const cuerpo = leerCuerpo(await respuesta.text());
       atender(respuesta.status, cuerpo);
