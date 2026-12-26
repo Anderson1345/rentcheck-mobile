@@ -2,6 +2,7 @@
 // servidor: la app no suma ni decide qué está pagado.
 
 import { api, type ArchivoSubida } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
 type Esquemas = components['schemas'];
@@ -10,10 +11,15 @@ export type TipoServicio = Esquemas['TipoServicio'];
 export type ModoServicio = Esquemas['ModoServicio'];
 export type ServiciosDeUnidad = Esquemas['ServiciosDeUnidadDto'];
 export type ConfigurarServicio = Esquemas['ConfigurarServicioDto'];
-export type AlDia = Esquemas['AlDiaDto'];
-export type ServicioAlDia = Esquemas['ServicioAlDiaDto'];
+export type ServicioAlDia = Omit<Esquemas['ServicioAlDiaDto'], 'facturas'> & {
+  facturas: FacturaServicio[];
+};
+export type AlDia = Omit<Esquemas['AlDiaDto'], 'servicios'> & { servicios: ServicioAlDia[] };
 export type EstadoAlDia = Esquemas['EstadoAlDia'];
-export type FacturaServicio = Esquemas['FacturaServicioDto'];
+export type FacturaServicio = ConServidorViejo<
+  Esquemas['FacturaServicioDto'],
+  'inmueble_id' | 'pago_confirmado' | 'foto_tipo' | 'comprobante_tipo'
+>;
 export type MotivoAnulacionFactura = Esquemas['MotivoAnulacionFactura'];
 
 const id = encodeURIComponent;

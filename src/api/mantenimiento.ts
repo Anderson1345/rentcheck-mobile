@@ -14,17 +14,31 @@ export type TipoAdjunto = components['schemas']['TipoAdjunto'];
 /** Una solicitud como la ve el inquilino (lista y detalle): sin unidad ni inmueble. */
 export type SolicitudInquilino = ConServidorViejo<
   components['schemas']['SolicitudInquilinoDto'],
-  'resuelta_en'
+  CamposNuevosDelArreglo
 >;
 /** Respuesta 201 de POST /solicitudes-mantenimiento. */
 export type SolicitudCreada = ConServidorViejo<
   components['schemas']['SolicitudCreadaDto'],
-  'resuelta_en'
+  CamposNuevosDelArreglo
 >;
+/** Un servidor anterior a la etapa 4 no los manda. */
+type CamposNuevosDelArreglo =
+  | 'resuelta_en'
+  | 'titulo'
+  | 'contrato_id'
+  | 'pedida_por'
+  | 'anotada_por'
+  | 'pedida_el'
+  | 'visita_en'
+  | 'visita_franja'
+  | 'respuesta_inquilino'
+  | 'respondida_en'
+  | 'veces_reabierta'
+  | 'dias_que_tomo';
 /** Una solicitud como la ve el arrendador: con su unidad, inmueble e inquilino (E8-B). */
 export type SolicitudArrendador = ConServidorViejo<
   components['schemas']['SolicitudArrendadorDto'],
-  'resuelta_en'
+  CamposNuevosDelArreglo | 'costo_centavos' | 'lo_arreglo_nombre' | 'lo_arreglo_telefono'
 >;
 
 /** Las solicitudes del contrato indicado, de la más reciente a la más antigua (orden del servidor). */

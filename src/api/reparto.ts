@@ -2,6 +2,8 @@
 // ahí nunca recibe nombres ni unidades de los demás.
 
 import { api, type ArchivoSubida } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
+import type { FacturaServicio } from './servicios';
 import type { components } from './tipos.gen';
 
 type Esquemas = components['schemas'];
@@ -10,10 +12,16 @@ export type ReglaReparto = Esquemas['ReglaRepartoDto'];
 export type CrearRegla = Esquemas['CrearReglaDto'];
 export type AjusteReparto = Esquemas['AjusteRepartoDto'];
 export type VistaPreviaReparto = Esquemas['VistaPreviaRepartoDto'];
-export type Reparto = Esquemas['RepartoDto'];
+export type Reparto = Omit<
+  ConServidorViejo<
+    Esquemas['RepartoDto'],
+    'total_recibido_centavos' | 'total_por_recibir_centavos'
+  >,
+  'factura'
+> & { factura: FacturaServicio };
 export type Parte = Esquemas['ParteDto'];
 export type EstadoParte = Esquemas['EstadoParte'];
-export type MiParte = Esquemas['MiParteDto'];
+export type MiParte = Omit<Esquemas['MiParteDto'], 'factura'> & { factura: FacturaServicio };
 export type Reclamo = Esquemas['ReclamoDto'];
 export type MotivoReclamo = Esquemas['MotivoReclamoParte'];
 export type ReglaDelInquilino = Esquemas['ReglaDelInquilinoDto'];

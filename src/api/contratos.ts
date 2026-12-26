@@ -170,6 +170,16 @@ export interface PeriodoCuenta {
   canonVigenteCentavos: number;
   estado: EstadoPeriodoApi;
   montoAprobadoCentavos: number;
+  // Lo de la etapa 4: falta con un servidor viejo (ver `pagos/cuenta.ts`).
+  /** Lo que se acordó descontar de ese mes por un arreglo. */
+  descuentoCentavos?: number;
+  /** El canon menos el descuento: lo que de verdad toca pagar por el mes. */
+  aPagarCentavos?: number;
+  /** Lo cubre un acuerdo de pago vigente. */
+  en_acuerdo?: boolean;
+  /** Si está en mora lo dice esto, no `estado`: un mes en acuerdo sigue `VENCIDO`. */
+  en_mora?: boolean;
+  desacuerdo_abierto?: boolean;
   /**
    * Referencia de pago del período, "REF-XXXXX-XXXXX" (P1-B1). Solo la trae el estado de cuenta del
    * INQUILINO; el del arrendador no la incluye.
@@ -182,7 +192,17 @@ export interface EstadoCuenta {
   periodos: PeriodoCuenta[];
   /** Lo que se debía antes de llevar las cuentas aquí; null si no hay. Falta con un servidor viejo. */
   saldo_anterior?: components['schemas']['SaldoAnteriorDto'] | null;
+  // Lo de la etapa 4. Falta con un servidor viejo.
+  /** Partes de un arreglo que quien vive ahí aceptó pagar. No son de ningún mes. */
+  otros_cobros?: OtroCobro[];
+  descuentos_por_venir?: components['schemas']['DescuentoDeMesDto'][];
+  acuerdo_vigente?: AcuerdoVigente | null;
+  saldo_a_favor_centavos?: number;
 }
+
+export type OtroCobro = components['schemas']['OtroCobroDto'];
+export type AcuerdoVigente = components['schemas']['AcuerdoVigenteDto'];
+export type CuotaConEstado = components['schemas']['CuotaConEstadoDto'];
 
 export const obtenerEstadoCuenta = (id: string) =>
   api.get<EstadoCuenta>(`/contratos/${encodeURIComponent(id)}/estado-cuenta`);

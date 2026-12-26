@@ -12,10 +12,13 @@ export type PagoConRecibo = ConServidorViejo<components['schemas']['PagoConRecib
 export type ReciboEnLista = components['schemas']['ReciboEnListaDto'];
 export type PazYSalvo = ConServidorViejo<
   components['schemas']['PazYSalvoRespuestaDto'],
-  'alcance' | 'grupos'
+  'alcance' | 'grupos' | 'anulacion'
 >;
 
-export type VistaPreviaPazYSalvo = components['schemas']['VistaPreviaPazYSalvoDto'];
+export type VistaPreviaPazYSalvo = ConServidorViejo<
+  components['schemas']['VistaPreviaPazYSalvoDto'],
+  'juegos_de_llaves_propuestos'
+>;
 export type GruposPazYSalvo = components['schemas']['GruposPazYSalvoDto'];
 export type PedidoPazYSalvo = components['schemas']['EmitirPazYSalvoDto'];
 

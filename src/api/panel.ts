@@ -7,7 +7,10 @@ import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
 export type PanelArrendador = Omit<
-  ConServidorViejo<components['schemas']['PanelArrendadorDto'], 'ultimos_12_meses'>,
+  ConServidorViejo<
+    components['schemas']['PanelArrendadorDto'],
+    'ultimos_12_meses' | 'comparacion_12_meses'
+  >,
   'pendientes'
 > & { pendientes: PendientesPanel };
 export type RecaudoPanel = components['schemas']['RecaudoPanelDto'];
@@ -21,6 +24,9 @@ export type PendientesPanel = ConServidorViejo<
   | 'partes_por_confirmar'
   | 'reclamos_de_partes'
   | 'servicios_por_confirmar'
+  | 'cobros_por_responder'
+  | 'acuerdos_por_responder'
+  | 'cuotas_vencidas'
 >;
 export type ContratoPendiente = components['schemas']['ContratoPendienteDto'];
 export type IncrementoDisponible = components['schemas']['IncrementoDisponibleDto'];

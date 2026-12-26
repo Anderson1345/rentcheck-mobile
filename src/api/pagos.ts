@@ -31,7 +31,10 @@ type CamposNuevosDelPago =
   | 'anulado_en'
   | 'motivo_anulacion'
   | 'mensaje_anulacion'
-  | 'desacuerdo';
+  | 'desacuerdo'
+  | 'cobro_arreglo_id'
+  | 'cuota_id'
+  | 'descuento_del_mes_centavos';
 export type SituacionPago = components['schemas']['SituacionPago'];
 export type MedioPago = components['schemas']['MedioPago'];
 export type ConceptoPago = components['schemas']['ConceptoPago'];

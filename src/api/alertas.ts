@@ -4,14 +4,15 @@
 // son de cada usuario (lo ajeno es 404): la app no filtra nada.
 
 import { api } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 
 export type RolAlertas = 'arrendador' | 'inquilino';
-export type Alerta = components['schemas']['AlertaDto'];
+export type Alerta = ConServidorViejo<components['schemas']['AlertaDto'], 'factura_id'>;
 export type RecursoAlerta = components['schemas']['AlertaRecursoDto'];
 export type TipoAlerta = components['schemas']['TipoAlerta'];
 export type TipoRecursoAlerta = components['schemas']['TipoRecursoAlerta'];
-export type FeedAlertas = components['schemas']['FeedAlertasDto'];
+export type FeedAlertas = Omit<components['schemas']['FeedAlertasDto'], 'items'> & { items: Alerta[] };
 export type ConteoAlertas = components['schemas']['ConteoAlertasDto'];
 export type MarcadasAlertas = components['schemas']['MarcadasDto'];
 

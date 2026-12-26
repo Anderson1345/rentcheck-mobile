@@ -1521,6 +1521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inquilino/contratos/{id}/pagos/responder-varios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar varios pagos que anotó el arrendador (inquilino)
+         * @description Cada uno se responde por aparte y devuelve cómo quedó. Solo sirve para confirmar: decir que un pago no fue así va de a uno.
+         */
+        post: operations["ConfirmarPagosController_confirmarVarios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contratos/{id}/saldo-anterior/desacuerdo/versiones": {
         parameters: {
             query?: never;
@@ -1646,6 +1666,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pagos/{id}/recibo/anulado/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recibo de un pago anulado, marcado «ANULADO» (arrendador)
+         * @description Se arma al pedirlo, con el número y el código del original, y no se guarda. El original y su huella no cambian.
+         */
+        get: operations["ReciboController_anulado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contratos/{id}/recibos": {
         parameters: {
             query?: never;
@@ -1698,6 +1738,26 @@ export interface paths {
          * @description Devuelve el recibo del pago (número, huella SHA-256, URL firmada y temporal, enlace de verificación). Si todavía no existe, lo crea; pedirlo de nuevo devuelve el mismo.
          */
         get: operations["ReciboInquilinoController_obtener"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/pagos/{pagoId}/recibo/anulado/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recibo de un pago anulado, marcado «ANULADO» (inquilino)
+         * @description Se arma al pedirlo, con el número y el código del original, y no se guarda. El original y su huella no cambian.
+         */
+        get: operations["ReciboInquilinoController_anulado"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1770,6 +1830,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contratos/{id}/paz-y-salvo/{documentoId}/pedir-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedirle a quien vive ahí que acepte anular un paz y salvo
+         * @description Pedirlo no anula nada: el documento sigue vigente hasta que lo acepte desde su cuenta. Sirve para el de cánones y el completo.
+         */
+        post: operations["PazYSalvoController_pedirAnulacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/paz-y-salvo/{documentoId}/retirar-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirar la solicitud de anular un paz y salvo */
+        post: operations["PazYSalvoController_retirarAnulacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contratos/{id}/paz-y-salvo/{documentoId}": {
         parameters: {
             query?: never;
@@ -1784,6 +1881,26 @@ export interface paths {
         get: operations["PazYSalvoController_obtener"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/paz-y-salvo/{documentoId}/responder-anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar o no que se anule un paz y salvo (inquilino)
+         * @description Solo desde la cuenta. Con ACEPTO deja de valer y la página para comprobarlo lo dice; con NO_ACEPTO, o sin responder, sigue vigente.
+         */
+        post: operations["PazYSalvoInquilinoController_responderAnulacion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1881,7 +1998,7 @@ export interface paths {
         put?: never;
         /**
          * Crear un enlace para que el inquilino vea un recibo o responda
-         * @description Para quien no usa la app: se abre en el navegador, sin cuenta. `url` se devuelve SOLO aquí. Vence en 7 días.
+         * @description Para quien no usa la app: se abre en el navegador, sin cuenta. `url` se devuelve SOLO aquí. Vence en 7 días. Admite `Idempotency-Key`: al repetirla llega el mismo enlace con `url: null`.
          */
         post: operations["EnlaceController_crear"];
         delete?: never;
@@ -2035,6 +2152,334 @@ export interface paths {
          * @description Borra nombre, correo, teléfono, cédula, contraseña y foto de la cédula de la cuenta. Conserva contratos, pagos, recibos, el registro de cambios y los PDF. No se puede deshacer. Quien vive en arriendo puede hacerlo con un contrato activo (se le avisa a quien arrienda); quien arrienda, no.
          */
         post: operations["CuentaController_darDeBaja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los acuerdos de pago del contrato y lo que se puede meter en uno
+         * @description Igual para los dos. Los acuerdos van del más reciente al más viejo, con sus cuotas y lo que ya cubrieron.
+         */
+        get: operations["AcuerdoArrendadorController_listar"];
+        put?: never;
+        /**
+         * Proponer un acuerdo, u otro plazo
+         * @description Lo propone cualquiera de los dos y no cambia nada hasta que el otro acepte. Solo hay una propuesta abierta: otra la reemplaza. Con un acuerdo vigente, la propuesta es un cambio: lleva todo lo que falta y el de antes sigue hasta que la acepten.
+         */
+        post: operations["AcuerdoArrendadorController_proponer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cómo quedaría el acuerdo: cuotas, fechas y cuánto saldría cada mes
+         * @description No guarda nada. Las cuotas suman exactamente lo que se debe: no hay intereses.
+         */
+        post: operations["AcuerdoArrendadorController_vistaPrevia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/{acuerdoId}/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar el acuerdo
+         * @description Solo la otra parte, desde su cuenta y con `entiendo: true`. Queda vigente, sale el documento y, si había otro vigente, queda REEMPLAZADO.
+         */
+        post: operations["AcuerdoArrendadorController_aceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/{acuerdoId}/no-aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * No aceptar el acuerdo
+         * @description Solo la otra parte. La cuenta sigue igual. Para pedir otro plazo se propone uno nuevo.
+         */
+        post: operations["AcuerdoArrendadorController_noAceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/{acuerdoId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar una propuesta sin responder
+         * @description Solo quien la hizo.
+         */
+        post: operations["AcuerdoArrendadorController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/{acuerdoId}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terminar el acuerdo, o pedirlo
+         * @description Quien arrienda lo termina de una vez si hay una cuota vencida. En los demás casos queda pedido (`terminar_pedido_por`) y sigue vigente hasta que el otro acepte. Al terminar, lo que falta vuelve a sus meses y lo pagado se queda donde cubrió.
+         */
+        post: operations["AcuerdoArrendadorController_terminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/{acuerdoId}/terminar/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responder si se termina el acuerdo
+         * @description Solo la otra parte. Con NO_ACEPTO sigue vigente.
+         */
+        post: operations["AcuerdoArrendadorController_responderTerminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/acuerdos/{acuerdoId}/documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El documento del acuerdo (serie AP)
+         * @description Solo de uno aceptado. Se crea al aceptar y, si faltara, al pedirlo.
+         */
+        get: operations["AcuerdoArrendadorController_documento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los acuerdos de pago del contrato y lo que se puede meter en uno
+         * @description Igual para los dos. Los acuerdos van del más reciente al más viejo, con sus cuotas y lo que ya cubrieron.
+         */
+        get: operations["AcuerdoInquilinoController_listar"];
+        put?: never;
+        /**
+         * Proponer un acuerdo, u otro plazo
+         * @description Lo propone cualquiera de los dos y no cambia nada hasta que el otro acepte. Solo hay una propuesta abierta: otra la reemplaza. Con un acuerdo vigente, la propuesta es un cambio: lleva todo lo que falta y el de antes sigue hasta que la acepten.
+         */
+        post: operations["AcuerdoInquilinoController_proponer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cómo quedaría el acuerdo: cuotas, fechas y cuánto saldría cada mes
+         * @description No guarda nada. Las cuotas suman exactamente lo que se debe: no hay intereses.
+         */
+        post: operations["AcuerdoInquilinoController_vistaPrevia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/{acuerdoId}/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar el acuerdo
+         * @description Solo la otra parte, desde su cuenta y con `entiendo: true`. Queda vigente, sale el documento y, si había otro vigente, queda REEMPLAZADO.
+         */
+        post: operations["AcuerdoInquilinoController_aceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/{acuerdoId}/no-aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * No aceptar el acuerdo
+         * @description Solo la otra parte. La cuenta sigue igual. Para pedir otro plazo se propone uno nuevo.
+         */
+        post: operations["AcuerdoInquilinoController_noAceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/{acuerdoId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar una propuesta sin responder
+         * @description Solo quien la hizo.
+         */
+        post: operations["AcuerdoInquilinoController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/{acuerdoId}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Terminar el acuerdo, o pedirlo
+         * @description Quien arrienda lo termina de una vez si hay una cuota vencida. En los demás casos queda pedido (`terminar_pedido_por`) y sigue vigente hasta que el otro acepte. Al terminar, lo que falta vuelve a sus meses y lo pagado se queda donde cubrió.
+         */
+        post: operations["AcuerdoInquilinoController_terminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/{acuerdoId}/terminar/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responder si se termina el acuerdo
+         * @description Solo la otra parte. Con NO_ACEPTO sigue vigente.
+         */
+        post: operations["AcuerdoInquilinoController_responderTerminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/acuerdos/{acuerdoId}/documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El documento del acuerdo (serie AP)
+         * @description Solo de uno aceptado. Se crea al aceptar y, si faltara, al pedirlo.
+         */
+        get: operations["AcuerdoInquilinoController_documento"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2664,6 +3109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inmuebles/{inmuebleId}/unidades/{unidadId}/historia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La historia de un lugar: todos sus arriendos y su ficha
+         * @description De lo más nuevo a lo más viejo, con las mismas reglas de la historia de un arriendo. Solo la ve quien arrienda.
+         */
+        get: operations["HistoriaUnidadController_ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contratos/{contratoId}/fotos-inventario": {
         parameters: {
             query?: never;
@@ -2696,6 +3161,847 @@ export interface paths {
          * @description Copia cada foto a la entrega de hoy: todas o ninguna. Una que ya está no se repite.
          */
         post: operations["FotoInventarioController_crearDesdeFicha"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/entrega": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las actas de entrega y de devolución, con todas sus versiones
+         * @description Quien vive ahí no ve la que todavía no le han enviado. Sin actas, la lista va vacía: las fotos de inventario siguen igual que siempre.
+         */
+        get: operations["EntregaArrendadorController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/entrega/comparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las fotos de la entrega y de la devolución, por zona
+         * @description Con sus notas y fechas. No concluye nada.
+         */
+        get: operations["EntregaArrendadorController_comparar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/entrega/actas/{actaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un acta con sus fotos y sus notas */
+        get: operations["EntregaArrendadorController_leer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/entrega/actas/{actaId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El acta en PDF
+         * @description Con las fotos, las notas, las llaves, las lecturas y cómo se respondió. Se hace al pedirlo y no se guarda.
+         */
+        get: operations["EntregaArrendadorController_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/entrega/{momento}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Guardar las llaves, las lecturas y la observación
+         * @description Las fotos se siguen subiendo a `fotos-inventario`. Si la última ya se envió, empieza una versión nueva con los mismos datos; la enviada no cambia.
+         */
+        patch: operations["EntregaArrendadorController_guardar"];
+        trace?: never;
+    };
+    "/contratos/{id}/entrega/{momento}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar la entrega con las fotos que haya
+         * @description Desde ahí esa versión no cambia ni se borra. Para agregar una foto o corregir algo se envía otra, y la anterior se conserva. No responder no cuenta como aceptar.
+         */
+        post: operations["EntregaArrendadorController_enviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/entrega": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las actas de entrega y de devolución, con todas sus versiones
+         * @description Quien vive ahí no ve la que todavía no le han enviado. Sin actas, la lista va vacía: las fotos de inventario siguen igual que siempre.
+         */
+        get: operations["EntregaInquilinoController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/entrega/comparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las fotos de la entrega y de la devolución, por zona
+         * @description Con sus notas y fechas. No concluye nada.
+         */
+        get: operations["EntregaInquilinoController_comparar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/entrega/actas/{actaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un acta con sus fotos y sus notas */
+        get: operations["EntregaInquilinoController_leer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/entrega/actas/{actaId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El acta en PDF
+         * @description Con las fotos, las notas, las llaves, las lecturas y cómo se respondió. Se hace al pedirlo y no se guarda.
+         */
+        get: operations["EntregaInquilinoController_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/entrega/actas/{actaId}/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agregar una foto propia antes de responder
+         * @description Queda marcada como de quien vive ahí. Hasta 40 por acta.
+         */
+        post: operations["EntregaInquilinoController_agregarFoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/entrega/actas/{actaId}/aceptar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar la entrega, con notas o sin ellas
+         * @description Solo desde la cuenta de quien vive ahí y solo la última que se envió. Lo que no lleve nota queda «Sin comentarios», no como que está bien.
+         */
+        post: operations["EntregaInquilinoController_aceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/avisos-cobro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuándo se abrió por última vez el mensaje o la llamada de cobro
+         * @description Para avisar, antes de abrir otro, que hoy ya se escribió o se llamó.
+         */
+        get: operations["AvisoCobroController_ver"];
+        put?: never;
+        /**
+         * Anotar que se abrió el mensaje o la llamada de cobro
+         * @description No dice que se envió ni que contestaron: RentCheck no lo sabe. No recibe el texto ni el teléfono. Repetirlo en el mismo minuto no agrega otro. Los dos lo ven en la historia.
+         */
+        post: operations["AvisoCobroController_anotar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/soportes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los soportes guardados con el arriendo
+         * @description Los de las dos partes, también los retirados. El archivo de uno retirado solo lo abre quien lo subió.
+         */
+        get: operations["SoporteArrendadorController_listar"];
+        put?: never;
+        /**
+         * Guardar un soporte: una respuesta, una carta u otro papel
+         * @description La otra parte también lo ve. Hasta 50 sin retirar por arriendo. No se borra ni se cambia: se retira con motivo.
+         */
+        post: operations["SoporteArrendadorController_guardar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/soportes/{soporteId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar un soporte propio, con motivo
+         * @description No se borra: los dos siguen viendo qué era, quién lo subió y por qué se retiró.
+         */
+        post: operations["SoporteArrendadorController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/soportes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los soportes guardados con el arriendo
+         * @description Los de las dos partes, también los retirados. El archivo de uno retirado solo lo abre quien lo subió.
+         */
+        get: operations["SoporteInquilinoController_listar"];
+        put?: never;
+        /**
+         * Guardar un soporte: una respuesta, una carta u otro papel
+         * @description La otra parte también lo ve. Hasta 50 sin retirar por arriendo. No se borra ni se cambia: se retira con motivo.
+         */
+        post: operations["SoporteInquilinoController_guardar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/soportes/{soporteId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar un soporte propio, con motivo
+         * @description No se borra: los dos siguen viendo qué era, quién lo subió y por qué se retiró.
+         */
+        post: operations["SoporteInquilinoController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/expediente/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué traería el expediente, antes de pedirlo
+         * @description Cuántos registros, fotos y archivos hay en cada sección y cuántas páginas saldrían, más o menos. No cuenta para el límite por hora.
+         */
+        get: operations["ExpedienteArrendadorController_vistaPrevia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/expediente/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El expediente en PDF
+         * @description Un resumen con índice, por secciones y por fecha, con el número y la huella de cada documento. Dice que no reemplaza los originales. No se guarda. Trae solo lo que quien lo pide ya puede ver en la app. Hasta 5 por hora por persona, entre PDF y ZIP.
+         */
+        get: operations["ExpedienteArrendadorController_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/expediente/zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El expediente en ZIP, con los archivos originales
+         * @description El PDF, los originales y un INDICE.csv con la huella SHA-256 de cada uno. Un archivo que no esté disponible sale en el índice y dice que falta. Trae solo lo que quien lo pide ya puede ver en la app. Hasta 5 por hora por persona, entre PDF y ZIP.
+         */
+        get: operations["ExpedienteArrendadorController_zip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/expediente/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué traería el expediente, antes de pedirlo
+         * @description Cuántos registros, fotos y archivos hay en cada sección y cuántas páginas saldrían, más o menos. No cuenta para el límite por hora.
+         */
+        get: operations["ExpedienteInquilinoController_vistaPrevia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/expediente/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El expediente en PDF
+         * @description Un resumen con índice, por secciones y por fecha, con el número y la huella de cada documento. Dice que no reemplaza los originales. No se guarda. Trae solo lo que quien lo pide ya puede ver en la app. Hasta 5 por hora por persona, entre PDF y ZIP.
+         */
+        get: operations["ExpedienteInquilinoController_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/contratos/{id}/expediente/zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El expediente en ZIP, con los archivos originales
+         * @description El PDF, los originales y un INDICE.csv con la huella SHA-256 de cada uno. Un archivo que no esté disponible sale en el índice y dice que falta. Trae solo lo que quien lo pide ya puede ver en la app. Hasta 5 por hora por persona, entre PDF y ZIP.
+         */
+        get: operations["ExpedienteInquilinoController_zip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los arriendos que lleva por su cuenta
+         * @description Primero los que sigue llevando. Los que ya son un contrato traen `contrato_id`.
+         */
+        get: operations["MiArriendoController_listar"];
+        put?: never;
+        /**
+         * Empezar a llevar un arriendo por su cuenta
+         * @description Son anotaciones de quien vive ahí: no crean un contrato ni avisan a nadie. Hasta 5 a la vez.
+         */
+        post: operations["MiArriendoController_crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un arriendo con sus meses y pagos anotados
+         * @description Un mes sin nada dice SIN_ANOTAR. Nunca dice que se debe: aquí solo está lo que se escribió.
+         */
+        get: operations["MiArriendoController_ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corregir los datos del arriendo */
+        patch: operations["MiArriendoController_editar"];
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/terminar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dejar de llevarlo
+         * @description Queda de solo lectura y la invitación abierta deja de servir. No se deshace.
+         */
+        post: operations["MiArriendoController_terminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sus anotaciones en PDF
+         * @description La primera línea dice que las hizo quien vive ahí y que nadie más las ha confirmado. No es un recibo ni lleva número. No se guarda.
+         */
+        get: operations["MiArriendoController_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/pagos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anotar un pago
+         * @description No emite recibo. No se corrige: se anula y se anota otro. La nota y la foto solo las ve quien las guarda.
+         */
+        post: operations["MiArriendoController_anotarPago"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/pagos/{pagoId}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular un pago anotado */
+        post: operations["MiArriendoController_anularPago"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/pagos/{pagoId}/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La foto de un pago anotado */
+        get: operations["MiArriendoController_fotoDePago"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/danos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los daños anotados, del más nuevo al más viejo */
+        get: operations["MiArriendoController_listarDanos"];
+        put?: never;
+        /**
+         * Anotar un daño
+         * @description No le avisa a nadie. Sus fotos, hasta 5, van aparte.
+         */
+        post: operations["MiArriendoController_anotarDano"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/danos/{danoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Completar o corregir un daño
+         * @description Por ejemplo, cuándo quedó arreglado.
+         */
+        patch: operations["MiArriendoController_editarDano"];
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/danos/{danoId}/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agregar una foto a un daño */
+        post: operations["MiArriendoController_subirFotoDeDano"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las fotos del lugar, sin las de los daños */
+        get: operations["MiArriendoController_listarFotos"];
+        put?: never;
+        /**
+         * Guardar una foto del lugar
+         * @description Hasta 60. Queda con la fecha en que se subió, no en la que se tomó.
+         */
+        post: operations["MiArriendoController_subirFoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/fotos/{fotoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Borrar una foto, del lugar o de un daño
+         * @description Es solo suya: se borra de verdad.
+         */
+        delete: operations["MiArriendoController_borrarFoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/invitaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invitar a quien le arrienda
+         * @description Devuelve la dirección para compartir, que solo se muestra aquí y vale 14 días. Los pagos se comparten siempre; las fotos y los daños, solo si se escogen. Una abierta a la vez.
+         */
+        post: operations["MiArriendoController_invitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/invitaciones/{invitacionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Una invitación y lo que propuso quien la tomó
+         * @description Con `estado` TOMADA trae `propuesta`: el nombre de quien la tomó, las condiciones, qué pagos aceptó y cómo quedaría la cuenta. Todavía no se ha creado nada.
+         */
+        get: operations["MiArriendoController_invitacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/invitaciones/{invitacionId}/anular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anular la invitación
+         * @description La dirección deja de abrir de inmediato.
+         */
+        post: operations["MiArriendoController_anularInvitacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/mi-arriendo/{id}/invitaciones/{invitacionId}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decir si quien la tomó es quien le arrienda
+         * @description Con ES_QUIEN_ME_ARRIENDA se crea el contrato, vinculado a esta cuenta, y entran como aprobados los pagos que esa persona aceptó. Los demás se quedan como anotación. Con NO_ES no se crea nada y la invitación se cierra.
+         */
+        post: operations["MiArriendoController_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitaciones-arriendo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las invitaciones que tomó y qué le respondieron */
+        get: operations["InvitacionController_tomadas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitaciones-arriendo/abrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ver lo que le compartieron en una invitación
+         * @description No toma la invitación ni deja nada escrito. `para_llenar` sirve para el formulario de `tomar`.
+         */
+        post: operations["InvitacionController_abrir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitaciones-arriendo/{id}/tomar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decir que es quien arrienda
+         * @description Lleva los datos de `POST /contratos/existente` y qué pagos recibió. No crea nada: espera a que quien vive ahí responda. Mientras tanto se puede corregir tomándola otra vez.
+         */
+        post: operations["InvitacionController_tomar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2755,7 +4061,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Cambiar el título, la visita, el costo o quién lo arregló
+         * @description Lo que no llega queda como estaba y null lo quita. Un arreglo RESUELTO ya no admite visita; lo demás sí.
+         */
+        patch: operations["ArregloArrendadorController_cambiar"];
         trace?: never;
     };
     "/solicitudes-mantenimiento/{id}/estado": {
@@ -2773,7 +4083,7 @@ export interface paths {
         head?: never;
         /**
          * Actualizar el estado de una solicitud de mantenimiento
-         * @description Transiciones permitidas: PENDIENTE → EN_PROCESO, PENDIENTE → RESUELTO y EN_PROCESO → RESUELTO. Una solicitud RESUELTO no admite más cambios y EN_PROCESO no se puede repetir (409 TRANSICION_INVALIDA).
+         * @description Transiciones permitidas: PENDIENTE → EN_PROCESO, PENDIENTE → RESUELTO y EN_PROCESO → RESUELTO. Una solicitud RESUELTO no admite más cambios (solo la reabre quien vive ahí, si dice que sigue dañado) y EN_PROCESO no se puede repetir (409 TRANSICION_INVALIDA).
          */
         patch: operations["SolicitudMantenimientoArrendadorController_actualizarEstado"];
         trace?: never;
@@ -2809,6 +4119,306 @@ export interface paths {
         get: operations["InquilinoSolicitudesController_encontrarUna"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contratos/{id}/arreglos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anotar un arreglo como arrendador
+         * @description Uno que le pidieron de palabra o que hizo por su cuenta. Con `resuelta_el` entra ya RESUELTO; en un contrato terminado es lo único que se admite. Quien vive ahí recibe un aviso si ya tiene su cuenta.
+         */
+        post: operations["ArreglosDelContratoController_anotar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/seguimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agregar una nota, una foto o una factura a un arreglo
+         * @description Solo se agrega: nada se cambia ni se borra. Hasta 20 por arreglo. La FACTURA que sube quien arrienda no la ve quien vive ahí.
+         */
+        post: operations["ArregloArrendadorController_agregar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/seguimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agregar una nota, una foto o una factura a un arreglo
+         * @description Solo se agrega: nada se cambia ni se borra. Hasta 20 por arreglo. La FACTURA que sube quien arrienda no la ve quien vive ahí.
+         */
+        post: operations["ArregloInquilinoController_agregar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decir si un arreglo quedó bien o sigue dañado
+         * @description Solo con el arreglo RESUELTO. QUEDO_BIEN lo cierra. SIGUE_DANADO lo vuelve a EN_PROCESO, mientras el contrato siga activo. No responder no bloquea nada ni cuenta como un sí.
+         */
+        post: operations["ArregloInquilinoController_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/cobros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proponer que quien vive ahí pague una parte del arreglo
+         * @description Todo, la mitad u otro valor, nunca más que el costo. Quien vive ahí ve el costo, la factura y el motivo. No es deuda hasta que lo acepte desde su cuenta.
+         */
+        post: operations["CobroArregloArrendadorController_proponer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/cobros/{cobroId}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar o no la propuesta de la otra parte
+         * @description Solo la otra parte y desde su cuenta. Con ACEPTO, LO_PAGA_EL_INQUILINO pasa a ser un cobro aparte y SE_LE_DESCUENTA se reparte en los meses. Con NO_ACEPTO queda dicho que no estuvo de acuerdo: no se cobra ni se descuenta, y se puede proponer otro valor.
+         */
+        post: operations["CobroArregloArrendadorController_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/cobros/{cobroId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar una propuesta sin responder
+         * @description Solo quien la hizo.
+         */
+        post: operations["CobroArregloArrendadorController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/cobros/{cobroId}/quitar-descuento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir que no se descuente lo que falta
+         * @description Lo pide cualquiera de los dos y no cambia nada hasta que el otro acepte. Lo de un mes pagado o vencido no se puede quitar.
+         */
+        post: operations["CobroArregloArrendadorController_quitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/cobros/{cobroId}/quitar-descuento/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar o no que se quite lo que falta por descontar
+         * @description Solo la otra parte. Si no se había descontado nada, el cobro queda RETIRADO.
+         */
+        post: operations["CobroArregloArrendadorController_responderQuitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/cobros/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cómo se descontaría del arriendo un valor
+         * @description No guarda nada. Desde el primer mes sin pagar, hasta el 30 % del canon de cada mes.
+         */
+        get: operations["CobroArregloInquilinoController_vistaPrevia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/cobros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir que descuenten del arriendo un arreglo que ya pagó
+         * @description Con la factura y el valor. No cambia nada hasta que quien arrienda lo acepte.
+         */
+        post: operations["CobroArregloInquilinoController_pedirDescuento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/cobros/{cobroId}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar o no la propuesta de la otra parte
+         * @description Solo la otra parte y desde su cuenta. Con ACEPTO, LO_PAGA_EL_INQUILINO pasa a ser un cobro aparte y SE_LE_DESCUENTA se reparte en los meses. Con NO_ACEPTO queda dicho que no estuvo de acuerdo: no se cobra ni se descuenta, y se puede proponer otro valor.
+         */
+        post: operations["CobroArregloInquilinoController_responder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/cobros/{cobroId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar una propuesta sin responder
+         * @description Solo quien la hizo.
+         */
+        post: operations["CobroArregloInquilinoController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/cobros/{cobroId}/quitar-descuento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir que no se descuente lo que falta
+         * @description Lo pide cualquiera de los dos y no cambia nada hasta que el otro acepte. Lo de un mes pagado o vencido no se puede quitar.
+         */
+        post: operations["CobroArregloInquilinoController_quitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/solicitudes/{id}/cobros/{cobroId}/quitar-descuento/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar o no que se quite lo que falta por descontar
+         * @description Solo la otra parte. Si no se había descontado nada, el cobro queda RETIRADO.
+         */
+        post: operations["CobroArregloInquilinoController_responderQuitar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3280,6 +4890,13 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         RegistroArrendadorDto: {
+            /** @enum {boolean} */
+            acepta_politica?: true;
+            /**
+             * @description La versión que leyó (`GET /legal/politica/version`).
+             * @example 2026-12-25
+             */
+            politica_version?: string;
             nombre: string;
             /** Format: email */
             correo: string;
@@ -3362,6 +4979,13 @@ export interface components {
             direccionInmueble?: string;
         };
         CompletarRegistroInquilinoDto: {
+            /** @enum {boolean} */
+            acepta_politica?: true;
+            /**
+             * @description La versión que leyó (`GET /legal/politica/version`).
+             * @example 2026-12-25
+             */
+            politica_version?: string;
             /** @example RC-AB3D-9KPX */
             codigo: string;
             /**
@@ -3727,6 +5351,21 @@ export interface components {
             /** @description Todos los inmuebles, en el orden de `por_inmueble` del Panel (ahí está la dirección); suman `actual_centavos`. */
             por_inmueble: components["schemas"]["InmuebleDelMesPanelDto"][];
         };
+        ComparacionDeMesesPanelDto: {
+            /** @example 2026-04 */
+            desde: string;
+            /** @example 2027-02 */
+            hasta: string;
+            /**
+             * @description Cuántos meses se comparan: hasta 11.
+             * @example 11
+             */
+            meses: number;
+            /** @example 37400000 */
+            actual_centavos: number;
+            /** @example 33000000 */
+            anterior_centavos: number;
+        };
         SolicitudesAbiertasPanelDto: {
             /**
              * @description Solicitudes de mantenimiento PENDIENTE o EN_PROCESO.
@@ -3896,6 +5535,65 @@ export interface components {
             cantidad: number;
             elementos: components["schemas"]["ServicioDelPanelDto"][];
         };
+        /** @enum {string} */
+        QueDelCobro: "PROPUESTA" | "QUITAR_DESCUENTO";
+        /** @enum {string} */
+        SentidoCobroArreglo: "LO_PAGA_EL_INQUILINO" | "SE_LE_DESCUENTA";
+        CobroDelPanelDto: {
+            contrato_id: string;
+            /** @example Apto 101 */
+            unidad: string;
+            /** @example Calle 45 # 12-30 */
+            inmueble: string;
+            cobro_id: string;
+            solicitud_id: string;
+            que: components["schemas"]["QueDelCobro"];
+            sentido: components["schemas"]["SentidoCobroArreglo"];
+            valor_centavos: number;
+            /** Format: date-time */
+            desde: string;
+        };
+        CobrosDelPanelDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["CobroDelPanelDto"][];
+        };
+        /** @enum {string} */
+        QueDelAcuerdo: "PROPUESTA" | "TERMINAR";
+        AcuerdoDelPanelDto: {
+            contrato_id: string;
+            /** @example Apto 101 */
+            unidad: string;
+            /** @example Calle 45 # 12-30 */
+            inmueble: string;
+            acuerdo_id: string;
+            que: components["schemas"]["QueDelAcuerdo"];
+            /** Format: date-time */
+            desde: string;
+        };
+        AcuerdosDelPanelDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["AcuerdoDelPanelDto"][];
+        };
+        CuotaDelPanelDto: {
+            contrato_id: string;
+            /** @example Apto 101 */
+            unidad: string;
+            /** @example Calle 45 # 12-30 */
+            inmueble: string;
+            acuerdo_id: string;
+            cuota_id: string;
+            numero: number;
+            falta_centavos: number;
+            /** Format: date-time */
+            vence: string;
+        };
+        CuotasDelPanelDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["CuotaDelPanelDto"][];
+        };
         PendientesPanelDto: {
             /**
              * @description Pagos en estado PENDIENTE de todos sus contratos.
@@ -3925,6 +5623,12 @@ export interface components {
             reclamos_de_partes: components["schemas"]["ReclamosDelPanelDto"];
             /** @description Servicios que el inquilino dice que pagó, sin comprobante y sin confirmar. */
             servicios_por_confirmar: components["schemas"]["ServiciosDelPanelDto"];
+            /** @description Quién paga un arreglo: lo que propuso el inquilino y falta responder. */
+            cobros_por_responder: components["schemas"]["CobrosDelPanelDto"];
+            /** @description Acuerdos de pago que propuso el inquilino, o que pidió terminar. */
+            acuerdos_por_responder: components["schemas"]["AcuerdosDelPanelDto"];
+            /** @description Cuotas de un acuerdo vigente que ya vencieron sin completarse. */
+            cuotas_vencidas: components["schemas"]["CuotasDelPanelDto"];
         };
         PanelArrendadorDto: {
             /**
@@ -3959,10 +5663,12 @@ export interface components {
             por_inmueble: components["schemas"]["InmueblePanelDto"][];
             /** @description Siempre 12 meses seguidos, del más antiguo al actual: no se corta en enero como `anio`. */
             ultimos_12_meses: components["schemas"]["MesDeLaVentanaPanelDto"][];
+            /** @description null si hace un año no se llevaban las cuentas aquí: no hay con qué comparar. */
+            comparacion_12_meses: components["schemas"]["ComparacionDeMesesPanelDto"] | null;
             pendientes: components["schemas"]["PendientesPanelDto"];
         };
         /** @enum {string} */
-        TipoAlerta: "AJUSTE_IPC_PENDIENTE" | "INQUILINO_EN_MORA" | "CONTRATO_PROXIMO_A_VENCER" | "RECORDATORIO_PAGO_PROXIMO" | "SOLICITUD_MANTENIMIENTO_SIN_ATENDER" | "TERMINACION_ANTICIPADA_SOLICITADA" | "TERMINACION_ANTICIPADA_CANCELADA" | "TERMINACION_ANTICIPADA_CONFIRMADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "CONTRATO_PRORROGADO_AUTOMATICAMENTE" | "CONTRATO_VINCULADO_POR_INQUILINO" | "PAGO_APROBADO" | "PAGO_RECHAZADO" | "PAGO_ANULADO" | "SOLICITUD_MANTENIMIENTO_CREADA" | "MANTENIMIENTO_CAMBIO_ESTADO" | "PRORROGA_APLICADA" | "INCREMENTO_APLICADO" | "PAGO_ANOTADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_NUEVA_VERSION" | "DESACUERDO_RESUELTO" | "INQUILINO_CERRO_CUENTA" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_CAMBIO" | "PARTE_DICHA" | "PARTE_RESPONDIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESPONDIDO" | "CONTRATO_POR_DECIDIR" | "PAGO_REPORTADO";
+        TipoAlerta: "AJUSTE_IPC_PENDIENTE" | "INQUILINO_EN_MORA" | "CONTRATO_PROXIMO_A_VENCER" | "RECORDATORIO_PAGO_PROXIMO" | "SOLICITUD_MANTENIMIENTO_SIN_ATENDER" | "TERMINACION_ANTICIPADA_SOLICITADA" | "TERMINACION_ANTICIPADA_CANCELADA" | "TERMINACION_ANTICIPADA_CONFIRMADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "CONTRATO_PRORROGADO_AUTOMATICAMENTE" | "CONTRATO_VINCULADO_POR_INQUILINO" | "PAGO_APROBADO" | "PAGO_RECHAZADO" | "PAGO_ANULADO" | "SOLICITUD_MANTENIMIENTO_CREADA" | "MANTENIMIENTO_CAMBIO_ESTADO" | "PRORROGA_APLICADA" | "INCREMENTO_APLICADO" | "PAGO_ANOTADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_NUEVA_VERSION" | "DESACUERDO_RESUELTO" | "INQUILINO_CERRO_CUENTA" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_CAMBIO" | "PARTE_DICHA" | "PARTE_RESPONDIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESPONDIDO" | "CONTRATO_POR_DECIDIR" | "PAGO_REPORTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RESPONDIDA" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ENTREGA_SIN_RESPONDER" | "ACUERDO_PROPUESTO" | "ACUERDO_RESPONDIDO" | "ACUERDO_RETIRADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "ACUERDO_TERMINADO" | "ACUERDO_CUMPLIDO" | "CUOTA_POR_VENCER" | "CUOTA_VENCIDA" | "INVITACION_ARRIENDO_MARCADA" | "INVITACION_ARRIENDO_TOMADA" | "INVITACION_ARRIENDO_RESPONDIDA";
         /** @enum {string} */
         TipoRecursoAlerta: "PAGO" | "SOLICITUD_MANTENIMIENTO" | "PERIODO" | "CONTRATO";
         AlertaRecursoDto: {
@@ -3993,6 +5699,8 @@ export interface components {
             leida: boolean;
             /** Format: date-time */
             creado_en: string;
+            /** @description El recibo de servicio del que habla, en las alertas de una parte o de un reclamo. */
+            factura_id: string | null;
             /** @description A dónde navegar; null si la alerta no apunta a nada. */
             recurso: components["schemas"]["AlertaRecursoDto"] | null;
         };
@@ -4225,8 +5933,24 @@ export interface components {
              * @example 0
              */
             por_confirmar: number;
+            /**
+             * @description Meses vencidos que se están pagando en un acuerdo sin cuotas vencidas: no cuentan en `debe`.
+             * @example 0
+             */
+            en_acuerdo: number;
             /** @example 0 */
             deuda_centavos: number;
+        };
+        /**
+         * @description EN_ACUERDO: lo cubre un acuerdo de pago sin cuotas vencidas. EN_PARTE y SIN_PAGAR: ya venció. POR_CONFIRMAR: hay un pago que falta revisar.
+         * @enum {string}
+         */
+        ComoSePago: "A_TIEMPO" | "TARDE" | "EN_PARTE" | "SIN_PAGAR" | "POR_CONFIRMAR" | "NO_HA_VENCIDO" | "EN_ACUERDO";
+        MesPagadoDto: {
+            /** @example 2026-11 */
+            mes: string;
+            /** @description EN_ACUERDO: lo cubre un acuerdo de pago sin cuotas vencidas. EN_PARTE y SIN_PAGAR: ya venció. POR_CONFIRMAR: hay un pago que falta revisar. */
+            como: components["schemas"]["ComoSePago"];
         };
         VistaPreviaIncrementoDto: {
             /**
@@ -4268,6 +5992,8 @@ export interface components {
         };
         ContratoPorDecidirDto: {
             contrato_id: string;
+            /** @description URL firmada de la foto principal; null si no hay o no está disponible. */
+            foto_url: string | null;
             /** @example Apto 101 */
             unidad: string;
             /** @example Calle 45 # 12-30 */
@@ -4288,6 +6014,8 @@ export interface components {
             /** @description Entradas de la base legal con las causales y condiciones para terminar. Vacío si no es vivienda. */
             base_legal: string[];
             pagos: components["schemas"]["ComoHaPagadoDto"];
+            /** @description Hasta 12, del más viejo al de hoy. Menos si las cuentas empezaron hace menos. */
+            ultimos_12_meses: components["schemas"]["MesPagadoDto"][];
             /** @description Cómo quedaría con el aumento, si ya se puede aplicar. */
             aumento: components["schemas"]["VistaPreviaIncrementoDto"] | null;
             /** @description Por qué no hay aumento: INCREMENTO_ANTES_DE_12_MESES o IPC_NO_CONFIGURADO. */
@@ -4620,14 +6348,58 @@ export interface components {
             /** @enum {string} */
             estado: "PAGADO" | "PARCIAL" | "EN_REVISION" | "VENCIDO" | "PENDIENTE";
             montoAprobadoCentavos: number;
+            descuentoCentavos: number;
+            aPagarCentavos: number;
+            en_acuerdo: boolean;
+            en_mora: boolean;
+            desacuerdo_abierto: boolean;
             /** @example REF-7K3QX-M9R2P */
             referencia?: string;
+        };
+        OtroCobroDto: {
+            cobro_arreglo_id: string;
+            solicitud_id: string;
+            titulo: string | null;
+            total: number;
+            pagado: number;
+            pendiente: number;
+            /** Format: date-time */
+            desde: string;
+        };
+        DescuentoDeMesDto: {
+            /** Format: date-time */
+            periodo: string;
+            valor_centavos: number;
+        };
+        CuotaConEstadoDto: {
+            numero: number;
+            valor_centavos: number;
+            /** Format: date-time */
+            vence: string;
+            id: string;
+            pagado_centavos: number;
+            pendiente_centavos: number;
+            /** @enum {string} */
+            estado: "PAGADO" | "EN_REVISION" | "PENDIENTE" | "VENCIDO" | "PARCIAL";
+        };
+        AcuerdoVigenteDto: {
+            id: string;
+            pendiente_centavos: number;
+            cuotas: components["schemas"]["CuotaConEstadoDto"][];
+            cuota_que_toca: string | null;
+            con_cuota_vencida: boolean;
+            cubre_saldo_anterior: boolean;
+            cobros_arreglo: string[];
         };
         EstadoCuentaDto: {
             /** @enum {string} */
             estadoPago: "al_dia" | "en_mora" | "pendiente";
             periodos: components["schemas"]["PeriodoEstadoCuentaDto"][];
             saldo_anterior: components["schemas"]["SaldoAnteriorDto"] | null;
+            otros_cobros: components["schemas"]["OtroCobroDto"][];
+            descuentos_por_venir: components["schemas"]["DescuentoDeMesDto"][];
+            acuerdo_vigente: components["schemas"]["AcuerdoVigenteDto"] | null;
+            saldo_a_favor_centavos: number;
         };
         CorregirContratoDto: {
             canon_centavos?: number;
@@ -4785,10 +6557,10 @@ export interface components {
             advertencias: string[];
         };
         /**
-         * @description SALDO_ANTERIOR: abona al saldo de antes, no a un mes (`periodo` no se muestra y `periodo_cuenta` es null).
+         * @description SALDO_ANTERIOR, ARREGLO o CUOTA_ACUERDO: abona al saldo de antes, a un cobro aparte o a una cuota, no a un mes (`periodo` no se muestra y `periodo_cuenta` es null).
          * @enum {string}
          */
-        ConceptoPago: "CANON" | "SALDO_ANTERIOR";
+        ConceptoPago: "CANON" | "SALDO_ANTERIOR" | "ARREGLO" | "CUOTA_ACUERDO";
         /** @enum {string} */
         EstadoPago: "PENDIENTE" | "APROBADO" | "RECHAZADO" | "REEMPLAZADO" | "ANULADO";
         /**
@@ -4924,8 +6696,12 @@ export interface components {
              * @description Primer día del mes que cubre (medianoche UTC).
              */
             periodo: string;
-            /** @description SALDO_ANTERIOR: abona al saldo de antes, no a un mes (`periodo` no se muestra y `periodo_cuenta` es null). */
+            /** @description SALDO_ANTERIOR, ARREGLO o CUOTA_ACUERDO: abona al saldo de antes, a un cobro aparte o a una cuota, no a un mes (`periodo` no se muestra y `periodo_cuenta` es null). */
             concepto: components["schemas"]["ConceptoPago"];
+            /** @description Solo con ARREGLO: a qué cobro de un arreglo abona. */
+            cobro_arreglo_id: string | null;
+            /** @description Solo con CUOTA_ACUERDO: qué cuota de un acuerdo de pago paga. */
+            cuota_id: string | null;
             estado: components["schemas"]["EstadoPago"];
             /**
              * @description Referencia de pago del período que cubre (P1-B1): "REF-XXXXX-XXXXX", la que el inquilino escribe en
@@ -4978,6 +6754,8 @@ export interface components {
             comprobante_tipo: components["schemas"]["ComprobanteTipo"] | null;
             /** @description null solo si el cálculo del estado de cuenta no genera el período del pago. */
             periodo_cuenta: components["schemas"]["PeriodoCuentaDto"] | null;
+            /** @description Lo que se acordó descontar de ese mes por un arreglo; 0 si nada. Falta: canon − descuento − aprobado. */
+            descuento_del_mes_centavos: number;
             contrato: components["schemas"]["ContratoDePagoDto"];
         };
         RechazarPagoDto: {
@@ -5083,8 +6861,12 @@ export interface components {
              * @description Primer día del mes que cubre (medianoche UTC).
              */
             periodo: string;
-            /** @description SALDO_ANTERIOR: abona al saldo de antes, no a un mes (`periodo` no se muestra y `periodo_cuenta` es null). */
+            /** @description SALDO_ANTERIOR, ARREGLO o CUOTA_ACUERDO: abona al saldo de antes, a un cobro aparte o a una cuota, no a un mes (`periodo` no se muestra y `periodo_cuenta` es null). */
             concepto: components["schemas"]["ConceptoPago"];
+            /** @description Solo con ARREGLO: a qué cobro de un arreglo abona. */
+            cobro_arreglo_id: string | null;
+            /** @description Solo con CUOTA_ACUERDO: qué cuota de un acuerdo de pago paga. */
+            cuota_id: string | null;
             estado: components["schemas"]["EstadoPago"];
             /**
              * @description Referencia de pago del período que cubre (P1-B1): "REF-XXXXX-XXXXX", la que el inquilino escribe en
@@ -5137,6 +6919,8 @@ export interface components {
             comprobante_tipo: components["schemas"]["ComprobanteTipo"] | null;
             /** @description null solo si el cálculo del estado de cuenta no genera el período del pago. */
             periodo_cuenta: components["schemas"]["PeriodoCuentaDto"] | null;
+            /** @description Lo que se acordó descontar de ese mes por un arreglo; 0 si nada. Falta: canon − descuento − aprobado. */
+            descuento_del_mes_centavos: number;
         };
         AnotarPagoDto: {
             /**
@@ -5154,8 +6938,18 @@ export interface components {
              * @description Mes que cubre. Sin él, el no pagado más antiguo.
              */
             periodo?: string;
-            /** @description SALDO_ANTERIOR: abona al saldo de antes y `periodo` no se tiene en cuenta. Sin él, CANON. */
+            /** @description SALDO_ANTERIOR: abona al saldo de antes. ARREGLO: paga un cobro aparte y pide `cobro_arreglo_id`. CUOTA_ACUERDO: paga una cuota de un acuerdo y pide `cuota_id`. En los tres, `periodo` no se tiene en cuenta. Sin él, CANON. */
             concepto?: components["schemas"]["ConceptoPago"];
+            /**
+             * Format: uuid
+             * @description Solo con `concepto: ARREGLO`: el de `otros_cobros` que se paga.
+             */
+            cobro_arreglo_id?: string;
+            /**
+             * Format: uuid
+             * @description Solo con `concepto: CUOTA_ACUERDO`: la `cuota_que_toca` del acuerdo vigente. Se puede pagar en partes.
+             */
+            cuota_id?: string;
             medio: components["schemas"]["MedioPago"];
             /** @description Opcional: quién entregó o recibió la plata, si no fue la persona del contrato. */
             entregado_por?: string;
@@ -5187,6 +6981,16 @@ export interface components {
         ResolucionDelInquilino: "ME_EQUIVOQUE" | "SI_FUE_ASI" | "ESTA_BIEN";
         ResolverComoInquilinoDto: {
             resolucion: components["schemas"]["ResolucionDelInquilino"];
+        };
+        ConfirmarVariosDto: {
+            pago_ids: string[];
+            /** @enum {string} */
+            respuesta: "CONFIRMO";
+        };
+        PagoRespondidoDto: {
+            pago_id: string;
+            confirmado: boolean;
+            codigo: string | null;
         };
         SaldoAnteriorDetalleDto: {
             /** @example 70000000 */
@@ -5271,9 +7075,9 @@ export interface components {
             recibo: components["schemas"]["ReciboEnListaDto"] | null;
         };
         /** @enum {string} */
-        MotivoPazYSalvoNoProcede: "ESTADO_CONTRATO" | "DEUDA_VENCIDA" | "PAGO_EN_REVISION" | "DESACUERDO_ABIERTO" | "SALDO_ANTERIOR_PENDIENTE" | "PARTES_SIN_DAR";
+        MotivoPazYSalvoNoProcede: "ESTADO_CONTRATO" | "DEUDA_VENCIDA" | "PAGO_EN_REVISION" | "DESACUERDO_ABIERTO" | "SALDO_ANTERIOR_PENDIENTE" | "ACUERDO_VIGENTE" | "OTROS_COBROS_PENDIENTES" | "PARTES_SIN_DAR";
         /** @enum {string} */
-        ConceptoPazYSalvo: "ARRIENDO" | "AGUA" | "LUZ" | "GAS" | "INTERNET" | "ADMINISTRACION" | "EMPRESAS_DE_SERVICIOS" | "DEPOSITO";
+        ConceptoPazYSalvo: "ARRIENDO" | "AGUA" | "LUZ" | "GAS" | "INTERNET" | "ADMINISTRACION" | "ARREGLOS" | "EMPRESAS_DE_SERVICIOS" | "DEPOSITO";
         RenglonPazYSalvoDto: {
             concepto: components["schemas"]["ConceptoPazYSalvo"];
             /**
@@ -5289,6 +7093,8 @@ export interface components {
         DiceElArrendadorDto: {
             estado_del_lugar: string;
             llaves_devueltas: boolean;
+            /** @description No viene si no lo dijo. */
+            juegos_de_llaves?: number;
         };
         GruposPazYSalvoDto: {
             /** @description Con respaldo en RentCheck. */
@@ -5303,6 +7109,8 @@ export interface components {
             motivo: components["schemas"]["MotivoPazYSalvoNoProcede"] | null;
             mensaje: string | null;
             grupos: components["schemas"]["GruposPazYSalvoDto"];
+            /** @description Los de la última devolución que se envió, para no volver a escribirlos; null si no hay. */
+            juegos_de_llaves_propuestos: number | null;
         };
         /**
          * @description Sin él, el de cánones de siempre.
@@ -5316,6 +7124,25 @@ export interface components {
             estado_del_lugar?: string;
             /** @description Obligatorio en COMPLETO. */
             llaves_devueltas?: boolean;
+            /** @description Cuántos juegos devolvieron. Solo cuenta en COMPLETO. */
+            juegos_de_llaves?: number;
+        };
+        /**
+         * @description PEDIDA: falta la respuesta de quien vive ahí y el documento sigue vigente.
+         * @enum {string}
+         */
+        EstadoAnulacionPazYSalvo: "PEDIDA" | "ACEPTADA" | "NO_ACEPTADA" | "RETIRADA";
+        /** @enum {string} */
+        MotivoAnulacionPazYSalvo: "DATO_EQUIVOCADO" | "CUENTA_EQUIVOCADA" | "OTRO";
+        AnulacionPazYSalvoDto: {
+            /** @description PEDIDA: falta la respuesta de quien vive ahí y el documento sigue vigente. */
+            estado: components["schemas"]["EstadoAnulacionPazYSalvo"];
+            motivo: components["schemas"]["MotivoAnulacionPazYSalvo"];
+            mensaje: string | null;
+            /** Format: date-time */
+            pedida_en: string;
+            /** Format: date-time */
+            cerrada_en: string | null;
         };
         PazYSalvoRespuestaDto: {
             id: string;
@@ -5355,12 +7182,26 @@ export interface components {
             url_verificacion: string;
             /** @description True si el documento fue anulado. */
             anulado: boolean;
+            /** Format: date-time */
+            anulado_en: string | null;
+            /** @description La última solicitud de anularlo, o `null` si nadie lo ha pedido. */
+            anulacion: components["schemas"]["AnulacionPazYSalvoDto"] | null;
             alcance: components["schemas"]["AlcancePazYSalvo"];
             /** @description Solo en COMPLETO. */
             grupos: components["schemas"]["GruposPazYSalvoDto"] | null;
         };
+        PedirAnulacionPazYSalvoDto: {
+            motivo: components["schemas"]["MotivoAnulacionPazYSalvo"];
+            /** @description Lo lee quien vive ahí. Obligatorio con el motivo OTRO. */
+            mensaje?: string;
+        };
         /** @enum {string} */
-        TipoHecho: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO";
+        RespuestaDeLaParte: "ACEPTO" | "NO_ACEPTO";
+        ResponderPropuestaDto: {
+            respuesta: components["schemas"]["RespuestaDeLaParte"];
+        };
+        /** @enum {string} */
+        TipoHecho: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RETIRADA" | "ANULACION_PAZ_Y_SALVO_NO_ACEPTADA" | "PAZ_Y_SALVO_ANULADO" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_DATOS_CAMBIADOS" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_QUEDO_BIEN" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ACUERDO_PROPUESTO" | "ACUERDO_CAMBIO_ESTADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "AVISO_COBRO_ABIERTO" | "SOPORTE_GUARDADO" | "SOPORTE_RETIRADO" | "EXPEDIENTE_PEDIDO";
         /**
          * @description Quién lo hizo. SISTEMA: lo hizo RentCheck solo (tareas diarias, emisión de un recibo).
          * @enum {string}
@@ -5442,10 +7283,11 @@ export interface components {
             /** @description Lo que se respondió desde este enlace. No es una respuesta desde la cuenta del inquilino. */
             respuesta: components["schemas"]["RespuestaEnlace"] | null;
             /**
-             * @description La dirección completa para enviar. No se guarda ni se puede volver a pedir.
+             * @description La dirección completa para enviar. No se guarda ni se puede volver a pedir: al repetir la petición con la misma
+             *     `Idempotency-Key` llega `null`, y lo que queda es anular el enlace y crear otro.
              * @example https://…/e/…
              */
-            url: string;
+            url: string | null;
         };
         EnlaceDto: {
             id: string;
@@ -5563,6 +7405,65 @@ export interface components {
             cedula: string | null;
             telefono: string;
         };
+        /** @enum {string} */
+        Momento: "ENTREGA" | "DEVOLUCION";
+        /** @enum {string} */
+        EstadoActaEntrega: "EN_ARMADO" | "ENVIADA" | "ACEPTADA" | "ACEPTADA_CON_NOTAS";
+        MiNotaDeEntregaDto: {
+            texto: string;
+            /** Format: date-time */
+            creada_en: string;
+        };
+        MiEntregaDto: {
+            momento: components["schemas"]["Momento"];
+            /** @example 1 */
+            version: number;
+            estado: components["schemas"]["EstadoActaEntrega"];
+            observacion: string | null;
+            /** Format: date-time */
+            enviada_en: string | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            notas: components["schemas"]["MiNotaDeEntregaDto"][];
+        };
+        /**
+         * @description REEMPLAZADO: se propuso o se aceptó otro en su lugar. TERMINADO: se dejó antes de completarse.
+         * @enum {string}
+         */
+        EstadoAcuerdoPago: "PROPUESTO" | "VIGENTE" | "CUMPLIDO" | "NO_ACEPTADO" | "RETIRADO" | "REEMPLAZADO" | "TERMINADO";
+        CuotaDto: {
+            numero: number;
+            valor_centavos: number;
+            /** Format: date-time */
+            vence: string;
+        };
+        MiAcuerdoDto: {
+            /** @description REEMPLAZADO: se propuso o se aceptó otro en su lugar. TERMINADO: se dejó antes de completarse. */
+            estado: components["schemas"]["EstadoAcuerdoPago"];
+            propuesto_por: components["schemas"]["RolSolicitante"];
+            /** Format: date-time */
+            propuesto_en: string;
+            /** Format: date-time */
+            aceptado_en: string | null;
+            cuotas: components["schemas"]["CuotaDto"][];
+        };
+        /** @enum {string} */
+        TipoSoporte: "RESPUESTA_EMPRESA" | "COMUNICACION" | "OTRO";
+        MiSoporteDto: {
+            tipo: components["schemas"]["TipoSoporte"];
+            titulo: string;
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            fecha_documento: string;
+            subido_por: components["schemas"]["RolSolicitante"];
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            retirado_en: string | null;
+            motivo_retiro: string | null;
+        };
         MiPagoDto: {
             /** @example 2026-12-01 */
             mes: string;
@@ -5593,6 +7494,9 @@ export interface components {
             /** @description Lo que escribió quien arrienda. Solo en el completo. */
             estado_del_lugar: string | null;
             llaves_devueltas: boolean | null;
+            juegos_de_llaves: number | null;
+            /** @description Las veces que se pidió anularlo. */
+            anulaciones: components["schemas"]["AnulacionPazYSalvoDto"][];
         };
         MiVersionDto: {
             autor: components["schemas"]["RolSolicitante"];
@@ -5660,6 +7564,12 @@ export interface components {
              *     ]
              */
             fotos_del_lugar: string[];
+            /** @description Las entregas y devoluciones que se enviaron, con sus notas. */
+            entregas: components["schemas"]["MiEntregaDto"][];
+            /** @description Los acuerdos para pagar por cuotas, también los que no se aceptaron. */
+            acuerdos_de_pago: components["schemas"]["MiAcuerdoDto"][];
+            /** @description Los papeles que se guardaron con el arriendo, también los retirados. */
+            soportes: components["schemas"]["MiSoporteDto"][];
             pagos: components["schemas"]["MiPagoDto"][];
             paz_y_salvos: components["schemas"]["MiPazYSalvoDto"][];
             versiones_de_desacuerdos: components["schemas"]["MiVersionDto"][];
@@ -5668,17 +7578,124 @@ export interface components {
             reclamos_de_recibos: components["schemas"]["MiReclamoDto"][];
         };
         /** @enum {string} */
+        RespuestaArreglo: "QUEDO_BIEN" | "SIGUE_DANADO";
+        /** @enum {string} */
+        TipoSeguimientoArreglo: "NOTA" | "FOTO" | "FACTURA";
+        MiSeguimientoDto: {
+            autor: components["schemas"]["RolSolicitante"];
+            tipo: components["schemas"]["TipoSeguimientoArreglo"];
+            texto: string | null;
+            /** Format: date-time */
+            creado_en: string;
+        };
+        /** @enum {string} */
+        EstadoCobroArreglo: "PROPUESTO" | "ACEPTADO" | "NO_ACEPTADO" | "RETIRADO";
+        MiCobroDeArregloDto: {
+            valor_centavos: number;
+            motivo: string | null;
+            estado: components["schemas"]["EstadoCobroArreglo"];
+            /** @description Solo puede responder la otra parte. */
+            propuesto_por: components["schemas"]["RolSolicitante"];
+            /** Format: date-time */
+            creado_en: string;
+        };
+        /** @enum {string} */
         UrgenciaMantenimiento: "BAJO" | "MEDIO" | "ALTO";
         /** @enum {string} */
         EstadoSolicitudMantenimiento: "PENDIENTE" | "EN_PROCESO" | "RESUELTO";
         MiArregloDto: {
             unidad: string;
+            titulo: string | null;
+            /** @description El costo y quién lo arregló solo salen en los datos de quien arrienda. */
+            costo_centavos: number | null;
+            lo_arreglo_nombre: string | null;
+            lo_arreglo_telefono: string | null;
+            respuesta_inquilino: components["schemas"]["RespuestaArreglo"] | null;
+            seguimientos: components["schemas"]["MiSeguimientoDto"][];
+            /** @description Lo que se propuso sobre quién lo paga. */
+            cobros: components["schemas"]["MiCobroDeArregloDto"][];
             descripcion: string;
             urgencia: components["schemas"]["UrgenciaMantenimiento"];
             estado: components["schemas"]["EstadoSolicitudMantenimiento"];
             tiene_adjunto: boolean;
             /** Format: date-time */
             pedido_en: string;
+        };
+        /** @enum {string} */
+        EstadoArriendoPropio: "ACTIVO" | "TERMINADO" | "PASO_A_CONTRATO";
+        MiPagoPropioDto: {
+            /** @example 2026-12 */
+            mes: string;
+            valor_centavos: number;
+            /** Format: date */
+            fecha: string;
+            medio: components["schemas"]["MedioPago"];
+            nota: string | null;
+            /** @description Tiene foto. Se pide con `GET .../pagos/:pagoId/foto`. */
+            con_foto: boolean;
+            /** Format: date-time */
+            anulado_en: string | null;
+        };
+        MiDanoPropioDto: {
+            que_paso: string;
+            /** Format: date */
+            avisado_el: string | null;
+            avisado_como: string | null;
+            /** Format: date */
+            arreglado_el: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            fotos: number;
+        };
+        MiFotoPropiaDto: {
+            /** @description `null` si es de un daño. */
+            espacio: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo se subió, no cuándo se tomó.
+             */
+            subida_en: string;
+        };
+        /** @enum {string} */
+        EstadoInvitacionArriendo: "ABIERTA" | "TOMADA" | "ACEPTADA" | "NO_ES" | "ANULADA";
+        MiInvitacionDto: {
+            estado: components["schemas"]["EstadoInvitacionArriendo"];
+            con_fotos: boolean;
+            con_danos: boolean;
+            /** Format: date-time */
+            creado_en: string;
+            /**
+             * Format: date-time
+             * @description Se respondió desde el enlace. No se sabe quién lo abrió.
+             */
+            respondida_en: string | null;
+            /** Format: date-time */
+            tomada_en: string | null;
+        };
+        MiArriendoPropioDto: {
+            lugar: string;
+            nombre_arrendador: string | null;
+            valor_centavos: number;
+            dia_pago: number;
+            /** @example 2026-01 */
+            desde: string;
+            estado: components["schemas"]["EstadoArriendoPropio"];
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            terminado_en: string | null;
+            pagos: components["schemas"]["MiPagoPropioDto"][];
+            danos: components["schemas"]["MiDanoPropioDto"][];
+            fotos: components["schemas"]["MiFotoPropiaDto"][];
+            invitaciones: components["schemas"]["MiInvitacionDto"][];
+        };
+        MiInvitacionTomadaDto: {
+            estado: components["schemas"]["EstadoInvitacionArriendo"];
+            lugar: string;
+            /** Format: date-time */
+            tomada_en: string;
+            /** Format: date-time */
+            resuelta_en: string | null;
         };
         MiAvisoDto: {
             mensaje: string;
@@ -5700,6 +7717,10 @@ export interface components {
             inmuebles: components["schemas"]["MiInmuebleDto"][];
             contratos: components["schemas"]["MiContratoDto"][];
             arreglos: components["schemas"]["MiArregloDto"][];
+            /** @description Lo que anota por su cuenta quien vive en arriendo. Vacío para quien arrienda. */
+            mi_arriendo: components["schemas"]["MiArriendoPropioDto"][];
+            /** @description Las invitaciones que tomó quien arrienda. Vacío para quien vive en arriendo. */
+            invitaciones_tomadas: components["schemas"]["MiInvitacionTomadaDto"][];
             avisos: components["schemas"]["MiAvisoDto"][];
             /** @description En cuántos celulares recibe avisos. */
             celulares_con_avisos: number;
@@ -5725,6 +7746,144 @@ export interface components {
         CuentaCerradaDto: {
             /** @enum {boolean} */
             cuenta_cerrada: true;
+        };
+        DeudaPorCubrirDto: {
+            /** @enum {string} */
+            concepto: "CANON" | "SALDO_ANTERIOR" | "ARREGLO";
+            /**
+             * Format: date-time
+             * @description Solo con CANON: primer día del mes.
+             */
+            periodo: string | null;
+            cobro_arreglo_id: string | null;
+            valor_centavos: number;
+            /** @description El acuerdo vigente ya lo cubre: en una propuesta nueva entra siempre. */
+            en_acuerdo: boolean;
+        };
+        CubiertoConAbonoDto: {
+            /** @enum {string} */
+            concepto: "CANON" | "SALDO_ANTERIOR" | "ARREGLO";
+            /** Format: date-time */
+            periodo: string | null;
+            cobro_arreglo_id: string | null;
+            valor_centavos: number;
+            /** @description Lo que ya pagaron las cuotas: llenan en este orden, de lo más viejo a lo más nuevo. */
+            abonado_centavos: number;
+        };
+        AcuerdoDto: {
+            id: string;
+            /** @description REEMPLAZADO: se propuso o se aceptó otro en su lugar. TERMINADO: se dejó antes de completarse. */
+            estado: components["schemas"]["EstadoAcuerdoPago"];
+            propuesto_por: components["schemas"]["RolSolicitante"];
+            total_centavos: number;
+            pagado_centavos: number;
+            /** @description Lo que falta de las cuotas. En uno que ya no está vigente no se debe por aquí: volvió a sus meses o pasó al nuevo. */
+            pendiente_centavos: number;
+            cubiertos: components["schemas"]["CubiertoConAbonoDto"][];
+            cuotas: components["schemas"]["CuotaConEstadoDto"][];
+            /** @description La primera sin completar, si está vigente: no se puede pagar otra antes. */
+            cuota_que_toca: string | null;
+            /** @description Con una vencida, lo cubierto vuelve a contar como mora y quien arrienda puede terminar el acuerdo. */
+            con_cuota_vencida: boolean;
+            /** @description Quién pidió terminarlo, mientras el otro no responda. */
+            terminar_pedido_por: components["schemas"]["RolSolicitante"] | null;
+            /** @description El que reemplazó. */
+            anterior_id: string | null;
+            /** Format: date-time */
+            propuesto_en: string;
+            /** Format: date-time */
+            aceptado_en: string | null;
+            /** Format: date-time */
+            cerrado_en: string | null;
+        };
+        AcuerdosDelContratoDto: {
+            /** @description Lo que se puede meter en un acuerdo hoy, de lo más viejo a lo más nuevo. */
+            se_puede_cubrir: components["schemas"]["DeudaPorCubrirDto"][];
+            /** @description Del más reciente al más viejo. */
+            acuerdos: components["schemas"]["AcuerdoDto"][];
+        };
+        CubreDto: {
+            /**
+             * @description CANON: un mes (`periodo`). SALDO_ANTERIOR: el saldo de antes. ARREGLO: un cobro aceptado (`cobro_arreglo_id`).
+             * @enum {string}
+             */
+            concepto: "CANON" | "SALDO_ANTERIOR" | "ARREGLO";
+            /**
+             * Format: date
+             * @example 2026-10-01
+             */
+            periodo?: string;
+            /** Format: uuid */
+            cobro_arreglo_id?: string;
+        };
+        CuotasIgualesDto: {
+            cantidad: number;
+            /**
+             * Format: date
+             * @description Desde hoy. Las demás van el mismo día de los meses siguientes.
+             * @example 2027-01-15
+             */
+            primera: string;
+        };
+        CuotaEscritaDto: {
+            valor_centavos: number;
+            /**
+             * Format: date
+             * @example 2027-01-15
+             */
+            vence: string;
+        };
+        ProponerAcuerdoDto: {
+            /** @description Si ya hay un acuerdo vigente, lo que le falta entra siempre: aquí solo va lo que se quiera sumar. */
+            cubre: components["schemas"]["CubreDto"][];
+            /** @description Cuotas iguales, una por mes. O esto, o `cuotas`. */
+            iguales?: components["schemas"]["CuotasIgualesDto"];
+            /** @description Escritas a mano, en orden de fecha. */
+            cuotas?: components["schemas"]["CuotaEscritaDto"][];
+            /** @description La `huella` de la vista previa. Si la deuda cambió desde que se vio: 409 DEUDA_CAMBIO. */
+            huella?: string;
+        };
+        CubiertoDto: {
+            /** @enum {string} */
+            concepto: "CANON" | "SALDO_ANTERIOR" | "ARREGLO";
+            /** Format: date-time */
+            periodo: string | null;
+            cobro_arreglo_id: string | null;
+            valor_centavos: number;
+        };
+        PagoDelMesDto: {
+            /** @example 2027-01 */
+            mes: string;
+            /** @description El canon de hoy; 0 si el contrato ya terminó. */
+            arriendo_centavos: number;
+            cuotas_centavos: number;
+            total_centavos: number;
+        };
+        VistaPreviaAcuerdoDto: {
+            cubiertos: components["schemas"]["CubiertoDto"][];
+            total_centavos: number;
+            cuotas: components["schemas"]["CuotaDto"][];
+            por_mes: components["schemas"]["PagoDelMesDto"][];
+            huella: string;
+        };
+        AceptarAcuerdoDto: {
+            /**
+             * @description La persona dijo que entiende lo que acepta.
+             * @enum {boolean}
+             */
+            entiendo: true;
+        };
+        DocumentoAcuerdoDto: {
+            id: string;
+            /** @example AP-000012 */
+            etiqueta: string;
+            /** Format: date-time */
+            emitido_en: string;
+            /** @description null si el archivo no está disponible. */
+            url_firmada: string | null;
+            hash_sha256: string;
+            codigo_verificacion: string;
+            url_verificacion: string;
         };
         ReglaServicioDto: {
             modo: components["schemas"]["ModoServicio"];
@@ -5770,11 +7929,14 @@ export interface components {
             vence: string | null;
             dicho_por: components["schemas"]["RolSolicitante"] | null;
             con_comprobante: boolean;
+            /** @description Solo viene si el mes se paga en las cuotas de un acuerdo vigente. */
+            en_acuerdo?: boolean;
         };
         /** @enum {string} */
         MotivoAnulacionFactura: "VALOR_EQUIVOCADO" | "MES_EQUIVOCADO" | "REPETIDA" | "NO_ES_DE_AQUI" | "OTRO";
         FacturaServicioDto: {
             id: string;
+            inmueble_id: string;
             servicio: components["schemas"]["TipoServicio"];
             /** @example 2026-12 */
             mes: string;
@@ -5801,7 +7963,13 @@ export interface components {
             /** Format: date */
             pagada_en: string | null;
             pago_anotado_por: components["schemas"]["RolSolicitante"] | null;
+            /** @description El pago a la empresa ya se comprobó: lo confirmó quien arrienda. Con comprobante basta el `estado`. */
+            pago_confirmado: boolean;
             con_comprobante: boolean;
+            /** @description Qué archivo es la foto; null si no hay. */
+            foto_tipo: components["schemas"]["ComprobanteTipo"] | null;
+            /** @description Qué archivo es el comprobante; null si no hay. */
+            comprobante_tipo: components["schemas"]["ComprobanteTipo"] | null;
             /** @description URL firmada; null si no hay foto o no está disponible. */
             foto_url: string | null;
             /** @description URL firmada; null si no hay comprobante o no está disponible. */
@@ -6021,6 +8189,9 @@ export interface components {
             metodo: components["schemas"]["MetodoReparto"];
             /** Format: date-time */
             enviado_en: string;
+            /** @description Lo que ya se recibió de las unidades. No cuenta lo que asume quien arrienda. */
+            total_recibido_centavos: number;
+            total_por_recibir_centavos: number;
             partes: components["schemas"]["ParteDto"][];
         };
         MarcarParteDto: {
@@ -6082,7 +8253,7 @@ export interface components {
          * @description Un tipo de hecho, o PAGOS_A_TIEMPO: varios meses seguidos en una sola entrada.
          * @enum {string}
          */
-        TipoEntradaHistoria: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "PAGOS_A_TIEMPO";
+        TipoEntradaHistoria: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RETIRADA" | "ANULACION_PAZ_Y_SALVO_NO_ACEPTADA" | "PAZ_Y_SALVO_ANULADO" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_DATOS_CAMBIADOS" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_QUEDO_BIEN" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ACUERDO_PROPUESTO" | "ACUERDO_CAMBIO_ESTADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "AVISO_COBRO_ABIERTO" | "SOPORTE_GUARDADO" | "SOPORTE_RETIRADO" | "EXPEDIENTE_PEDIDO" | "PAGOS_A_TIEMPO";
         PagosAgrupadosDto: {
             cantidad: number;
             /** @example 2026-03 */
@@ -6126,6 +8297,38 @@ export interface components {
             items: components["schemas"]["EntradaHistoriaDto"][];
             /** @description null si no hay más. */
             siguiente_cursor: string | null;
+        };
+        DescuentoDelCierreDto: {
+            cobro_id: string;
+            /** @description El arreglo que se descuenta. */
+            solicitud_id: string;
+            valor_centavos: number;
+        };
+        CobroDelCierreDto: {
+            cobro_id: string;
+            solicitud_id: string;
+            valor_centavos: number;
+            pagado_centavos: number;
+        };
+        CuotaDelCierreDto: {
+            acuerdo_id: string;
+            cuota_id: string;
+            numero: number;
+            valor_centavos: number;
+            pagado_centavos: number;
+            /** @example 2026-11-15 */
+            vence: string;
+            estado: components["schemas"]["EstadoPeriodoPago"];
+        };
+        EntregaDelCierreDto: {
+            acta_id: string;
+            momento: components["schemas"]["Momento"];
+            version: number;
+            estado: components["schemas"]["EstadoActaEntrega"];
+            /** @example 2026-11-15 */
+            enviada: string;
+            /** @example 2026-11-16 */
+            respondida: string | null;
         };
         PagoDelCierreDto: {
             id: string;
@@ -6176,6 +8379,14 @@ export interface components {
             inquilino: components["schemas"]["ConformeDto"];
         };
         CierreMesDto: {
+            /** @description Lo que se descontó del canon de ese mes por un arreglo. */
+            descuentos: components["schemas"]["DescuentoDelCierreDto"][];
+            /** @description Lo que el inquilino aceptó pagar de un arreglo ese mes. */
+            cobros: components["schemas"]["CobroDelCierreDto"][];
+            /** @description Las cuotas de un acuerdo que vencían ese mes. */
+            cuotas: components["schemas"]["CuotaDelCierreDto"][];
+            /** @description Las entregas o devoluciones que se enviaron ese mes. */
+            entregas: components["schemas"]["EntregaDelCierreDto"][];
             contrato_id: string;
             /** @example 2026-11 */
             mes: string;
@@ -6197,6 +8408,44 @@ export interface components {
             /** @description La del resumen que se vio. */
             huella: string;
         };
+        EntradaHistoriaUnidadDto: {
+            id: string;
+            /** @description Un tipo de hecho, o PAGOS_A_TIEMPO: varios meses seguidos en una sola entrada. */
+            tipo: components["schemas"]["TipoEntradaHistoria"];
+            grupo: components["schemas"]["GrupoHistoria"];
+            /** @description Se armó con lo que ya estaba guardado antes de que existiera el registro: no se sabe quién ni a qué hora. */
+            reconstruido: boolean;
+            /** @example 2026-12-01 */
+            dia: string;
+            /**
+             * Format: date-time
+             * @description `null` si es reconstruido.
+             */
+            ocurrido_en: string | null;
+            /** @description `null` si es reconstruido o son varios pagos. */
+            actor: components["schemas"]["ActorHecho"] | null;
+            medio: components["schemas"]["MedioHecho"] | null;
+            /** @description Qué pasó, en una frase. */
+            texto: string;
+            pago_id: string | null;
+            solicitud_id: string | null;
+            /** @description Como en `GET /contratos/:id/hechos`. */
+            antes: {
+                [key: string]: unknown;
+            } | null;
+            despues: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Solo en PAGOS_A_TIEMPO. */
+            agrupados: components["schemas"]["PagosAgrupadosDto"] | null;
+            /** @description De cuál de sus arriendos es; null si es de la ficha. */
+            contrato_id: string | null;
+        };
+        PaginaHistoriaUnidadDto: {
+            items: components["schemas"]["EntradaHistoriaUnidadDto"][];
+            /** @description null si no hay más. */
+            siguiente_cursor: string | null;
+        };
         FotosDesdeFichaDto: {
             /** @description Ids de fotos de la ficha de la unidad de ese contrato. */
             ids: string[];
@@ -6217,8 +8466,638 @@ export interface components {
              * @description Cuándo se había tomado la foto de la ficha; null si se subió directo.
              */
             tomada_en: string | null;
+            /** @description Quién la subió. Las de quien vive ahí se agregan al responder una entrega. */
+            subida_por: components["schemas"]["RolSolicitante"];
+            /** @description Solo en las de quien vive ahí: el acta en que la agregó. */
+            acta_id: string | null;
             /** @description URL firmada; null si el archivo no está disponible. */
             foto_url: string | null;
+        };
+        ResumenActaDto: {
+            id: string;
+            momento: components["schemas"]["Momento"];
+            /** @example 1 */
+            version: number;
+            estado: components["schemas"]["EstadoActaEntrega"];
+            /** @description La última que se envió de ese momento: la única que se puede aceptar. */
+            es_la_ultima: boolean;
+            juegos_de_llaves: number | null;
+            lectura_agua: string | null;
+            lectura_luz: string | null;
+            lectura_gas: string | null;
+            observacion: string | null;
+            /** Format: date-time */
+            creada_en: string;
+            /** Format: date-time */
+            enviada_en: string | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+        };
+        ActasEntregaDto: {
+            /** @description Primero la entrega y después la devolución; en cada una, de la primera versión a la última. */
+            actas: components["schemas"]["ResumenActaDto"][];
+        };
+        NotaEntregaDto: {
+            texto: string;
+            foto_propia_id: string | null;
+            /** Format: date-time */
+            creada_en: string;
+        };
+        FotoEntregaDto: {
+            id: string;
+            zona: string;
+            subida_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date-time
+             * @description Cuándo se tomó, si vino de la ficha de la unidad.
+             */
+            tomada_en: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            /** @description URL firmada; null si el archivo no está disponible. */
+            foto_url: string | null;
+            notas: components["schemas"]["NotaEntregaDto"][];
+        };
+        ZonaComparadaDto: {
+            /** @example Cocina */
+            zona: string;
+            entrega: components["schemas"]["FotoEntregaDto"][];
+            devolucion: components["schemas"]["FotoEntregaDto"][];
+        };
+        CompararEntregaDto: {
+            /** @description La última que se envió, o null. */
+            entrega: components["schemas"]["ResumenActaDto"] | null;
+            devolucion: components["schemas"]["ResumenActaDto"] | null;
+            zonas: components["schemas"]["ZonaComparadaDto"][];
+        };
+        FotoDeActaDto: {
+            id: string;
+            zona: string;
+            subida_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date-time
+             * @description Cuándo se tomó, si vino de la ficha de la unidad.
+             */
+            tomada_en: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            /** @description URL firmada; null si el archivo no está disponible. */
+            foto_url: string | null;
+            notas: components["schemas"]["NotaEntregaDto"][];
+            /**
+             * @description Para mostrar: lo que se anotó o «Sin comentarios», que no es lo mismo que estar bien. null sin respuesta.
+             * @example Sin comentarios
+             */
+            comentario: string | null;
+        };
+        ActaEntregaDto: {
+            id: string;
+            momento: components["schemas"]["Momento"];
+            /** @example 1 */
+            version: number;
+            estado: components["schemas"]["EstadoActaEntrega"];
+            /** @description La última que se envió de ese momento: la única que se puede aceptar. */
+            es_la_ultima: boolean;
+            juegos_de_llaves: number | null;
+            lectura_agua: string | null;
+            lectura_luz: string | null;
+            lectura_gas: string | null;
+            observacion: string | null;
+            /** Format: date-time */
+            creada_en: string;
+            /** Format: date-time */
+            enviada_en: string | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            /** @description Las que mandó quien arrienda. En una EN_ARMADO, las que se enviarían ahora. */
+            fotos: components["schemas"]["FotoDeActaDto"][];
+            /** @description Las que agregó quien vive ahí al responder. */
+            fotos_del_inquilino: components["schemas"]["FotoEntregaDto"][];
+            notas_generales: components["schemas"]["NotaEntregaDto"][];
+            /** @description Huella SHA-256 de lo que se envió; null en una EN_ARMADO. */
+            huella: string | null;
+        };
+        GuardarActaDto: {
+            /** @description Juegos de llaves que se entregan o, en la devolución, que se recibieron. */
+            juegos_de_llaves?: number | null;
+            /** @description Lo que marca el contador de agua. */
+            lectura_agua?: string | null;
+            /** @description Lo que marca el contador de luz. */
+            lectura_luz?: string | null;
+            /** @description Lo que marca el contador de gas. */
+            lectura_gas?: string | null;
+            /** @description La lee quien vive ahí. */
+            observacion?: string | null;
+        };
+        AgregarFotoEntregaDto: {
+            /** @example Cocina */
+            zona: string;
+        };
+        NotaNuevaDto: {
+            /**
+             * Format: uuid
+             * @description Una foto del acta; sin ella, la nota es general.
+             */
+            foto_id?: string;
+            texto: string;
+            /**
+             * Format: uuid
+             * @description Una foto que quien vive ahí agregó a esta misma acta.
+             */
+            foto_propia_id?: string;
+        };
+        AceptarActaDto: {
+            /** @description Sin notas queda ACEPTADA; con alguna, ACEPTADA_CON_NOTAS. */
+            notas?: components["schemas"]["NotaNuevaDto"][];
+        };
+        /** @enum {string} */
+        MedioAvisoCobro: "WHATSAPP" | "LLAMADA";
+        UltimoAvisoCobroDto: {
+            medio: components["schemas"]["MedioAvisoCobro"];
+            /**
+             * Format: date-time
+             * @description Cuándo se abrió la última vez. `null` si nunca. No dice si se envió.
+             */
+            ultimo_en: string | null;
+            /** @description Si ya se abrió hoy, en Bogotá. */
+            hoy: boolean;
+        };
+        AvisosCobroDto: {
+            /** @description Siempre los dos medios, en el mismo orden. */
+            ultimos: components["schemas"]["UltimoAvisoCobroDto"][];
+        };
+        AnotarAvisoCobroDto: {
+            medio: components["schemas"]["MedioAvisoCobro"];
+            /**
+             * @description Opcional: el mes que se cobra, AAAA-MM.
+             * @example 2026-12
+             */
+            mes?: string;
+        };
+        SoporteDto: {
+            id: string;
+            tipo: components["schemas"]["TipoSoporte"];
+            titulo: string;
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            fecha_documento: string;
+            subido_por: components["schemas"]["RolSolicitante"];
+            /** Format: date-time */
+            creado_en: string;
+            /** @description SHA-256 del archivo tal como se subió. */
+            huella: string;
+            /** @description `null` si no está disponible, o si se retiró y lo subió la otra parte. */
+            archivo_url: string | null;
+            archivo_tipo: components["schemas"]["ComprobanteTipo"] | null;
+            /** Format: date-time */
+            retirado_en: string | null;
+            motivo_retiro: string | null;
+        };
+        SoportesDto: {
+            /** @description Del más nuevo al más viejo, con los retirados. */
+            soportes: components["schemas"]["SoporteDto"][];
+            /** @description Cuántos se pueden guardar sin retirar. */
+            maximo: number;
+        };
+        GuardarSoporteDto: {
+            tipo: components["schemas"]["TipoSoporte"];
+            titulo: string;
+            /**
+             * Format: date
+             * @description La fecha que dice el documento. No puede ser futura.
+             */
+            fecha_documento: string;
+        };
+        RetirarSoporteDto: {
+            motivo: string;
+        };
+        /** @enum {string} */
+        SeccionExpediente: "CONTRATO" | "PAGOS" | "AVISOS_COBRO" | "SERVICIOS" | "ARREGLOS" | "ENTREGA" | "DESACUERDOS" | "ACUERDOS" | "SOPORTES";
+        SeccionVistaPreviaDto: {
+            seccion: components["schemas"]["SeccionExpediente"];
+            titulo: string;
+            /** @description 0: la sección sale y dice que no hay nada guardado. */
+            cantidad: number;
+            /** @description Las que van dentro del PDF. */
+            fotos: number;
+            /** @description Los originales que van en el ZIP, con las fotos. */
+            archivos: number;
+        };
+        VistaPreviaExpedienteDto: {
+            secciones: components["schemas"]["SeccionVistaPreviaDto"][];
+            /** @description Aproximadas. */
+            paginas: number;
+            /** @description Cuántos se pueden pedir todavía en esta hora, entre PDF y ZIP. */
+            quedan_por_pedir: number;
+        };
+        InvitacionArriendoDto: {
+            id: string;
+            estado: components["schemas"]["EstadoInvitacionArriendo"];
+            /** @description Abierta, pero ya pasaron los 14 días: el enlace no abre. */
+            vencida: boolean;
+            con_fotos: boolean;
+            con_danos: boolean;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            vence_en: string;
+            /**
+             * Format: date-time
+             * @description Se respondió desde el enlace. No se sabe quién lo abrió.
+             */
+            respondida_en: string | null;
+            /** Format: date-time */
+            tomada_en: string | null;
+        };
+        MiArriendoResumenDto: {
+            id: string;
+            lugar: string;
+            nombre_arrendador: string | null;
+            valor_centavos: number;
+            dia_pago: number;
+            /** @example 2026-01 */
+            desde: string;
+            estado: components["schemas"]["EstadoArriendoPropio"];
+            /** @description El contrato al que pasó. */
+            contrato_id: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            terminado_en: string | null;
+            /** @description La última. `null` si no ha invitado a nadie. */
+            invitacion: components["schemas"]["InvitacionArriendoDto"] | null;
+        };
+        CrearMiArriendoDto: {
+            /**
+             * @description Cómo le dice al lugar. Quien abra la invitación lo ve.
+             * @example Mi apartamento
+             */
+            lugar: string;
+            /** @description Cómo le dice a quien le arrienda. Solo lo ve quien lo escribe. */
+            nombre_arrendador?: string;
+            /**
+             * @description En centavos.
+             * @example 90000000
+             */
+            valor_centavos: number;
+            dia_pago: number;
+            /**
+             * @description Desde qué mes anota. No puede ser futuro.
+             * @example 2026-01
+             */
+            desde: string;
+        };
+        /**
+         * @description SIN_ANOTAR no dice que se deba: solo que no hay nada anotado.
+         * @enum {string}
+         */
+        EstadoMesPropio: "ANOTADO" | "SIN_ANOTAR";
+        MesPropioDto: {
+            /** @example 2026-12 */
+            mes: string;
+            /** @description SIN_ANOTAR no dice que se deba: solo que no hay nada anotado. */
+            estado: components["schemas"]["EstadoMesPropio"];
+            anotado_centavos: number;
+        };
+        /**
+         * @description Lo que se respondió desde el enlace: MARCADO, que lo recibió; SIN_MARCAR, que lo vio y no lo marcó. No dice quién
+         *     respondió, porque no se sabe. `null` si no se ha respondido.
+         * @enum {string}
+         */
+        RespuestaDesdeEnlace: "MARCADO" | "SIN_MARCAR";
+        PagoPropioDto: {
+            id: string;
+            /** @example 2026-12 */
+            mes: string;
+            valor_centavos: number;
+            /** Format: date */
+            fecha: string;
+            medio: components["schemas"]["MedioPago"];
+            nota: string | null;
+            /** @description Tiene foto. Se pide con `GET .../pagos/:pagoId/foto`. */
+            con_foto: boolean;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            anulado_en: string | null;
+            /**
+             * @description Lo que se respondió desde el enlace: MARCADO, que lo recibió; SIN_MARCAR, que lo vio y no lo marcó. No dice quién
+             *     respondió, porque no se sabe. `null` si no se ha respondido.
+             */
+            desde_el_enlace: components["schemas"]["RespuestaDesdeEnlace"] | null;
+            /** @description El pago del contrato, si quien arrienda lo aceptó con su cuenta. Es lo único que significa «confirmado». */
+            pago_id: string | null;
+        };
+        MiArriendoDto: {
+            id: string;
+            lugar: string;
+            nombre_arrendador: string | null;
+            valor_centavos: number;
+            dia_pago: number;
+            /** @example 2026-01 */
+            desde: string;
+            estado: components["schemas"]["EstadoArriendoPropio"];
+            /** @description El contrato al que pasó. */
+            contrato_id: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            terminado_en: string | null;
+            /** @description La última. `null` si no ha invitado a nadie. */
+            invitacion: components["schemas"]["InvitacionArriendoDto"] | null;
+            /** @description Del más nuevo al más viejo, hasta el mes actual o el mes en que se terminó. */
+            meses: components["schemas"]["MesPropioDto"][];
+            /** @description Del mes más nuevo al más viejo, con los anulados. */
+            pagos: components["schemas"]["PagoPropioDto"][];
+        };
+        EditarMiArriendoDto: {
+            /**
+             * @description Cómo le dice al lugar. Quien abra la invitación lo ve.
+             * @example Mi apartamento
+             */
+            lugar?: string;
+            /**
+             * @description En centavos.
+             * @example 90000000
+             */
+            valor_centavos?: number;
+            dia_pago?: number;
+            /**
+             * @description Desde qué mes anota. No puede ser futuro.
+             * @example 2026-01
+             */
+            desde?: string;
+            nombre_arrendador?: string;
+        };
+        AnotarPagoPropioDto: {
+            /** @example 2026-12 */
+            mes: string;
+            /**
+             * @description En centavos.
+             * @example 90000000
+             */
+            valor_centavos: number;
+            /** Format: date */
+            fecha: string;
+            medio: components["schemas"]["MedioPago"];
+            /** @description Solo la ve quien la escribe. */
+            nota?: string;
+        };
+        FotoDePagoPropioDto: {
+            /** @description `null` si no tiene foto o no está disponible. */
+            foto_url: string | null;
+        };
+        FotoPropiaDto: {
+            id: string;
+            /** @description `null` si es de un daño. */
+            espacio: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo se subió, no cuándo se tomó.
+             */
+            subida_en: string;
+            /** @description `null` si el archivo no está disponible. */
+            foto_url: string | null;
+        };
+        DanoPropioDto: {
+            id: string;
+            que_paso: string;
+            /** Format: date */
+            avisado_el: string | null;
+            avisado_como: string | null;
+            /** Format: date */
+            arreglado_el: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            fotos: components["schemas"]["FotoPropiaDto"][];
+        };
+        AnotarDanoPropioDto: {
+            que_paso: string;
+            /**
+             * Format: date
+             * @description Qué día le avisó a quien arrienda.
+             */
+            avisado_el?: string;
+            /** @description Cómo le avisó: por WhatsApp, en persona… */
+            avisado_como?: string;
+            /** Format: date */
+            arreglado_el?: string;
+        };
+        EditarDanoPropioDto: {
+            que_paso?: string;
+            /**
+             * Format: date
+             * @description Qué día le avisó a quien arrienda.
+             */
+            avisado_el?: string;
+            /** @description Cómo le avisó: por WhatsApp, en persona… */
+            avisado_como?: string;
+            /** Format: date */
+            arreglado_el?: string;
+        };
+        SubirFotoDeDanoDto: Record<string, never>;
+        SubirFotoPropiaDto: {
+            /** @example Cocina */
+            espacio: string;
+        };
+        InvitarDto: {
+            /** @description Los pagos se comparten siempre. */
+            con_fotos: boolean;
+            con_danos: boolean;
+        };
+        InvitacionCreadaDto: {
+            id: string;
+            estado: components["schemas"]["EstadoInvitacionArriendo"];
+            /** @description Abierta, pero ya pasaron los 14 días: el enlace no abre. */
+            vencida: boolean;
+            con_fotos: boolean;
+            con_danos: boolean;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            vence_en: string;
+            /**
+             * Format: date-time
+             * @description Se respondió desde el enlace. No se sabe quién lo abrió.
+             */
+            respondida_en: string | null;
+            /** Format: date-time */
+            tomada_en: string | null;
+            /** @description La dirección para compartir. Solo se muestra aquí. */
+            url: string;
+        };
+        CondicionesPropuestasDto: {
+            lugar: string;
+            direccion: string;
+            ciudad: string;
+            inquilino_nombre: string;
+            inquilino_telefono: string;
+            inquilino_cedula: string | null;
+            canon_centavos: number;
+            dia_pago: number;
+            /** Format: date */
+            fecha_inicio: string;
+            /** Format: date */
+            fecha_fin: string;
+            acuerdo: components["schemas"]["AcuerdoContrato"];
+            /** Format: date */
+            cuentas_desde: string;
+            /** @description Lo que dice que ya se debía antes de `cuentas_desde`. */
+            saldo_anterior_centavos: number;
+            deposito_centavos: number;
+        };
+        PagoCompartidoDto: {
+            id: string;
+            /** @example 2026-12 */
+            mes: string;
+            valor_centavos: number;
+            /** Format: date */
+            fecha: string;
+            medio: components["schemas"]["MedioPago"];
+            /**
+             * @description Lo que se respondió desde el enlace: MARCADO, que lo recibió; SIN_MARCAR, que lo vio y no lo marcó. No dice quién
+             *     respondió, porque no se sabe. `null` si no se ha respondido.
+             */
+            desde_el_enlace: components["schemas"]["RespuestaDesdeEnlace"] | null;
+        };
+        /**
+         * @description Cómo quedaría en el contrato con los pagos aceptados.
+         * @enum {string}
+         */
+        EstadoMesPropuesto: "PAGADO" | "PARCIAL" | "SIN_PAGAR" | "POR_VENIR";
+        MesPropuestoDto: {
+            /** @example 2026-12 */
+            mes: string;
+            /** @description Cómo quedaría en el contrato con los pagos aceptados. */
+            estado: components["schemas"]["EstadoMesPropuesto"];
+            arriendo_centavos: number;
+            pagado_centavos: number;
+        };
+        PropuestaDeContratoDto: {
+            /** @description El nombre de la cuenta de quien dice que es quien arrienda. */
+            arrendador_nombre: string;
+            condiciones: components["schemas"]["CondicionesPropuestasDto"];
+            pagos_aceptados: components["schemas"]["PagoCompartidoDto"][];
+            /** @description Se quedan aquí como anotación. No pasan al contrato ni abren un desacuerdo. */
+            pagos_no_aceptados: components["schemas"]["PagoCompartidoDto"][];
+            /** @description La cuenta del contrato si responde que sí hoy. */
+            meses: components["schemas"]["MesPropuestoDto"][];
+            /** @description Lo que saldría sin pagar de los meses ya vencidos. */
+            sin_pagar_centavos: number;
+            /** @description Para responder sobre lo mismo que se vio. */
+            huella: string;
+        };
+        InvitacionDetalleDto: {
+            id: string;
+            estado: components["schemas"]["EstadoInvitacionArriendo"];
+            /** @description Abierta, pero ya pasaron los 14 días: el enlace no abre. */
+            vencida: boolean;
+            con_fotos: boolean;
+            con_danos: boolean;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            vence_en: string;
+            /**
+             * Format: date-time
+             * @description Se respondió desde el enlace. No se sabe quién lo abrió.
+             */
+            respondida_en: string | null;
+            /** Format: date-time */
+            tomada_en: string | null;
+            /** @description Solo mientras espera respuesta (TOMADA). */
+            propuesta: components["schemas"]["PropuestaDeContratoDto"] | null;
+        };
+        /** @enum {string} */
+        RespuestaAQuienTomo: "ES_QUIEN_ME_ARRIENDA" | "NO_ES";
+        ResponderInvitacionDto: {
+            respuesta: components["schemas"]["RespuestaAQuienTomo"];
+            /** @description La `huella` de la propuesta que se vio. Si cambió: 409 PROPUESTA_CAMBIO. */
+            huella: string;
+        };
+        InvitacionTomadaDto: {
+            id: string;
+            estado: components["schemas"]["EstadoInvitacionArriendo"];
+            lugar: string;
+            /** Format: date-time */
+            tomada_en: string;
+            /** Format: date-time */
+            resuelta_en: string | null;
+            /** @description El contrato que se creó, si quien vive ahí dijo que sí. */
+            contrato_id: string | null;
+        };
+        AbrirInvitacionDto: {
+            /** @description Lo que va después de `/i/` en la dirección. */
+            codigo: string;
+        };
+        DatosParaTomarDto: {
+            lugar_nombre: string;
+            inquilino_nombre: string;
+            canon_centavos: number;
+            dia_pago: number;
+            /** Format: date */
+            cuentas_desde: string;
+        };
+        InvitacionAbiertaDto: {
+            id: string;
+            /** @description Solo el primer nombre. */
+            inquilino: string;
+            lugar: string;
+            /** Format: date-time */
+            vence_en: string;
+            pagos: components["schemas"]["PagoCompartidoDto"][];
+            /** @description `null` si quien vive ahí no las compartió. */
+            fotos: components["schemas"]["FotoPropiaDto"][] | null;
+            /** @description `null` si quien vive ahí no los compartió. */
+            danos: components["schemas"]["DanoPropioDto"][] | null;
+            para_llenar: components["schemas"]["DatosParaTomarDto"];
+        };
+        TomarInvitacionDto: {
+            /** @description Exactamente uno de `unidad_id` o `lugar_nuevo`. */
+            unidad_id?: string;
+            lugar_nuevo?: components["schemas"]["LugarNuevoDto"];
+            /**
+             * @description En centavos.
+             * @example 120000000
+             */
+            canon_centavos: number;
+            dia_pago: number;
+            /**
+             * Format: date
+             * @description Cuándo empezó el arriendo. No puede ser futura.
+             */
+            fecha_inicio: string;
+            /**
+             * Format: date
+             * @description Obligatoria en local y parqueadero. En vivienda, sin ella: 12 meses, hasta el próximo aniversario.
+             */
+            fecha_fin?: string;
+            /** @description De cuántos meses es el término pactado: es lo que se prorroga. Sin él y con más de 12 meses entre inicio y fin, 12. */
+            termino_meses?: number;
+            acuerdo: components["schemas"]["AcuerdoContrato"];
+            /**
+             * Format: date
+             * @description Primer mes que lleva RentCheck: el día 1, desde el mes de inicio hasta el mes entrante.
+             */
+            cuentas_desde: string;
+            /** @description Lo que ya se debía antes de `cuentas_desde`, en centavos. 0 o sin él: nada. */
+            saldo_anterior_centavos?: number;
+            /**
+             * Format: date
+             * @description Día del último aumento, si hubo: desde ahí se cuentan los 12 meses del siguiente.
+             */
+            ultimo_aumento?: string;
+            forma_pago?: string;
+            datos_recaudo?: string;
+            /** @description Las reglas de siempre: en vivienda no se permite. */
+            deposito_centavos?: number;
+            codigo: string;
+            /** @description Cómo queda en el contrato quien vive ahí. */
+            inquilino_nuevo: components["schemas"]["InquilinoDeExistenteDto"];
+            /** @description Los `id` de los pagos que recibió. Los demás no pasan al contrato. */
+            pagos_recibidos: string[];
         };
         /**
          * @description Tipo del adjunto, derivado de la extensión del archivo guardado. null si no hay adjunto o si no
@@ -6226,6 +9105,8 @@ export interface components {
          * @enum {string}
          */
         TipoAdjunto: "IMAGEN" | "VIDEO";
+        /** @enum {string} */
+        FranjaVisita: "MANANA" | "TARDE";
         SolicitudCreadaDto: {
             id: string;
             arrendador_id: string;
@@ -6251,6 +9132,31 @@ export interface components {
              *     se puede saber (una solicitud antigua con otra extensión o sin ella).
              */
             adjunto_tipo: components["schemas"]["TipoAdjunto"] | null;
+            titulo: string | null;
+            /** @description null en los arreglos anteriores a este dato. */
+            contrato_id: string | null;
+            /** @description De quién fue la idea. */
+            pedida_por: components["schemas"]["RolSolicitante"];
+            /** @description Quién lo escribió. ARRENDADOR con `pedida_por` INQUILINO: dice que se lo pidieron de palabra. */
+            anotada_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date
+             * @description Solo si se anotó después: el día en que se pidió (AAAA-MM-DD).
+             */
+            pedida_el: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD.
+             */
+            visita_en: string | null;
+            visita_franja: components["schemas"]["FranjaVisita"] | null;
+            /** @description Lo último que respondió quien vive ahí. null: no ha respondido, y eso no es un sí. */
+            respuesta_inquilino: components["schemas"]["RespuestaArreglo"] | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            veces_reabierta: number;
+            /** @description Días entre que se pidió y quedó RESUELTO. null si no está resuelto o no se sabe. */
+            dias_que_tomo: number | null;
         };
         InmuebleDeSolicitudDto: {
             id: string;
@@ -6313,8 +9219,144 @@ export interface components {
              *     se puede saber (una solicitud antigua con otra extensión o sin ella).
              */
             adjunto_tipo: components["schemas"]["TipoAdjunto"] | null;
+            titulo: string | null;
+            /** @description null en los arreglos anteriores a este dato. */
+            contrato_id: string | null;
+            /** @description De quién fue la idea. */
+            pedida_por: components["schemas"]["RolSolicitante"];
+            /** @description Quién lo escribió. ARRENDADOR con `pedida_por` INQUILINO: dice que se lo pidieron de palabra. */
+            anotada_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date
+             * @description Solo si se anotó después: el día en que se pidió (AAAA-MM-DD).
+             */
+            pedida_el: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD.
+             */
+            visita_en: string | null;
+            visita_franja: components["schemas"]["FranjaVisita"] | null;
+            /** @description Lo último que respondió quien vive ahí. null: no ha respondido, y eso no es un sí. */
+            respuesta_inquilino: components["schemas"]["RespuestaArreglo"] | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            veces_reabierta: number;
+            /** @description Días entre que se pidió y quedó RESUELTO. null si no está resuelto o no se sabe. */
+            dias_que_tomo: number | null;
             unidad: components["schemas"]["UnidadDeSolicitudDto"];
             inquilino: components["schemas"]["InquilinoDeSolicitudDto"];
+            costo_centavos: number | null;
+            /** @description De un tercero: solo sale en las respuestas de quien arrienda. */
+            lo_arreglo_nombre: string | null;
+            lo_arreglo_telefono: string | null;
+        };
+        SeguimientoArregloDto: {
+            id: string;
+            autor: components["schemas"]["RolSolicitante"];
+            tipo: components["schemas"]["TipoSeguimientoArreglo"];
+            texto: string | null;
+            /** @description URL firmada, o null si no tiene archivo o no está disponible. */
+            archivo_url: string | null;
+            archivo_tipo: components["schemas"]["ComprobanteTipo"] | null;
+            /** Format: date-time */
+            creado_en: string;
+        };
+        DescuentoDeCobroDto: {
+            /** Format: date-time */
+            periodo: string;
+            valor_centavos: number;
+            /** @description Los dos aceptaron quitarlo: ya no cuenta. */
+            quitado: boolean;
+        };
+        CobroArregloDto: {
+            id: string;
+            sentido: components["schemas"]["SentidoCobroArreglo"];
+            valor_centavos: number;
+            motivo: string | null;
+            estado: components["schemas"]["EstadoCobroArreglo"];
+            /** @description Solo puede responder la otra parte. */
+            propuesto_por: components["schemas"]["RolSolicitante"];
+            /** Format: date-time */
+            creado_en: string;
+            /**
+             * Format: date-time
+             * @description Cuándo se aceptó, no se aceptó o se retiró.
+             */
+            cerrado_en: string | null;
+            /** @description Lo que costó el arreglo. Solo con LO_PAGA_EL_INQUILINO; null en los demás. */
+            costo_centavos: number | null;
+            /** @description Pagos aprobados de este cobro. */
+            pagado_centavos: number;
+            /** @description 0 si no está aceptado: no se debe. */
+            pendiente_centavos: number;
+            /** @description Con SE_LE_DESCUENTA: sin responder, cómo quedaría si se acepta hoy; aceptado, lo que quedó. */
+            descuentos: components["schemas"]["DescuentoDeCobroDto"][];
+            /** @description Quién pidió quitar lo que falta por descontar, si espera respuesta. */
+            quitar_pedido_por: components["schemas"]["RolSolicitante"] | null;
+        };
+        DetalleSolicitudArrendadorDto: {
+            id: string;
+            arrendador_id: string;
+            unidad_id: string;
+            inquilino_id: string;
+            descripcion: string;
+            urgencia: components["schemas"]["UrgenciaMantenimiento"];
+            estado: components["schemas"]["EstadoSolicitudMantenimiento"];
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            actualizado_en: string;
+            /**
+             * Format: date-time
+             * @description Cuándo quedó RESUELTO. null si no está resuelto o si se resolvió antes de que RentCheck guardara este dato
+             *     (no se sabe cuándo).
+             */
+            resuelta_en: string | null;
+            /** @description URL firmada del adjunto (caduca), o null si no hay archivo o falló la firma. Nunca la ruta interna. */
+            adjunto_url: string | null;
+            /**
+             * @description Tipo del adjunto, derivado de la extensión del archivo guardado. null si no hay adjunto o si no
+             *     se puede saber (una solicitud antigua con otra extensión o sin ella).
+             */
+            adjunto_tipo: components["schemas"]["TipoAdjunto"] | null;
+            titulo: string | null;
+            /** @description null en los arreglos anteriores a este dato. */
+            contrato_id: string | null;
+            /** @description De quién fue la idea. */
+            pedida_por: components["schemas"]["RolSolicitante"];
+            /** @description Quién lo escribió. ARRENDADOR con `pedida_por` INQUILINO: dice que se lo pidieron de palabra. */
+            anotada_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date
+             * @description Solo si se anotó después: el día en que se pidió (AAAA-MM-DD).
+             */
+            pedida_el: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD.
+             */
+            visita_en: string | null;
+            visita_franja: components["schemas"]["FranjaVisita"] | null;
+            /** @description Lo último que respondió quien vive ahí. null: no ha respondido, y eso no es un sí. */
+            respuesta_inquilino: components["schemas"]["RespuestaArreglo"] | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            veces_reabierta: number;
+            /** @description Días entre que se pidió y quedó RESUELTO. null si no está resuelto o no se sabe. */
+            dias_que_tomo: number | null;
+            unidad: components["schemas"]["UnidadDeSolicitudDto"];
+            inquilino: components["schemas"]["InquilinoDeSolicitudDto"];
+            costo_centavos: number | null;
+            /** @description De un tercero: solo sale en las respuestas de quien arrienda. */
+            lo_arreglo_nombre: string | null;
+            lo_arreglo_telefono: string | null;
+            /** @description Del más viejo al más nuevo. */
+            seguimientos: components["schemas"]["SeguimientoArregloDto"][];
+            /** @description Propuestas sobre quién paga, del más viejo al más nuevo. */
+            cobros: components["schemas"]["CobroArregloDto"][];
+            /** @description Ids de las normas que tratan de arreglos en vivienda. No dicen quién debe pagar este. */
+            base_legal: string[];
         };
         SolicitudInquilinoDto: {
             id: string;
@@ -6341,6 +9383,168 @@ export interface components {
              *     se puede saber (una solicitud antigua con otra extensión o sin ella).
              */
             adjunto_tipo: components["schemas"]["TipoAdjunto"] | null;
+            titulo: string | null;
+            /** @description null en los arreglos anteriores a este dato. */
+            contrato_id: string | null;
+            /** @description De quién fue la idea. */
+            pedida_por: components["schemas"]["RolSolicitante"];
+            /** @description Quién lo escribió. ARRENDADOR con `pedida_por` INQUILINO: dice que se lo pidieron de palabra. */
+            anotada_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date
+             * @description Solo si se anotó después: el día en que se pidió (AAAA-MM-DD).
+             */
+            pedida_el: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD.
+             */
+            visita_en: string | null;
+            visita_franja: components["schemas"]["FranjaVisita"] | null;
+            /** @description Lo último que respondió quien vive ahí. null: no ha respondido, y eso no es un sí. */
+            respuesta_inquilino: components["schemas"]["RespuestaArreglo"] | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            veces_reabierta: number;
+            /** @description Días entre que se pidió y quedó RESUELTO. null si no está resuelto o no se sabe. */
+            dias_que_tomo: number | null;
+        };
+        DetalleSolicitudInquilinoDto: {
+            id: string;
+            arrendador_id: string;
+            unidad_id: string;
+            inquilino_id: string;
+            descripcion: string;
+            urgencia: components["schemas"]["UrgenciaMantenimiento"];
+            estado: components["schemas"]["EstadoSolicitudMantenimiento"];
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            actualizado_en: string;
+            /**
+             * Format: date-time
+             * @description Cuándo quedó RESUELTO. null si no está resuelto o si se resolvió antes de que RentCheck guardara este dato
+             *     (no se sabe cuándo).
+             */
+            resuelta_en: string | null;
+            /** @description URL firmada del adjunto (caduca), o null si no hay archivo o falló la firma. Nunca la ruta interna. */
+            adjunto_url: string | null;
+            /**
+             * @description Tipo del adjunto, derivado de la extensión del archivo guardado. null si no hay adjunto o si no
+             *     se puede saber (una solicitud antigua con otra extensión o sin ella).
+             */
+            adjunto_tipo: components["schemas"]["TipoAdjunto"] | null;
+            titulo: string | null;
+            /** @description null en los arreglos anteriores a este dato. */
+            contrato_id: string | null;
+            /** @description De quién fue la idea. */
+            pedida_por: components["schemas"]["RolSolicitante"];
+            /** @description Quién lo escribió. ARRENDADOR con `pedida_por` INQUILINO: dice que se lo pidieron de palabra. */
+            anotada_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date
+             * @description Solo si se anotó después: el día en que se pidió (AAAA-MM-DD).
+             */
+            pedida_el: string | null;
+            /**
+             * Format: date
+             * @description AAAA-MM-DD.
+             */
+            visita_en: string | null;
+            visita_franja: components["schemas"]["FranjaVisita"] | null;
+            /** @description Lo último que respondió quien vive ahí. null: no ha respondido, y eso no es un sí. */
+            respuesta_inquilino: components["schemas"]["RespuestaArreglo"] | null;
+            /** Format: date-time */
+            respondida_en: string | null;
+            veces_reabierta: number;
+            /** @description Días entre que se pidió y quedó RESUELTO. null si no está resuelto o no se sabe. */
+            dias_que_tomo: number | null;
+            /** @description Del más viejo al más nuevo. Las facturas de quien arrienda solo salen si propuso cobrar una parte. */
+            seguimientos: components["schemas"]["SeguimientoArregloDto"][];
+            /** @description Propuestas sobre quién paga, del más viejo al más nuevo. */
+            cobros: components["schemas"]["CobroArregloDto"][];
+            /** @description Ids de las normas que tratan de arreglos en vivienda. No dicen quién debe pagar este. */
+            base_legal: string[];
+        };
+        AnotarArregloDto: {
+            /** @description Lo que costó, en centavos. Solo lo ve quien arrienda. */
+            costo_centavos?: number | null;
+            /** @description Quién lo arregló. Solo lo ve quien arrienda. */
+            lo_arreglo_nombre?: string | null;
+            /** @description El teléfono de quien lo arregló. Solo lo ve quien arrienda. */
+            lo_arreglo_telefono?: string | null;
+            /** @description Un nombre corto. */
+            titulo?: string | null;
+            /**
+             * Format: date
+             * @description El día de la visita. No se puede poner en el pasado.
+             */
+            visita_en?: string | null;
+            /** @description Pide `visita_en`. */
+            visita_franja?: components["schemas"]["FranjaVisita"] | null;
+            descripcion: string;
+            /** @default MEDIO */
+            urgencia: components["schemas"]["UrgenciaMantenimiento"];
+            /**
+             * @description INQUILINO si se lo pidieron de palabra. Siempre queda dicho que lo anotó quien arrienda.
+             * @default ARRENDADOR
+             */
+            pedida_por: components["schemas"]["RolSolicitante"];
+            /**
+             * Format: date
+             * @description El día en que se pidió, si no fue hoy.
+             */
+            pedida_el?: string | null;
+            /**
+             * Format: date
+             * @description El día en que quedó arreglado: entra ya RESUELTO.
+             */
+            resuelta_el?: string | null;
+        };
+        CambiarArregloDto: {
+            /** @description Lo que costó, en centavos. Solo lo ve quien arrienda. */
+            costo_centavos?: number | null;
+            /** @description Quién lo arregló. Solo lo ve quien arrienda. */
+            lo_arreglo_nombre?: string | null;
+            /** @description El teléfono de quien lo arregló. Solo lo ve quien arrienda. */
+            lo_arreglo_telefono?: string | null;
+            /** @description Un nombre corto. */
+            titulo?: string | null;
+            /**
+             * Format: date
+             * @description El día de la visita. No se puede poner en el pasado.
+             */
+            visita_en?: string | null;
+            /** @description Pide `visita_en`. */
+            visita_franja?: components["schemas"]["FranjaVisita"] | null;
+        };
+        AgregarSeguimientoDto: {
+            /** @description NOTA pide `texto`; FOTO pide una foto; FACTURA pide una foto o un PDF. */
+            tipo: components["schemas"]["TipoSeguimientoArreglo"];
+            texto?: string;
+        };
+        ResponderArregloDto: {
+            /** @description QUEDO_BIEN lo cierra. SIGUE_DANADO lo vuelve a EN_PROCESO y pide `texto` o `foto`. */
+            respuesta: components["schemas"]["RespuestaArreglo"];
+            texto?: string;
+        };
+        ProponerCobroDto: {
+            /** @description En centavos. */
+            valor_centavos: number;
+            /** @description Lo lee quien vive ahí antes de responder. */
+            motivo: string;
+        };
+        VistaPreviaDescuentoDto: {
+            valor_centavos: number;
+            /** @description Cada mes, hasta el 30 % de su canon. Suman exactamente el valor. */
+            descuentos: components["schemas"]["DescuentoDeMesDto"][];
+            /** @description El id de la norma del 30 % si es vivienda; vacío si no, aunque el reparto es el mismo. */
+            base_legal: string[];
+        };
+        PedirDescuentoDto: {
+            /** @description En centavos. */
+            valor_centavos: number;
+            motivo?: string;
         };
         UnidadDeListaDto: {
             /** @description Sirve para crear solicitudes de mantenimiento. */
@@ -6409,12 +9613,95 @@ export interface components {
             cantidad: number;
             elementos: components["schemas"]["PartePorDarDto"][];
         };
+        AnulacionPorResponderDto: {
+            anulacion_id: string;
+            /** @description El paz y salvo que quien arrienda pidió anular. */
+            documento_id: string;
+            /** Format: date-time */
+            pedida_en: string;
+        };
+        AnulacionesPorResponderDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["AnulacionPorResponderDto"][];
+        };
+        ArregloPorResponderDto: {
+            solicitud_id: string;
+            /** Format: date-time */
+            resuelta_en: string;
+        };
+        ArreglosPorResponderDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["ArregloPorResponderDto"][];
+        };
+        CobroPorResponderDto: {
+            cobro_id: string;
+            solicitud_id: string;
+            que: components["schemas"]["QueDelCobro"];
+            sentido: components["schemas"]["SentidoCobroArreglo"];
+            valor_centavos: number;
+            /** Format: date-time */
+            desde: string;
+        };
+        CobrosPorResponderDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["CobroPorResponderDto"][];
+        };
+        EntregaPorResponderDto: {
+            acta_id: string;
+            momento: components["schemas"]["Momento"];
+            version: number;
+            /** Format: date-time */
+            enviada_en: string;
+        };
+        EntregasPorResponderDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["EntregaPorResponderDto"][];
+        };
+        AcuerdoPorResponderDto: {
+            acuerdo_id: string;
+            que: components["schemas"]["QueDelAcuerdo"];
+            /** Format: date-time */
+            desde: string;
+        };
+        AcuerdosPorResponderDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["AcuerdoPorResponderDto"][];
+        };
+        CuotaVencidaDto: {
+            acuerdo_id: string;
+            cuota_id: string;
+            numero: number;
+            falta_centavos: number;
+            /** Format: date-time */
+            vence: string;
+        };
+        CuotasVencidasDto: {
+            /** @example 1 */
+            cantidad: number;
+            elementos: components["schemas"]["CuotaVencidaDto"][];
+        };
         PendientesDelInquilinoDto: {
             /** @description Pagos que anotó quien arrienda y a los que falta decir si están bien. */
             pagos_anotados_sin_responder: components["schemas"]["PagosPorResponderDto"];
             desacuerdos_abiertos: components["schemas"]["DesacuerdosDelContratoDto"];
             /** @description Partes de un recibo que falta dar. Una en reclamo no está aquí. */
             partes_por_dar: components["schemas"]["PartesPorDarDto"];
+            /** @description Un paz y salvo que quien arrienda pidió anular: solo se anula si quien vive ahí dice que sí. */
+            anulaciones_por_responder: components["schemas"]["AnulacionesPorResponderDto"];
+            /** @description Arreglos resueltos a los que falta decir si quedaron bien. */
+            arreglos_por_responder: components["schemas"]["ArreglosPorResponderDto"];
+            /** @description Quién paga un arreglo: lo que propuso quien arrienda y falta responder. */
+            cobros_por_responder: components["schemas"]["CobrosPorResponderDto"];
+            entregas_por_responder: components["schemas"]["EntregasPorResponderDto"];
+            /** @description Acuerdos de pago que propuso quien arrienda, o que pidió terminar. */
+            acuerdos_por_responder: components["schemas"]["AcuerdosPorResponderDto"];
+            /** @description Cuotas de un acuerdo vigente que ya vencieron sin completarse. */
+            cuotas_vencidas: components["schemas"]["CuotasVencidasDto"];
         };
         ContratoDeListaInquilinoDto: {
             id: string;
@@ -6503,14 +9790,16 @@ export interface components {
             puede_dar: boolean;
             puede_cancelar: boolean;
         };
-        /** @enum {string} */
-        Momento: "ENTREGA" | "DEVOLUCION";
         FotoInventarioDeContratoDto: {
             id: string;
             contrato_id: string;
             unidad_id: string;
             momento: components["schemas"]["Momento"];
             zona: string;
+            /** @description Quién la subió. Las de quien vive ahí se agregan al responder una entrega. */
+            subida_por: components["schemas"]["RolSolicitante"];
+            /** @description Solo en las de quien vive ahí: el acta en que la agregó. */
+            acta_id: string | null;
             /** Format: date-time */
             creado_en: string;
             /** @description URL firmada (caduca), o null si el archivo no está disponible. Nunca la ruta interna. */
@@ -6525,6 +9814,11 @@ export interface components {
             canon_centavos: number;
             /** @description YA_EXISTIA: el arriendo es anterior a RentCheck. */
             origen: components["schemas"]["OrigenContrato"];
+            /**
+             * Format: date-time
+             * @description Desde qué mes se llevan las cuentas aquí; null: desde el inicio del contrato.
+             */
+            cuentas_desde: string | null;
             /** @description Lo que se debía antes de llevar las cuentas aquí; null si no hay. */
             saldo_anterior: components["schemas"]["SaldoAnteriorDto"] | null;
             dia_pago: number;
@@ -6927,7 +10221,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No fue posible completar el registro con esos datos (mensaje genérico; no revela si el correo existe). */
+            /** @description No fue posible completar el registro con esos datos (mensaje genérico; no revela si el correo existe), o POLITICA_DESACTUALIZADA si se envió la política. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7077,7 +10371,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description REQUIERE_INICIO_SESION (la persona ya tiene cuenta) o no fue posible completar el registro con esos datos (mensaje genérico; no revela si el correo existe). */
+            /** @description REQUIERE_INICIO_SESION (la persona ya tiene cuenta) o no fue posible completar el registro con esos datos (mensaje genérico; no revela si el correo existe), o POLITICA_DESACTUALIZADA si se envió la política. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8375,7 +11669,9 @@ export interface operations {
     FichaController_subirFoto: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path: {
                 inmuebleId: string;
                 unidadId: string;
@@ -9956,7 +13252,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description SIN_SALDO_ANTERIOR o SUPERA_EL_SALDO (con `concepto: SALDO_ANTERIOR`; `detalles.pendiente_centavos`), PAGO_POR_REVISAR (el mes tiene un reporte sin resolver; `detalles.pago_id`), POSIBLE_PAGO_DUPLICADO (ya hay uno aprobado del mismo mes y valor o, si no se dijo el mes, del mismo día y valor; `detalles.pago_id`; se repite con `confirmar_duplicado: true`), PERIODO_YA_PAGADO, SIN_PERIODOS_PENDIENTES, CONTRATO_NO_ACTIVO o SOLICITUD_EN_PROCESO. */
+            /** @description SIN_SALDO_ANTERIOR o SUPERA_EL_SALDO (con `concepto: SALDO_ANTERIOR`; `detalles.pendiente_centavos`), SIN_COBRO_POR_PAGAR o SUPERA_EL_COBRO (con `concepto: ARREGLO`; `detalles.pendiente_centavos`), PAGO_POR_REVISAR (el mes tiene un reporte sin resolver; `detalles.pago_id`), POSIBLE_PAGO_DUPLICADO (ya hay uno aprobado del mismo mes y valor o, si no se dijo el mes, del mismo día y valor; `detalles.pago_id`; se repite con `confirmar_duplicado: true`), PERIODO_YA_PAGADO, SIN_PERIODOS_PENDIENTES, CONTRATO_NO_ACTIVO o SOLICITUD_EN_PROCESO. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10337,6 +13633,45 @@ export interface operations {
             };
         };
     };
+    ConfirmarPagosController_confirmarVarios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarVariosDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoRespondidoDto"][];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es tuyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     SaldoAnteriorController_agregarVersion: {
         parameters: {
             query?: never;
@@ -10669,6 +14004,48 @@ export interface operations {
             };
         };
     };
+    ReciboController_anulado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El pago no existe, no es tuyo o nunca tuvo recibo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAGO_NO_ANULADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ReciboContratoController_listar: {
         parameters: {
             query?: never;
@@ -10777,6 +14154,49 @@ export interface operations {
                 content?: never;
             };
             /** @description PAGO_NO_APROBADO: solo los pagos aprobados tienen recibo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReciboInquilinoController_anulado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pagoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El pago no existe, no es tuyo o nunca tuvo recibo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAGO_NO_ANULADO. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10951,7 +14371,90 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PAZ_Y_SALVO_NO_PROCEDE. `detalles.motivo` es DEUDA_VENCIDA (con `cantidad` y `total_pendiente_centavos`), PAGO_EN_REVISION, DESACUERDO_ABIERTO, SALDO_ANTERIOR_PENDIENTE, ESTADO_CONTRATO o, en COMPLETO, PARTES_SIN_DAR. PAZ_Y_SALVO_CAMBIO: algo cambió mientras se emitía el completo. */
+            /** @description PAZ_Y_SALVO_NO_PROCEDE. `detalles.motivo` es ACUERDO_VIGENTE, DEUDA_VENCIDA (con `cantidad` y `total_pendiente_centavos`), PAGO_EN_REVISION, DESACUERDO_ABIERTO, SALDO_ANTERIOR_PENDIENTE, OTROS_COBROS_PENDIENTES (con `cantidad` y `total_pendiente_centavos`), ESTADO_CONTRATO o, en COMPLETO, PARTES_SIN_DAR. PAZ_Y_SALVO_CAMBIO: algo cambió mientras se emitía el completo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoController_pedirAnulacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                documentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirAnulacionPazYSalvoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description VALIDACION o MENSAJE_REQUERIDO (motivo OTRO sin mensaje). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el documento no existen, o no son tuyos. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INQUILINO_SIN_CUENTA, ANULACION_YA_PEDIDA o PAZ_Y_SALVO_ANULADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoController_retirarAnulacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                documentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description El contrato o el documento no existen, o no son tuyos. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIN_ANULACION_PEDIDA. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10989,6 +14492,60 @@ export interface operations {
             };
             /** @description El contrato o el documento no existen, o no son del arrendador autenticado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PazYSalvoInquilinoController_responderAnulacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                documentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PazYSalvoRespuestaDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falta el token, está vencido o no es del rol esperado. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el documento no existen, o no son tuyos. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIN_ANULACION_PEDIDA. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11148,7 +14705,9 @@ export interface operations {
     EnlaceController_crear: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path: {
                 id: string;
             };
@@ -11440,6 +14999,696 @@ export interface operations {
             };
             /** @description DOCUMENTOS_SIN_GENERAR: no se pudo hacer un recibo o documento que faltaba. La cuenta sigue abierta. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdosDelContratoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_proponer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProponerAcuerdoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description VALIDACION o CUOTAS_INVALIDAS (`detalles.total_centavos`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_SE_DEBE o DEUDA_CAMBIO (con la cuenta nueva en `detalles`), PAGO_POR_REVISAR o CONTRATO_NO_ACTIVO. También INQUILINO_SIN_CUENTA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_vistaPrevia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProponerAcuerdoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaAcuerdoDto"];
+                };
+            };
+            /** @description VALIDACION o CUOTAS_INVALIDAS (`detalles.total_centavos`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_SE_DEBE o DEUDA_CAMBIO (con la cuenta nueva en `detalles`), PAGO_POR_REVISAR o CONTRATO_NO_ACTIVO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_aceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceptarAcuerdoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESPONDE_LA_OTRA_PARTE, PROPUESTA_CERRADA, DEUDA_CAMBIO (con la cuenta nueva en `detalles`), PAGO_POR_REVISAR o PRIMERA_CUOTA_VENCIDA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_noAceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESPONDE_LA_OTRA_PARTE o PROPUESTA_CERRADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ES_TU_PROPUESTA o PROPUESTA_CERRADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_terminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ACUERDO_NO_VIGENTE, YA_SE_PIDIO o PAGO_POR_REVISAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_responderTerminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ACUERDO_NO_VIGENTE, NADIE_LO_PIDIO, RESPONDE_LA_OTRA_PARTE o PAGO_POR_REVISAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoArrendadorController_documento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoAcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdosDelContratoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_proponer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProponerAcuerdoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description VALIDACION o CUOTAS_INVALIDAS (`detalles.total_centavos`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_SE_DEBE o DEUDA_CAMBIO (con la cuenta nueva en `detalles`), PAGO_POR_REVISAR o CONTRATO_NO_ACTIVO. También INQUILINO_SIN_CUENTA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_vistaPrevia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProponerAcuerdoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaAcuerdoDto"];
+                };
+            };
+            /** @description VALIDACION o CUOTAS_INVALIDAS (`detalles.total_centavos`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_SE_DEBE o DEUDA_CAMBIO (con la cuenta nueva en `detalles`), PAGO_POR_REVISAR o CONTRATO_NO_ACTIVO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_aceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceptarAcuerdoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESPONDE_LA_OTRA_PARTE, PROPUESTA_CERRADA, DEUDA_CAMBIO (con la cuenta nueva en `detalles`), PAGO_POR_REVISAR o PRIMERA_CUOTA_VENCIDA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_noAceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESPONDE_LA_OTRA_PARTE o PROPUESTA_CERRADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ES_TU_PROPUESTA o PROPUESTA_CERRADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_terminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ACUERDO_NO_VIGENTE, YA_SE_PIDIO o PAGO_POR_REVISAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_responderTerminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ACUERDO_NO_VIGENTE, NADIE_LO_PIDIO, RESPONDE_LA_OTRA_PARTE o PAGO_POR_REVISAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AcuerdoInquilinoController_documento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                acuerdoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentoAcuerdoDto"];
+                };
+            };
+            /** @description El contrato o el acuerdo no existe o no es suyo. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13072,6 +17321,48 @@ export interface operations {
             };
         };
     };
+    HistoriaUnidadController_ver: {
+        parameters: {
+            query?: {
+                limite?: number;
+                /** @description Cursor opaco: el `siguiente_cursor` de la página anterior. Uno inválido responde 400. */
+                cursor?: string;
+                /** @description Sin él, todo. */
+                grupo?: components["schemas"]["GrupoHistoria"];
+            };
+            header?: never;
+            path: {
+                inmuebleId: string;
+                unidadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaHistoriaUnidadDto"];
+                };
+            };
+            /** @description VALIDACION: grupo, límite o cursor. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unidad inexistente o ajena. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     FotoInventarioController_listar: {
         parameters: {
             query?: {
@@ -13199,6 +17490,2084 @@ export interface operations {
             };
             /** @description FOTOS_SIN_COPIAR: no quedó ninguna; se puede repetir. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaArrendadorController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActasEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaArrendadorController_comparar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompararEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaArrendadorController_leer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActaEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaArrendadorController_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ENTREGA_SIN_ENVIAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaArrendadorController_guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                momento: components["schemas"]["Momento"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarActaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActaEntregaDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRATO_NO_ACTIVO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaArrendadorController_enviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                momento: components["schemas"]["Momento"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActaEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ENTREGA_VACIA, ENTREGA_SIN_CAMBIOS o CONTRATO_NO_ACTIVO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaInquilinoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActasEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaInquilinoController_comparar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompararEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaInquilinoController_leer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActaEntregaDto"];
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaInquilinoController_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ENTREGA_SIN_ENVIAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaInquilinoController_agregarFoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y misma foto no la repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+                actaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AgregarFotoEntregaDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Obligatoria: JPEG o PNG de hasta 10 MB.
+                     */
+                    foto?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActaEntregaDto"];
+                };
+            };
+            /** @description VALIDACION, FALTA_LA_FOTO o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ENTREGA_CAMBIO, ENTREGA_YA_RESPONDIDA, DEMASIADAS_FOTOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntregaInquilinoController_aceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceptarActaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActaEntregaDto"];
+                };
+            };
+            /** @description VALIDACION o FOTO_DE_OTRA_ENTREGA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato o el acta no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ENTREGA_CAMBIO (hay una versión más nueva) o ENTREGA_YA_RESPONDIDA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AvisoCobroController_ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosCobroDto"];
+                };
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AvisoCobroController_anotar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnotarAvisoCobroDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosCobroDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SoporteArrendadorController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoportesDto"];
+                };
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SoporteArrendadorController_guardar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["GuardarSoporteDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Obligatorio: JPEG, PNG o PDF de hasta 10 MB.
+                     */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoporteDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoporteDto"];
+                };
+            };
+            /** @description VALIDACION, FALTA_EL_ARCHIVO o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_SOPORTES o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SoporteArrendadorController_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                soporteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetirarSoporteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoporteDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ES_TU_SOPORTE o SOPORTE_YA_RETIRADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SoporteInquilinoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoportesDto"];
+                };
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SoporteInquilinoController_guardar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["GuardarSoporteDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Obligatorio: JPEG, PNG o PDF de hasta 10 MB.
+                     */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoporteDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoporteDto"];
+                };
+            };
+            /** @description VALIDACION, FALTA_EL_ARCHIVO o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_SOPORTES o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SoporteInquilinoController_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                soporteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetirarSoporteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoporteDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ES_TU_SOPORTE o SOPORTE_YA_RETIRADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExpedienteArrendadorController_vistaPrevia: {
+        parameters: {
+            query?: {
+                /** @description Separadas por comas. Sin ella van todas: CONTRATO, PAGOS, AVISOS_COBRO, SERVICIOS, ARREGLOS, ENTREGA, DESACUERDOS, ACUERDOS, SOPORTES. */
+                secciones?: string;
+                /** @description Desde el primer día de este mes, AAAA-MM. */
+                desde?: string;
+                /** @description Hasta el último día de este mes, AAAA-MM. */
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaExpedienteDto"];
+                };
+            };
+            /** @description VALIDACION: secciones o meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExpedienteArrendadorController_pdf: {
+        parameters: {
+            query?: {
+                /** @description Separadas por comas. Sin ella van todas: CONTRATO, PAGOS, AVISOS_COBRO, SERVICIOS, ARREGLOS, ENTREGA, DESACUERDOS, ACUERDOS, SOPORTES. */
+                secciones?: string;
+                /** @description Desde el primer día de este mes, AAAA-MM. */
+                desde?: string;
+                /** @description Hasta el último día de este mes, AAAA-MM. */
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description VALIDACION: secciones o meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_EXPEDIENTES. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExpedienteArrendadorController_zip: {
+        parameters: {
+            query?: {
+                /** @description Separadas por comas. Sin ella van todas: CONTRATO, PAGOS, AVISOS_COBRO, SERVICIOS, ARREGLOS, ENTREGA, DESACUERDOS, ACUERDOS, SOPORTES. */
+                secciones?: string;
+                /** @description Desde el primer día de este mes, AAAA-MM. */
+                desde?: string;
+                /** @description Hasta el último día de este mes, AAAA-MM. */
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description VALIDACION: secciones o meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_EXPEDIENTES. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExpedienteInquilinoController_vistaPrevia: {
+        parameters: {
+            query?: {
+                /** @description Separadas por comas. Sin ella van todas: CONTRATO, PAGOS, AVISOS_COBRO, SERVICIOS, ARREGLOS, ENTREGA, DESACUERDOS, ACUERDOS, SOPORTES. */
+                secciones?: string;
+                /** @description Desde el primer día de este mes, AAAA-MM. */
+                desde?: string;
+                /** @description Hasta el último día de este mes, AAAA-MM. */
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaExpedienteDto"];
+                };
+            };
+            /** @description VALIDACION: secciones o meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExpedienteInquilinoController_pdf: {
+        parameters: {
+            query?: {
+                /** @description Separadas por comas. Sin ella van todas: CONTRATO, PAGOS, AVISOS_COBRO, SERVICIOS, ARREGLOS, ENTREGA, DESACUERDOS, ACUERDOS, SOPORTES. */
+                secciones?: string;
+                /** @description Desde el primer día de este mes, AAAA-MM. */
+                desde?: string;
+                /** @description Hasta el último día de este mes, AAAA-MM. */
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description VALIDACION: secciones o meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_EXPEDIENTES. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExpedienteInquilinoController_zip: {
+        parameters: {
+            query?: {
+                /** @description Separadas por comas. Sin ella van todas: CONTRATO, PAGOS, AVISOS_COBRO, SERVICIOS, ARREGLOS, ENTREGA, DESACUERDOS, ACUERDOS, SOPORTES. */
+                secciones?: string;
+                /** @description Desde el primer día de este mes, AAAA-MM. */
+                desde?: string;
+                /** @description Hasta el último día de este mes, AAAA-MM. */
+                hasta?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description VALIDACION: secciones o meses. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_EXPEDIENTES. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiArriendoResumenDto"][];
+                };
+            };
+        };
+    };
+    MiArriendoController_crear: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrearMiArriendoDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiArriendoDto"];
+                };
+            };
+            /** @description VALIDACION o MES_INVALIDO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_ARRIENDOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiArriendoDto"];
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_editar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditarMiArriendoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiArriendoDto"];
+                };
+            };
+            /** @description VALIDACION o MES_INVALIDO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, o HAY_PAGOS_ANTES. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_terminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiArriendoDto"];
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_anotarPago: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AnotarPagoPropioDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Opcional: JPEG o PNG de hasta 10 MB.
+                     */
+                    foto?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoPropioDto"];
+                };
+            };
+            /** @description VALIDACION o MES_FUERA_DEL_ARRIENDO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, DEMASIADOS_PAGOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_anularPago: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pagoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoPropioDto"];
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, o PAGO_YA_ANULADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_fotoDePago: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pagoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoDePagoPropioDto"];
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_listarDanos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DanoPropioDto"][];
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_anotarDano: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnotarDanoPropioDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DanoPropioDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, DEMASIADOS_DANOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_editarDano: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                danoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditarDanoPropioDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DanoPropioDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_subirFotoDeDano: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+                danoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["SubirFotoDeDanoDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Obligatoria: JPEG o PNG de hasta 10 MB.
+                     */
+                    foto?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoPropiaDto"];
+                };
+            };
+            /** @description FALTA_EL_ARCHIVO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, DEMASIADAS_FOTOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_listarFotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoPropiaDto"][];
+                };
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_subirFoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no lo repite y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["SubirFotoPropiaDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Obligatoria: JPEG o PNG de hasta 10 MB.
+                     */
+                    foto?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoPropiaDto"];
+                };
+            };
+            /** @description VALIDACION o FALTA_EL_ARCHIVO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, DEMASIADAS_FOTOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_borrarFoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fotoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_invitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitarDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionCreadaDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARRIENDO_CERRADO: se terminó o ya es un contrato, y solo se puede ver, o YA_HAY_INVITACION (con `invitacion_id` en `detalles`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_invitacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                invitacionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionDetalleDto"];
+                };
+            };
+            /** @description No existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PROPUESTA_YA_NO_VALE. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_anularInvitacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                invitacionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionArriendoDto"];
+                };
+            };
+            /** @description No existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVITACION_YA_RESUELTA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MiArriendoController_responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                invitacionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderInvitacionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionDetalleDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PROPUESTA_CAMBIO, PROPUESTA_YA_NO_VALE (con la `causa` en `detalles`) o INVITACION_YA_RESUELTA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvitacionController_tomadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionTomadaDto"][];
+                };
+            };
+        };
+    };
+    InvitacionController_abrir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbrirInvitacionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionAbiertaDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVITACION_NO_DISPONIBLE: no existe, venció, se anuló o la tomó otra persona. Siempre la misma respuesta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Demasiados intentos. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InvitacionController_tomar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TomarInvitacionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionTomadaDto"];
+                };
+            };
+            /** @description Los de `POST /contratos/existente`, PAGO_NO_COMPARTIDO o PERIODO_INVALIDO (un pago de un mes que no entra en las cuentas). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVITACION_NO_DISPONIBLE: no existe, venció, se anuló o la tomó otra persona. Siempre la misma respuesta. También si la unidad no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YA_TIENE_CONTRATO, TRASLAPE_DE_CONTRATOS o PERIODO_YA_PAGADO (dos pagos completos del mismo mes). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13352,11 +19721,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SolicitudArrendadorDto"];
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
                 };
             };
             /** @description Solicitud no encontrada o no pertenece al arrendador autenticado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArregloArrendadorController_cambiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiarArregloDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description VALIDACION, VISITA_PASADA o VISITA_SIN_DIA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARREGLO_RESUELTO. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13381,6 +19796,10 @@ export interface operations {
                      * @enum {string}
                      */
                     estado: "EN_PROCESO" | "RESUELTO";
+                    /** @description Lo que costó. Solo lo ve quien arrienda. */
+                    costo_centavos?: number | null;
+                    lo_arreglo_nombre?: string | null;
+                    lo_arreglo_telefono?: string | null;
                 };
             };
         };
@@ -13463,11 +19882,746 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SolicitudInquilinoDto"];
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
                 };
             };
             /** @description La solicitud no existe, es de otro inquilino o su unidad no tiene un contrato suyo vinculado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArreglosDelContratoController_anotar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no repite nada y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnotarArregloDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description VALIDACION, FECHAS_INVALIDAS, VISITA_PASADA, VISITA_SIN_DIA o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no es del arrendador. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRATO_NO_ACTIVO o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArregloArrendadorController_agregar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no repite nada y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AgregarSeguimientoDto"] & {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG o PDF (el PDF, solo con FACTURA), hasta 10 MB.
+                     */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description VALIDACION, SEGUIMIENTO_INCOMPLETO o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_SEGUIMIENTOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArregloInquilinoController_agregar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido no repite nada y responde con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AgregarSeguimientoDto"] & {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG o PDF (el PDF, solo con FACTURA), hasta 10 MB.
+                     */
+                    archivo?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description VALIDACION, SEGUIMIENTO_INCOMPLETO o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_SEGUIMIENTOS o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArregloInquilinoController_responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ResponderArregloDto"] & {
+                    /**
+                     * Format: binary
+                     * @description JPEG o PNG de hasta 10 MB.
+                     */
+                    foto?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description VALIDACION o SEGUIMIENTO_INCOMPLETO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo no existe o no es suyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARREGLO_NO_RESUELTO, ARREGLO_CERRADO o CONTRATO_NO_ACTIVO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloArrendadorController_proponer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProponerCobroDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARREGLO_SIN_COSTO, SUPERA_EL_COSTO (`detalles.costo_centavos`), YA_HAY_UN_COBRO, INQUILINO_SIN_CUENTA, ARREGLO_SIN_CONTRATO o CONTRATO_NO_ACTIVO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloArrendadorController_responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESPONDE_LA_OTRA_PARTE, PROPUESTA_CERRADA, CONTRATO_NO_ACTIVO o DESCUENTO_MUY_LARGO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloArrendadorController_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ES_TU_PROPUESTA o PROPUESTA_CERRADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloArrendadorController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YA_SE_PIDIO o NADA_POR_QUITAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloArrendadorController_responderQuitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NADIE_LO_PIDIO, RESPONDE_LA_OTRA_PARTE o NADA_POR_QUITAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloInquilinoController_vistaPrevia: {
+        parameters: {
+            query: {
+                /** @description En centavos. */
+                valor_centavos: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VistaPreviaDescuentoDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRATO_NO_ACTIVO, ARREGLO_SIN_CONTRATO o DESCUENTO_MUY_LARGO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloInquilinoController_pedirDescuento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PedirDescuentoDto"] & {
+                    /**
+                     * Format: binary
+                     * @description Obligatoria: JPEG, PNG o PDF de hasta 10 MB.
+                     */
+                    factura?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description VALIDACION o FALTA_LA_FACTURA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YA_HAY_UN_COBRO, CONTRATO_NO_ACTIVO, ARREGLO_SIN_CONTRATO, INQUILINO_SIN_CUENTA o DESCUENTO_MUY_LARGO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ARCHIVO_CONTENIDO_INVALIDO. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloInquilinoController_responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESPONDE_LA_OTRA_PARTE, PROPUESTA_CERRADA, CONTRATO_NO_ACTIVO o DESCUENTO_MUY_LARGO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloInquilinoController_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ES_TU_PROPUESTA o PROPUESTA_CERRADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloInquilinoController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YA_SE_PIDIO o NADA_POR_QUITAR. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CobroArregloInquilinoController_responderQuitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponderPropuestaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudInquilinoDto"];
+                };
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NADIE_LO_PIDIO, RESPONDE_LA_OTRA_PARTE o NADA_POR_QUITAR. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
