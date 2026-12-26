@@ -380,7 +380,9 @@ describe('Mi panel: contrato seleccionado y selector', () => {
 
   it('no usa los alias obsoletos /inquilino/mi-*', async () => {
     await montar(<MiPanel />);
-    for (const [url] of mockGet.mock.calls) expect(String(url)).not.toContain('/mi-');
+    // «Mi arriendo» (EA2) es una ruta propia, no uno de esos alias.
+    const urls = mockGet.mock.calls.map(([url]) => String(url)).filter((u) => u !== '/inquilino/mi-arriendo');
+    for (const url of urls) expect(url).not.toContain('/mi-');
   });
 
   it('error al cargar la lista: aviso y "Probar otra vez"', async () => {

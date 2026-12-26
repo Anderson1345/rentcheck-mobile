@@ -29,6 +29,7 @@ import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { DescargarPdf } from '../DescargarPdf';
 import { FranjaDeVentanas } from '../Escena';
+import { EscenaMomento } from '../EscenaMomento';
 import { HojaInferior } from '../HojaInferior';
 import { Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
@@ -67,8 +68,16 @@ export function InicioPropio({
   const ventanas = ventanasPropias(a.meses).slice(-A_LA_VISTA);
   const anotados = a.meses.filter((m) => m.estado === 'ANOTADO').length;
   const invitacion = a.invitacion;
+  // Lo que espera su respuesta va primero, igual que con contrato, y el mes pasa a una franja con la misma acción.
+  const tomada = !cerrado && invitacion?.estado === 'TOMADA';
+  const barra = {
+    raiz: saludo,
+    onVolver: saludo === undefined ? volver : undefined,
+    derecha: saludo === undefined ? undefined : <CampanaAlertas rol="inquilino" />,
+  };
   const ir = (pantalla: Parameters<typeof rutaPropia>[1], params?: Record<string, string>) => () =>
     router.push(rutaPropia(a.id, pantalla, params));
+  const anotar = ir('pago', toca.anotado ? {} : { mes: mes?.mes ?? hoy.slice(0, 7) });
   return (
     <Pantalla
       testID="inicio-propio"
@@ -76,34 +85,44 @@ export function InicioPropio({
       refrescando={refrescando}
       onRefrescar={onRefrescar}
       cabecera={
-        <CabeceraMomento
-          tema={cerrado ? 'gris' : 'ambar'}
-          raiz={saludo}
-          onVolver={saludo === undefined ? volver : undefined}
-          derecha={saludo === undefined ? undefined : <CampanaAlertas rol="inquilino" />}
-          titulo={cerrado ? a.lugar : undefined}
-          bajada={
-            a.estado === 'PASO_A_CONTRATO'
-              ? 'Ya es un contrato. Esto queda para mirar'
-              : cerrado
-                ? 'Lo dejaste de llevar. Queda para mirar'
-                : undefined
-          }
-          dibujo={cerrado ? 'cuaderno' : undefined}
-        >
-          {cerrado ? null : (
-            <>
-              <Cuerpo>{toca.frase}</Cuerpo>
-              <Monto>{centavosAPesosTexto(a.valor_centavos)}</Monto>
-              <Cuerpo>{toca.explicacion}</Cuerpo>
-              <Boton
-                testID="anotar-que-pague"
-                titulo={toca.anotado ? 'Anotar otro pago' : 'Anotar que pagué'}
-                onPress={ir('pago', toca.anotado ? {} : { mes: mes?.mes ?? hoy.slice(0, 7) })}
-              />
-            </>
-          )}
-        </CabeceraMomento>
+        tomada ? (
+          <EscenaMomento
+            {...barra}
+            tema="azulSuave"
+            escena="decidir"
+            titulo="Alguien tomó tu invitación"
+            bajada="Di si es quien te arrienda"
+          >
+            <Boton testID="invitacion-tomada" titulo="Mirarlo" onPress={ir('quien-arrienda')} />
+          </EscenaMomento>
+        ) : (
+          <CabeceraMomento
+            {...barra}
+            tema={cerrado ? 'gris' : 'ambar'}
+            titulo={cerrado ? a.lugar : undefined}
+            bajada={
+              a.estado === 'PASO_A_CONTRATO'
+                ? 'Ya es un contrato. Esto queda para mirar'
+                : cerrado
+                  ? 'Lo dejaste de llevar. Queda para mirar'
+                  : undefined
+            }
+            dibujo={cerrado ? 'cuaderno' : undefined}
+          >
+            {cerrado ? null : (
+              <>
+                <Cuerpo>{toca.frase}</Cuerpo>
+                <Monto>{centavosAPesosTexto(a.valor_centavos)}</Monto>
+                <Cuerpo>{toca.explicacion}</Cuerpo>
+                <Boton
+                  testID="anotar-que-pague"
+                  titulo={toca.anotado ? 'Anotar otro pago' : 'Anotar que pagué'}
+                  onPress={anotar}
+                />
+              </>
+            )}
+          </CabeceraMomento>
+        )
       }
     >
       <AvisoSinConexion hayDatos />
@@ -118,15 +137,13 @@ export function InicioPropio({
           onPress={() => router.push('/mis-arriendos' as Href)}
         />
       ) : null}
-      {invitacion?.estado === 'TOMADA' ? (
+      {tomada ? (
         <Tira
-          testID="invitacion-tomada"
-          fondo="azulSuave"
-          dibujo="llave"
-          titulo="Alguien tomó tu invitación"
-          dato="Di si es quien te arrienda"
-          tono="azul"
-          onPress={ir('quien-arrienda')}
+          testID="fila-del-mes"
+          dibujo="calendario"
+          titulo={toca.frase}
+          dato={toca.anotado ? 'Anotar otro pago' : 'Anotar que pagué'}
+          onPress={anotar}
         />
       ) : null}
       {a.contrato_id ? (

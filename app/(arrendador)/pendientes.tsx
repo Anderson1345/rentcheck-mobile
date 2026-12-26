@@ -20,6 +20,9 @@ const DIBUJO: Record<ClaveTarea, NombreDibujo> = {
   reclamos: 'chat',
   partes: 'monedas',
   servicios: 'factura',
+  cuotas: 'calendario_x',
+  acuerdos: 'calendario',
+  cobros: 'monedas',
   cobrar: 'calendario_x',
   solicitudes: 'herramientas',
   terminaciones: 'caja',
@@ -50,8 +53,8 @@ export default function Pendientes() {
         <Grupo>
           {cola.map((t) => (
             <Fila
-              key={t.clave}
-              testID={`tarea-${t.clave}`}
+              key={t.id ? `${t.clave}-${t.id}` : t.clave}
+              testID={`tarea-${t.clave}${t.id ? `-${t.id}` : ''}`}
               dibujo={DIBUJO[t.clave]}
               titulo={t.titulo}
               detalle={t.urgentes ?? t.detalle ?? undefined}

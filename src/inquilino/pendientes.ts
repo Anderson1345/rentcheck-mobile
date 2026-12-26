@@ -3,7 +3,14 @@
 import type { Href } from 'expo-router';
 
 import type { ContratoInquilinoResumen } from '../api/inquilino';
+import type { MiArriendoResumen } from '../api/miArriendo';
+import { rutaAcuerdo } from '../componentes/v6/acuerdos/rutas';
 import type { NombreDibujo, NombreEscena } from '../componentes/v6/dibujos';
+import { rutaPropia } from '../componentes/v6/propio/rutas';
+import { rutaArriendo } from '../componentes/v6/servicios/ConArriendo';
+import { nombreDeActa } from '../entrega/textos';
+import { rutaPagarAparte } from '../pagos/errorConDestino';
+import type { TemaV6 } from '../tema';
 import type { ConceptoPago } from '../api/pagos';
 import { conMayuscula, mesDelPeriodo } from '../pagos/presentacion';
 import { queCubre } from '../pagos/situacion';
@@ -21,7 +28,9 @@ export interface PendienteInquilino {
   /** A dónde se responde. */
   ruta: Href;
   /** Cómo se dice cuando es lo primero del inicio. */
-  escena: { escena: NombreEscena; titulo: string; bajada: string; boton: string };
+  escena: { escena: NombreEscena; titulo: string; bajada: string; boton: string; tema?: TemaV6 };
+  /** Una franja roja: ya se venció. */
+  vencido?: boolean;
 }
 
 export interface ParteDelInicio {
@@ -48,11 +57,16 @@ export const partesPorDar = (
 const queCubreElPendiente = (p: { mes: string | null; concepto?: ConceptoPago }): string =>
   p.mes
     ? mesDelPeriodo(`${p.mes}-01`)
-    : queCubre({ concepto: p.concepto && p.concepto !== 'CANON' ? p.concepto : 'SALDO_ANTERIOR', periodo: '' });
+    : queCubre({
+        concepto: p.concepto && p.concepto !== 'CANON' ? p.concepto : 'SALDO_ANTERIOR',
+        periodo: '',
+      });
 
 export function pendientesDe(
   contrato: Pick<ContratoInquilinoResumen, 'id' | 'pendientes'>,
   quien: string | null,
+  /** Lo que lleva por su cuenta: una invitación tomada también espera su respuesta. */
+  propios: readonly MiArriendoResumen[] = [],
 ): PendienteInquilino[] {
   const { pendientes } = contrato;
   const h = (pathname: string, params: Record<string, string> = {}) =>
@@ -95,7 +109,146 @@ export function pendientesDe(
       },
     }),
   );
-  return [...(anotados.length > 1 ? [variosAnotados(anotados.length)] : anotados), ...desacuerdos];
+  const deuna = (
+    datos: Pick<PendienteInquilino, 'clave' | 'dibujo' | 'titulo' | 'detalle' | 'ruta'>,
+    escena: PendienteInquilino['escena'],
+  ): PendienteInquilino => ({ ...datos, pagoId: null, escena });
+  const arriendo = { rol: 'inquilino', contratoId: contrato.id } as const;
+
+  return [
+    ...(anotados.length > 1 ? [variosAnotados(anotados.length)] : anotados),
+    ...desacuerdos,
+    ...cuotas(),
+    ...(pendientes?.acuerdos_por_responder?.elementos ?? []).map((a) => {
+      const titulo =
+        a.que === 'TERMINAR'
+          ? `${Quien} quiere terminar el acuerdo`
+          : `${Quien} te propuso un acuerdo de pago`;
+      const detalle = 'Mira si te sirve';
+      return deuna(
+        {
+          clave: a.acuerdo_id,
+          dibujo: 'calendario',
+          titulo,
+          detalle,
+          ruta: rutaAcuerdo(arriendo, a.acuerdo_id),
+        },
+        { escena: 'decidir', titulo, bajada: detalle, boton: 'Responder' },
+      );
+    }),
+    ...(pendientes?.anulaciones_por_responder?.elementos ?? []).map((a) => {
+      const titulo = `${Quien} pide anular un paz y salvo`;
+      const detalle = 'Solo se anula si dices que sí';
+      return deuna(
+        {
+          clave: a.anulacion_id,
+          dibujo: 'medalla',
+          titulo,
+          detalle,
+          ruta: rutaArriendo(arriendo, 'anular-paz', { documentoId: a.documento_id }),
+        },
+        { escena: 'decidir', titulo, bajada: detalle, boton: 'Mirarlo' },
+      );
+    }),
+    ...(pendientes?.entregas_por_responder?.elementos ?? []).map((e) => {
+      const titulo = `${Quien} te mandó las fotos de la ${nombreDeActa(e.momento).toLowerCase()}`;
+      const detalle = 'Mira las fotos y di si estás de acuerdo';
+      return deuna(
+        {
+          clave: e.acta_id,
+          dibujo: 'llave',
+          titulo,
+          detalle,
+          ruta: rutaArriendo(arriendo, 'acta', { actaId: e.acta_id }),
+        },
+        { escena: 'salida', titulo, bajada: detalle, boton: 'Mirarlas' },
+      );
+    }),
+    ...(pendientes?.cobros_por_responder?.elementos ?? []).map((c) => {
+      const titulo =
+        c.que === 'QUITAR_DESCUENTO'
+          ? `${Quien} pide quitar un descuento`
+          : c.sentido === 'SE_LE_DESCUENTA'
+            ? `${Quien} te ofrece un descuento`
+            : `${Quien} te propone pagar un arreglo`;
+      const detalle = `${centavosAPesosTexto(c.valor_centavos)}. Di si estás de acuerdo`;
+      return deuna(
+        {
+          clave: c.cobro_id,
+          dibujo: 'monedas',
+          titulo,
+          detalle,
+          ruta: h('/solicitud/[id]/cobro', { id: c.solicitud_id, cobroId: c.cobro_id }),
+        },
+        { escena: 'arreglo', titulo, bajada: detalle, boton: 'Responder' },
+      );
+    }),
+    ...arreglos(),
+    ...propios
+      .filter((a) => a.estado === 'ACTIVO' && a.invitacion?.estado === 'TOMADA')
+      .map((a) => {
+        const titulo = 'Alguien tomó tu invitación';
+        const detalle = 'Di si es quien te arrienda';
+        return deuna(
+          {
+            clave: a.invitacion?.id ?? a.id,
+            dibujo: 'sobre',
+            titulo,
+            detalle,
+            ruta: rutaPropia(a.id, 'quien-arrienda'),
+          },
+          { escena: 'decidir', titulo, bajada: detalle, boton: 'Mirarlo' },
+        );
+      }),
+  ];
+
+  /** La más vieja es la que se paga primero: con varias, una sola franja que lleva a esa. */
+  function cuotas(): PendienteInquilino[] {
+    const vencidas = pendientes?.cuotas_vencidas?.elementos ?? [];
+    if (vencidas.length === 0) return [];
+    const primera = vencidas.reduce((a, b) => (b.numero < a.numero ? b : a));
+    const falta = centavosAPesosTexto(primera.falta_centavos);
+    const n = vencidas.length;
+    const titulo =
+      n === 1 ? `La cuota ${primera.numero} está vencida` : `Tienes ${n} cuotas vencidas`;
+    const detalle =
+      n === 1
+        ? `Faltan ${falta}. Era hasta el ${formatearFechaLarga(primera.vence)}`
+        : `Empieza por la ${primera.numero}. Faltan ${falta}`;
+    return [
+      {
+        ...deuna(
+          {
+            clave: 'cuotas-vencidas',
+            dibujo: 'calendario_x',
+            titulo,
+            detalle,
+            ruta: rutaPagarAparte('inquilino', contrato.id, { cuotaId: primera.cuota_id }),
+          },
+          { tema: 'rojoSuave', escena: 'pagar', titulo, bajada: detalle, boton: 'Pagar la cuota' },
+        ),
+        vencido: true,
+      },
+    ];
+  }
+
+  function arreglos(): PendienteInquilino[] {
+    const resueltos = pendientes?.arreglos_por_responder?.elementos ?? [];
+    return resueltos.map((a) => {
+      const titulo = '¿Quedó bien el arreglo?';
+      const detalle = `${Quien} dice que ya se hizo`;
+      return deuna(
+        {
+          clave: a.solicitud_id,
+          dibujo: 'herramientas',
+          titulo,
+          detalle,
+          ruta: h('/solicitud/[id]', { id: a.solicitud_id }),
+        },
+        { escena: 'arreglo', titulo, bajada: detalle, boton: 'Responder' },
+      );
+    });
+  }
 
   /** Con varios se responde de una vez, en su lista. */
   function variosAnotados(n: number): PendienteInquilino {

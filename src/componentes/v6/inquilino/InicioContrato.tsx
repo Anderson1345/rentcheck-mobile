@@ -19,6 +19,7 @@ import {
   usePanelInquilino,
   useRefrescarSiNoEncontrado,
 } from '../../../consultas/inquilino';
+import { useMisArriendos } from '../../../consultas/miArriendo';
 import { useMisPagos } from '../../../consultas/pagos';
 import { useAlDia } from '../../../consultas/servicios';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
@@ -48,6 +49,7 @@ import { rutaMiParte } from '../reparto/rutas';
 import { rutaArriendo, rutaMes } from '../servicios/ConArriendo';
 import { Cuerpo, Seccion } from '../Textos';
 import { Tira } from '../Tira';
+import { VerMas } from '../VerMas';
 import { ContratoALaVista } from './Compartido';
 import { diaYMes, estaCerrado, nombreDelMes } from './formato';
 
@@ -67,6 +69,9 @@ const periodoDelPanel = (p: PeriodoPanel): PeriodoCuenta => ({
   montoAprobadoCentavos: 0,
   referencia: p.referencia,
 });
+
+/** Lo que espera respuesta y se ve sin abrir nada, además de lo primero. */
+const A_LA_VISTA = 3;
 
 interface BotonDeEscena {
   titulo: string;
@@ -109,10 +114,13 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   const cuenta = useEstadoCuentaInquilino(id, activo && !noEncontrado);
   const conPagos = contrato.estado !== 'PROGRAMADO' && contrato.estado !== 'CANCELADO';
   const pagos = useMisPagos(id, conPagos && !noEncontrado);
+  // Después de lo del contrato, que es lo que manda aquí.
+  const propios = useMisArriendos(datos !== undefined && !noEncontrado);
   const alDia = useAlDia('inquilino', id, null, activo && !noEncontrado);
   useRefrescarAlEnfocar(cuenta);
   useRefrescarAlEnfocar(pagos);
   useRefrescarAlEnfocar(alDia);
+  useRefrescarAlEnfocar(propios);
 
   const pantalla = (franja: Franja | null, cuerpo: ReactNode) => (
     <Pantalla
@@ -220,8 +228,22 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     const pendientes = pendientesDe(
       contrato,
       arrendador ? primerNombre(arrendador.nombre) : null,
+      propios.data,
     ).filter((p) => p.pagoId === null || p.pagoId !== delPago);
     const primero = pendientes.at(0);
+    const demas = pendientes.slice(1).map((p) => (
+      <Tira
+        key={p.clave}
+        testID={`por-responder-${p.clave}`}
+        fondo={p.vencido ? undefined : 'azulSuave'}
+        dibujo={p.dibujo}
+        titulo={p.titulo}
+        dato={p.detalle}
+        tono={p.vencido ? 'rojo' : 'azul'}
+        onPress={() => abrirPendiente(p)}
+      />
+    ));
+    const guardadas = demas.length > A_LA_VISTA + 1 ? demas.slice(A_LA_VISTA) : [];
     return pantalla(
       primero
         ? {
@@ -232,18 +254,12 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
         : franja,
       <>
         <ContratoALaVista contrato={contrato} />
-        {pendientes.slice(1).map((p) => (
-          <Tira
-            key={p.clave}
-            testID={`por-responder-${p.clave}`}
-            fondo="azulSuave"
-            dibujo={p.dibujo}
-            titulo={p.titulo}
-            dato={p.detalle}
-            tono="azul"
-            onPress={() => abrirPendiente(p)}
-          />
-        ))}
+        {demas.slice(0, demas.length - guardadas.length)}
+        {guardadas.length > 0 ? (
+          <VerMas testID="lo-demas" titulo={`Y ${guardadas.length} cosas más por responder`}>
+            {guardadas}
+          </VerMas>
+        ) : null}
         {primero && franja ? (
           <Tira
             testID="fila-del-mes"

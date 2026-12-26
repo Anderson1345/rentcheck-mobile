@@ -278,7 +278,8 @@ describe('con el servidor despierto', () => {
     ['pagosArrendador', 4],
     ['contratos', 4],
     ['cuentaArrendador', 2],
-    ['miPanel', 8],
+    // Una más desde EA2: si alguien tomó su invitación, también espera su respuesta aquí.
+    ['miPanel', 9],
     ['misPagos', 5],
     ['arreglos', 3],
     ['cuentaInquilino', 2],

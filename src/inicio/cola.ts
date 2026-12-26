@@ -4,6 +4,7 @@ import type { Href } from 'expo-router';
 
 import type { PanelArrendador } from '../api/panel';
 import { type MosaicoParaHoy, mosaicosParaHoy, plural } from '../panel/presentacion';
+import { rutaAcuerdo } from '../componentes/v6/acuerdos/rutas';
 import { rutaCompartido } from '../componentes/v6/reparto/rutas';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaLarga } from '../utilidades/fechas';
@@ -19,10 +20,21 @@ export type ClaveTarea =
   | 'desacuerdos'
   | 'reclamos'
   | 'partes'
-  | 'servicios';
+  | 'servicios'
+  | 'cuotas'
+  | 'acuerdos'
+  | 'cobros';
 
 export interface Tarea {
   clave: ClaveTarea;
+  /** Las que van una por una: a cuál lleva cada una. */
+  id?: string;
+  /** Cómo se dice cuando es lo primero de hoy, con el nombre de esa persona o el lugar. */
+  alFrente?: {
+    contratoId: string;
+    lugar: string;
+    decir: (quien: string) => { titulo: string; bajada?: string };
+  };
   titulo: string;
   detalle: string | null;
   /** «Hay 2 urgentes» (solo arreglos). */
@@ -37,6 +49,9 @@ const ORDEN: readonly ClaveTarea[] = [
   'reclamos',
   'partes',
   'servicios',
+  'cuotas',
+  'acuerdos',
+  'cobros',
   'cobrar',
   'solicitudes',
   'terminaciones',
@@ -147,6 +162,86 @@ function porResponder(p: PanelArrendador['pendientes']): Tarea[] {
   ];
 }
 
+type DelContrato = { contrato_id: string; unidad: string };
+const alFrente = (
+  x: DelContrato,
+  decir: NonNullable<Tarea['alFrente']>['decir'],
+): NonNullable<Tarea['alFrente']> => ({ contratoId: x.contrato_id, lugar: x.unidad, decir });
+
+/** Una por contrato: la más vieja es la que se paga primero. */
+function cuotasVencidas(lista: PanelArrendador['pendientes']['cuotas_vencidas']): Tarea[] {
+  const porContrato = new Map<string, NonNullable<typeof lista>['elementos']>();
+  for (const c of lista?.elementos ?? []) {
+    porContrato.set(c.contrato_id, [...(porContrato.get(c.contrato_id) ?? []), c]);
+  }
+  return [...porContrato.values()].map((suyas) => {
+    const primera = suyas.reduce((a, b) => (b.numero < a.numero ? b : a));
+    const n = suyas.length;
+    const falta = `Faltan ${centavosAPesosTexto(primera.falta_centavos)}`;
+    return {
+      clave: 'cuotas',
+      id: primera.contrato_id,
+      titulo: `Cobrar ${n === 1 ? `la cuota ${primera.numero}` : `${n} cuotas`}, ${primera.unidad}`,
+      detalle: n === 1 ? falta : `De la cuota ${primera.numero} faltan ${centavosAPesosTexto(primera.falta_centavos)}`,
+      urgentes: null,
+      destino: rutaCobrar(primera.contrato_id),
+      alFrente: alFrente(primera, (quien) =>
+        n === 1
+          ? {
+              titulo: `La cuota ${primera.numero} de ${quien} está vencida`,
+              bajada: `${falta}. Era hasta el ${formatearFechaLarga(primera.vence)}`,
+            }
+          : { titulo: `${quien} tiene ${n} cuotas vencidas`, bajada: `Empieza por la ${primera.numero}` },
+      ),
+    };
+  });
+}
+
+const acuerdosPorResponder = (lista: PanelArrendador['pendientes']['acuerdos_por_responder']): Tarea[] =>
+  (lista?.elementos ?? []).map((a) => {
+    const terminar = a.que === 'TERMINAR';
+    return {
+      clave: 'acuerdos',
+      id: a.acuerdo_id,
+      titulo: `${terminar ? 'Terminar un acuerdo' : 'Un acuerdo de pago'}, ${a.unidad}`,
+      detalle: 'Espera tu respuesta',
+      urgentes: null,
+      destino: rutaAcuerdo({ rol: 'arrendador', contratoId: a.contrato_id }, a.acuerdo_id),
+      alFrente: alFrente(a, (quien) => ({
+        titulo: terminar
+          ? `${quien} quiere terminar el acuerdo`
+          : `${quien} te propuso un acuerdo de pago`,
+        bajada: 'Espera tu respuesta',
+      })),
+    };
+  });
+
+const cobrosPorResponder = (lista: PanelArrendador['pendientes']['cobros_por_responder']): Tarea[] =>
+  (lista?.elementos ?? []).map((c) => {
+    const valor = centavosAPesosTexto(c.valor_centavos);
+    const quitar = c.que === 'QUITAR_DESCUENTO';
+    const paga = c.sentido === 'LO_PAGA_EL_INQUILINO';
+    return {
+      clave: 'cobros',
+      id: c.cobro_id,
+      titulo: `${quitar ? 'Quitar un descuento' : paga ? 'Quién paga un arreglo' : 'Un descuento'}, ${c.unidad}`,
+      detalle: `${valor}. Espera tu respuesta`,
+      urgentes: null,
+      destino: {
+        pathname: '/mantenimiento/[id]/cobro',
+        params: { id: c.solicitud_id, cobroId: c.cobro_id },
+      } as unknown as Href,
+      alFrente: alFrente(c, (quien) => ({
+        titulo: quitar
+          ? `${quien} pide quitar un descuento`
+          : paga
+            ? `${quien} propone pagar un arreglo`
+            : `${quien} te pide un descuento`,
+        bajada: `${valor}, por un arreglo`,
+      })),
+    };
+  });
+
 /**
  * Solo las tareas con cantidad mayor que 0, en el orden del diseño. `enDecidir`: los contratos que ya salen en «Decidir
  * si siguen»; no se repiten en «terminan pronto».
@@ -166,7 +261,12 @@ export function colaDeTareas(
       destino: m.destino,
     };
   });
-  tareas.push(...porResponder(pendientes));
+  tareas.push(
+    ...porResponder(pendientes),
+    ...cuotasVencidas(pendientes.cuotas_vencidas),
+    ...acuerdosPorResponder(pendientes.acuerdos_por_responder),
+    ...cobrosPorResponder(pendientes.cobros_por_responder),
+  );
   const decidir = pendientes.contratos_por_decidir;
   if (decidir && decidir.cantidad > 0) {
     tareas.push({

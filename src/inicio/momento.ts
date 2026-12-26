@@ -37,6 +37,9 @@ export const ESCENA_DE_TAREA: Record<ClaveTarea, NombreEscena> = {
   reclamos: 'servicios',
   partes: 'servicios',
   servicios: 'servicios',
+  cuotas: 'cobrar',
+  acuerdos: 'decidir',
+  cobros: 'arreglo',
   cobrar: 'cobrar',
   solicitudes: 'arreglo',
   terminaciones: 'salida',
@@ -51,6 +54,9 @@ const BOTON: Record<ClaveTarea, string> = {
   reclamos: 'Responder',
   partes: 'Ver si llegó',
   servicios: 'Confirmar',
+  cuotas: 'Cobrar',
+  acuerdos: 'Responder',
+  cobros: 'Responder',
   cobrar: 'Ver a quién cobrar',
   solicitudes: 'Ver los arreglos',
   terminaciones: 'Responder',
@@ -142,6 +148,14 @@ export function momentoDe(
         `${quien(uno.contrato_id, uno.unidad)} dice que pagó ${textoServicio(uno.servicio).con}`,
         suma(uno.valor_centavos, uno.mes),
       );
+    }
+    case 'cuotas':
+    case 'acuerdos':
+    case 'cobros': {
+      const { alFrente } = tarea;
+      if (!alFrente) return con(tarea.titulo, tarea.detalle ?? undefined);
+      const { titulo, bajada } = alFrente.decir(quien(alFrente.contratoId, alFrente.lugar));
+      return con(titulo, bajada);
     }
     case 'cobrar': {
       const n = panel.mora.contratos;
