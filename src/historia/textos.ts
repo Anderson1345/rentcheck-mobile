@@ -185,7 +185,7 @@ export function destinoDeEntrada(
     case 'CIERRE':
       return mes ? contrato('/mes/[periodo]', { periodo: mes }) : null;
     case 'PAPELES':
-      return suyo ? contrato('/papeles') : contrato();
+      return contrato('/cartas');
     case 'PAZ':
       return contrato('/paz-y-salvo');
     case 'ENLACES':

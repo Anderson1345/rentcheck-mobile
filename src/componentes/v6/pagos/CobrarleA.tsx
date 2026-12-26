@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { horaDeCierre, puedeContactar, TEXTO_FUERA_DE_HORARIO } from '../../../cobro/horario';
-import { type Moroso, useRecordatorioMoroso } from '../../../cobro/useRecordatorio';
+import type { MedioAvisoCobro } from '../../../api/papeles';
+import { type Moroso, useAnotarAviso, useRecordatorioMoroso } from '../../../cobro/useRecordatorio';
 import type { CuotaPorCobrar } from '../../../cobro/whatsapp';
+import { useAvisosCobro } from '../../../consultas/papeles';
 import { mesesVencidos } from '../../../inicio/cobrar';
 import { primerNombre } from '../../../pagos/presentacion';
 import { textoDias } from '../../../panel/presentacion';
@@ -72,7 +74,18 @@ export function CobrarleA({
   refrescando,
   onRefrescar,
 }: Props) {
-  const recordatorio = useRecordatorioMoroso(m, { ahora, cuota, onAbriendo, onNoAbrio });
+  const anotar = useAnotarAviso();
+  const abiertos = useAvisosCobro(m.contrato_id).data?.ultimos.reduce<Partial<Record<MedioAvisoCobro, boolean>>>(
+    (hoy, a) => ({ ...hoy, [a.medio]: a.hoy }),
+    {},
+  );
+  const recordatorio = useRecordatorioMoroso(m, {
+    ahora,
+    cuota,
+    onAbriendo,
+    onNoAbrio,
+    abiertoHoy: abiertos?.WHATSAPP,
+  });
   const { motivo, sinNumero } = recordatorio;
   const [falloLlamar, setFalloLlamar] = useState(false);
 
@@ -93,6 +106,7 @@ export function CobrarleA({
     setFalloLlamar(false);
     try {
       await Linking.openURL(`tel:${marcable}`);
+      anotar(m.contrato_id, 'LLAMADA');
     } catch {
       setFalloLlamar(true);
     }
@@ -197,6 +211,9 @@ export function CobrarleA({
       ) : null}
       {motivo === 'ya_enviado' && !abierto ? (
         <AvisoV6 dibujo="chat" titulo={TEXTO_YA_ABIERTO_HOY} texto="Mañana puedes volver a escribir." />
+      ) : null}
+      {abiertos?.LLAMADA ? (
+        <AvisoV6 testID="llamada-hoy" dibujo="celular" titulo="Ya abriste la llamada hoy" />
       ) : null}
       {enHorario ? (
         <AvisoV6

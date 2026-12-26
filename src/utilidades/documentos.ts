@@ -4,7 +4,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 
-import { api } from '../api/cliente';
+import { api, ErrorCancelado, type OpcionesDescargaApi } from '../api/cliente';
 
 export class ErrorDescarga extends Error {
   constructor() {
@@ -69,6 +69,11 @@ export async function compartirTexto(
   }
 }
 
+interface OpcionesConSesion extends OpcionesDescargaApi {
+  mimeType?: string;
+  uti?: string;
+}
+
 /**
  * Lo mismo con un PDF que se pide con el token (la historia, el cierre, la hoja para la empresa). Lo que
  * responda el servidor (todavía no se puede, no hay conexión) llega tal cual, para decirlo con palabras.
@@ -77,16 +82,19 @@ export async function descargarConSesionYCompartir(
   ruta: string,
   nombreArchivo: string,
   titulo: string,
+  { mimeType = 'application/pdf', uti = 'com.adobe.pdf', ...opciones }: OpcionesConSesion = {},
 ): Promise<void> {
   const destino = `${FileSystem.cacheDirectory}${nombreArchivo}`;
   try {
-    const uri = await api.descargar(ruta, destino);
+    const uri = await api.descargar(ruta, destino, ...(Object.keys(opciones).length > 0 ? [opciones] : []));
+    // Se canceló justo al llegar: no se abre nada.
+    if (opciones.senal?.aborted) throw new ErrorCancelado();
     try {
       if (!(await Sharing.isAvailableAsync())) throw new ErrorDescarga();
       await Sharing.shareAsync(uri, {
-        mimeType: 'application/pdf',
+        mimeType,
         dialogTitle: titulo,
-        UTI: 'com.adobe.pdf',
+        UTI: uti,
       });
     } catch {
       throw new ErrorDescarga();

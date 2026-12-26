@@ -1,6 +1,6 @@
 // Los paz y salvo de un contrato (N1-A): la lista con enviar y comprobar, que comparten el arrendador (contrato,
 // paz-y-salvo, donde también se crean) y el inquilino (solo lectura). La fecha de corte es un día calendario.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
 import type { PazYSalvo, PazYSalvoVista } from '../../api/recibos';
@@ -19,7 +19,9 @@ const nombreArchivoPazYSalvo = (etiqueta: string) => `paz-y-salvo-${etiqueta}.pd
 function FilaPazYSalvo({
   doc,
   obtener,
+  children,
 }: {
+  children?: ReactNode;
   doc: PazYSalvoVista;
   /** Vuelve a pedir el documento (la URL firmada caduca): se usa justo antes de descargar. */
   obtener: (documentoId: string) => Promise<PazYSalvo>;
@@ -64,6 +66,7 @@ function FilaPazYSalvo({
           },
         ]}
       />
+      {children}
       {descarga.mensaje || fallo ? <Aviso mensaje={descarga.mensaje ?? fallo ?? ''} /> : null}
     </View>
   );
@@ -74,7 +77,10 @@ export function ListaPazYSalvo({
   consulta,
   obtener,
   textoVacio,
+  bajoCada,
 }: {
+  /** Lo que se puede hacer con cada uno (pedir que se anule, responder). */
+  bajoCada?: (doc: PazYSalvoVista) => ReactNode;
   consulta: {
     data: PazYSalvoVista[] | undefined;
     isPending: boolean;
@@ -98,7 +104,9 @@ export function ListaPazYSalvo({
   return (
     <Grupo testID="lista-paz-y-salvo">
       {data.map((doc) => (
-        <FilaPazYSalvo key={doc.id} doc={doc} obtener={obtener} />
+        <FilaPazYSalvo key={doc.id} doc={doc} obtener={obtener}>
+          {bajoCada?.(doc)}
+        </FilaPazYSalvo>
       ))}
     </Grupo>
   );

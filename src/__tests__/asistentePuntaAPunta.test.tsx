@@ -516,7 +516,10 @@ describe('cobros preparados', () => {
     await volverALaApp();
     expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Abierto', 'Sigue', 'Abierto en WhatsApp: 1 de 3']));
     expect(abrirUrl).toHaveBeenCalledTimes(1);
-    expect(enviosAlServidor()).toEqual([]);
+    // Solo queda anotado que se abrió: ni el texto ni que se envió.
+    expect(enviosAlServidor()).toEqual([
+      ['/contratos/c1/avisos-cobro', { medio: 'WHATSAPP' }],
+    ]);
 
     // La misma regla de una vez al día vale en Cobrar.
     await tocar(raiz, 'Ver todos en Pagos');

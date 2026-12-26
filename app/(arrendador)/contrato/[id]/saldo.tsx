@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { ErrorApi } from '@/api/cliente';
 import type { ContratoDetalle } from '@/api/contratos';
 import { resolverSaldoArrendador } from '@/api/existente';
-import { Aviso } from '@/componentes/Aviso';
 import { CampoDinero } from '@/componentes/CampoDinero';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { ErrorDeEnvio } from '@/componentes/v6/ErrorDeEnvio';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
@@ -198,7 +198,7 @@ function HojaCorregir({
           error={error}
           ayuda="Todo lo que era, sin restar los abonos. Si no debía nada, escribe 0."
         />
-        {envio.error ? <Aviso mensaje={envio.error} /> : null}
+        <ErrorDeEnvio envio={envio} rol="arrendador" contratoId={contratoId} />
         <Boton
           testID="confirmar-corregir-saldo"
           titulo="Guardar"

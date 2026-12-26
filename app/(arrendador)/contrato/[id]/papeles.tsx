@@ -51,12 +51,24 @@ function Papeles({ contrato: c }: { contrato: ContratoDetalle }) {
             dibujo: 'medalla',
             onPress: () => abrir('paz-y-salvo'),
           },
+          c.estado !== 'CANCELADO' && {
+            clave: 'expediente',
+            titulo: 'Todo en un PDF',
+            dibujo: 'carpeta',
+            onPress: () => abrir('expediente'),
+          },
           esPlantillaVivienda(c.tipo_plantilla) && {
             clave: 'empresa',
             titulo: 'Hoja para la empresa',
             dibujo: 'factura',
             accessibilityLabel: 'Hoja para la empresa de servicios',
             onPress: () => abrir('hoja-empresa'),
+          },
+          c.estado !== 'CANCELADO' && {
+            clave: 'cartas',
+            titulo: 'Cartas guardadas',
+            dibujo: 'sobre',
+            onPress: () => abrir('cartas'),
           },
         ]}
       />

@@ -21,6 +21,7 @@ import { CampoTexto } from '../../CampoTexto';
 import { SelectorComprobante } from '../../pagos/SelectorComprobante';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
+import { ErrorDeEnvio } from '../ErrorDeEnvio';
 import { PieDecision } from '../contratos/PieDecision';
 import { EstadoVacio } from '../EstadoVacio';
 import { GrupoCampos } from '../Formulario';
@@ -210,7 +211,7 @@ export function AnularRecibo({
       }
       pie={
         <>
-          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          <ErrorDeEnvio envio={envio} rol={rol} contratoId={contratoId} />
           <PieDecision
             marcada={entiendo}
             onMarcar={setEntiendo}

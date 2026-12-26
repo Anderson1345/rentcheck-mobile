@@ -7,6 +7,8 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { Apoyo } from '@/componentes/v6/Textos';
+import { useNombreDeQuienArrienda } from '@/componentes/v6/arreglos/CargaArreglo';
+import { AnulacionDeQuienVive } from '@/componentes/v6/papeles/AnularPaz';
 import { useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
 import { usePazYSalvoInquilino } from '@/consultas/recibos';
 
@@ -15,6 +17,7 @@ export default function PazYSalvoDelInquilino() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const volver = useVolver('/mi-panel');
   const consulta = usePazYSalvoInquilino(id);
+  const otra = useNombreDeQuienArrienda(id);
   const noEncontrado = useRefrescarSiNoEncontrado(consulta.error);
   return (
     <Pantalla
@@ -35,6 +38,9 @@ export default function PazYSalvoDelInquilino() {
           <ListaPazYSalvo
             consulta={consulta}
             obtener={(documentoId) => obtenerPazYSalvoInquilino(id, documentoId)}
+            bajoCada={(documento) => (
+              <AnulacionDeQuienVive contratoId={id} otra={otra} documento={documento} />
+            )}
             textoVacio="Tu arrendador puede crearte uno cuando estés al día."
           />
           <Apoyo>No cubre servicios públicos, administración, daños ni depósito.</Apoyo>

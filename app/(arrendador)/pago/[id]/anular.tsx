@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { ErrorApi } from '@/api/cliente';
 import { anularPago, type MotivoAnulacionPago, type PagoRespuesta } from '@/api/pagos';
-import { Aviso } from '@/componentes/Aviso';
+import { ErrorDeEnvio } from '@/componentes/v6/ErrorDeEnvio';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Boton } from '@/componentes/v6/Boton';
@@ -112,7 +112,7 @@ function Formulario({
       }
       pie={
         <>
-          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          <ErrorDeEnvio envio={envio} rol="arrendador" contratoId={pago.contrato_id} />
           <PieDecision
             marcada={entiendo}
             onMarcar={setEntiendo}

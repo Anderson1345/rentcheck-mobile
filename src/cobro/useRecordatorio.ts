@@ -1,11 +1,28 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 
+import { anotarAvisoCobro, type MedioAvisoCobro } from '../api/papeles';
 import type { PanelArrendador } from '../api/panel';
+import { claveAvisosCobro } from '../consultas/papeles';
 import { hoyBogota } from '../utilidades/fechas';
 import { fechaLimiteDeMora, motivoBloqueo } from './recordatorio';
 import { guardarRecordatorio, leerRecordatorio, suscribirRecordatorios } from './registro';
 import { type CuotaPorCobrar, type DatosRecordatorio, mensajeRecordatorio, numeroWhatsApp, urlWhatsApp } from './whatsapp';
+
+/** Deja anotado que se abrió el mensaje o la llamada. No espera ni frena nada: si falla, se cobra igual. */
+export function useAnotarAviso() {
+  const cliente = useQueryClient();
+  return (contratoId: string, medio: MedioAvisoCobro) =>
+    void (async () => {
+      try {
+        await anotarAvisoCobro(contratoId, medio);
+        await cliente.invalidateQueries({ queryKey: claveAvisosCobro(contratoId) });
+      } catch {
+        // Es solo un registro: no se le dice a la persona.
+      }
+    })();
+}
 
 export type Moroso = PanelArrendador['morosos'][number];
 
@@ -18,6 +35,8 @@ interface Opciones {
   ahora: Date;
   onAbriendo?: () => void;
   onNoAbrio?: () => void;
+  /** Ya se abrió hoy desde otro teléfono, según el servidor. Este también lo recuerda por su cuenta. */
+  abiertoHoy?: boolean;
 }
 
 /**
@@ -25,7 +44,8 @@ interface Opciones {
  * válido, horario de la Ley 2300, una vez al día por contrato (registro de cortesía en este teléfono) y sin
  * doble toque. Solo abre WhatsApp con el mensaje escrito: la persona termina el envío allá.
  */
-export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo, onNoAbrio }: Opciones) {
+export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo, onNoAbrio, abiertoHoy = false }: Opciones) {
+  const anotar = useAnotarAviso();
   // undefined: todavía leyendo el registro del día; null: nunca.
   const [ultimo, setUltimo] = useState<string | null | undefined>(undefined);
   const [fallo, setFallo] = useState(false);
@@ -47,14 +67,14 @@ export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo
   }, [contratoId]);
 
   const numero = numeroWhatsApp(telefono);
-  const motivo = motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoyBogota(ahora), ahora });
+  const motivo = motivoBloqueo({ numero, yaEnviadoHoy: abiertoHoy || ultimo === hoyBogota(ahora), ahora });
 
   async function escribir() {
     if (enCurso.current || ultimo === undefined || numero === null) return;
     const instante = new Date();
     const hoy = hoyBogota(instante);
     // Se revisa otra vez al tocar: el horario o el día pudieron cambiar desde el último pintado.
-    if (motivoBloqueo({ numero, yaEnviadoHoy: ultimo === hoy, ahora: instante }) !== null) return;
+    if (motivoBloqueo({ numero, yaEnviadoHoy: abiertoHoy || ultimo === hoy, ahora: instante }) !== null) return;
     const mensaje = mensajeRecordatorio(datos(hoy));
     enCurso.current = true;
     setFallo(false);
@@ -63,6 +83,7 @@ export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo
       await Linking.openURL(urlWhatsApp(numero, mensaje));
       await guardarRecordatorio(contratoId, hoy);
       setUltimo(hoy);
+      anotar(contratoId, 'WHATSAPP');
     } catch {
       onNoAbrio?.();
       setFallo(true);
@@ -92,7 +113,7 @@ export function useRecordatorioMoroso(
   {
     cuota = null,
     ...resto
-  }: Pick<Opciones, 'ahora' | 'onAbriendo' | 'onNoAbrio'> & { cuota?: CuotaPorCobrar | null },
+  }: Pick<Opciones, 'ahora' | 'onAbriendo' | 'onNoAbrio' | 'abiertoHoy'> & { cuota?: CuotaPorCobrar | null },
 ) {
   return useRecordatorio({
     ...resto,

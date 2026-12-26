@@ -11,6 +11,7 @@ import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { AnulacionDeQuienArrienda } from '@/componentes/v6/papeles/AnularPaz';
 import { useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useEmitirPazYSalvo, usePazYSalvo } from '@/consultas/recibos';
@@ -140,6 +141,9 @@ function PazYSalvo({ contrato: c }: { contrato: ContratoDetalle }) {
         <ListaPazYSalvo
           consulta={lista}
           obtener={(documentoId) => obtenerPazYSalvo(c.id, documentoId)}
+          bajoCada={(documento) => (
+            <AnulacionDeQuienArrienda contratoId={c.id} otra={nombre} documento={documento} />
+          )}
         />
       </Grupo>
       <Grupo>

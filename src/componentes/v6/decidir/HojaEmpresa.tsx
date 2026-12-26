@@ -1,18 +1,23 @@
 // La hoja con los datos del arriendo para la empresa de servicios (v6, pantalla 170), solo de vivienda. No reemplaza
 // el formato de la empresa: se dice antes de bajarla.
+import { useRouter } from 'expo-router';
+
 import type { ContratoDetalle } from '../../../api/contratos';
 import { rutaHojaEmpresaPdf } from '../../../api/historia';
 import { esPlantillaVivienda } from '../../../contratos/plantilla';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { useVolver } from '../../navegacion/useVolver';
+import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { DescargarPdf } from '../DescargarPdf';
 import { EstadoVacio } from '../EstadoVacio';
 import { AvisoV6, Dato, Pasos } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
+import { rutaArriendo } from '../servicios/ConArriendo';
 import { Apoyo, Seccion } from '../Textos';
 
 export function HojaEmpresa({ contrato: c }: { contrato: ContratoDetalle }) {
+  const router = useRouter();
   const volver = useVolver({ pathname: '/contrato/[id]', params: { id: c.id } });
   if (!esPlantillaVivienda(c.tipo_plantilla)) {
     return (
@@ -52,6 +57,19 @@ export function HojaEmpresa({ contrato: c }: { contrato: ContratoDetalle }) {
             },
             { dibujo: 'carpeta', cuando: '3. Al final', que: 'Guardas la respuesta que te den' },
           ]}
+        />
+        <Boton
+          testID="guardar-respuesta"
+          variante="secundario"
+          icono="camara"
+          titulo="Guardar la respuesta"
+          onPress={() =>
+            router.push(
+              rutaArriendo({ rol: 'arrendador', contratoId: c.id }, 'guardar-carta', {
+                tipo: 'RESPUESTA_EMPRESA',
+              }),
+            )
+          }
         />
       </Grupo>
       <Grupo>

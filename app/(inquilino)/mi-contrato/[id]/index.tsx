@@ -5,6 +5,8 @@ import type { ContratoInquilinoDetalle } from '@/api/inquilino';
 import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { rutaArriendo } from '@/componentes/v6/servicios/ConArriendo';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraLugar, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Contacto } from '@/componentes/v6/Contacto';
@@ -42,6 +44,7 @@ export default function MiContrato() {
   const { lista } = useContratoSeleccionado();
   const resumen = lista.data?.find((c) => c.id === id) ?? null;
   const [refrescando, setRefrescando] = useState(false);
+  const router = useRouter();
 
   async function arrastrar() {
     setRefrescando(true);
@@ -98,6 +101,18 @@ export default function MiContrato() {
         <Cuerpo>Está guardado y ya no cambia. Sus documentos siguen aquí.</Cuerpo>
       ) : null}
       <LoQueTiene contrato={contrato} />
+      <Grupo testID="papeles">
+        <Enlace
+          testID="todo-en-un-pdf"
+          titulo="Todo en un PDF"
+          onPress={() => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'expediente'))}
+        />
+        <Enlace
+          testID="cartas-guardadas"
+          titulo="Cartas guardadas"
+          onPress={() => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'cartas'))}
+        />
+      </Grupo>
       {/* Con el contrato activo, quien arrienda está en el Inicio. */}
       {arrendador && contrato.estado !== 'ACTIVO' ? (
         <Grupo testID="tu-arrendador">

@@ -9,6 +9,7 @@ import { useEnvio } from '../../../consultas/useEnvio';
 import { cuentasDesde, type DesdeCuando, opcionesDesde } from '../../../existente/reglas';
 import { mesDelPeriodo, primerNombre } from '../../../pagos/presentacion';
 import { hoyBogota } from '../../../utilidades/fechas';
+import { ErrorDeEnvio } from '../ErrorDeEnvio';
 import { Formulario } from '../Formulario';
 import { OpcionConCirculo } from '../Opciones';
 import { Grupo } from '../Pantalla';
@@ -59,7 +60,7 @@ export function CorregirSaldo({
       respaldo="/contratos-arrendador"
       accion={{ titulo: 'Guardar', onPress: guardar }}
       enviando={envio.enviando}
-      error={envio.error}
+      sobreElBoton={<ErrorDeEnvio envio={envio} rol="arrendador" contratoId={contrato.id} />}
     >
       {actual ? (
         <Grupo>

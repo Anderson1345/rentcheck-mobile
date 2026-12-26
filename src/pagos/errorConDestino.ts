@@ -46,6 +46,13 @@ export function destinoDeError(
           }),
         };
   }
+  // Un recibo que se reparte es de varios arriendos: no se sabe cuál.
+  if (contratoId && esCodigo(error, 'SALDO_CUBIERTO_POR_PAZ_Y_SALVO', 'FACTURA_CUBIERTA_POR_PAZ_Y_SALVO')) {
+    // Lo pide quien arrienda; quien vive ahí solo lo puede mirar.
+    return rol === 'arrendador'
+      ? { titulo: 'Pedir que se anule el paz y salvo', ruta: h('/contrato/[id]/paz-y-salvo', { id: contratoId }) }
+      : { titulo: 'Ver el paz y salvo', ruta: h('/mi-contrato/[id]/paz-y-salvo', { id: contratoId }) };
+  }
   if (rol === 'arrendador' && esCodigo(error, 'INQUILINO_SIN_CUENTA')) {
     return { titulo: 'Darle su código', ruta: h('/contrato/[id]/acceso', { id: contratoId }) };
   }

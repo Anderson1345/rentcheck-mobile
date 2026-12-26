@@ -22,6 +22,8 @@ export const TIMEOUT_PETICION_MS = 20_000;
 export const TIMEOUT_SUBIDA_MS = 60_000;
 /** Un video (hasta 20 MB) por una red móvil lenta: 180 s. Solo lo pide quien sube un video. */
 export const TIMEOUT_SUBIDA_VIDEO_MS = 180_000;
+/** El expediente trae fotos y papeles de todo el arriendo: el servidor lo arma al pedirlo. */
+export const TIMEOUT_EXPEDIENTE_MS = 180_000;
 /** Peticiones a la vez; las demás hacen fila. Las subidas no cuentan. */
 export const MAXIMO_A_LA_VEZ = 6;
 /** Veces que se vuelve a enviar lo mismo si el servidor va y viene: no se le insiste a uno que se está cayendo. */
@@ -215,8 +217,38 @@ const infoNativa: InfoArchivoImpl = async (uri) => {
 export type DescargarImpl = (
   url: string,
   destino: string,
-  opciones: { headers: Record<string, string> },
+  opciones: { headers: Record<string, string>; senal?: AbortSignal },
 ) => Promise<{ status: number; uri: string }>;
+
+/** Opciones de una descarga. Sin ninguna: un PDF, 60 s y se puede repetir sola si el servidor estaba dormido. */
+export interface OpcionesDescargaApi {
+  tiempo?: number;
+  /** Para que la persona la cancele: corta la descarga y lanza ErrorCancelado. */
+  senal?: AbortSignal;
+  /** Cada pedido cuenta para un límite: no se repite sola si no se sabe si llegó. */
+  unaVez?: boolean;
+  /** El tipo de archivo, si no es un PDF. */
+  acepta?: string;
+}
+
+/** Con señal, la descarga del teléfono se puede cortar. */
+async function descargarDelTelefono(
+  url: string,
+  destino: string,
+  { headers, senal }: { headers: Record<string, string>; senal?: AbortSignal },
+): Promise<{ status: number; uri: string }> {
+  if (!senal) return FileSystem.downloadAsync(url, destino, { headers });
+  const tarea = FileSystem.createDownloadResumable(url, destino, { headers });
+  const cortar = () => void tarea.cancelAsync().catch(() => undefined);
+  senal.addEventListener('abort', cortar);
+  try {
+    const bajado = await tarea.downloadAsync();
+    if (!bajado) throw new ErrorCancelado();
+    return bajado;
+  } finally {
+    senal.removeEventListener('abort', cortar);
+  }
+}
 
 export interface OpcionesCliente {
   /** Por defecto, EXPO_PUBLIC_API_URL. */
@@ -314,7 +346,7 @@ export interface ClienteApi {
    * Baja a `destino` un archivo que se pide con el token (los PDF sin URL firmada). Devuelve la uri local;
    * un error del servidor llega como ErrorApi, igual que en las demás peticiones.
    */
-  descargar(ruta: string, destino: string): Promise<string>;
+  descargar(ruta: string, destino: string, opciones?: OpcionesDescargaApi): Promise<string>;
   /** Pregunta si el servidor está despierto, si no se sabe. Al abrir la app, antes de pedir nada. */
   despertar(): Promise<void>;
 }
@@ -365,7 +397,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
   const subirImpl = opciones.subirImpl ?? subirNativo;
   const infoImpl = opciones.infoImpl ?? infoNativa;
   const descargarImpl =
-    opciones.descargarImpl ?? ((url, destino, o) => FileSystem.downloadAsync(url, destino, o));
+    opciones.descargarImpl ?? descargarDelTelefono;
   const alRecibir401 =
     opciones.alRecibir401 ?? ((tokenEnviado: string) => manejador401(tokenEnviado));
   /** Lo último que dijo el borde, para el detalle técnico. */
@@ -722,25 +754,41 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     return contenido as T;
   }
 
-  function descargar(ruta: string, destino: string): Promise<string> {
-    return conServidor({ lectura: true, conTurno: true }, (token) => bajar(ruta, destino, token));
+  function descargar(
+    ruta: string,
+    destino: string,
+    opciones: OpcionesDescargaApi = {},
+  ): Promise<string> {
+    const { senal, unaVez = false } = opciones;
+    return conServidor({ lectura: !unaVez, conTurno: true, senal }, (token) =>
+      bajar(ruta, destino, token, opciones),
+    );
   }
 
-  async function bajar(ruta: string, destino: string, token: string | null): Promise<string> {
-    const headers: Record<string, string> = { Accept: 'application/pdf' };
+  async function bajar(
+    ruta: string,
+    destino: string,
+    token: string | null,
+    { senal, tiempo = TIMEOUT_SUBIDA_MS, acepta = 'application/pdf' }: OpcionesDescargaApi,
+  ): Promise<string> {
+    if (senal?.aborted) throw new ErrorCancelado();
+    const headers: Record<string, string> = { Accept: acepta };
     if (token) headers.Authorization = `Bearer ${token}`;
     let temporizador: ReturnType<typeof setTimeout> | undefined;
     const vencimiento = new Promise<never>((_resolver, rechazar) => {
-      temporizador = setTimeout(() => rechazar(new ErrorTimeout()), TIMEOUT_SUBIDA_MS);
+      temporizador = setTimeout(() => rechazar(new ErrorTimeout()), tiempo);
     });
     let bajado: { status: number; uri: string };
     try {
       bajado = await Promise.race([
-        descargarImpl(`${urlBase()}${ruta}`, destino, { headers }),
+        oCancelar(
+          descargarImpl(`${urlBase()}${ruta}`, destino, { headers, ...(senal ? { senal } : {}) }),
+          senal,
+        ),
         vencimiento,
       ]);
     } catch (causa) {
-      if (causa instanceof ErrorTimeout) throw causa;
+      if (causa instanceof ErrorTimeout || causa instanceof ErrorCancelado) throw causa;
       throw new ErrorSinConexion(causa);
     } finally {
       clearTimeout(temporizador);

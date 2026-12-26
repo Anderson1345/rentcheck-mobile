@@ -11,7 +11,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - [x] B3 · Un arreglo, quien vive ahí, y quién paga
 - [x] B4 · Entrega aceptada
 - [x] B5 · Acuerdo de pago
-- [ ] B6 · Papeles y expediente
+- [x] B6 · Papeles y expediente
 - [ ] B7 · «Mi arriendo»
 - [ ] B8 · Tomar una invitación
 - [ ] B9 · Unir y comprobar
@@ -47,6 +47,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B3 cerrada: 212 suites, 4633 pruebas, tsc y lint en 0. Rutas nuevas: `/solicitud/[id]/{agregar,sigue,descuento,cobro}`, `/contrato/[id]/otros-cobros` y `/mi-contrato/[id]/otros-cobros`.
 - B4 cerrada en el segundo commit: el primero (15e9bcf) subió con 1 prueba en rojo por un descuido mío (la puerta de «Fotos de entrega» de quien vive ahí); se corrigió enseguida. Rutas nuevas: `/contrato/[id]/{entrega,acta,comparar}` y `/mi-contrato/[id]/{acta,comparar}`.
 - B5 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/contrato/[id]/{acuerdo,proponer-acuerdo}` y `/mi-contrato/[id]/{acuerdo,proponer-acuerdo}`.
+- B6 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas, en los dos roles: `/{contrato,mi-contrato}/[id]/{expediente,cartas,carta,guardar-carta,anular-paz}`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -75,6 +76,11 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B5, fecha de la primera cuota:** propone dentro de un mes, a la vista y con «Cambiar».
 - **B5, cuota vencida:** «Terminar» explica si queda terminado de una vez o si el otro tiene que aceptar.
 - **B5, Cobrar:** pide los acuerdos de la persona que se está cobrando (una petición) para saber si tiene cuota vencida o si se le puede proponer un acuerdo.
+- **B6, expediente:** espera hasta 180 s y no se repite solo si el servidor no contesta, porque cada pedido cuenta para el límite por hora. Para poder cancelar amplié `api.descargar` en `src/api/cliente.ts`; lo que ya se descargaba sigue igual.
+- **B6, secciones:** todas vienen encendidas (la captura trae apagadas las fotos).
+- **B6, meses:** se escogen con el calendario del teléfono; se dice que cada mes va completo.
+- **B6, avisos de cobro en el asistente:** al abrir WhatsApp desde el chat también queda anotado (solo el medio). Si hoy ya se abrió desde otro teléfono solo se consulta en Cobrar, para no hacer una petición por persona en la lista del chat.
+- **B6, llamadas:** si hoy ya se abrió una, se dice; no se bloquea otra.
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.
@@ -82,7 +88,8 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - `galeriaV6.test.tsx`, `inmuebleCrear.test.tsx`: suman las piezas nuevas y «Apartamento».
 - `ea1Cuenta.test.tsx`: la política de quien arrienda va en la petición del registro; antes se mandaba después de entrar. Sumé el caso de la política que cambió.
 - `unidadesPantallas.test.tsx`: la unidad libre tiene cuarta puerta, «historia».
-- `cobrarArrendador.test.tsx`: al abrir Cobrar se pide, además del Panel, los acuerdos de esa sola persona.
+- `cobrarArrendador.test.tsx`: al abrir Cobrar se piden, además del Panel, los acuerdos y los avisos de cobro de esa sola persona.
+- `asistentePuntaAPunta.test.tsx`: «Escribir» no mandaba nada al servidor; ahora anota que se abrió WhatsApp (B6).
 - `mantenimiento/presentacion.test.ts`: `nombreDeArreglo` recibe el arreglo (con su título), no solo el texto.
 - `ea1Decidir.test.tsx`: el paz y salvo completo manda `juegos_de_llaves`.
 

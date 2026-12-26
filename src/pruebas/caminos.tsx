@@ -19,7 +19,13 @@ const sesionDe = (rol: RolSesion): DatosSesion => ({
 
 export function caminos(rutas: Rutas) {
   let abierta: ReactTestRenderer | null = null;
-  const espera = (ms = 10) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+  const vuelta = (ms: number) =>
+    act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+  /** Una pantalla puede pedir algo cuando le llega lo anterior, y cada paso solo sale al cerrar la vuelta: van varias. */
+  const espera = async (ms = 10) => {
+    await vuelta(ms);
+    for (let i = 0; i < 4; i += 1) await vuelta(2);
+  };
 
   async function cerrar() {
     const anterior = abierta;
