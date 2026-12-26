@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Alerta, RolAlertas } from '@/api/alertas';
@@ -105,6 +105,15 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
   const filtro: Filtro = eleccion ?? (noLeidas > 0 ? 'sinLeer' : 'todas');
   const visibles = filtro === 'sinLeer' ? alertas.filter((a) => !a.leida) : alertas;
 
+  // Los que faltan por leer pueden ser de antes de lo que ya se cargó: se traen, en vez de decir que está al día.
+  const { fetchNextPage, isFetchNextPageError } = feed;
+  const siguenMasAtras =
+    filtro === 'sinLeer' && visibles.length === 0 && noLeidas > 0 && feed.hasNextPage;
+  const traer = siguenMasAtras && !feed.isFetching && !isFetchNextPageError;
+  useEffect(() => {
+    if (traer) void fetchNextPage();
+  }, [traer, fetchNextPage]);
+
   let cuerpo;
   if (feed.data === undefined) {
     cuerpo = feed.isPending ? (
@@ -133,7 +142,9 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
           onCambiar={setEleccion}
         />
         {marcarTodas.isError ? <Aviso mensaje={mensajeDeError(marcarTodas.error)} /> : null}
-        {visibles.length === 0 ? (
+        {siguenMasAtras ? (
+          isFetchNextPageError ? null : <Esqueleto filas={3} />
+        ) : visibles.length === 0 ? (
           <EstadoVacio
             dibujo="medalla"
             titulo="Estás al día"
