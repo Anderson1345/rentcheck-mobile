@@ -47,7 +47,7 @@ export const PRESENTACION_ALERTA: Record<TipoAlerta, PresentacionAlerta> = {
   RECLAMO_RESPONDIDO: { dibujo: 'chat', titulo: 'Respondieron tu reclamo' },
   CONTRATO_POR_DECIDIR: { dibujo: 'bandera', titulo: 'Hay un contrato por decidir' },
   ANULACION_PAZ_Y_SALVO_PEDIDA: { dibujo: 'medalla', titulo: 'Quieren anular tu paz y salvo' },
-  ANULACION_PAZ_Y_SALVO_RESPONDIDA: { dibujo: 'medalla', titulo: 'Respondieron la anulación' },
+  ANULACION_PAZ_Y_SALVO_RESPONDIDA: { dibujo: 'medalla', titulo: 'Respondieron por el paz y salvo' },
   ARREGLO_ANOTADO: { dibujo: 'herramientas', titulo: 'Anotaron un arreglo' },
   ARREGLO_VISITA: { dibujo: 'calendario', titulo: 'Hay visita para un arreglo' },
   ARREGLO_SEGUIMIENTO: { dibujo: 'lapiz', titulo: 'Agregaron algo a un arreglo' },

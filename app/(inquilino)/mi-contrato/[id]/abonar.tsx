@@ -272,7 +272,7 @@ function Campos({
 
   function enviar() {
     const nuevos: Errores = {};
-    if (monto === null || monto < 1) nuevos.monto = 'Escribe cuánto abonaste.';
+    if (monto === null || monto < 1) nuevos.monto = 'Escribe cuánto pagaste.';
     else if (monto > cobro.pendiente) nuevos.monto = 'Es más de lo que falta.';
     if (fecha > hoy || fecha < minimo) {
       nuevos.fecha = `Escoge un día entre el ${formatearFechaLarga(minimo)} y hoy.`;
@@ -371,7 +371,7 @@ function Campos({
         </Grupo>
       ) : null}
       <CampoDinero
-        etiqueta="¿Cuánto abonaste?"
+        etiqueta={cobro.concepto === 'SALDO_ANTERIOR' ? '¿Cuánto abonaste?' : '¿Cuánto pagaste?'}
         valorCentavos={monto}
         onCambio={(valor) => {
           setMonto(valor);

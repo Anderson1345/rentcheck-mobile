@@ -53,7 +53,8 @@ export function FotosPorZona({
               alFallarUrl={onRenovar}
               ampliable
             />
-            <Text style={estilos.fecha}>{formatearFechaCorta(foto.creado_en)}</Text>
+            {/* Más grande no cabe debajo de la foto y se partiría en dos. */}
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={estilos.fecha}>{formatearFechaCorta(foto.creado_en)}</Text>
             {onQuitar ? (
               <Enlace
                 alInicio

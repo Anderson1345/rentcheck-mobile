@@ -289,7 +289,7 @@ export const MENSAJES_ERROR: Record<string, string> = {
   DEMASIADOS_EXPEDIENTES: 'Ya pediste varios en esta hora. Inténtalo más tarde.',
   PAGO_NO_ANULADO: 'Ese pago no está anulado: su recibo es el de siempre.',
   ANULACION_YA_PEDIDA: 'Ya pediste anularlo. Falta que responda.',
-  SIN_ANULACION_PEDIDA: 'Ya no hay una anulación por responder. Mira cómo quedó.',
+  SIN_ANULACION_PEDIDA: 'Ya no hay nada por responder. Mira cómo quedó.',
   PAZ_Y_SALVO_ANULADO: 'Ese paz y salvo ya está anulado.',
   SALDO_CUBIERTO_POR_PAZ_Y_SALVO:
     'Un paz y salvo vigente dice que no debe nada de antes. Para cambiarlo hay que anularlo primero.',

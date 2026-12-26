@@ -17,7 +17,9 @@ import { Puertas } from '../Puertas';
 export function CuentaInquilino() {
   const router = useRouter();
   const { usuario, cerrarSesion } = useSesion();
-  const { limpiar } = useContratoSeleccionado();
+  const { limpiar, lista } = useContratoSeleccionado();
+  // Sin contrato, lo primero es entrar a uno o llevarlo por su cuenta.
+  const sinContrato = lista.data !== undefined && lista.data.length === 0;
   const { data: perfil } = usePerfilInquilino();
   const abrir = (ruta: string) => () => router.push(ruta as Href);
 
@@ -37,19 +39,33 @@ export function CuentaInquilino() {
       <Puertas
         testID="grupo-cuenta"
         puertas={[
+          ...(sinContrato
+            ? ([
+                { clave: 'codigo', dibujo: 'llave', titulo: 'Tengo un código', onPress: abrir('/agregar-contrato') },
+                { clave: 'llevar', dibujo: 'cuaderno', titulo: 'Llevar mi arriendo', onPress: abrir('/mis-arriendos') },
+              ] as const)
+            : []),
           { clave: 'perfil', dibujo: 'lapiz', titulo: 'Mi perfil', onPress: abrir('/mi-perfil') },
-          { clave: 'contratos', dibujo: 'contrato', titulo: 'Mis contratos', onPress: abrir('/mis-contratos') },
-          { clave: 'avisos', dibujo: 'campana', titulo: 'Avisos', onPress: abrir('/mis-avisos') },
+          ...(sinContrato
+            ? []
+            : ([
+                { clave: 'contratos', dibujo: 'contrato', titulo: 'Mis contratos', onPress: abrir('/mis-contratos') },
+                { clave: 'avisos', dibujo: 'campana', titulo: 'Avisos', onPress: abrir('/mis-avisos') },
+              ] as const)),
           { clave: 'datos', dibujo: 'candado', titulo: 'Mis datos', onPress: abrir('/mis-datos') },
         ]}
       />
       <Grupo testID="grupo-sesion">
-        {/* Con un contrato, «Mi arriendo» solo se encuentra aquí. */}
-        <Enlace
-          testID="lo-que-llevas"
-          titulo="Lo que llevas tú"
-          onPress={abrir('/mis-arriendos')}
-        />
+        {sinContrato ? (
+          <Enlace testID="avisos" titulo="Avisos" onPress={abrir('/mis-avisos')} />
+        ) : (
+          // Con un contrato, «Mi arriendo» solo se encuentra aquí.
+          <Enlace
+            testID="lo-que-llevas"
+            titulo="Lo que llevas tú"
+            onPress={abrir('/mis-arriendos')}
+          />
+        )}
         <Enlace
           titulo="Cerrar sesión"
           onPress={() => {

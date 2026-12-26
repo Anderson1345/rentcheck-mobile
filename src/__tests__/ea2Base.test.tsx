@@ -149,12 +149,12 @@ describe('quien vive ahí paga aparte', () => {
     const raiz = await abrir({ pathname: '/mi-contrato/[id]/abonar', params: { id: 'c1', cobroId: 'k1' } });
     expect(textos(raiz)).toContain('Arreglo: Humedad en la habitación. Faltan $90.000');
     await tocar(raiz, 'medio-EFECTIVO');
-    await escribirEn(raiz, '¿Cuánto abonaste?', '100000');
+    await escribirEn(raiz, '¿Cuánto pagaste?', '100000');
     await tocar(raiz, 'enviar-abono');
     expect(textos(raiz)).toContain('Es más de lo que falta.');
     expect(servidor.hechas('POST /pagos')).toHaveLength(0);
     servidor.cuando('POST /pagos', pagoEjemplo('p9', { ...deUnArreglo, monto_centavos: 5_000_000 }));
-    await escribirEn(raiz, '¿Cuánto abonaste?', '50000');
+    await escribirEn(raiz, '¿Cuánto pagaste?', '50000');
     await act(async () => {
       const boton = nodo(raiz, 'enviar-abono', 'onPress');
       boton.props.onPress();

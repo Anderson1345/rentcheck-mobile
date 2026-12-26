@@ -272,7 +272,11 @@ function TusPagos({ propuesta: p }: { propuesta: Propuesta }) {
         }))}
       />
       {p.pagos_aceptados.length > 0 ? (
-        <Cuerpo>{`Dice que recibió ${p.pagos_aceptados.length === 1 ? 'el pago' : 'los pagos'} de ${mesesDe(p.pagos_aceptados)}. Quedan con recibo.`}</Cuerpo>
+        <Cuerpo>
+          {p.pagos_aceptados.length === 1
+            ? `Dice que recibió el pago de ${mesesDe(p.pagos_aceptados)}. Queda con recibo.`
+            : `Dice que recibió los pagos de ${mesesDe(p.pagos_aceptados)}. Quedan con recibo.`}
+        </Cuerpo>
       ) : null}
       {p.pagos_no_aceptados.length > 0 ? (
         <AvisoV6
@@ -280,7 +284,7 @@ function TusPagos({ propuesta: p }: { propuesta: Propuesta }) {
           tono="ambar"
           dibujo="alerta"
           titulo={`No marcó ${p.pagos_no_aceptados.length === 1 ? 'el pago' : 'los pagos'} de ${mesesDe(p.pagos_no_aceptados)}`}
-          texto="Si aceptas, no pasan al contrato. Tu anotación se conserva."
+          texto={`Si aceptas, no ${p.pagos_no_aceptados.length === 1 ? 'pasa' : 'pasan'} al contrato. Tu anotación se conserva.`}
         />
       ) : null}
       {p.sin_pagar_centavos > 0 ? (

@@ -1,6 +1,6 @@
 # EA2 — Inventario: dónde quedó cada función
 
-Parte de `EA1C-inventario.md` (códigos A, I, E y S). Comprobado contra el código al cerrar B9: se compararon las pantallas de
+Parte de `EA1C-inventario.md` (códigos A, I, E y S). Comprobado contra el código al cerrar B9 y otra vez al cerrar B10: se compararon las pantallas de
 `app/` con las de `feat/ea1-etapas-1-3`. **Ninguna ruta se borró y ninguna función falta**; solo hay nuevas.
 
 **Atajo:** Inicio → «Busca o pregunta algo» encuentra también todo lo nuevo, sin internet.
@@ -29,6 +29,9 @@ Todo lo que no está en esta tabla sigue igual que en `EA1C-inventario.md`.
 | E-01 a E-07 | Crear cuenta | La política va en la misma petición; la puerta queda para cuentas viejas y versiones nuevas |
 | Enlaces, ficha | Crear | Con su clave: repetir no crea otro |
 | `/contrato/existente` | Registrar uno que ya existe | Igual; su formulario sirve también para tomar una invitación |
+
+Cuenta de quien vive ahí, **sin contrato**: las puertas son Tengo un código, Llevar mi arriendo, Mi perfil y Mis datos; Avisos queda debajo,
+en texto subrayado. Con contrato sigue igual.
 
 ## 2. Lo nuevo de quien arrienda
 
@@ -66,7 +69,7 @@ Todo lo que no está en esta tabla sigue igual que en `EA1C-inventario.md`.
 | Proponer, responder y pagar un acuerdo | Mis pagos; Inicio | `/mi-contrato/[id]/{proponer-acuerdo,acuerdo}` |
 | Todo en un PDF y Cartas guardadas | Contrato, en texto subrayado | `/mi-contrato/[id]/{expediente,cartas,carta,guardar-carta}` |
 | Responder si se anula el paz y salvo | Su paz y salvo; Inicio | `/mi-contrato/[id]/anular-paz` |
-| Llevar mi arriendo sin código | Inicio sin contrato; Cuenta → «Lo que llevas tú» | `/mis-arriendos`, `/mi-arriendo/nuevo` |
+| Llevar mi arriendo sin código | Inicio sin contrato; Cuenta → «Llevar mi arriendo» (con contrato, «Lo que llevas tú») | `/mis-arriendos`, `/mi-arriendo/nuevo` |
 | El mes que toca, los meses y anotar un pago | Inicio, Mis pagos (o «Lo que llevas tú») | `/mi-arriendo/[id]`, `…/{pagos,mes,pago}` |
 | Arreglos y fotos propias | Inicio propio | `/mi-arriendo/[id]/{danos,dano,fotos}` |
 | Corregir, dejar de llevarlo y PDF | Inicio propio, al final | `/mi-arriendo/[id]/editar` |
