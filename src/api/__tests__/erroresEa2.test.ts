@@ -33,13 +33,19 @@ for (const ruta of Object.values(openapi.paths) as Record<string, { responses?: 
     }
   }
 }
-// Los que solo están en el reporte del servidor (docs/encargos/BK2-para-la-app.md).
+// Los que el servidor responde y el OpenAPI no nombra: del reporte (docs/encargos/BK2-para-la-app.md) y de su código (EA2-V).
 const DEL_REPORTE = [
   'MES_EN_ACUERDO',
   'CUOTA_ANTERIOR_PENDIENTE',
   'SUPERA_LA_CUOTA',
   'SALDO_CUBIERTO_POR_PAZ_Y_SALVO',
   'FACTURA_CUBIERTA_POR_PAZ_Y_SALVO',
+  // También es un motivo del paz y salvo, pero al resolver el saldo de antes llega como código.
+  'ACUERDO_VIGENTE',
+  'COBRO_INVALIDO',
+  'COSTO_MENOR_QUE_EL_COBRO',
+  'CUOTA_INVALIDA',
+  'SIN_CUOTA_POR_PAGAR',
 ];
 
 it.each([...[...codigos].filter((c) => !NO_SON_CODIGOS.has(c)), ...DEL_REPORTE])('%s', (codigo) => {

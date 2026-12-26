@@ -250,10 +250,18 @@ export const MENSAJES_ERROR: Record<string, string> = {
   ACUERDO_NO_VIGENTE: 'Ese acuerdo ya no está vigente. Mira cómo quedó.',
   MES_EN_ACUERDO: 'Ese mes se paga con las cuotas del acuerdo. Paga la que toca.',
   CUOTA_ANTERIOR_PENDIENTE: 'Falta una cuota de antes. Paga primero esa.',
+  CUOTA_INVALIDA: 'Esa cuota no se puede pagar así. Mira cómo va el acuerdo.',
+  SIN_CUOTA_POR_PAGAR:
+    'Esa cuota ya se pagó o su acuerdo ya no está vigente. Mira cómo quedó.',
+  ACUERDO_VIGENTE:
+    'El saldo de antes se está pagando en un acuerdo. Primero termínenlo o cámbienlo.',
   SUPERA_LA_CUOTA: 'Es más de lo que falta de la cuota. Escribe lo que falta o menos.',
 
   // Arreglos
   SIN_COBRO_POR_PAGAR: 'Ese cobro ya no está por pagar. Mira cómo quedó.',
+  COBRO_INVALIDO: 'Ese cobro no se puede pagar así. Mira cómo quedó.',
+  COSTO_MENOR_QUE_EL_COBRO:
+    'Ya propusiste cobrar más que ese costo. Retira la propuesta antes de bajarlo.',
   SUPERA_EL_COBRO: 'Es más de lo que falta. Escribe lo que falta o menos.',
   SUPERA_EL_COSTO: 'No puede ser más de lo que costó el arreglo.',
   ARREGLO_SIN_COSTO: 'Primero anota cuánto costó el arreglo.',
