@@ -1,21 +1,19 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { AcuerdoContrato } from '../../../api/existente';
-import { DIAS_DE_PAGO, mesesHastaHoy } from '../../../existente/reglas';
+import { mesesHastaHoy } from '../../../existente/reglas';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { CampoDinero } from '../../CampoDinero';
-import { CampoTexto, EtiquetaCampo } from '../../CampoTexto';
+import { EtiquetaCampo } from '../../CampoTexto';
 import { SelectorFecha } from '../../contratos/SelectorFecha';
 import { Enlace } from '../Acciones';
-import { OpcionConCirculo, Opciones } from '../Opciones';
-import { Grupo } from '../Pantalla';
+import { DiaDePago } from '../DiaDePago';
+import { OpcionConCirculo } from '../Opciones';
 import { RespuestaPuesta } from '../RespuestaPuesta';
-import { Apoyo, Seccion } from '../Textos';
+import { Apoyo } from '../Textos';
 import type { PropsPaso } from './RegistrarArriendo';
 
-const OTRO = 'OTRO';
 const ACUERDOS: Record<AcuerdoContrato, { titulo: string; detalle: string }> = {
   DE_PALABRA: { titulo: 'De palabra', detalle: 'También vale. Lo anotamos así' },
   ESCRITO: { titulo: 'Escrito', detalle: 'Al terminar puedes subir la foto o el PDF' },
@@ -29,8 +27,6 @@ export function PasoCuantoPaga({
   hoy,
   vivienda,
 }: PropsPaso & { vivienda: boolean }) {
-  const conocido = (DIAS_DE_PAGO as readonly string[]).includes(datos.diaPago);
-  const [otroDia, setOtroDia] = useState(datos.diaPago !== '' && !conocido);
   return (
     <>
       <View style={{ gap: 6 }}>
@@ -43,35 +39,12 @@ export function PasoCuantoPaga({
           error={errores.canonCentavos}
         />
       </View>
-      <Grupo>
-        <Seccion>¿Qué día paga?</Seccion>
-        <Opciones
-          testID="dia"
-          accessibilityLabel="Qué día paga"
-          columnas={4}
-          opciones={[
-            ...DIAS_DE_PAGO.map((d) => ({ clave: d as string, etiqueta: d })),
-            { clave: OTRO, etiqueta: 'Otro' },
-          ]}
-          elegida={otroDia ? OTRO : datos.diaPago || null}
-          onElegir={(dia) => {
-            setOtroDia(dia === OTRO);
-            cambiar({ diaPago: dia === OTRO ? '' : dia });
-          }}
-        />
-        {otroDia ? (
-          <CampoTexto
-            etiqueta="Qué día del mes"
-            valor={datos.diaPago}
-            onCambio={(diaPago) => cambiar({ diaPago })}
-            error={errores.diaPago}
-            keyboardType="number-pad"
-            maxLength={2}
-          />
-        ) : errores.diaPago ? (
-          <Aviso mensaje={errores.diaPago} />
-        ) : null}
-      </Grupo>
+      <DiaDePago
+        titulo="¿Qué día paga?"
+        valor={datos.diaPago}
+        onCambio={(diaPago) => cambiar({ diaPago })}
+        error={errores.diaPago}
+      />
       <View>
         <RespuestaPuesta
           testID="puesta-inicio"

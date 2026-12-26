@@ -1,8 +1,12 @@
+import type { ReactNode } from 'react';
+
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { SinContrato, useArrastrarInquilino } from '@/componentes/v6/inquilino/Compartido';
 import { MisPagosContrato } from '@/componentes/v6/inquilino/MisPagosContrato';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { PagosPropios } from '@/componentes/v6/propio/PagosPropios';
+import { PestanaPropia } from '@/componentes/v6/propio/Pestana';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 
@@ -22,7 +26,7 @@ export default function PagosInquilino() {
       />
     );
   }
-  return (
+  const marco = (contenido: ReactNode) => (
     <Pantalla
       enPestana
       refrescando={refrescando}
@@ -30,7 +34,19 @@ export default function PagosInquilino() {
       cabecera={<CabeceraMomento tema="cielo" raiz="Mis pagos" />}
     >
       <AvisoSinConexion hayDatos={false} />
-      <SinContrato />
+      {contenido}
     </Pantalla>
+  );
+  return (
+    <PestanaPropia marco={marco} sin={marco(<SinContrato />)}>
+      {(arriendo) => (
+        <PagosPropios
+          arriendo={arriendo}
+          raiz="Mis pagos"
+          refrescando={refrescando}
+          onRefrescar={onRefrescar}
+        />
+      )}
+    </PestanaPropia>
   );
 }

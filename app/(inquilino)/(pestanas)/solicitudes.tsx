@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { ContratoInquilinoResumen } from '@/api/inquilino';
@@ -5,6 +6,8 @@ import type { SolicitudInquilino } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoEmergencia } from '@/componentes/v6/AvisoEmergencia';
+import { DanosPropios } from '@/componentes/v6/propio/DanosPropios';
+import { PestanaPropia } from '@/componentes/v6/propio/Pestana';
 import { faltaSuRespuesta } from '@/mantenimiento/detalle';
 import { tituloDeArreglo } from '@/mantenimiento/presentacion';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
@@ -41,15 +44,20 @@ export default function SolicitudesInquilino() {
   if (contrato !== null) {
     return <Arreglos key={contrato.id} contrato={contrato} {...arrastre} />;
   }
-  return (
+  const marco = (contenido: ReactNode) => (
     <Pantalla
       enPestana
       {...arrastre}
       cabecera={<CabeceraMomento tema="durazno" raiz="Arreglos" dibujo="herramientas" />}
     >
       <AvisoSinConexion hayDatos={false} />
-      <SinContrato />
+      {contenido}
     </Pantalla>
+  );
+  return (
+    <PestanaPropia marco={marco} sin={marco(<SinContrato />)}>
+      {(arriendo) => <DanosPropios arriendo={arriendo} raiz="Arreglos" {...arrastre} />}
+    </PestanaPropia>
   );
 }
 

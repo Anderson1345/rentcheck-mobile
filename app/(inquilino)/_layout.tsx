@@ -21,6 +21,18 @@ export default function LayoutInquilino() {
         <Stack screenOptions={opciones}>
           <Stack.Screen name="(pestanas)" options={{ headerShown: false }} />
           <Stack.Screen name="mis-contratos" options={{ headerShown: false }} />
+          <Stack.Screen name="mis-arriendos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/nuevo" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/index" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/editar" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/pagos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/mes" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/pago" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/danos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/dano" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/fotos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/invitar" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-arriendo/[id]/quien-arrienda" options={{ headerShown: false }} />
           <Stack.Screen name="agregar-contrato" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/index" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/estado-cuenta" options={{ headerShown: false }} />

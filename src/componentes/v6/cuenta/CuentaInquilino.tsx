@@ -11,7 +11,7 @@ import { Grupo, Pantalla } from '../Pantalla';
 import { Puertas } from '../Puertas';
 
 /**
- * Cuenta de quien vive ahí (EA1-C): cuatro puertas y salir, que no pide confirmación. El nombre sale del perfil y,
+ * Cuenta de quien vive ahí (EA1-C): cuatro puertas, lo que lleva por su cuenta y salir, que no pide confirmación. El nombre sale del perfil y,
  * mientras llega o si falla, de la sesión. El lector de comprobantes con IA está en «Mis datos».
  */
 export function CuentaInquilino() {
@@ -44,6 +44,12 @@ export function CuentaInquilino() {
         ]}
       />
       <Grupo testID="grupo-sesion">
+        {/* Con un contrato, «Mi arriendo» solo se encuentra aquí. */}
+        <Enlace
+          testID="lo-que-llevas"
+          titulo="Lo que llevas tú"
+          onPress={abrir('/mis-arriendos')}
+        />
         <Enlace
           titulo="Cerrar sesión"
           onPress={() => {

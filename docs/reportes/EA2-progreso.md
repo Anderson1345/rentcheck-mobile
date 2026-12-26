@@ -12,7 +12,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - [x] B4 · Entrega aceptada
 - [x] B5 · Acuerdo de pago
 - [x] B6 · Papeles y expediente
-- [ ] B7 · «Mi arriendo»
+- [x] B7 · «Mi arriendo»
 - [ ] B8 · Tomar una invitación
 - [ ] B9 · Unir y comprobar
 - [ ] B10 · Segunda vuelta
@@ -48,6 +48,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B4 cerrada en el segundo commit: el primero (15e9bcf) subió con 1 prueba en rojo por un descuido mío (la puerta de «Fotos de entrega» de quien vive ahí); se corrigió enseguida. Rutas nuevas: `/contrato/[id]/{entrega,acta,comparar}` y `/mi-contrato/[id]/{acta,comparar}`.
 - B5 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/contrato/[id]/{acuerdo,proponer-acuerdo}` y `/mi-contrato/[id]/{acuerdo,proponer-acuerdo}`.
 - B6 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas, en los dos roles: `/{contrato,mi-contrato}/[id]/{expediente,cartas,carta,guardar-carta,anular-paz}`.
+- B7 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/mis-arriendos`, `/mi-arriendo/nuevo`, `/mi-arriendo/[id]` y sus pantallas `editar`, `pagos`, `mes`, `pago`, `danos`, `dano`, `fotos`, `invitar` y `quien-arrienda` (esta es de B8).
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -81,6 +82,13 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B6, meses:** se escogen con el calendario del teléfono; se dice que cada mes va completo.
 - **B6, avisos de cobro en el asistente:** al abrir WhatsApp desde el chat también queda anotado (solo el medio). Si hoy ya se abrió desde otro teléfono solo se consulta en Cobrar, para no hacer una petición por persona en la lista del chat.
 - **B6, llamadas:** si hoy ya se abrió una, se dice; no se bloquea otra.
+- **Pruebas, `pruebas/caminos.tsx`:** la espera después de abrir una pantalla da varias vueltas cortas en vez de una. Con el computador cargado, una pantalla que pide un dato después de otro no alcanzaba a pintarse y la prueba fallaba a veces.
+- **B7, «Vivo en arriendo»:** la entrada ya existía en la bienvenida (código o cuenta sin código). El Inicio sin contrato suma «No tengo código: lo llevo yo».
+- **B7, Cuenta:** «Lo que llevas tú» va en texto subrayado, porque ya hay cuatro puertas.
+- **B7, varios a la vez:** en las pestañas se ve uno y se cambia desde Inicio. Cuál se está viendo vive solo en memoria.
+- **B7, «Solo lo ves tú»:** con una invitación abierta dice además que quien la tenga ve lo compartido, porque es la verdad.
+- **B7, «Doña Elvira todavía no los ha visto» (captura):** no se dice, porque el servidor no sabe quién abrió el enlace.
+- **B7, fecha de pago que ya pasó:** no se cuentan días ni se dice que está vencido; solo «sin anotar».
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.

@@ -13,6 +13,7 @@ import {
 import { usePreviaDeExpediente } from '../../../consultas/papeles';
 import { sumarMeses } from '../../../contratos/fechasContrato';
 import { mesYAnio } from '../../../contratos/presentacion';
+import { conMayuscula } from '../../../pagos/presentacion';
 import { descargarConSesionYCompartir, ErrorDescarga } from '../../../utilidades/documentos';
 import { hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
@@ -218,8 +219,8 @@ export function Expediente({ arriendo }: { arriendo: Arriendo }) {
           respuesta={
             rango.desde && rango.hasta && !alReves
               ? rango.desde === rango.hasta
-                ? mesYAnio(`${rango.desde}-01`)
-                : `De ${mesYAnio(`${rango.desde}-01`).toLowerCase()} a ${mesYAnio(`${rango.hasta}-01`).toLowerCase()}`
+                ? conMayuscula(mesYAnio(`${rango.desde}-01`))
+                : `De ${mesYAnio(`${rango.desde}-01`)} a ${mesYAnio(`${rango.hasta}-01`)}`
               : 'Todos'
           }
           conListo={meses === 'OTROS'}

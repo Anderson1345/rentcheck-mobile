@@ -80,7 +80,7 @@ export default function Bienvenida() {
             testID="no-tengo-codigo"
             dibujo="cedula"
             titulo="No tengo código"
-            detalle="Creas tu cuenta y lo agregas después"
+            detalle="Creas tu cuenta y lo llevas tú, o lo agregas después"
             onPress={() => ir('/registro-inquilino' as Href)}
           />
         </Grupo>

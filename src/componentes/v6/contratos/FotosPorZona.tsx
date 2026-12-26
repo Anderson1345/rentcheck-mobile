@@ -3,10 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { FotoInventario } from '../../../api/inventario';
 import { tipografiaV6, v6 } from '../../../tema';
 import { formatearFechaCorta } from '../../../utilidades/fechas';
+import { Enlace } from '../Acciones';
 import { PortadaInmueble } from '../../inmuebles/PortadaInmueble';
 
 /** Una foto de inventario o de un acta. */
-type FotoDeZona = Pick<FotoInventario, 'id' | 'zona' | 'creado_en' | 'foto_url'>;
+export type FotoDeZona = Pick<FotoInventario, 'id' | 'zona' | 'creado_en' | 'foto_url'>;
 
 export const textoFotos = (cuantas: number) => (cuantas === 1 ? '1 foto' : `${cuantas} fotos`);
 
@@ -23,7 +24,10 @@ function agruparPorZona(
 export function FotosPorZona({
   fotos,
   onRenovar,
+  onQuitar,
 }: {
+  /** Solo las que son de quien mira y se pueden borrar. */
+  onQuitar?: (foto: FotoDeZona) => void;
   fotos: readonly FotoDeZona[];
   /** La URL firmada venció: se vuelve a pedir la lista. */
   onRenovar: () => void;
@@ -50,6 +54,15 @@ export function FotosPorZona({
               ampliable
             />
             <Text style={estilos.fecha}>{formatearFechaCorta(foto.creado_en)}</Text>
+            {onQuitar ? (
+              <Enlace
+                alInicio
+                testID={`quitar-foto-${foto.id}`}
+                titulo="Quitar"
+                accessibilityLabel={`Quitar la foto de ${foto.zona}`}
+                onPress={() => onQuitar(foto)}
+              />
+            ) : null}
           </View>
         ))}
       </View>

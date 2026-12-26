@@ -1,7 +1,7 @@
 // Lo que comparten las pestañas del inquilino: arrastrar para refrescar, la lista de contratos sin cargar o vacía y
 // cuál de los contratos se está viendo.
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -61,6 +61,13 @@ export function SinContrato() {
         titulo="Agregar contrato con código"
         icono="mas"
         onPress={() => router.push('/agregar-contrato')}
+      />
+      <Boton
+        testID="lo-llevo-yo"
+        variante="secundario"
+        titulo="No tengo código: lo llevo yo"
+        detalle="Anotas tus pagos y guardas pruebas. Solo lo ves tú"
+        onPress={() => router.push('/mi-arriendo/nuevo' as Href)}
       />
     </Grupo>
   );

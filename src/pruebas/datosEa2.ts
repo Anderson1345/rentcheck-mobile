@@ -3,6 +3,7 @@
 import type { Acuerdo, AcuerdosDelContrato, VistaPreviaAcuerdo } from '../api/acuerdos';
 import { ErrorApi } from '../api/cliente';
 import { sumarMeses } from '../contratos/fechasContrato';
+import type { InvitacionArriendo, MiArriendo, PagoPropio } from '../api/miArriendo';
 import type { ActaEntrega, FotoDeActa } from '../api/entrega';
 import type {
   CobroArreglo,
@@ -295,3 +296,58 @@ export function previaEa2(
     huella,
   };
 }
+
+// ---- «Mi arriendo» ----
+
+export const pagoPropioEa2 = (
+  id: string,
+  mes: string,
+  extra: Partial<PagoPropio> = {},
+): PagoPropio => ({
+  id,
+  mes,
+  valor_centavos: 95_000_000,
+  fecha: `${mes}-05`,
+  medio: 'EFECTIVO',
+  nota: null,
+  con_foto: false,
+  creado_en: `${mes}-05T15:00:00.000Z`,
+  anulado_en: null,
+  desde_el_enlace: null,
+  pago_id: null,
+  ...extra,
+});
+
+export const invitacionEa2 = (extra: Partial<InvitacionArriendo> = {}): InvitacionArriendo => ({
+  id: 'i1',
+  estado: 'ABIERTA',
+  vencida: false,
+  con_fotos: false,
+  con_danos: false,
+  creado_en: '2026-10-01T15:00:00.000Z',
+  vence_en: '2026-10-15T15:00:00.000Z',
+  respondida_en: null,
+  tomada_en: null,
+  ...extra,
+});
+
+export const miArriendoEa2 = (extra: Partial<MiArriendo> = {}): MiArriendo => ({
+  id: 'r1',
+  lugar: 'Mi apartamento',
+  nombre_arrendador: 'Doña Elvira',
+  valor_centavos: 95_000_000,
+  dia_pago: 5,
+  desde: '2026-08',
+  estado: 'ACTIVO',
+  contrato_id: null,
+  creado_en: '2026-08-20T15:00:00.000Z',
+  terminado_en: null,
+  invitacion: null,
+  meses: [
+    { mes: '2026-10', estado: 'SIN_ANOTAR', anotado_centavos: 0 },
+    { mes: '2026-09', estado: 'SIN_ANOTAR', anotado_centavos: 0 },
+    { mes: '2026-08', estado: 'ANOTADO', anotado_centavos: 95_000_000 },
+  ],
+  pagos: [pagoPropioEa2('x1', '2026-08')],
+  ...extra,
+});

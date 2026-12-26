@@ -444,6 +444,14 @@ export const ACCIONES_INQUILINO: readonly AccionInquilino[] = [
     ruta: mio('/historia'),
   },
   {
+    clave: 'mi-arriendo',
+    puerta: false,
+    nombre: 'Lo que llevas tú',
+    dibujo: 'cuaderno',
+    palabras: 'llevar mi arriendo sin código anotar que pagué invitar a quien me arrienda mis pagos solo yo',
+    ruta: h('/mis-arriendos'),
+  },
+  {
     clave: 'contratos',
     puerta: false,
     nombre: 'Mis contratos',

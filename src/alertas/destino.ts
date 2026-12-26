@@ -91,7 +91,7 @@ export function destinoDeAlerta(
 ): Href | null {
   if (!recurso) {
     if (!tipo || !DE_UNA_INVITACION.has(tipo)) return null;
-    return rol === 'arrendador' ? '/contratos-arrendador' : '/mi-panel';
+    return (rol === 'arrendador' ? '/invitaciones' : '/mis-arriendos') as Href;
   }
   const { id, contrato_id: contratoId } = recurso;
 
