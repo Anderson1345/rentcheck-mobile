@@ -248,9 +248,12 @@ async function montar(guardado: string | null, ruta: string[]): Promise<Montaje>
   await rt.act(async () => {
     raiz = rt.create(react.createElement(Raiz));
   });
-  await rt.act(async () => {
-    await new Promise<void>((r) => setTimeout(r, 10));
-  });
+  // Una consulta espera a la anterior, y cada paso sale al cerrar la vuelta: con el equipo ocupado una sola no alcanza.
+  for (let i = 0; i < 6; i += 1) {
+    await rt.act(async () => {
+      await new Promise<void>((r) => setTimeout(r, 5));
+    });
+  }
 
   const textos = () =>
     raiz.root
