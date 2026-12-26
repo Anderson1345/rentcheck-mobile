@@ -5,7 +5,7 @@ import { obtenerEstadoCuentaInquilino } from '../src/api/inquilino';
 import { reportarPago } from '../src/api/pagos';
 import { archivo } from './archivos';
 import { rutasDe } from './navegador';
-import { clave, enDias, guardarEscenario, mesHace, type Pareja, pareja } from './personas';
+import { clave, enDias, guardarEscenario, mesHace, otraUnidad, type Pareja, pareja } from './personas';
 import { red } from './red';
 import { saltarADia, volverAlPresente } from './tiempo';
 
@@ -59,6 +59,10 @@ it('el reloj del servidor y el de la app se adelantan juntos', async () => {
   expect(despues.periodos.length).toBe(antes.periodos.length + 1);
   await volverAlPresente();
   await p.a.entrar();
+});
+
+it('crea otra unidad en el mismo inmueble', async () => {
+  expect((await otraUnidad(p.a, p.inmuebleId, 'Apto 202')).nombre).toBe('Apto 202');
 });
 
 it('conoce todas las pantallas de app/', () => {

@@ -70,6 +70,18 @@ it.each([
 });
 
 it.each([
+  [1, 'Apartamento', '45%'],
+  [1.6, 'Apartamento', '100%'],
+  [1.6, 'Casa', '45%'],
+])('dos opciones por fila, con letra %s y «%s»: base %s', (letra, etiqueta, base) => {
+  conLetra(letra);
+  const raiz = montar(
+    <Opciones accessibilityLabel="¿Qué es?" elegida={null} onElegir={jest.fn()} opciones={[{ clave: 'a', etiqueta }]} />,
+  );
+  expect(estiloDe(raiz, etiqueta).flexBasis).toBe(base);
+});
+
+it.each([
   [1, '33.333333333333336%'],
   [1.3, '50%'],
 ])('la cuadrícula de tres, con letra %s: %s cada una', (letra, ancho) => {
