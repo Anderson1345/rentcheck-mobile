@@ -5,7 +5,7 @@ import type { PanelArrendador } from '../api/panel';
 import { hoyBogota } from '../utilidades/fechas';
 import { fechaLimiteDeMora, motivoBloqueo } from './recordatorio';
 import { guardarRecordatorio, leerRecordatorio, suscribirRecordatorios } from './registro';
-import { type DatosRecordatorio, mensajeRecordatorio, numeroWhatsApp, urlWhatsApp } from './whatsapp';
+import { type CuotaPorCobrar, type DatosRecordatorio, mensajeRecordatorio, numeroWhatsApp, urlWhatsApp } from './whatsapp';
 
 export type Moroso = PanelArrendador['morosos'][number];
 
@@ -87,7 +87,13 @@ export function useRecordatorio({ contratoId, telefono, datos, ahora, onAbriendo
 }
 
 /** El mismo hook con los datos de una fila del Panel. */
-export function useRecordatorioMoroso(m: Moroso, resto: Pick<Opciones, 'ahora' | 'onAbriendo' | 'onNoAbrio'>) {
+export function useRecordatorioMoroso(
+  m: Moroso,
+  {
+    cuota = null,
+    ...resto
+  }: Pick<Opciones, 'ahora' | 'onAbriendo' | 'onNoAbrio'> & { cuota?: CuotaPorCobrar | null },
+) {
   return useRecordatorio({
     ...resto,
     contratoId: m.contrato_id,
@@ -99,6 +105,7 @@ export function useRecordatorioMoroso(m: Moroso, resto: Pick<Opciones, 'ahora' |
       totalPendienteCentavos: m.monto_centavos,
       periodoMasAntiguo: m.periodo_mas_antiguo,
       fechaLimiteMasAntiguo: fechaLimiteDeMora(hoy, m.dias_mora),
+      cuota,
     }),
   });
 }

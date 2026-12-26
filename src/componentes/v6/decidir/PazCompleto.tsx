@@ -229,15 +229,15 @@ function Renglones({
 /** Dónde se arregla cada motivo. Uno que la app no conozca se explica con la frase del servidor, sin botón. */
 const SALIDA: Record<
   NonNullable<VistaPreviaPazYSalvo['motivo']>,
-  { titulo: string; pantalla: 'estado-cuenta' | 'saldo' | 'al-dia' | 'pagos' } | null
+  { titulo: string; pantalla: 'estado-cuenta' | 'saldo' | 'al-dia' | 'pagos' | 'acuerdo' | 'otros-cobros' } | null
 > = {
   ESTADO_CONTRATO: null,
   DEUDA_VENCIDA: { titulo: 'Ver lo que debe', pantalla: 'estado-cuenta' },
   PAGO_EN_REVISION: { titulo: 'Ir a revisar pagos', pantalla: 'pagos' },
   DESACUERDO_ABIERTO: { titulo: 'Ver qué falta aclarar', pantalla: 'al-dia' },
   SALDO_ANTERIOR_PENDIENTE: { titulo: 'Ver el saldo de antes', pantalla: 'saldo' },
-  ACUERDO_VIGENTE: { titulo: 'Ver el acuerdo', pantalla: 'estado-cuenta' },
-  OTROS_COBROS_PENDIENTES: { titulo: 'Ver lo que falta', pantalla: 'estado-cuenta' },
+  ACUERDO_VIGENTE: { titulo: 'Ver el acuerdo', pantalla: 'acuerdo' },
+  OTROS_COBROS_PENDIENTES: { titulo: 'Ver lo que falta', pantalla: 'otros-cobros' },
   PARTES_SIN_DAR: { titulo: 'Ver los recibos', pantalla: 'al-dia' },
 };
 

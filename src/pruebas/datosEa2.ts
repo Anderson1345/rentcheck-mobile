@@ -1,6 +1,8 @@
 // Lo de la etapa 4 como lo responde el servidor: la cuenta con acuerdo, otros cobros y descuentos. Hoy es HOY_PRUEBAS
 // (2 de octubre de 2026).
+import type { Acuerdo, AcuerdosDelContrato, VistaPreviaAcuerdo } from '../api/acuerdos';
 import { ErrorApi } from '../api/cliente';
+import { sumarMeses } from '../contratos/fechasContrato';
 import type { ActaEntrega, FotoDeActa } from '../api/entrega';
 import type {
   CobroArreglo,
@@ -213,3 +215,83 @@ export const actaEa2 = (extra: Partial<ActaEntrega> = {}): ActaEntrega => ({
   huella: 'abc',
   ...extra,
 });
+
+// ---- Acuerdos ----
+
+export const deudaEa2 = (
+  mes: string,
+  extra: Partial<AcuerdosDelContrato['se_puede_cubrir'][number]> = {},
+): AcuerdosDelContrato['se_puede_cubrir'][number] => ({
+  concepto: 'CANON',
+  periodo: `${mes}-01T00:00:00.000Z`,
+  cobro_arreglo_id: null,
+  valor_centavos: CANON,
+  en_acuerdo: false,
+  ...extra,
+});
+
+/** De agosto y septiembre, en tres cuotas desde el 20 de octubre. */
+export const acuerdoEa2 = (extra: Partial<Acuerdo> = {}): Acuerdo => ({
+  id: 'a1',
+  estado: 'PROPUESTO',
+  propuesto_por: 'ARRENDADOR',
+  total_centavos: 165_000_000,
+  pagado_centavos: 0,
+  pendiente_centavos: 165_000_000,
+  cubiertos: ['2026-08', '2026-09'].map((mes) => ({
+    concepto: 'CANON',
+    periodo: `${mes}-01T00:00:00.000Z`,
+    cobro_arreglo_id: null,
+    valor_centavos: 82_500_000,
+    abonado_centavos: 0,
+  })),
+  cuotas: [
+    cuotaEa2(1, 'PENDIENTE', '2026-10-20'),
+    cuotaEa2(2, 'PENDIENTE', '2026-11-20'),
+    cuotaEa2(3, 'PENDIENTE', '2026-12-20'),
+  ],
+  cuota_que_toca: null,
+  con_cuota_vencida: false,
+  terminar_pedido_por: null,
+  anterior_id: null,
+  propuesto_en: '2026-10-01T15:00:00.000Z',
+  aceptado_en: null,
+  cerrado_en: null,
+  ...extra,
+});
+
+/** Lo que respondería la vista previa: parte en cuotas iguales o repite las escritas. */
+export function previaEa2(
+  propuesta: {
+    iguales?: { cantidad: number; primera: string };
+    cuotas?: { valor_centavos: number; vence: string }[];
+  },
+  total = 260_000_000,
+  huella = 'h1',
+): VistaPreviaAcuerdo {
+  const partes = propuesta.iguales?.cantidad ?? 1;
+  // Pesos enteros: la última ajusta.
+  const pareja = Math.floor(total / partes / 100) * 100;
+  const cuotas =
+    propuesta.cuotas ??
+    Array.from({ length: propuesta.iguales?.cantidad ?? 0 }, (_, i) => ({
+      valor_centavos: i === partes - 1 ? total - pareja * (partes - 1) : pareja,
+      vence: sumarMeses(propuesta.iguales?.primera ?? '', i),
+    }));
+  return {
+    cubiertos: [],
+    total_centavos: total,
+    cuotas: cuotas.map((c, i) => ({
+      numero: i + 1,
+      valor_centavos: c.valor_centavos,
+      vence: `${c.vence}T00:00:00.000Z`,
+    })),
+    por_mes: cuotas.map((c) => ({
+      mes: c.vence.slice(0, 7),
+      arriendo_centavos: CANON,
+      cuotas_centavos: c.valor_centavos,
+      total_centavos: CANON + c.valor_centavos,
+    })),
+    huella,
+  };
+}

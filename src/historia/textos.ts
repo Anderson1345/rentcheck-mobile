@@ -177,6 +177,7 @@ export function destinoDeEntrada(
   switch (ENTRADA[e.tipo]?.[1]) {
     // Cada uno llega a su pantalla en su fase; mientras tanto, a donde se ve.
     case 'ACUERDO':
+      return contrato('/acuerdo');
     case 'CUENTA':
       return contrato('/estado-cuenta');
     case 'SALDO':

@@ -3,6 +3,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { horaDeCierre, puedeContactar, TEXTO_FUERA_DE_HORARIO } from '../../../cobro/horario';
 import { type Moroso, useRecordatorioMoroso } from '../../../cobro/useRecordatorio';
+import type { CuotaPorCobrar } from '../../../cobro/whatsapp';
 import { mesesVencidos } from '../../../inicio/cobrar';
 import { primerNombre } from '../../../pagos/presentacion';
 import { textoDias } from '../../../panel/presentacion';
@@ -17,12 +18,19 @@ import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { Fachada } from '../Escena';
+import { diaYMes } from '../inquilino/formato';
 import { AvisoV6, Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
 
 interface Props {
   moroso: Moroso;
+  /** Tiene un acuerdo y una cuota vencida: se le cobra esa, no el total. */
+  cuota: (CuotaPorCobrar & { cuota_id: string }) | null;
+  /** Lo que debe se puede dividir en cuotas. */
+  onProponer: (() => void) | null;
+  /** Todavía no se sabe si tiene un acuerdo: no se le escribe con otra cuenta. */
+  averiguando: boolean;
   /** El año del corte del Panel: los meses de otro año llevan el suyo escrito. */
   anioActual: number;
   ahora: Date;
@@ -30,6 +38,8 @@ interface Props {
   abierto: boolean;
   /** Con quién seguir después; null si no queda nadie. */
   siguiente: Moroso | null;
+  /** Lo que se le va a cobrar a esa persona: su cuota o el total. */
+  debeSiguiente: number;
   onAbriendo: () => void;
   onNoAbrio: () => void;
   onSeguir: () => void;
@@ -45,10 +55,14 @@ const quien = (m: Moroso) => primerNombre(m.inquilino?.nombre ?? '') || m.unidad
 /** Cobrarle a una persona (v6, pantalla 13): lo que debe, el mensaje que le va a llegar y cómo mandárselo. */
 export function CobrarleA({
   moroso: m,
+  cuota,
+  onProponer,
+  averiguando,
   anioActual,
   ahora,
   abierto,
   siguiente,
+  debeSiguiente,
   onAbriendo,
   onNoAbrio,
   onSeguir,
@@ -58,7 +72,7 @@ export function CobrarleA({
   refrescando,
   onRefrescar,
 }: Props) {
-  const recordatorio = useRecordatorioMoroso(m, { ahora, onAbriendo, onNoAbrio });
+  const recordatorio = useRecordatorioMoroso(m, { ahora, cuota, onAbriendo, onNoAbrio });
   const { motivo, sinNumero } = recordatorio;
   const [falloLlamar, setFalloLlamar] = useState(false);
 
@@ -66,7 +80,7 @@ export function CobrarleA({
   const marcable = (m.telefono ?? '').replace(/[^\d+]/g, '');
   const conTelefono = marcable.length >= 7;
   const enHorario = puedeContactar(ahora);
-  const meses = mesesVencidos(m.periodos_detalle, anioActual);
+  const meses = cuota ? [] : mesesVencidos(m.periodos_detalle, anioActual);
 
   function escribir() {
     setFalloLlamar(false);
@@ -100,12 +114,16 @@ export function CobrarleA({
           tema="cielo"
           recta={meses.length > 0}
           onVolver={onVolver}
-          titulo={`${nombre} debe ${centavosAPesosTexto(m.monto_centavos)}`}
+          titulo={
+            cuota
+              ? `${nombre} debe la cuota ${cuota.numero}, ${centavosAPesosTexto(cuota.falta_centavos)}`
+              : `${nombre} debe ${centavosAPesosTexto(m.monto_centavos)}`
+          }
           bajada={`${
             m.inquilino?.nombre
               ? `${m.unidad.nombre}, ${m.inmueble.direccion}`
               : m.inmueble.direccion
-          }\nLleva ${textoDias(m.dias_mora)} de atraso`}
+          }\n${cuota ? `De su acuerdo de pago. Se venció el ${diaYMes(cuota.vence)}` : `Lleva ${textoDias(m.dias_mora)} de atraso`}`}
         >
           {meses.length > 0 ? (
             <Fachada
@@ -123,7 +141,7 @@ export function CobrarleA({
           {abierto && siguiente ? (
             <Boton
               titulo={`Seguir con ${quien(siguiente)}`}
-              detalle={`Debe ${centavosAPesosTexto(siguiente.monto_centavos)}`}
+              detalle={`Debe ${centavosAPesosTexto(debeSiguiente)}`}
               onPress={onSeguir}
             />
           ) : abierto ? (
@@ -132,7 +150,7 @@ export function CobrarleA({
             <Boton
               titulo="Enviar por WhatsApp"
               icono="whatsapp"
-              deshabilitado={recordatorio.bloqueado}
+              deshabilitado={recordatorio.bloqueado || averiguando}
               onPress={escribir}
             />
           )}
@@ -201,6 +219,15 @@ export function CobrarleA({
         detalle="Lo anotas y sale el recibo"
         onPress={onYaPago}
       />
+      {onProponer ? (
+        <Fila
+          testID="proponer-acuerdo"
+          dibujo="calendario"
+          titulo="Proponerle un acuerdo"
+          detalle="Pagar lo que debe en cuotas"
+          onPress={onProponer}
+        />
+      ) : null}
       <Enlace
         titulo="Ver sus pagos"
         accessibilityLabel={`Ver los pagos de ${nombre}`}

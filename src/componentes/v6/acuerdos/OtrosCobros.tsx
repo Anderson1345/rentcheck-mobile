@@ -2,8 +2,10 @@
 // descontar. Todo va aparte del arriendo de cada mes; cuánto falta lo dice el servidor.
 import { useRouter } from 'expo-router';
 
+import { textoCuotas, textoEstado } from '../../../acuerdos/textos';
 import type { EstadoCuenta, OtroCobro } from '../../../api/contratos';
 import type { RolDePago } from '../../../api/pagos';
+import { useAcuerdos } from '../../../consultas/acuerdos';
 import { useEstadoCuenta } from '../../../consultas/contratos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useEstadoCuentaInquilino } from '../../../consultas/inquilino';
@@ -15,6 +17,7 @@ import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
 import { rutaCobroDeArreglo } from '../arreglos/QuienPaga';
 import { AvisoSinConexion } from '../AvisoSinConexion';
+import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { CuentaPorMeses } from '../CuentaPorMeses';
 import { ErrorConReintento } from '../ErrorConReintento';
@@ -25,6 +28,7 @@ import { Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { type Arriendo, rutaArriendo } from '../servicios/ConArriendo';
 import { Apoyo, Seccion } from '../Textos';
+import { rutaAcuerdo, rutaProponerAcuerdo } from './rutas';
 
 export function useCuentaDe(rol: RolDePago, contratoId: string) {
   const suya = useEstadoCuenta(contratoId, rol === 'arrendador');
@@ -73,7 +77,15 @@ function Contenido({ arriendo, cuenta }: { arriendo: Arriendo; cuenta: EstadoCue
   const saldo = cuenta.saldo_anterior;
   const porVenir = cuenta.descuentos_por_venir ?? [];
   const descuentos = cuentaDeDescuentos(porVenir, cuenta, { rol, aceptado: true });
-  const nada = cobros.length === 0 && !saldo && porVenir.length === 0;
+  const acuerdos = useAcuerdos(rol, arriendo.contratoId);
+  const lista = acuerdos.data?.acuerdos ?? [];
+  const abierto = lista.some((a) => a.estado === 'PROPUESTO' || a.estado === 'VIGENTE');
+  const nada =
+    cobros.length === 0 &&
+    !saldo &&
+    porVenir.length === 0 &&
+    acuerdos.data !== undefined &&
+    lista.length === 0;
   return (
     <>
       {nada ? (
@@ -81,6 +93,35 @@ function Contenido({ arriendo, cuenta }: { arriendo: Arriendo; cuenta: EstadoCue
           dibujo="monedas"
           titulo="No hay cobros aparte"
           detalle="Aquí salen la parte de un arreglo que se acepte pagar y los acuerdos."
+        />
+      ) : null}
+      {lista.length > 0 ? (
+        <Grupo testID="acuerdos">
+          <Seccion>Acuerdos de pago</Seccion>
+          {lista.map((a) => (
+            <Fila
+              key={a.id}
+              testID={`acuerdo-${a.id}`}
+              dibujo="calendario"
+              titulo={`${textoCuotas(a.cuotas.length)}, ${centavosAPesosTexto(a.total_centavos)}`}
+              detalle={
+                a.estado === 'VIGENTE'
+                  ? a.con_cuota_vencida
+                    ? 'Hay una cuota vencida'
+                    : `Faltan ${centavosAPesosTexto(a.pendiente_centavos)}`
+                  : textoEstado(a)
+              }
+              tono={a.estado === 'VIGENTE' && a.con_cuota_vencida ? 'rojo' : 'apoyo'}
+              onPress={() => router.push(rutaAcuerdo(arriendo, a.id))}
+            />
+          ))}
+        </Grupo>
+      ) : null}
+      {acuerdos.isLoadingError ? (
+        <ErrorConReintento
+          que="los acuerdos"
+          error={acuerdos.error}
+          onReintentar={() => void acuerdos.refetch()}
         />
       ) : null}
       {cobros.length > 0 ? (
@@ -93,7 +134,9 @@ function Contenido({ arriendo, cuenta }: { arriendo: Arriendo; cuenta: EstadoCue
       ) : null}
       {porVenir.length > 0 ? (
         <Grupo testID="descuentos-por-venir">
-          <Seccion>{rol === 'arrendador' ? 'Lo que le vas a descontar' : 'Lo que te van a descontar'}</Seccion>
+          <Seccion>
+            {rol === 'arrendador' ? 'Lo que le vas a descontar' : 'Lo que te van a descontar'}
+          </Seccion>
           <CuentaPorMeses renglones={descuentos.renglones} />
           {descuentos.conArriendoDeHoy ? <Apoyo>Con el arriendo de hoy.</Apoyo> : null}
         </Grupo>
@@ -105,6 +148,14 @@ function Contenido({ arriendo, cuenta }: { arriendo: Arriendo; cuenta: EstadoCue
           titulo="Saldo de antes"
           {...resumenDeSaldo(saldo)}
           onPress={() => router.push(rutaArriendo(arriendo, 'saldo'))}
+        />
+      ) : null}
+      {!abierto && (acuerdos.data?.se_puede_cubrir.length ?? 0) > 0 ? (
+        <Boton
+          testID="proponer-acuerdo"
+          variante="secundario"
+          titulo={rol === 'arrendador' ? 'Proponerle pagar en cuotas' : 'Pedir pagar en cuotas'}
+          onPress={() => router.push(rutaProponerAcuerdo(arriendo))}
         />
       ) : null}
     </>
@@ -122,7 +173,8 @@ function CobroAparte({
 }) {
   const router = useRouter();
   const { rol, contratoId } = arriendo;
-  const enAcuerdo = cuenta.acuerdo_vigente?.cobros_arreglo.includes(cobro.cobro_arreglo_id) ?? false;
+  const enAcuerdo =
+    cuenta.acuerdo_vigente?.cobros_arreglo.includes(cobro.cobro_arreglo_id) ?? false;
   const detalle =
     cobro.pendiente === 0
       ? 'Ya se pagó'

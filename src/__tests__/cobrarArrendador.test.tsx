@@ -333,14 +333,18 @@ describe('Escribir y Llamar (reglas de src/cobro)', () => {
     expect(textosDe(raiz).filter((t) => t === TEXTO_FUERA_DE_HORARIO)).toHaveLength(1);
   });
 
-  it('solo pide el panel al cargar y al refrescar, sin ninguna petición de más', async () => {
+  it('al cargar pide el panel y los acuerdos de esa sola persona; al refrescar, el panel', async () => {
     const { raiz } = await montar();
-    expect(mockGet.mock.calls.map(([ruta]) => ruta)).toEqual(['/arrendadores/panel']);
+    expect(mockGet.mock.calls.map(([ruta]) => ruta)).toEqual([
+      '/arrendadores/panel',
+      '/contratos/m1/acuerdos',
+    ]);
     await act(async () => {
       await raiz.root.findByType(RefreshControl).props.onRefresh();
     });
     expect(mockGet.mock.calls.map(([ruta]) => ruta)).toEqual([
       '/arrendadores/panel',
+      '/contratos/m1/acuerdos',
       '/arrendadores/panel',
     ]);
     expect(textosDe(raiz)).toContain('agosto');

@@ -37,6 +37,8 @@ export type PantallaArriendo =
   | 'historia'
   | 'saldo'
   | 'otros-cobros'
+  | 'acuerdo'
+  | 'proponer-acuerdo'
   | 'entrega'
   | 'acta'
   | 'comparar'

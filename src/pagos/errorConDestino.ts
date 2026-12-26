@@ -36,15 +36,18 @@ export function destinoDeError(
   }
   if (esCodigo(error, 'MES_EN_ACUERDO', 'CUOTA_ANTERIOR_PENDIENTE')) {
     const cuotaId = detalleDeError(error, 'cuota_id');
-    // Sin la cuota en `detalles`, al menos se llega a la cuenta, donde está el acuerdo.
+    // Sin la cuota en `detalles`, al menos se llega al acuerdo.
     return cuotaId
       ? { titulo: 'Ir a esa cuota', ruta: rutaPagarAparte(rol, contratoId, { cuotaId }) }
       : {
           titulo: 'Ver el acuerdo',
-          ruta: h(`/${rol === 'arrendador' ? 'contrato' : 'mi-contrato'}/[id]/estado-cuenta`, {
+          ruta: h(`/${rol === 'arrendador' ? 'contrato' : 'mi-contrato'}/[id]/acuerdo`, {
             id: contratoId,
           }),
         };
+  }
+  if (rol === 'arrendador' && esCodigo(error, 'INQUILINO_SIN_CUENTA')) {
+    return { titulo: 'Darle su código', ruta: h('/contrato/[id]/acceso', { id: contratoId }) };
   }
   return null;
 }

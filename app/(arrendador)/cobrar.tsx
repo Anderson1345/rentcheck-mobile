@@ -10,10 +10,14 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { CobrarleA } from '@/componentes/v6/pagos/CobrarleA';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { cuotaDeAcuerdo } from '@/acuerdos/textos';
+import { rutaProponerAcuerdo } from '@/componentes/v6/acuerdos/rutas';
+import { useAcuerdos } from '@/consultas/acuerdos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
   abrioWhatsApp,
+  cuotaVencidaDe,
   noAbrio,
   RECORRIDO_INICIAL,
   siguientePorCobrar,
@@ -39,6 +43,7 @@ function Recorrer({ desde }: { desde: string }) {
   const [actual, setActual] = useState(desde);
   const [recorrido, setRecorrido] = useState(RECORRIDO_INICIAL);
   const [refrescando, setRefrescando] = useState(false);
+  const acuerdos = useAcuerdos('arrendador', actual);
 
   useEffect(() => {
     const suscripcion = AppState.addEventListener('change', (estado) => {
@@ -92,19 +97,35 @@ function Recorrer({ desde }: { desde: string }) {
     );
   }
 
+  const delPanel = cuotaVencidaDe(panel, actual);
+  const cuotaVencida = delPanel ?? cuotaDeAcuerdo(acuerdos.data);
+  const conAcuerdo = acuerdos.data?.acuerdos.some((a) => a.estado === 'VIGENTE') ?? false;
   const siguienteId = siguientePorCobrar(
     recorrido,
     morosos.map((m) => m.contrato_id),
     actual,
   );
+  const siguiente = morosos.find((m) => m.contrato_id === siguienteId) ?? null;
   return (
     <CobrarleA
       key={actual}
       moroso={moroso}
+      cuota={cuotaVencida}
+      averiguando={delPanel === null && acuerdos.isLoading}
+      onProponer={
+        !conAcuerdo && (acuerdos.data?.se_puede_cubrir.length ?? 0) > 0
+          ? () => router.push(rutaProponerAcuerdo({ rol: 'arrendador', contratoId: actual }))
+          : null
+      }
       anioActual={Number(panel.calculado_para.slice(0, 4))}
       ahora={ahora}
       abierto={recorrido.abiertos.includes(actual)}
-      siguiente={morosos.find((m) => m.contrato_id === siguienteId) ?? null}
+      siguiente={siguiente}
+      debeSiguiente={
+        (siguiente && cuotaVencidaDe(panel, siguiente.contrato_id)?.falta_centavos) ??
+        siguiente?.monto_centavos ??
+        0
+      }
       onAbriendo={() => setRecorrido((r) => abrioWhatsApp(r, actual))}
       onNoAbrio={() => setRecorrido(noAbrio)}
       onSeguir={() => {
@@ -114,7 +135,13 @@ function Recorrer({ desde }: { desde: string }) {
         router.push({ pathname: '/contrato/[id]/estado-cuenta', params: { id: actual } })
       }
       onYaPago={() =>
-        router.push({ pathname: '/me-pago', params: { contratoId: actual } } as unknown as Href)
+        router.push({
+          pathname: '/me-pago',
+          params: {
+            contratoId: actual,
+            ...(cuotaVencida ? { cuotaId: cuotaVencida.cuota_id } : {}),
+          },
+        } as unknown as Href)
       }
       onVolver={volver}
       refrescando={refrescando}

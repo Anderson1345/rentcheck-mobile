@@ -10,7 +10,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - [x] B2 · Un arreglo, quien arrienda
 - [x] B3 · Un arreglo, quien vive ahí, y quién paga
 - [x] B4 · Entrega aceptada
-- [ ] B5 · Acuerdo de pago
+- [x] B5 · Acuerdo de pago
 - [ ] B6 · Papeles y expediente
 - [ ] B7 · «Mi arriendo»
 - [ ] B8 · Tomar una invitación
@@ -46,6 +46,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B2 cerrada: 212 suites, 4626 pruebas, tsc y lint en 0. Rutas nuevas: `/mantenimiento/nuevo` y `/mantenimiento/[id]/{datos,agregar,como-quedo,proponer,cobro}`.
 - B3 cerrada: 212 suites, 4633 pruebas, tsc y lint en 0. Rutas nuevas: `/solicitud/[id]/{agregar,sigue,descuento,cobro}`, `/contrato/[id]/otros-cobros` y `/mi-contrato/[id]/otros-cobros`.
 - B4 cerrada en el segundo commit: el primero (15e9bcf) subió con 1 prueba en rojo por un descuido mío (la puerta de «Fotos de entrega» de quien vive ahí); se corrigió enseguida. Rutas nuevas: `/contrato/[id]/{entrega,acta,comparar}` y `/mi-contrato/[id]/{acta,comparar}`.
+- B5 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/contrato/[id]/{acuerdo,proponer-acuerdo}` y `/mi-contrato/[id]/{acuerdo,proponer-acuerdo}`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -69,6 +70,11 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B4, notas a medio escribir:** se guardan solas, cifradas en `expo-secure-store`, y se borran al aceptar y al cerrar la sesión. Si llega otra versión, las de fotos que ya no están se muestran para escribirlas otra vez y no se envían.
 - **B4, no hay «No acepto»:** el servidor no lo tiene. La pantalla dice que, si algo no está así, se anota.
 - **B4, juegos de llaves:** arranca en 1 si no hay una versión anterior; está a la vista.
+- **B5, cuánto saldría cada mes al responder:** el acuerdo propuesto no lo trae; se pide la vista previa con sus mismas cuotas. Si falla, esa línea no sale y se puede responder igual.
+- **B5, «No aceptar»:** sale como tercer botón, igual al de «Pedir otro plazo».
+- **B5, fecha de la primera cuota:** propone dentro de un mes, a la vista y con «Cambiar».
+- **B5, cuota vencida:** «Terminar» explica si queda terminado de una vez o si el otro tiene que aceptar.
+- **B5, Cobrar:** pide los acuerdos de la persona que se está cobrando (una petición) para saber si tiene cuota vencida o si se le puede proponer un acuerdo.
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.
@@ -76,6 +82,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - `galeriaV6.test.tsx`, `inmuebleCrear.test.tsx`: suman las piezas nuevas y «Apartamento».
 - `ea1Cuenta.test.tsx`: la política de quien arrienda va en la petición del registro; antes se mandaba después de entrar. Sumé el caso de la política que cambió.
 - `unidadesPantallas.test.tsx`: la unidad libre tiene cuarta puerta, «historia».
+- `cobrarArrendador.test.tsx`: al abrir Cobrar se pide, además del Panel, los acuerdos de esa sola persona.
 - `mantenimiento/presentacion.test.ts`: `nombreDeArreglo` recibe el arreglo (con su título), no solo el texto.
 - `ea1Decidir.test.tsx`: el paz y salvo completo manda `juegos_de_llaves`.
 

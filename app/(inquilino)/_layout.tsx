@@ -45,6 +45,8 @@ export default function LayoutInquilino() {
           <Stack.Screen name="mi-contrato/[id]/parte" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/reclamar" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/historia" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/acuerdo" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/proponer-acuerdo" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/acta" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/comparar" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/otros-cobros" options={{ headerShown: false }} />

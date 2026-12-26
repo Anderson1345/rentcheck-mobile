@@ -149,8 +149,10 @@ export function destinoDeAlerta(
             ? rol === 'arrendador'
               ? 'inventario'
               : 'fotos'
-            : DEL_ACUERDO.has(tipo) || DE_OTROS_COBROS.has(tipo)
-              ? 'estado-cuenta'
+            : DEL_ACUERDO.has(tipo)
+              ? 'acuerdo'
+              : DE_OTROS_COBROS.has(tipo)
+                ? 'otros-cobros'
               : null;
       if (pantalla) {
         return {

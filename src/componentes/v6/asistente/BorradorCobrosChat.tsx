@@ -7,6 +7,7 @@ import { cambiarMensaje } from '@/asistente/memoria';
 import type { BorradorDeCobros, CobroPropuesto } from '@/asistente/respuesta';
 import { puedeContactar } from '@/cobro/horario';
 import { type Moroso, useRecordatorioMoroso } from '@/cobro/useRecordatorio';
+import type { CuotaPorCobrar } from '@/cobro/whatsapp';
 import {
   AvisoFueraDeHorario,
   NotaRecordatorio,
@@ -18,7 +19,7 @@ import { useConectando, useSinInternet } from '@/consultas/conexion';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
-  abrioWhatsApp,
+  abrioWhatsApp, cuotaVencidaDe,
   marcaDeFila,
   noAbrio,
   type Recorrido,
@@ -105,6 +106,7 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
                 key={contratoId}
                 cobro={cobro}
                 deuda={deuda}
+                cuota={cuotaVencidaDe(panel, contratoId)}
                 ahora={ahora}
                 marca={marca}
                 onAbriendo={() => cambiarRecorrido((r) => abrioWhatsApp(r, contratoId))}
@@ -194,18 +196,23 @@ function Cobro({ cobro, deuda, marca, children }: {
   );
 }
 
-function CobroConDeuda({ cobro, deuda, ahora, marca, onAbriendo, onNoAbrio }: {
+function CobroConDeuda({ cobro, deuda, cuota, ahora, marca, onAbriendo, onNoAbrio }: {
   cobro: CobroPropuesto;
   deuda: Moroso;
+  /** Con un acuerdo se habla de la cuota vencida. */
+  cuota: CuotaPorCobrar | null;
   ahora: Date;
   marca: Marca;
   onAbriendo: () => void;
   onNoAbrio: () => void;
 }) {
-  const recordatorio = useRecordatorioMoroso(deuda, { ahora, onAbriendo, onNoAbrio });
+  const recordatorio = useRecordatorioMoroso(deuda, { ahora, cuota, onAbriendo, onNoAbrio });
   const { motivo } = recordatorio;
   return (
     <Cobro cobro={cobro} deuda={deuda} marca={marca}>
+      {cuota ? (
+        <Apoyo>{`Tiene un acuerdo: se le cobra la cuota ${cuota.numero}, ${centavosAPesosTexto(cuota.falta_centavos)}.`}</Apoyo>
+      ) : null}
       {marca === 'abierto' ? null : (
         <Boton
           titulo="Escribir"

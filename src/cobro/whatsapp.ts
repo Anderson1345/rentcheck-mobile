@@ -34,6 +34,12 @@ export function urlWhatsApp(numero: string, mensaje: string): string {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 
+export interface CuotaPorCobrar {
+  numero: number;
+  falta_centavos: number;
+  vence: string;
+}
+
 export interface DatosRecordatorio {
   /** Nombre completo del contrato; solo se usa el primer nombre. Vacío o ausente: saludo sin nombre. */
   nombreInquilino: string | null | undefined;
@@ -47,6 +53,8 @@ export interface DatosRecordatorio {
   periodoMasAntiguo: string;
   /** Fecha límite de ese período. */
   fechaLimiteMasAntiguo: string;
+  /** Con un acuerdo de pago se habla de la cuota vencida, no del total. */
+  cuota?: CuotaPorCobrar | null;
 }
 
 /** "2026-09-01" → "septiembre de 2026". */
@@ -62,6 +70,9 @@ export function mensajeRecordatorio(datos: DatosRecordatorio): string {
   const venció = formatearFechaLarga(datos.fechaLimiteMasAntiguo);
   const mes = mesYAnio(datos.periodoMasAntiguo);
   const inicio = `${saludo}, te escribo por el arriendo de ${datos.lugar}.`;
+  if (datos.cuota) {
+    return `${inicio} Según mis registros, la cuota ${datos.cuota.numero} de nuestro acuerdo de pago (${centavosAPesosTexto(datos.cuota.falta_centavos)}) venció el ${formatearFechaLarga(datos.cuota.vence)}. ¿Me confirmas cuándo podrás pagarla? Si ya la pagaste, envíame el comprobante desde la app. ¡Gracias!`;
+  }
   if (datos.cantidad > 1) {
     return `${inicio} Según mis registros, tienes ${datos.cantidad} períodos vencidos por un total de ${monto}; el más antiguo es el de ${mes}, que venció el ${venció}. ¿Me confirmas cuándo podrás ponerte al día? Si ya pagaste, envíame el comprobante desde la app. ¡Gracias!`;
   }

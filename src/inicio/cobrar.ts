@@ -1,6 +1,7 @@
 // Textos y estado local de la pantalla Cobrar. Las reglas de contacto viven en src/cobro: aquí no hay
 // ninguna. Lo que se marca al volver de WhatsApp es solo de esta visita: no se guarda ni afirma que el
 // mensaje haya salido.
+import type { PanelArrendador } from '../api/panel';
 import type { PeriodoCuenta } from '../api/contratos';
 import { nombreDelMes, plural, textoDias } from '../panel/presentacion';
 
@@ -86,3 +87,9 @@ export function marcaDeFila(
   const enOrden = [...contratos.slice(corte), ...contratos.slice(0, corte)];
   return enOrden.find((id) => !r.abiertos.includes(id)) === contratoId ? 'sigue' : null;
 }
+
+/** La cuota vencida de su acuerdo de pago, si tiene: se le cobra esa y no todo lo que debe. */
+export const cuotaVencidaDe = (
+  panel: Pick<PanelArrendador, 'pendientes'> | undefined,
+  contratoId: string,
+) => panel?.pendientes.cuotas_vencidas?.elementos.find((c) => c.contrato_id === contratoId) ?? null;
