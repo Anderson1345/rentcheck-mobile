@@ -13,7 +13,7 @@ export default function YaVive() {
   const volver = useVolver('/contratos-arrendador');
   return (
     <Pantalla cabecera={<CabeceraTitulo titulo="¿Ya vive alguien ahí?" onVolver={volver} />}>
-      <View>
+      <View style={{ gap: 8 }}>
         <Fila
           testID="no-vive-nadie"
           dibujo="contrato"

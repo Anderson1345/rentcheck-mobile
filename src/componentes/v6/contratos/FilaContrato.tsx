@@ -20,7 +20,7 @@ interface Props {
 /** Los contratos en filas: quién, dónde y cómo terminó. No pide el estado de cuenta. */
 export function FilasDeContratos({ contratos, casas, renovar, onElegir }: Props) {
   return (
-    <View testID="filas-contratos">
+    <View testID="filas-contratos" style={{ gap: 8 }}>
       {contratos.map((c) => {
         const { texto, tono } = detalleDeContrato(c);
         const { uri, dibujo, claveCache } = caraDeContrato(c, casas);

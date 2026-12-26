@@ -29,6 +29,8 @@ interface Props {
   sobreElBoton?: ReactNode;
   /** Otra forma de terminar, en texto («Poner las fotos ahora»). */
   bajoElBoton?: ReactNode;
+  /** Se guardó y sigue aquí. */
+  guardado?: boolean;
   children: ReactNode;
 }
 
@@ -42,11 +44,13 @@ export function Formulario({
   error,
   sobreElBoton,
   bajoElBoton,
+  guardado,
   children,
 }: Props) {
   const volver = useVolver(respaldo);
   return (
     <Pantalla
+      guardado={guardado}
       cabecera={<CabeceraTitulo titulo={titulo} bajada={bajada} onVolver={volver} />}
       pie={
         <>

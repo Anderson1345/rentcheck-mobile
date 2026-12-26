@@ -75,7 +75,7 @@ export function HojaEnlace({ pago, onCerrar, onVerTodos }: Props) {
         <Grupo>
           <Seccion style={tipografiaV6.titulo}>Enviar por enlace</Seccion>
           <Cuerpo>{`${nombre} lo abre sin tener cuenta.`}</Cuerpo>
-          <View>
+          <View style={{ gap: 8 }}>
             <Fila
               testID="enlace-VER_RECIBO"
               dibujo="recibo"

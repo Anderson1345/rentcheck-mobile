@@ -164,7 +164,7 @@ export default function EnlacesQueEnviaste() {
 const estilos = StyleSheet.create({
   linea: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fila: { flex: 1 },
-  apilada: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+  apilada: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
   /** A la altura del texto de la fila. */
   debajo: { alignSelf: 'flex-start', marginLeft: 84 },
 });

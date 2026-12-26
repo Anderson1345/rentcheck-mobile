@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { OPCIONES_STACK } from '@/componentes/navegacion/opcionesStack';
+import { useOpcionesStack } from '@/componentes/navegacion/opcionesStack';
 import { PuertaPolitica } from '@/componentes/v6/cuenta/PuertaPolitica';
 import { clavePerfilInquilino, usePerfilInquilino } from '@/consultas/inquilino';
 import { ContratoSeleccionadoProvider } from '@/inquilino/ContratoSeleccionado';
@@ -9,6 +9,7 @@ import { ContratoSeleccionadoProvider } from '@/inquilino/ContratoSeleccionado';
 // el resto va en la pila y pone su propia cabecera (título y volver). El contrato seleccionado se comparte
 // con todas las pantallas del grupo y se pierde al salir de él.
 export default function LayoutInquilino() {
+  const opciones = useOpcionesStack();
   const perfil = usePerfilInquilino().data;
   return (
     <PuertaPolitica
@@ -17,7 +18,7 @@ export default function LayoutInquilino() {
       clavePerfil={clavePerfilInquilino}
     >
       <ContratoSeleccionadoProvider>
-        <Stack screenOptions={OPCIONES_STACK}>
+        <Stack screenOptions={opciones}>
           <Stack.Screen name="(pestanas)" options={{ headerShown: false }} />
           <Stack.Screen name="mis-contratos" options={{ headerShown: false }} />
           <Stack.Screen name="agregar-contrato" options={{ headerShown: false }} />

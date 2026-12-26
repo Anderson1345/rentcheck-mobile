@@ -46,7 +46,8 @@ export function SelectorEstrato({ valor, onCambio, error }: Props) {
 
 const estilos = StyleSheet.create({
   contenedor: { gap: 14 },
-  fila: { flexDirection: 'row', gap: 6 },
+  // Un poco más ancha que el margen: con 360 dp cada celda queda de 48.
+  fila: { flexDirection: 'row', gap: 8, marginHorizontal: -3 },
   celda: {
     flex: 1,
     minHeight: 54,

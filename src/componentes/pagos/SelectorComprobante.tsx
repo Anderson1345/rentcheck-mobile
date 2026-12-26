@@ -18,6 +18,7 @@ import { Dibujo } from '../v6/Dibujo';
 import { Celda, Cuadricula } from '../v6/Listas';
 import { Grupo } from '../v6/Pantalla';
 import { Apoyo } from '../v6/Textos';
+import { useAvisaEscrito } from '../v6/escrito';
 import { ImagenAmpliable } from '../VisorImagen';
 
 interface Props {
@@ -40,7 +41,7 @@ interface Props {
  */
 export function SelectorComprobante({
   valor,
-  onCambio,
+  onCambio: alCambiar,
   deshabilitado = false,
   error,
   que = 'comprobante',
@@ -51,6 +52,11 @@ export function SelectorComprobante({
   const [verAjustes, setVerAjustes] = useState(false);
   // El selector del sistema tarda en abrir: un segundo toque no debe lanzar otro.
   const enCurso = useRef(false);
+  const avisar = useAvisaEscrito(valor);
+  const onCambio = (nuevo: typeof valor) => {
+    avisar();
+    alCambiar(nuevo);
+  };
   const bloqueado = deshabilitado || preparando;
 
   async function ejecutar(trabajo: () => Promise<void>) {

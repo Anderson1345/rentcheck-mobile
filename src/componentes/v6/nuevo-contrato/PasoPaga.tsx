@@ -170,4 +170,4 @@ export function PasoPaga({
   );
 }
 
-const estilos = StyleSheet.create({ formas: { gap: 6 } });
+const estilos = StyleSheet.create({ formas: { gap: 0 } });

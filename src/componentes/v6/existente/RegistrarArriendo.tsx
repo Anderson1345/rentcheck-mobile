@@ -184,6 +184,7 @@ export function RegistrarArriendo({
   return (
     <Pantalla
       key={paso}
+      conBorrador
       testID={`existente-paso-${paso + 1}`}
       cabecera={
         <CabeceraTitulo

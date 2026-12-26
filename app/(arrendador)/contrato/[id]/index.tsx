@@ -154,7 +154,7 @@ function LoQueTiene({
   return (
     <>
       {sinEntrar || sinCedula ? (
-        <View>
+        <View style={{ gap: 8 }}>
           {sinEntrar ? (
             <Tira
               testID="sin-entrar"

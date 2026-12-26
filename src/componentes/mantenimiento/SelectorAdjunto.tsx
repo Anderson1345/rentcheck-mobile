@@ -19,6 +19,7 @@ import { Boton } from '../v6/Boton';
 import { Dibujo } from '../v6/Dibujo';
 import { Grupo } from '../v6/Pantalla';
 import { Apoyo } from '../v6/Textos';
+import { useAvisaEscrito } from '../v6/escrito';
 
 interface Props {
   valor: AdjuntoElegido | null;
@@ -40,12 +41,17 @@ function resumenDeVideo(adjunto: AdjuntoElegido): string {
  * anterior. La foto se reduce una vez al elegirla; el video no se toca (no hay compresión posible en Expo Go), por
  * eso se muestra su tamaño y se bloquea lo que pase de 20 MB.
  */
-export function SelectorAdjunto({ valor, onCambio, deshabilitado = false }: Props) {
+export function SelectorAdjunto({ valor, onCambio: alCambiar, deshabilitado = false }: Props) {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [verAjustes, setVerAjustes] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   // El selector del sistema tarda en abrir: un segundo toque no debe lanzar otro.
   const enCurso = useRef(false);
+  const avisar = useAvisaEscrito(valor);
+  const onCambio = (nuevo: typeof valor) => {
+    avisar();
+    alCambiar(nuevo);
+  };
 
   async function ejecutar(trabajo: () => Promise<void>) {
     if (enCurso.current || deshabilitado) return;

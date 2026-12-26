@@ -12,7 +12,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 | C5 | Pagos y el mes | Hecha | `ea1c-c5` |
 | C6 | Contratos y papeles | Hecha | `ea1c-c6` |
 | C7 | Arreglos, servicios, Cuenta y lo demás | Hecha | `ea1c-c7` |
-| C8 | Que cualquiera la pueda usar | Pendiente | `ea1c-c8` |
+| C8 | Que cualquiera la pueda usar | Hecha | `ea1c-c8` |
 | C9 | Cierre e inventario | Pendiente | `ea1c-c9` |
 
 ## Línea base (6e69ea2, 25/12/2026)
@@ -76,6 +76,15 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
   dos roles), revisar un pago, pago aprobado, las dos versiones, recibo (los dos roles), anular, por decidir, decidir, paz y salvo y el
   completo, fotos de entrega, saldo de antes (los dos roles), enlaces, quién ve lo tuyo, perfiles, mis contratos, tus datos y mis datos,
   recibo que se reparte, tu parte, cobrar y qué quieres hacer. Cambios: sin flechas a la derecha, «Anular» al lado del enlace.
+- C8 · «Volver», el atrás del teléfono y tocar por fuera de una hoja preguntan si hay algo escrito o un archivo puesto. Vive en
+  `Pantalla` y `HojaInferior` (`escrito.tsx`); no preguntan el contrato nuevo (ya tenía su pregunta) ni el arriendo que ya existe
+  (se guarda solo). Una opción escogida sin escribir nada no cuenta.
+- C8 · Los 8 dp entre dos cosas no se aplican a una sola pieza partida (pestañas, barras de opciones, botón doble, ventanas de la
+  fachada): sus partes van pegadas en el diseño aprobado y cada una mide 48 dp o más.
+- C8 · El botón doble se apila cuando la letra pasa de 1,1 o el teléfono mide menos de 350 dp: antes de que algo se corte.
+- C8 · Con «reducir movimiento» también se quitan el paso entre pantallas, el visor de fotos y la entrada de la portada.
+- C8 · Medido en 294 vistas de 133 rutas a 360 dp, con letra 1 y 1,6: ningún toque menor de 48 dp, ningún botón sin nombre y nada
+  cortado. En un recibo con letra 1,6 la cifra se achica un 8 % para caber en un renglón.
 - Duda · En «¿Qué vas a agregar?» no hay una opción para quien tiene un solo apartamento.
 
 ## Pruebas que cambiaron
@@ -105,3 +114,5 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
   `reportar` (el lector con IA se prueba en Mis datos), `accesoRediseno` (la bienvenida sin renglones de apoyo), `ea1Reparto` (el último
   recibo se abre; «Vale desde», puesto), `pagosArrendador` (los datos se abren). `ea1cCaida`: las dos Cuentas bajan de 3 a 2
   peticiones. Nuevas: `ea1cQuienVe`, `nombreDeArreglo` y `quien-ve` en `ea1Pantallas`.
+- C8 · `letraGrande`: el botón doble se apila en vez de subir el ícono. `acceso`, `accesoRediseno`, `activacion` y `recuperacion`: solo
+  se agregó `useFocusEffect` a su navegación simulada. Nuevas: `escrito` («Volver» no pierde lo escrito) y `contraste` (4,5 a 1).

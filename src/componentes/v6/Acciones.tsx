@@ -105,11 +105,11 @@ export interface MitadDoble {
   deshabilitado?: boolean;
 }
 
-/** Dos acciones hermanas en una sola píldora partida: Llamar / Escribir. */
+/** Dos acciones hermanas en una sola píldora partida: Llamar / Escribir. Con letra grande, una debajo de la otra. */
 export function BotonDoble({ mitades }: { mitades: readonly [MitadDoble, MitadDoble] }) {
-  const justo = useEspacioJusto();
+  const apilado = useEspacioJusto();
   return (
-    <View style={estilos.doble}>
+    <View style={apilado ? estilos.apilado : estilos.doble}>
       {mitades.map((m, i) => (
         <Pressable
           key={m.titulo}
@@ -120,8 +120,8 @@ export function BotonDoble({ mitades }: { mitades: readonly [MitadDoble, MitadDo
           onPress={m.onPress}
           style={({ pressed }) => [
             estilos.mitad,
-            justo && estilos.iconoArriba,
-            i > 0 && estilos.segunda,
+            apilado ? estilos.entera : estilos.media,
+            !apilado && i > 0 && estilos.segunda,
             pressed && estilos.mitadPresionada,
             m.deshabilitado && estilos.deshabilitado,
           ]}
@@ -171,8 +171,8 @@ const estilos = StyleSheet.create({
     borderColor: c.tinta,
     overflow: 'hidden',
   },
+  media: { flex: 1 },
   mitad: {
-    flex: 1,
     minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
@@ -180,7 +180,8 @@ const estilos = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 4,
   },
-  iconoArriba: { flexDirection: 'column', gap: 2, paddingHorizontal: 4, paddingVertical: 8 },
+  apilado: { gap: 8 },
+  entera: { borderWidth: 2, borderColor: c.tinta, borderRadius: 32, paddingVertical: 6 },
   segunda: { borderLeftWidth: 2, borderLeftColor: c.tinta },
   mitadPresionada: { backgroundColor: c.ambar },
   textoMitad: { ...tipografiaV6.boton, flexShrink: 1, fontSize: 18 },

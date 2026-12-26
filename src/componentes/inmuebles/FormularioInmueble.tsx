@@ -330,7 +330,7 @@ export function FormularioInmueble(props: Props) {
             />
           ) : null}
           {verAvaluo && verFoto ? null : (
-            <View>
+            <View style={{ gap: 8 }}>
               {verAvaluo ? null : (
                 <Enlace titulo="Poner el avalúo" onPress={() => setVerAvaluo(true)} />
               )}

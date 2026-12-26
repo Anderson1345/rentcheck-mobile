@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 
-import { OPCIONES_STACK } from '@/componentes/navegacion/opcionesStack';
+import { useOpcionesStack } from '@/componentes/navegacion/opcionesStack';
 import { PuertaPolitica } from '@/componentes/v6/cuenta/PuertaPolitica';
 import { clavePerfil, usePerfil } from '@/consultas/perfil';
 
 // El acceso por rol lo protege el layout raíz (Stack.Protected). Las pestañas viven en (pestanas);
 // el detalle y los formularios van en la pila y cada pantalla dibuja su propia cabecera (con volver).
 export default function LayoutArrendador() {
+  const opciones = useOpcionesStack();
   const perfil = usePerfil().data;
   return (
     <PuertaPolitica
@@ -14,7 +15,7 @@ export default function LayoutArrendador() {
       requiere={perfil?.requiere_aceptar_politica}
       clavePerfil={clavePerfil}
     >
-      <Stack screenOptions={OPCIONES_STACK}>
+      <Stack screenOptions={opciones}>
         <Stack.Screen name="(pestanas)" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/nuevo" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/index" options={{ headerShown: false }} />

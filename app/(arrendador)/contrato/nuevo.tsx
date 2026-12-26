@@ -681,6 +681,7 @@ export default function NuevoContrato() {
     <>
       <Pantalla
         key={paso}
+        conBorrador
         cabecera={
           <CabeceraPaso
             paso={paso}

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { cifras, fuentes, tipografiaV6, v6 } from '../tema';
+import { useAvisaEscrito } from './v6/escrito';
 import { useEsLaPregunta } from './v6/foco';
 
 interface Props extends Pick<
@@ -83,6 +84,7 @@ export function CampoTexto({
   const oculto = contrasena && !visible;
   const varias = entrada.multiline === true;
   const { escribir } = useEsLaPregunta(etiqueta);
+  const avisar = useAvisaEscrito(valor);
 
   return (
     <View style={[estilos.contenedor, style]}>
@@ -103,7 +105,10 @@ export function CampoTexto({
           autoFocus={entrada.autoFocus === true || escribir}
           ref={inputRef}
           value={valor}
-          onChangeText={onCambio}
+          onChangeText={(texto) => {
+            avisar();
+            onCambio(texto);
+          }}
           onFocus={() => setEnfocado(true)}
           onBlur={() => {
             setEnfocado(false);
@@ -189,7 +194,8 @@ const estilos = StyleSheet.create({
     alignItems: 'baseline',
     columnGap: 12,
   },
-  etiqueta: { ...tipografiaV6.etiqueta, color: v6.colores.tinta },
+  // Con letra grande baja de renglón: no se sale de la pantalla.
+  etiqueta: { ...tipografiaV6.etiqueta, flexShrink: 1, color: v6.colores.tinta },
   prefijo: { fontFamily: fuentes.negrita, fontSize: 19, color: v6.colores.apoyo },
   entrada: {
     flexGrow: 1,

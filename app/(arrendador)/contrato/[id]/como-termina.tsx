@@ -42,7 +42,7 @@ function Formas({ contrato: c }: { contrato: ContratoDetalle }) {
       }
     >
       <AvisoSinConexion hayDatos />
-      <View testID="formas-de-terminar">
+      <View testID="formas-de-terminar" style={{ gap: 8 }}>
         {acuerdo ? (
           <Fila
             testID="opcion-solicitarTerminacion"

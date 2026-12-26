@@ -123,6 +123,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
       respaldo="/mas-arrendador"
       accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
       enviando={isSubmitting}
+      guardado={guardado}
       error={errorServidor?.mensaje}
       sobreElBoton={
         <>

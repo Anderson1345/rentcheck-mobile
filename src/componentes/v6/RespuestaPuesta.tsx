@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
+import { ConservaEscrito } from './escrito';
 import { FocoAlAbrir, Pregunta } from './foco';
 import { Seccion } from './Textos';
 
@@ -21,7 +22,15 @@ interface Props {
 }
 
 /** Una respuesta que ya está puesta. Al tocarla se abre ahí mismo; al escoger se cierra con lo nuevo. */
-export function RespuestaPuesta({
+export function RespuestaPuesta(props: Props) {
+  return (
+    <ConservaEscrito>
+      <Respuesta {...props} />
+    </ConservaEscrito>
+  );
+}
+
+function Respuesta({
   pregunta,
   respuesta,
   children,
@@ -55,30 +64,33 @@ export function RespuestaPuesta({
     );
   }
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={`${pregunta} ${respuesta}. Cambiar`}
-      accessibilityState={{ expanded: false }}
-      onPress={() => {
-        setTocada(true);
-        setAbierta(true);
-      }}
-      style={({ pressed }) => [estilos.linea, estilos.cerrada, pressed && estilos.presionada]}
-    >
-      <View style={estilos.textos}>
-        <Text style={estilos.pregunta}>{pregunta}</Text>
-        <Text style={estilos.respuesta}>{respuesta}</Text>
-      </View>
-      <Text style={estilos.cambiar}>Cambiar</Text>
-    </Pressable>
+    <View style={estilos.linea}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={`${pregunta} ${respuesta}. Cambiar`}
+        accessibilityState={{ expanded: false }}
+        onPress={() => {
+          setTocada(true);
+          setAbierta(true);
+        }}
+        style={({ pressed }) => [estilos.cerrada, pressed && estilos.presionada]}
+      >
+        <View style={estilos.textos}>
+          <Text style={estilos.pregunta}>{pregunta}</Text>
+          <Text style={estilos.respuesta}>{respuesta}</Text>
+        </View>
+        <Text style={estilos.cambiar}>Cambiar</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const c = v6.colores;
 const estilos = StyleSheet.create({
   linea: { borderBottomWidth: 1.5, borderBottomColor: c.separador },
-  cerrada: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78, paddingVertical: 10 },
+  // 4 arriba y 4 abajo que no se tocan: entre una respuesta y la siguiente quedan 8.
+  cerrada: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 70, paddingVertical: 6, marginVertical: 4 },
   abierta: { gap: 12, paddingTop: 16, paddingBottom: 20 },
   presionada: { opacity: 0.6 },
   textos: { flex: 1, minWidth: 0, gap: 1 },

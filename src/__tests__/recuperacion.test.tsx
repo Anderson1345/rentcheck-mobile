@@ -18,6 +18,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => undefined,
 }));
 jest.mock(
   'react-native-safe-area-context',

@@ -26,6 +26,7 @@ import {
   type Toque,
 } from '../utilidades/zoomImagen';
 import { Pildora } from './v6/Acciones';
+import { useReducirMovimiento } from './v6/useReducirMovimiento';
 
 interface PropsVisor {
   visible: boolean;
@@ -67,8 +68,9 @@ const textoDeZoom = (escala: number) => `Zoom ${Number(escala.toFixed(1))}×`;
  * La URL firmada no se guarda aquí: quien lo usa la pasa en `uri` mientras está abierto.
  */
 export function VisorImagen({ visible, ...contenido }: PropsVisor) {
+  const reducir = useReducirMovimiento();
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={contenido.onCerrar}>
+    <Modal visible={visible} animationType={reducir ? 'none' : 'fade'} onRequestClose={contenido.onCerrar}>
       {/* El contenido (y su zoom) solo existe mientras está abierto: cada apertura empieza en 1×. */}
       {visible ? <ContenidoVisor {...contenido} /> : null}
     </Modal>

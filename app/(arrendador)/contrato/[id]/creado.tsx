@@ -111,7 +111,7 @@ export default function ContratoCreado() {
         )}
       </Grupo>
 
-      <View>
+      <View style={{ gap: 8 }}>
         <Fila
           dibujo="contrato"
           titulo="Ver el contrato"

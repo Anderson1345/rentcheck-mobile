@@ -204,7 +204,7 @@ export default function DetalleInmueble() {
           }
         />
       ) : null}
-      <View>
+      <View style={{ gap: 8 }}>
         <Enlace
           testID="arreglos-inmueble"
           titulo={porHacer ? `Arreglos: ${porHacer}` : 'Arreglos'}

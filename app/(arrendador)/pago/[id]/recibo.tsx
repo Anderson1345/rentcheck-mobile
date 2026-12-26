@@ -268,5 +268,5 @@ const estilos = StyleSheet.create({
     borderColor: v6.colores.bordeCampo,
   },
   huella: { marginTop: 8 },
-  acciones: { gap: 4 },
+  acciones: { gap: 8 },
 });

@@ -79,13 +79,16 @@ it.each([
   expect(StyleSheet.flatten(celda.props.style).width).toBe(ancho);
 });
 
-it('el botón doble pone el ícono arriba solo si la letra es grande', () => {
+it('con letra grande, el botón doble son dos botones enteros, uno debajo del otro y con 8 entre los dos', () => {
   const mitad = (titulo: string) => ({ titulo, icono: 'ver' as const, onPress: jest.fn() });
   const boton = <BotonDoble mitades={[mitad('Enviar'), mitad('Comprobar')]} />;
   conLetra(1);
-  expect(estiloDe(montar(boton), 'Comprobar').flexDirection).toBe('row');
+  expect(estiloDe(montar(boton), 'Comprobar').flex).toBe(1);
   conLetra(1.3);
-  expect(estiloDe(montar(boton), 'Comprobar').flexDirection).toBe('column');
+  const raiz = montar(boton);
+  expect(estiloDe(raiz, 'Comprobar')).toMatchObject({ borderWidth: 2 });
+  expect(estiloDe(raiz, 'Comprobar').flex).toBeUndefined();
+  expect(StyleSheet.flatten((raiz.toJSON() as unknown as { props: { style: ViewStyle } }).props.style)).toEqual({ gap: 8 });
 });
 
 it('un aviso dentro de algo centrado ocupa el ancho: si no, su texto quedaría en cero', () => {

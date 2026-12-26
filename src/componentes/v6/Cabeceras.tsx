@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type TemaV6, tipografiaV6, v6 } from '../../tema';
 import { Pildora } from './Acciones';
 import { Dibujo } from './Dibujo';
+import { useSalida } from './escrito';
 import type { NombreDibujo } from './dibujos';
 import { Lugar } from './Lugar';
 import { Monto } from './Textos';
@@ -34,11 +35,12 @@ export function Barra({
   derecha,
   sobreColor = false,
 }: PropsBarra & { sobreColor?: boolean }) {
+  const salir = useSalida(onVolver);
   if (!onVolver && !raiz && !derecha) return null;
   return (
     <View style={estilos.barra}>
       {onVolver ? (
-        <Pildora titulo={etiquetaVolver} icono="atras" sobreColor={sobreColor} onPress={onVolver} />
+        <Pildora titulo={etiquetaVolver} icono="atras" sobreColor={sobreColor} onPress={salir} />
       ) : raiz ? (
         <Text accessibilityRole="header" numberOfLines={2} style={estilos.raiz}>
           {raiz}
@@ -89,7 +91,8 @@ export function CabeceraCifra({ frase, cifra, explicacion, children, ...barra }:
       <Barra {...barra} />
       <View accessible accessibilityRole="header" accessibilityLabel={`${frase} ${cifra}`}>
         <Text style={estilos.bajada}>{frase}</Text>
-        <Monto>{cifra}</Monto>
+        {/* La plata nunca se parte; «Te dieron 1 de 2» sí puede bajar de renglón. */}
+        {cifra.startsWith('$') ? <Monto>{cifra}</Monto> : <Text maxFontSizeMultiplier={1.3} style={estilos.frase}>{cifra}</Text>}
       </View>
       {typeof explicacion === 'string' ? (
         <Text style={estilos.bajada}>{explicacion}</Text>
@@ -269,6 +272,7 @@ export function CabeceraLugar({
 }
 
 const estilos = StyleSheet.create({
+  frase: { ...tipografiaV6.cifra, color: v6.colores.tinta },
   barra: {
     flexDirection: 'row',
     alignItems: 'center',

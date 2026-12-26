@@ -6,6 +6,7 @@ import { claveCachePortada } from '../../inmuebles/claveImagen';
 import { tipografiaV6, v6 } from '../../tema';
 import { Dibujo } from '../v6/Dibujo';
 import type { NombreDibujo } from '../v6/dibujos';
+import { useReducirMovimiento } from '../v6/useReducirMovimiento';
 import { ImagenAmpliable } from '../VisorImagen';
 
 /** miniatura 56 dp; cuadro: el ancho de su celda, cuadrado (inventario); grande 190 dp de alto. */
@@ -66,6 +67,7 @@ export function PortadaInmueble({
     }
   }
 
+  const reducir = useReducirMovimiento();
   const marco = (
     <View
       style={[
@@ -79,7 +81,7 @@ export function PortadaInmueble({
           source={cacheKey ? { uri: url, cacheKey } : { uri: url }}
           contentFit="cover"
           cachePolicy={cachePolicy}
-          transition={150}
+          transition={reducir ? 0 : 150}
           accessibilityLabel={descripcion}
           accessible={descripcion !== undefined}
           onError={alFallarImagen}

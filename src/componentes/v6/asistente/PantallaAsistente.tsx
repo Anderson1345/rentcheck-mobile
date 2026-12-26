@@ -462,7 +462,7 @@ const estilos = StyleSheet.create({
   marco: { flex: 1, backgroundColor: c.fondo },
   lista: { flex: 1 },
   contenido: { paddingHorizontal: v6.medidas.margen, paddingTop: 20, paddingBottom: 24, gap: 18 },
-  sugerencias: { gap: 6 },
+  sugerencias: { gap: 8 },
   orientacion: { marginTop: 12 },
   respuesta: { gap: 14 },
   acciones: { gap: 8 },

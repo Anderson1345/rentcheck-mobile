@@ -329,7 +329,9 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 15,
-    minHeight: 60,
+    // Entre una opción y la siguiente quedan 8 sin tocar.
+    minHeight: 56,
+    marginVertical: 4,
     paddingVertical: 8,
     paddingLeft: 10,
     paddingRight: 14,

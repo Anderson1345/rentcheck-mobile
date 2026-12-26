@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { cifras, fuentes, v6 } from '../tema';
 import { centavosAPesosTexto, pesosTextoACentavos } from '../utilidades/dinero';
 import { estilosCampo, EtiquetaCampo, PieCampo } from './CampoTexto';
+import { useAvisaEscrito } from './v6/escrito';
 import { useEsLaPregunta } from './v6/foco';
 
 interface Props {
@@ -32,10 +33,12 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error, g
   const [enfocado, setEnfocado] = useState(false);
   const texto = aTextoCampo(valorCentavos);
   const { escribir } = useEsLaPregunta(etiqueta);
+  const avisar = useAvisaEscrito(valorCentavos);
   // Ya es grande: con letra 1,6, «10.300.000» no cabría en un renglón.
   const tope = grande ? 1.25 : undefined;
 
   function alEscribir(nuevo: string) {
+    avisar();
     const digitos = nuevo.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
     if (digitos === '') {
       onCambio(null);

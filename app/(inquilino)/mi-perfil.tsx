@@ -127,6 +127,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
       respaldo={RESPALDO}
       accion={{ titulo: 'Guardar cambios', onPress: () => void enviar() }}
       enviando={isSubmitting}
+      guardado={guardado}
       error={errorServidor?.mensaje}
       sobreElBoton={
         <>
