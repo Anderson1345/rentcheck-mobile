@@ -111,6 +111,10 @@ export const otraUnidad = (a: Persona, inmuebleId: string, nombre: string) =>
     crearUnidad(inmuebleId, {
       nombre,
       tipo: 'APARTAMENTO',
+      metros_cuadrados: 60,
+      numero_habitaciones: 2,
+      numero_banos: 1,
+      ocupantes_maximos: 4,
       canon_base_centavos: 100_000_000,
       acepta_mascotas: false,
       uso_permitido: 'RESIDENCIAL',
