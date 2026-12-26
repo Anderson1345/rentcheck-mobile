@@ -16,6 +16,7 @@ import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useBorradorContrato } from '@/componentes/v6/nuevo-contrato/useBorradorContrato';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { PorTandas } from '@/componentes/v6/PorTandas';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { Tira } from '@/componentes/v6/Tira';
 import { useContratos } from '@/consultas/contratos';
@@ -98,21 +99,25 @@ export default function ContratosArrendador() {
     return (
       <>
         {vigentes.length > 0 ? (
-          <Caras
-            testID="personas"
-            caras={vigentes.map((c) => {
-              const cara = caraDeContrato(c, casas);
-              const dato = loQueFalta(c);
-              return {
-                ...cara,
-                dato,
-                tono: 'azul' as const,
-                accessibilityLabel: [cara.accessibilityLabel, dato].filter(Boolean).join(', '),
-                renovar: () => renovar(c.unidad_id),
-                onPress: () => abrir(c.id),
-              };
-            })}
-          />
+          <PorTandas filas={vigentes}>
+            {(aLaVista) => (
+              <Caras
+                testID="personas"
+                caras={aLaVista.map((c) => {
+                  const cara = caraDeContrato(c, casas);
+                  const dato = loQueFalta(c);
+                  return {
+                    ...cara,
+                    dato,
+                    tono: 'azul' as const,
+                    accessibilityLabel: [cara.accessibilityLabel, dato].filter(Boolean).join(', '),
+                    renovar: () => renovar(c.unidad_id),
+                    onPress: () => abrir(c.id),
+                  };
+                })}
+              />
+            )}
+          </PorTandas>
         ) : null}
         {cerrados.length > 0 ? (
           <FilasDeContratos contratos={cerrados} casas={casas} renovar={renovar} onElegir={abrir} />

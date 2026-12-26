@@ -125,9 +125,15 @@ it('con treinta contratos salen todos para escoger, y cada uno lleva al suyo', a
     inquilino: { ...uno.inquilino, nombre: `Persona${i} Pérez` },
   }));
   servidor.cuando('GET /contratos', treinta);
+  // Entran por partes, sin tocar nada.
+  const esperaATodos = async () => {
+    for (let tanda = 0; tanda < 3; tanda += 1) await espera(50);
+  };
   let raiz = await abrir('/me-pago');
+  await esperaATodos();
   for (const i of [0, 15, 29]) expect(textos(raiz)).toContain(`Persona${i}`);
   raiz = await abrir('/contratos-arrendador');
+  await esperaATodos();
   expect(textos(raiz)).toContain('Persona29 Pérez');
 });
 

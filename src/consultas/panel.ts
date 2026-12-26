@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { obtenerPanelArrendador } from '../api/panel';
+import { obtenerPanelArrendador, type PanelArrendador } from '../api/panel';
 
 /**
  * Cuelga de la raíz "arrendador": el cierre de sesión (que vacía toda la caché) la alcanza y nunca se
@@ -21,4 +21,13 @@ export function usePanelArrendador() {
     queryFn: obtenerPanelArrendador,
     staleTime: 30_000,
   });
+}
+
+/**
+ * ¿Vale la pena pedir algo? Si el Panel, que la app ya tiene, dice que no hay ninguno, esa lista vendría vacía. Mientras no
+ * se sabe, se espera; si el Panel falló, se pide.
+ */
+export function useSegunPanel(hay: (pendientes: PanelArrendador['pendientes']) => boolean): boolean {
+  const { data, isError } = usePanelArrendador();
+  return data ? hay(data.pendientes) : isError;
 }

@@ -23,7 +23,7 @@ import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { claveFotoUnidad } from '@/consultas/inmuebles';
 import { puedeCorregir } from '@/contratos/acciones';
 import { codigoExpirado, esCerrado } from '@/contratos/lectura';
-import { mesYAnio } from '@/contratos/presentacion';
+import { mesYAnio, vaHasta } from '@/contratos/presentacion';
 import { yaExistia } from '@/existente/reglas';
 import { rutaCobrar } from '@/inicio/cola';
 import { claveCachePortada } from '@/inmuebles/claveImagen';
@@ -100,7 +100,7 @@ export default function DetalleContrato() {
             bajada={
               contrato.estado === 'PROGRAMADO'
                 ? `Desde ${mesYAnio(contrato.fecha_inicio)}`
-                : `Hasta ${mesYAnio(contrato.fecha_fin)}`
+                : `Hasta ${mesYAnio(vaHasta(contrato))}`
             }
             uri={foto}
             claveCache={claveCachePortada(claveFotoUnidad(unidad.id), foto)}

@@ -273,7 +273,8 @@ describe('el límite de verdad', () => {
 describe('con el servidor despierto', () => {
   // Antes, Pagos pedía además un estado de cuenta por persona (hasta 12).
   it.each([
-    ['panel', 4],
+    // Los inmuebles solo se piden si todavía no hay unidades (EA2-V).
+    ['panel', 3],
     ['inmuebles', 5],
     ['pagosArrendador', 4],
     ['contratos', 4],

@@ -100,12 +100,13 @@ export const clavesSolicitudes = {
  * campana): la lista se refresca al abrir. R4-C (a8): al cambiar un filtro se sigue viendo la lista
  * anterior mientras llega la nueva (placeholderData), en lugar de vaciar la pantalla.
  */
-export function useSolicitudes(filtros: FiltrosSolicitudes) {
+export function useSolicitudes(filtros: FiltrosSolicitudes, habilitada = true) {
   return useQuery({
     queryKey: clavesSolicitudes.lista(filtros),
     queryFn: () => listarSolicitudes(filtros),
     staleTime: 30_000,
     placeholderData: keepPreviousData,
+    enabled: habilitada,
   });
 }
 

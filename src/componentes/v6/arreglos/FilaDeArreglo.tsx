@@ -8,6 +8,7 @@ import { Dibujo } from '../Dibujo';
 import { Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { Grupo } from '../Pantalla';
+import { PorTandas } from '../PorTandas';
 import { Puertas } from '../Puertas';
 import { Seccion } from '../Textos';
 
@@ -88,9 +89,13 @@ export function GrupoDeArreglos({
     <Grupo testID={testID}>
       <Seccion>{titulo}</Seccion>
       {enFilas ? (
-        arreglos.map((a) => (
-          <FilaDeArreglo key={a.id} arreglo={a} renovar={renovar} onPress={() => onAbrir(a)} />
-        ))
+        <PorTandas filas={arreglos}>
+          {(aLaVista) =>
+            aLaVista.map((a) => (
+              <FilaDeArreglo key={a.id} arreglo={a} renovar={renovar} onPress={() => onAbrir(a)} />
+            ))
+          }
+        </PorTandas>
       ) : (
         <Puertas
           testID={testID ? `${testID}-figuras` : undefined}

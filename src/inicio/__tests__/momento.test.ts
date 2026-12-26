@@ -56,7 +56,7 @@ it('en un desacuerdo no se dice quién tiene la razón', () => {
     bajada: 'Camilo y tú no coinciden',
     boton: { titulo: 'Aclararlo' },
   });
-  expect(con('desacuerdos', panel).bajada).toBe('Apto 302 y tú no coinciden');
+  expect(con('desacuerdos', panel).bajada).toBe('Apto 302');
 });
 
 it('servicios y partes: quién, qué y cuánto', () => {

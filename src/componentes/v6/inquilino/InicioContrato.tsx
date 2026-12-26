@@ -19,6 +19,7 @@ import {
   usePanelInquilino,
   useRefrescarSiNoEncontrado,
 } from '../../../consultas/inquilino';
+import { useActas } from '../../../consultas/entrega';
 import { useMisArriendos } from '../../../consultas/miArriendo';
 import { useMisPagos } from '../../../consultas/pagos';
 import { useAlDia } from '../../../consultas/servicios';
@@ -119,6 +120,12 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   // Después de lo del contrato, que es lo que manda aquí.
   const propios = useMisArriendos(datos !== undefined && !noEncontrado);
   const alDia = useAlDia('inquilino', id, null, activo && !noEncontrado);
+  // Solo si espera respuesta de una entrega hace falta saber cuál es la última versión.
+  const actas = useActas(
+    'inquilino',
+    id,
+    (contrato.pendientes?.entregas_por_responder?.cantidad ?? 0) > 0 && !noEncontrado,
+  );
   useRefrescarAlEnfocar(cuenta);
   useRefrescarAlEnfocar(pagos);
   useRefrescarAlEnfocar(alDia);
@@ -231,6 +238,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       contrato,
       arrendador ? primerNombre(arrendador.nombre) : null,
       propios.data,
+      actas.data,
     ).filter((p) => p.pagoId === null || p.pagoId !== delPago);
     const primero = pendientes.at(0);
     const demas = pendientes.slice(1).map((p) => (

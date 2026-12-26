@@ -15,6 +15,7 @@ import { AvisoV6, CeldaAgregar, Cuadricula } from '@/componentes/v6/Listas';
 import { dibujoDeInmueble } from '@/componentes/v6/lugares';
 import { CeldaUnidad } from '@/componentes/v6/inmuebles/CeldaUnidad';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { PorTandas } from '@/componentes/v6/PorTandas';
 import { Tira } from '@/componentes/v6/Tira';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
@@ -157,38 +158,42 @@ export default function DetalleInmueble() {
           <Boton titulo="Agregar unidad" icono="mas" onPress={agregarUnidad} />
         </Grupo>
       ) : (
-        <Cuadricula>
-          {[
-            ...unidades.map((u, i) => (
-              <CeldaUnidad
-                key={u.unidad.id}
-                unidad={u.unidad}
-                orden={i}
-                quien={quienTiene(u.unidad.id)}
-                senal={senalDeUnidad(u, {
-                  panel: datosPanel,
-                  porRevisar,
-                  contratos: contratos.data,
-                })}
-                renovar={async () =>
-                  fotoRenovada(
-                    u.unidad.foto_principal_url,
-                    (await refetch({ cancelRefetch: false })).data?.unidades.find(
-                      (nueva) => nueva.id === u.unidad.id,
-                    )?.foto_principal_url,
-                  )
-                }
-                onPress={() =>
-                  router.push({
-                    pathname: '/inmueble/[id]/unidad/[unidadId]',
-                    params: { id, unidadId: u.unidad.id },
-                  })
-                }
-              />
-            )),
-            <CeldaAgregar key="agregar" titulo="Agregar unidad" onPress={agregarUnidad} />,
-          ]}
-        </Cuadricula>
+        <PorTandas filas={unidades}>
+          {(aLaVista) => (
+            <Cuadricula>
+              {[
+                ...aLaVista.map((u, i) => (
+                  <CeldaUnidad
+                    key={u.unidad.id}
+                    unidad={u.unidad}
+                    orden={i}
+                    quien={quienTiene(u.unidad.id)}
+                    senal={senalDeUnidad(u, {
+                      panel: datosPanel,
+                      porRevisar,
+                      contratos: contratos.data,
+                    })}
+                    renovar={async () =>
+                      fotoRenovada(
+                        u.unidad.foto_principal_url,
+                        (await refetch({ cancelRefetch: false })).data?.unidades.find(
+                          (nueva) => nueva.id === u.unidad.id,
+                        )?.foto_principal_url,
+                      )
+                    }
+                    onPress={() =>
+                      router.push({
+                        pathname: '/inmueble/[id]/unidad/[unidadId]',
+                        params: { id, unidadId: u.unidad.id },
+                      })
+                    }
+                  />
+                )),
+                <CeldaAgregar key="agregar" titulo="Agregar unidad" onPress={agregarUnidad} />,
+              ]}
+            </Cuadricula>
+          )}
+        </PorTandas>
       )}
 
       {inmueble.unidades.length > 0 ? (

@@ -157,6 +157,12 @@ export function TomarInvitacion() {
             setMomento('MIRAR');
           }}
           onEnviada={() => setMomento('ESPERAR')}
+          renovar={async () => {
+            const nueva = await abrirInvitacion(codigo);
+            const quedan = new Set(nueva.pagos.map((p) => p.id));
+            setInvitacion(nueva);
+            setRecibidos((antes) => new Set([...antes].filter((id) => quedan.has(id))));
+          }}
         />
       );
     default:
@@ -453,6 +459,7 @@ function Revisar({
   onCorregir,
   onPagos,
   onEnviada,
+  renovar,
 }: {
   invitacion: InvitacionAbierta;
   codigo: string;
@@ -461,6 +468,8 @@ function Revisar({
   onCorregir: (paso: number, error: string | null) => void;
   onPagos: (error: string | null) => void;
   onEnviada: () => void;
+  /** Vuelve a pedir lo compartido y suelta lo que ya no está. */
+  renovar: () => Promise<void>;
 }) {
   const envio = useEnvio('arrendador');
   useAtrasDelTelefono(() => {
@@ -478,11 +487,23 @@ function Revisar({
           .filter(Boolean)
           .join(', ');
   const primero = cuentasDesde(d, hoy);
+  async function tomar() {
+    try {
+      return await tomarInvitacion(i.id, cuerpoTomar(d, codigo, [...recibidos], hoy));
+    } catch (falla) {
+      // Anuló uno de los que se marcaron mientras se escribía: se ven los que quedan, sin perder los datos.
+      if (esCodigo(falla, 'PAGO_NO_COMPARTIDO')) await renovar();
+      throw falla;
+    }
+  }
   const enviar = () =>
-    void envio.enviar(() => tomarInvitacion(i.id, cuerpoTomar(d, codigo, [...recibidos], hoy)), {
+    void envio.enviar(tomar, {
       alExito: onEnviada,
       atender: (falla) => {
-        if (esCodigo(falla, 'PAGO_NO_COMPARTIDO')) return false;
+        if (esCodigo(falla, 'PAGO_NO_COMPARTIDO')) {
+          onPagos(`${i.inquilino} quitó uno de los pagos que marcaste. Mira los que quedan.`);
+          return true;
+        }
         // Aquí no es que alguien ya haya pagado: son dos de los que se marcaron.
         if (esCodigo(falla, 'PERIODO_YA_PAGADO')) {
           onPagos('Marcaste dos pagos completos del mismo mes. Deja solo uno.');

@@ -2,6 +2,7 @@
 // la lista de contratos; un servidor viejo no lo manda y no hay nada que mostrar.
 import type { Href } from 'expo-router';
 
+import type { ResumenActa } from '../api/entrega';
 import type { ContratoInquilinoResumen } from '../api/inquilino';
 import type { MiArriendoResumen } from '../api/miArriendo';
 import { rutaAcuerdo } from '../componentes/v6/acuerdos/rutas';
@@ -67,6 +68,8 @@ export function pendientesDe(
   quien: string | null,
   /** Lo que lleva por su cuenta: una invitación tomada también espera su respuesta. */
   propios: readonly MiArriendoResumen[] = [],
+  /** Las versiones de la entrega, si ya se saben: solo la última se puede responder. */
+  actas?: readonly ResumenActa[],
 ): PendienteInquilino[] {
   const { pendientes } = contrato;
   const h = (pathname: string, params: Record<string, string> = {}) =>
@@ -93,6 +96,8 @@ export function pendientesDe(
       };
     },
   );
+  // El servidor manda hasta cinco, con cuántos son de verdad.
+  const cuantosAnotados = Math.max(anotados.length, pendientes?.pagos_anotados_sin_responder?.cantidad ?? 0);
   const desacuerdos = (pendientes?.desacuerdos_abiertos?.elementos ?? []).map(
     (d): PendienteInquilino => ({
       clave: d.desacuerdo_id,
@@ -116,7 +121,7 @@ export function pendientesDe(
   const arriendo = { rol: 'inquilino', contratoId: contrato.id } as const;
 
   return [
-    ...(anotados.length > 1 ? [variosAnotados(anotados.length)] : anotados),
+    ...(cuantosAnotados > 1 ? [variosAnotados(cuantosAnotados)] : anotados),
     ...desacuerdos,
     ...cuotas(),
     ...(pendientes?.acuerdos_por_responder?.elementos ?? []).map((a) => {
@@ -150,7 +155,7 @@ export function pendientesDe(
         { escena: 'decidir', titulo, bajada: detalle, boton: 'Mirarlo' },
       );
     }),
-    ...(pendientes?.entregas_por_responder?.elementos ?? []).map((e) => {
+    ...entregas().map((e) => {
       const titulo = `${Quien} te mandó las fotos de la ${nombreDeActa(e.momento).toLowerCase()}`;
       const detalle = 'Mira las fotos y di si estás de acuerdo';
       return deuna(
@@ -202,13 +207,23 @@ export function pendientesDe(
       }),
   ];
 
+  /** El servidor sigue contando las versiones viejas que nadie respondió, aunque ya haya otra. */
+  function entregas() {
+    const todas = pendientes?.entregas_por_responder?.elementos ?? [];
+    return todas.filter((e) =>
+      actas
+        ? actas.some((a) => a.id === e.acta_id && a.es_la_ultima)
+        : !todas.some((x) => x.momento === e.momento && x.version > e.version),
+    );
+  }
+
   /** La más vieja es la que se paga primero: con varias, una sola franja que lleva a esa. */
   function cuotas(): PendienteInquilino[] {
     const vencidas = pendientes?.cuotas_vencidas?.elementos ?? [];
     if (vencidas.length === 0) return [];
     const primera = vencidas.reduce((a, b) => (b.numero < a.numero ? b : a));
     const falta = centavosAPesosTexto(primera.falta_centavos);
-    const n = vencidas.length;
+    const n = Math.max(vencidas.length, pendientes?.cuotas_vencidas?.cantidad ?? 0);
     const titulo =
       n === 1 ? `La cuota ${primera.numero} está vencida` : `Tienes ${n} cuotas vencidas`;
     const detalle =

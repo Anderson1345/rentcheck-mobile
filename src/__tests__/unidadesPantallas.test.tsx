@@ -351,7 +351,22 @@ describe('Detalle de una unidad con contrato', () => {
     mockContratos = [contratoListaEjemplo({ id: 'c1', unidad_id: 'u1' })];
     mockGet.mockImplementation(async (ruta: string) => {
       if (ruta === '/inmuebles/i1') return inmuebleEjemplo();
-      if (ruta === '/arrendadores/panel') return panelEjemplo();
+      // El Panel cuenta lo mismo que traen las listas: con cero, la app no las pide.
+      if (ruta === '/arrendadores/panel') {
+        const base = panelEjemplo();
+        const abiertas = (solicitudes as { estado: string; urgencia: string }[]).filter((s) => s.estado !== 'RESUELTO');
+        return {
+          ...base,
+          pendientes: {
+            ...base.pendientes,
+            comprobantes_por_validar: pagos.length,
+            solicitudes_abiertas: {
+              total: abiertas.length,
+              urgentes: abiertas.filter((s) => s.urgencia === 'ALTO').length,
+            },
+          },
+        };
+      }
       if (ruta.includes('estado-cuenta')) {
         if (fallaCuenta) throw new ErrorSinConexion();
         return { periodos };

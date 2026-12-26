@@ -90,10 +90,15 @@ export function momentoDe(
     };
   }
   const p = panel.pendientes;
-  const quien = (contratoId: string, lugar: string) => {
-    const nombre = contratos.find((c) => c.id === contratoId)?.inquilino.nombre;
-    return nombre ? primerNombre(nombre) : lugar;
+  const quien = (contratoId: string): string | null => {
+    const nombre =
+      contratos.find((c) => c.id === contratoId)?.inquilino.nombre ??
+      panel.morosos.find((m) => m.contrato_id === contratoId)?.inquilino?.nombre;
+    return nombre ? primerNombre(nombre) : null;
   };
+  /** Sin el nombre a la mano, dónde es. */
+  const en = (nombre: string | null, lugar: string, texto?: string) =>
+    nombre ? texto : [lugar, texto].filter(Boolean).join('. ');
   const con = (titulo: string, bajada?: string, cambio: Partial<Momento['boton']> = {}): Momento => ({
     escena: ESCENA_DE_TAREA[tarea.clave],
     titulo,
@@ -120,33 +125,37 @@ export function momentoDe(
     case 'desacuerdos': {
       const uno = p.desacuerdos_abiertos?.cantidad === 1 ? p.desacuerdos_abiertos.elementos.at(0) : undefined;
       if (!uno) return con(`En ${p.desacuerdos_abiertos?.cantidad ?? 0} pagos no coinciden`, 'Hay dos versiones de cada uno');
+      const nombre = quien(uno.contrato_id);
       return con(
         uno.pago_id ? 'Hay dos versiones de un pago' : 'Hay dos versiones del saldo de antes',
-        `${quien(uno.contrato_id, uno.unidad)} y tú no coinciden`,
+        nombre ? `${nombre} y tú no coinciden` : uno.unidad,
       );
     }
     case 'reclamos': {
       const uno = p.reclamos_de_partes?.cantidad === 1 ? p.reclamos_de_partes.elementos.at(0) : undefined;
       if (!uno) return con(`${p.reclamos_de_partes?.cantidad ?? 0} reclamos por un recibo que se reparte`);
+      const nombre = quien(uno.contrato_id);
       return con(
-        `${quien(uno.contrato_id, uno.unidad)} no está de acuerdo con su parte ${textoServicio(uno.servicio).de}`,
-        textoReclamo(uno.motivo),
+        `${nombre ? `${nombre} no está` : 'No están'} de acuerdo con su parte ${textoServicio(uno.servicio).de}`,
+        en(nombre, uno.unidad, textoReclamo(uno.motivo)),
       );
     }
     case 'partes': {
       const uno = p.partes_por_confirmar?.cantidad === 1 ? p.partes_por_confirmar.elementos.at(0) : undefined;
       if (!uno) return con(`${p.partes_por_confirmar?.cantidad ?? 0} partes de un recibo por confirmar`, 'Mira si la plata te llegó');
+      const nombre = quien(uno.contrato_id);
       return con(
-        `${quien(uno.contrato_id, uno.unidad)} dice que te dio su parte ${textoServicio(uno.servicio).de}`,
-        suma(uno.dicho_centavos, uno.mes),
+        `${nombre ? `${nombre} dice que te dio` : 'Dicen que te dieron'} su parte ${textoServicio(uno.servicio).de}`,
+        en(nombre, uno.unidad, suma(uno.dicho_centavos, uno.mes)),
       );
     }
     case 'servicios': {
       const uno = p.servicios_por_confirmar?.cantidad === 1 ? p.servicios_por_confirmar.elementos.at(0) : undefined;
       if (!uno) return con(`${p.servicios_por_confirmar?.cantidad ?? 0} servicios por confirmar`, 'Dicen que ya se pagaron, sin comprobante');
+      const nombre = quien(uno.contrato_id);
       return con(
-        `${quien(uno.contrato_id, uno.unidad)} dice que pagó ${textoServicio(uno.servicio).con}`,
-        suma(uno.valor_centavos, uno.mes),
+        `${nombre ? `${nombre} dice que pagó` : 'Dicen que pagaron'} ${textoServicio(uno.servicio).con}`,
+        en(nombre, uno.unidad, suma(uno.valor_centavos, uno.mes)),
       );
     }
     case 'cuotas':
@@ -154,8 +163,9 @@ export function momentoDe(
     case 'cobros': {
       const { alFrente } = tarea;
       if (!alFrente) return con(tarea.titulo, tarea.detalle ?? undefined);
-      const { titulo, bajada } = alFrente.decir(quien(alFrente.contratoId, alFrente.lugar));
-      return con(titulo, bajada);
+      const nombre = quien(alFrente.contratoId);
+      const { titulo, bajada } = alFrente.decir(nombre);
+      return con(titulo, en(nombre, alFrente.lugar, bajada));
     }
     case 'cobrar': {
       const n = panel.mora.contratos;
@@ -176,7 +186,7 @@ export function momentoDe(
       const { cantidad, contratos: cuales } = p.terminaciones_por_confirmar;
       const uno = cantidad === 1 ? cuales.at(0) : undefined;
       if (!uno) return con(`${cantidad} personas quieren irse antes`);
-      const nombre = quien(uno.contrato_id, '');
+      const nombre = quien(uno.contrato_id);
       return con(`${nombre || 'Alguien'} quiere irse antes`, nombre ? undefined : `${uno.unidad}, ${uno.inmueble}`);
     }
     case 'incrementos': {

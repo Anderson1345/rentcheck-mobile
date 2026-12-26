@@ -6,6 +6,7 @@ import { detalleDeContrato } from '../../../contratos/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Fila } from '../Listas';
 import { Lugar } from '../Lugar';
+import { PorTandas } from '../PorTandas';
 import { caraDeContrato } from './caraDeContrato';
 
 interface Props {
@@ -21,29 +22,33 @@ interface Props {
 export function FilasDeContratos({ contratos, casas, renovar, onElegir }: Props) {
   return (
     <View testID="filas-contratos" style={{ gap: 8 }}>
-      {contratos.map((c) => {
-        const { texto, tono } = detalleDeContrato(c);
-        const { uri, dibujo, claveCache } = caraDeContrato(c, casas);
-        return (
-          <Fila
-            key={c.id}
-            testID="fila-contrato"
-            titulo={c.inquilino.nombre}
-            detalle={texto}
-            tono={tono}
-            accessibilityLabel={`${c.inquilino.nombre}, ${texto}, ${centavosAPesosTexto(c.canon_centavos)} al mes`}
-            onPress={() => onElegir(c.id)}
-            imagen={
-              <Lugar
-                uri={uri}
-                dibujo={dibujo}
-                claveCache={claveCache}
-                renovar={() => renovar(c.unidad_id)}
+      <PorTandas filas={contratos}>
+        {(aLaVista) =>
+          aLaVista.map((c) => {
+            const { texto, tono } = detalleDeContrato(c);
+            const { uri, dibujo, claveCache } = caraDeContrato(c, casas);
+            return (
+              <Fila
+                key={c.id}
+                testID="fila-contrato"
+                titulo={c.inquilino.nombre}
+                detalle={texto}
+                tono={tono}
+                accessibilityLabel={`${c.inquilino.nombre}, ${texto}, ${centavosAPesosTexto(c.canon_centavos)} al mes`}
+                onPress={() => onElegir(c.id)}
+                imagen={
+                  <Lugar
+                    uri={uri}
+                    dibujo={dibujo}
+                    claveCache={claveCache}
+                    renovar={() => renovar(c.unidad_id)}
+                  />
+                }
               />
-            }
-          />
-        );
-      })}
+            );
+          })
+        }
+      </PorTandas>
     </View>
   );
 }

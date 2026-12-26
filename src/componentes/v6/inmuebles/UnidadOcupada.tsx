@@ -6,6 +6,7 @@ import type { PagoRespuesta } from '../../../api/pagos';
 import { useContrato, useEstadoCuenta } from '../../../consultas/contratos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { usePagosDeContrato } from '../../../consultas/pagos';
+import { useSegunPanel } from '../../../consultas/panel';
 import { rutaCobrar } from '../../../inicio/cola';
 import { comoVaElAcuerdo } from '../../../pagos/cuenta';
 import { resumenPeriodosUnidad } from '../../../inmuebles/periodosUnidad';
@@ -54,11 +55,12 @@ export function UnidadOcupada({ contrato, siguiente, anteriores, ...props }: Pro
   const porEmpezar = contrato.estado === 'PROGRAMADO';
   const cuenta = useEstadoCuenta(contrato.id, !porEmpezar);
   const detalle = useContrato(contrato.id);
-  const pagos = usePagosDeContrato(contrato.id, 'PENDIENTE');
+  const hayPorValidar = useSegunPanel((p) => p.comprobantes_por_validar > 0);
+  const pagos = usePagosDeContrato(contrato.id, 'PENDIENTE', hayPorValidar);
   useRefrescarAlEnfocar(cuenta);
   useRefrescarAlEnfocar(detalle);
   useRefrescarAlEnfocar(pagos);
-  const arreglos = usePuertaArreglos(props.unidad.id).puerta;
+  const arreglos = usePuertaArreglos(props.unidad.id, true).puerta;
 
   const nombre = contrato.inquilino.nombre;
   const abrirContrato = (id: string) => router.push({ pathname: '/contrato/[id]', params: { id } });

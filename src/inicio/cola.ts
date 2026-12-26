@@ -33,7 +33,8 @@ export interface Tarea {
   alFrente?: {
     contratoId: string;
     lugar: string;
-    decir: (quien: string) => { titulo: string; bajada?: string };
+    /** `null`: no se sabe el nombre, y un lugar no propone ni opina. */
+    decir: (quien: string | null) => { titulo: string; bajada?: string };
   };
   titulo: string;
   detalle: string | null;
@@ -87,10 +88,12 @@ function sinRepetir(
 ): PanelArrendador['pendientes'] {
   const { cantidad, contratos } = pendientes.contratos_por_vencer;
   const quedan = contratos.filter((x) => !enDecidir.has(x.contrato_id));
+  // El Panel nombra hasta cinco: si todos esos están en «Decidir» y ahí caben los demás, son los mismos.
+  const sonLosMismos = contratos.length > 0 && quedan.length === 0 && enDecidir.size >= cantidad;
   return {
     ...pendientes,
     contratos_por_vencer: {
-      cantidad: cantidad - (contratos.length - quedan.length),
+      cantidad: sonLosMismos ? 0 : cantidad - (contratos.length - quedan.length),
       contratos: quedan,
     },
   };
@@ -192,10 +195,10 @@ function cuotasVencidas({ pendientes, morosos }: Pick<PanelArrendador, 'pendient
       alFrente: alFrente(primera, (quien) =>
         n === 1
           ? {
-              titulo: `La cuota ${primera.numero} de ${quien} está vencida`,
+              titulo: `La cuota ${primera.numero}${quien ? ` de ${quien}` : ''} está vencida`,
               bajada: `${falta}. Era hasta el ${formatearFechaLarga(primera.vence)}`,
             }
-          : { titulo: `${quien} tiene ${n} cuotas vencidas`, bajada: `Empieza por la ${primera.numero}` },
+          : { titulo: quien ? `${quien} tiene ${n} cuotas vencidas` : `Hay ${n} cuotas vencidas`, bajada: `Empieza por la ${primera.numero}` },
       ),
     };
   });
@@ -213,8 +216,12 @@ const acuerdosPorResponder = (lista: PanelArrendador['pendientes']['acuerdos_por
       destino: rutaAcuerdo({ rol: 'arrendador', contratoId: a.contrato_id }, a.acuerdo_id),
       alFrente: alFrente(a, (quien) => ({
         titulo: terminar
-          ? `${quien} quiere terminar el acuerdo`
-          : `${quien} te propuso un acuerdo de pago`,
+          ? quien
+            ? `${quien} quiere terminar el acuerdo`
+            : 'Quieren terminar el acuerdo de pago'
+          : quien
+            ? `${quien} te propuso un acuerdo de pago`
+            : 'Te proponen un acuerdo de pago',
         bajada: 'Espera tu respuesta',
       })),
     };
@@ -237,10 +244,16 @@ const cobrosPorResponder = (lista: PanelArrendador['pendientes']['cobros_por_res
       } as unknown as Href,
       alFrente: alFrente(c, (quien) => ({
         titulo: quitar
-          ? `${quien} pide quitar un descuento`
+          ? quien
+            ? `${quien} pide quitar un descuento`
+            : 'Te piden quitar un descuento'
           : paga
-            ? `${quien} propone pagar un arreglo`
-            : `${quien} te pide un descuento`,
+            ? quien
+              ? `${quien} propone pagar un arreglo`
+              : 'Te proponen pagar un arreglo'
+            : quien
+              ? `${quien} te pide un descuento`
+              : 'Te piden un descuento',
         bajada: `${valor}, por un arreglo`,
       })),
     };

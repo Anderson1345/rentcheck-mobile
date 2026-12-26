@@ -7,6 +7,7 @@ import type { UnidadInmueble } from '../../../api/inmuebles';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useFicha } from '../../../consultas/ficha';
 import { useSolicitudes } from '../../../consultas/mantenimiento';
+import { useSegunPanel } from '../../../consultas/panel';
 import { esFicha, respuestasQueFaltan, textoFaltan } from '../../../ficha/reglas';
 import { unidadPorCompletar } from '../../../inmuebles/etiquetas';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -23,10 +24,17 @@ export const rutaUnidad = (inmuebleId: string, unidadId: string, pantalla?: Pant
     params: { id: inmuebleId, unidadId },
   }) as unknown as Href;
 
-/** Los arreglos de esta unidad. Si no cargan, la puerta queda sin dato y la lista lo dice. */
-export function usePuertaArreglos(unidadId: string): { puerta: DatosPuerta; hay: boolean } {
+/**
+ * Los arreglos de esta unidad. Si no cargan, la puerta queda sin dato y la lista lo dice. `soloUrgentes`: a la pantalla solo
+ * le importa si alguno es urgente.
+ */
+export function usePuertaArreglos(
+  unidadId: string,
+  soloUrgentes = false,
+): { puerta: DatosPuerta; hay: boolean } {
   const router = useRouter();
-  const consulta = useSolicitudes({ unidadId });
+  const hayPorMirar = useSegunPanel(({ solicitudes_abiertas: s }) => (soloUrgentes ? s.urgentes : s.total) > 0);
+  const consulta = useSolicitudes({ unidadId }, hayPorMirar);
   useRefrescarAlEnfocar(consulta);
   const abiertos = (consulta.data ?? []).filter((a) => a.unidad_id === unidadId && a.estado !== 'RESUELTO');
   const urgente = abiertos.some((a) => a.urgencia === 'ALTO');

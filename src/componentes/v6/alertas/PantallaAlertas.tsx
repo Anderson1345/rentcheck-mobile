@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Alerta, RolAlertas } from '@/api/alertas';
@@ -23,6 +23,9 @@ import { Apoyo, Seccion } from '@/componentes/v6/Textos';
 import { useFeedAlertas, useMarcarAlertaLeida, useMarcarTodasLeidas } from '@/consultas/alertas';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { tipografiaV6, v6 } from '@/tema';
+
+/** Menos de estos sin leer, habiendo más, y se trae lo que sigue. */
+const SIN_LEER_A_LA_VISTA = 10;
 
 type Filtro = 'sinLeer' | 'todas';
 
@@ -105,6 +108,19 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
   const filtro: Filtro = eleccion ?? (noLeidas > 0 ? 'sinLeer' : 'todas');
   const visibles = filtro === 'sinLeer' ? alertas.filter((a) => !a.leida) : alertas;
 
+  // Los que faltan por leer pueden ser de antes de lo que ya se cargó: se traen hasta tener una pantalla de ellos, en vez de
+  // decir que está al día o de mostrar uno solo.
+  const { fetchNextPage, isFetchNextPageError } = feed;
+  const siguenMasAtras =
+    filtro === 'sinLeer' &&
+    visibles.length < Math.min(noLeidas, alertas.length > SIN_LEER_A_LA_VISTA ? SIN_LEER_A_LA_VISTA : 1) &&
+    feed.hasNextPage &&
+    !isFetchNextPageError;
+  const traer = siguenMasAtras && !feed.isFetching;
+  useEffect(() => {
+    if (traer) void fetchNextPage();
+  }, [traer, fetchNextPage]);
+
   let cuerpo;
   if (feed.data === undefined) {
     cuerpo = feed.isPending ? (
@@ -133,7 +149,7 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
           onCambiar={setEleccion}
         />
         {marcarTodas.isError ? <Aviso mensaje={mensajeDeError(marcarTodas.error)} /> : null}
-        {visibles.length === 0 ? (
+        {visibles.length === 0 && noLeidas > 0 && feed.hasNextPage ? null : visibles.length === 0 ? (
           <EstadoVacio
             dibujo="medalla"
             titulo="Estás al día"
@@ -160,8 +176,9 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
             </Grupo>
           ))
         )}
+        {siguenMasAtras ? <Esqueleto filas={3} /> : null}
         {feed.isFetchNextPageError && !esFallaDeConexion(feed.error) ? <Aviso mensaje={mensajeDeError(feed.error)} /> : null}
-        {feed.hasNextPage ? (
+        {feed.hasNextPage && !siguenMasAtras ? (
           <Boton
             titulo="Cargar más"
             tituloCargando="Cargando…"

@@ -14,6 +14,7 @@ import { Apoyo, Cuerpo } from '@/componentes/v6/Textos';
 import { useIaActiva } from '@/consultas/capacidades';
 import { useDetalleInquilino } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
+import { vaHasta } from '@/contratos/presentacion';
 import { conMayuscula, primerNombre } from '@/pagos/presentacion';
 import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
@@ -49,7 +50,7 @@ function Opciones({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
         <CabeceraMomento
           tema="durazno"
           titulo="¿Cuándo te quieres ir?"
-          bajada={`Tu contrato va hasta el ${formatearFechaLarga(c.fecha_fin)}`}
+          bajada={`Tu contrato va hasta el ${formatearFechaLarga(vaHasta(c))}`}
           dibujo="caja"
           onVolver={volver}
         />
@@ -59,7 +60,7 @@ function Opciones({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
       {c.estado === 'ACTIVO' ? (
         <Plazo
           inicio={c.fecha_inicio}
-          fin={c.fecha_fin}
+          fin={vaHasta(c)}
           hoy={hoyBogota()}
           quienAlarga={arrendador}
         />
@@ -86,7 +87,7 @@ function Opciones({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
       ) : (
         <Cuerpo>Por ahora no puedes avisar ni pedirlo desde aquí. Habla con tu arrendador.</Cuerpo>
       )}
-      {darAviso ? (
+      {darAviso && c.terminacion_anticipada.estado !== 'CONFIRMADA' ? (
         <Apoyo>Si no avisas, se renueva solo por el mismo tiempo que tenía.</Apoyo>
       ) : null}
       {iaActiva ? (

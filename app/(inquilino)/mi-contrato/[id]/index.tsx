@@ -21,7 +21,7 @@ import { useActas } from '@/consultas/entrega';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useContratoInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
-import { mesYAnio } from '@/contratos/presentacion';
+import { mesYAnio, vaHasta } from '@/contratos/presentacion';
 import { yaExistia } from '@/existente/reglas';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 
@@ -86,7 +86,7 @@ export default function MiContrato() {
               ? resumen?.unidad.nombre
               : contrato.estado === 'PROGRAMADO'
                 ? `Desde ${mesYAnio(contrato.fecha_inicio)}`
-                : `Hasta ${mesYAnio(contrato.fecha_fin)}`
+                : `Hasta ${mesYAnio(vaHasta(contrato))}`
           }
           uri={contrato.unidad?.foto_principal_url}
           dibujo={dibujoDeUnidad(resumen?.unidad.tipo as TipoUnidad | undefined)}

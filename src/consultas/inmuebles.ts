@@ -36,11 +36,12 @@ export const clavesInmuebles = {
   detalle: (id: string) => ['inmuebles', 'detalle', id] as const,
 };
 
-export function useInmuebles() {
+export function useInmuebles(habilitada = true) {
   return useQuery({
     queryKey: clavesInmuebles.lista,
     queryFn: listarInmuebles,
     staleTime: STALE_TIME_INMUEBLES_MS,
+    enabled: habilitada,
   });
 }
 

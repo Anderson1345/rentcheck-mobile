@@ -11,6 +11,11 @@ import { esPlantillaVivienda, type TipoPlantilla } from './plantilla';
 export const mesYAnio = (fecha: string) =>
   formatearFechaLarga(fecha).split(' de ').slice(1).join(' de ');
 
+/** Hasta cuándo va de verdad: si ya aceptaron terminarlo antes, hasta ese día. */
+export const vaHasta = (c: Pick<ContratoDetalle, 'fecha_fin' | 'terminacion_anticipada'>): string =>
+  (c.terminacion_anticipada?.estado === 'CONFIRMADA' ? c.terminacion_anticipada.fecha_efectiva : null) ??
+  c.fecha_fin;
+
 /** El renglón de un contrato terminado: la unidad, cómo terminó y si quedó debiendo. */
 export function detalleDeContrato(
   c: Pick<ContratoResumen, 'estado' | 'estado_pago' | 'unidad' | 'fecha_fin'>,

@@ -126,18 +126,18 @@ describe('quien arrienda', () => {
     ]);
   });
 
-  it('como escena, con el nombre si se sabe y si no con el lugar', () => {
+  it('como escena, con el nombre si se sabe; sin él, un lugar no propone nada', () => {
     const contratos = [{ id: 'c1', inquilino: { id: 'q', nombre: 'Julián Pérez' } }] as never;
     const p = panel(DEL_PANEL);
     const escenas = colaDeTareas(p)
       .filter((t) => t.id)
       .map((t) => momentoDe(t, p, { contratos }))
-      .map((m) => [m.escena, m.titulo, m.boton?.titulo]);
+      .map((m) => [m.escena, m.titulo, m.boton?.titulo, m.bajada]);
     expect(escenas).toEqual([
-      ['cobrar', 'Julián tiene 2 cuotas vencidas', 'Cobrar'],
-      ['decidir', 'Julián te propuso un acuerdo de pago', 'Responder'],
-      ['decidir', 'Apto 9 quiere terminar el acuerdo', 'Responder'],
-      ['arreglo', 'Julián te pide un descuento', 'Responder'],
+      ['cobrar', 'Julián tiene 2 cuotas vencidas', 'Cobrar', expect.any(String)],
+      ['decidir', 'Julián te propuso un acuerdo de pago', 'Responder', 'Espera tu respuesta'],
+      ['decidir', 'Quieren terminar el acuerdo de pago', 'Responder', 'Apto 9. Espera tu respuesta'],
+      ['arreglo', 'Julián te pide un descuento', 'Responder', expect.any(String)],
     ]);
   });
 
