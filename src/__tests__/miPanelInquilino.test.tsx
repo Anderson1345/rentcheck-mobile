@@ -1,4 +1,4 @@
-// Inicio del inquilino (v6, pantallas 68 y 69): el saludo, el mes que manda, la fila del contrato y «Cómo pagar»; programado y finalizado sin lo que no aplica. Los seis casos del mes se prueban en
+// Inicio del inquilino (v6, pantallas 68 y 69): el saludo, el mes que manda, la puerta del contrato y «Cómo pagar»; programado y finalizado sin lo que no aplica. Los seis casos del mes se prueban en
 // componentes/v6/inquilino. API y router son dobles; el reloj está fijo (2 de octubre de 2026, Bogotá).
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -189,7 +189,7 @@ const pulsar = async (raiz: ReactTestRenderer, titulo: string) => {
   await esperar();
 };
 /** Los bloques del Inicio que hay en pantalla, en orden (solo nodos nativos, sin repetir). */
-const BLOQUES = ['franja-mes', 'fila-contrato'];
+const BLOQUES = ['franja-mes', 'puerta-contrato', 'puerta-historia', 'acceso-buscar'];
 const NO_OFRECE_PAGAR = /(^|\| )Pagar /;
 /** La cuenta con otro estado en octubre (y, si se pide, otra fecha límite). */
 const cuentaCon = (extra: Partial<PeriodoCuenta>, mes = '2026-10'): EstadoCuenta => ({
@@ -228,19 +228,17 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     expect(mockPush).toHaveBeenCalledWith('/mis-contratos');
   });
 
-  it('con todos los datos: primero el mes y después el contrato', async () => {
+  it('con todos los datos: primero el mes, después las puertas y al final buscar', async () => {
     const raiz = await montar();
     expect(bloques(raiz)).toEqual(BLOQUES);
-    expect(todo(raiz)).toContain('Apto 302, hasta diciembre de 2026');
   });
 
-  it('por pagar: fecha límite, plazo, monto y «Pagar» ese mes', async () => {
+  it('por pagar: fecha límite, monto y «Pagar» ese mes', async () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Te toca pagar octubre');
-    expect(t).toContain('Faltan 3 días, hasta el 5 de octubre');
-    expect(t).toContain('$1.850.000');
-    await pulsar(raiz, 'Pagar octubre');
+    expect(t).toContain('$1.850.000, hasta el 5 de octubre');
+    await pulsar(raiz, 'Pagar');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/como-pagar',
       params: { contratoId: 'c1', periodo: '2026-10-01' },
@@ -254,7 +252,7 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
       }),
     });
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Vence hoy, el 2 de octubre');
+    expect(todo(raiz)).toContain('$1.850.000, hasta hoy');
   });
 
   it('período EN_REVISION: sin plazo (ni "Faltan" ni vencido), lo están revisando y no se ofrece pagar', async () => {
@@ -278,13 +276,12 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     });
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('De octubre te faltan | $850.000');
-    expect(t).toContain('Tu arrendador ya aprobó $1.000.000.');
+    expect(t).toContain('Te falta una parte de octubre | $850.000. Tu arrendador ya aprobó $1.000.000.');
     expect(t).not.toContain('está revisando');
-    expect(hayBoton(raiz, 'Pagar octubre')).toBe(true);
+    expect(hayBoton(raiz, 'Pagar')).toBe(true);
   });
 
-  it('con períodos vencidos: "Vencido hace N días" y la línea de alerta con el total del servidor', async () => {
+  it('con períodos vencidos: desde cuándo y la línea de alerta con el total del servidor', async () => {
     programar({
       '/inquilino/contratos/c1/panel': {
         ...PANEL,
@@ -296,19 +293,19 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Debes septiembre');
-    expect(t).toContain('Vencido hace 27 días');
-    expect(t).toMatch(/Debes 2 meses.*Son \$3\.700\.000 en total/);
-    expect(hayBoton(raiz, 'Pagar septiembre')).toBe(true);
+    expect(t).toContain('Se pagaba el 5 de septiembre.');
+    expect(t).toMatch(/Debes 2 meses.*\$3\.700\.000 en total/);
+    expect(hayBoton(raiz, 'Pagar')).toBe(true);
   });
 
-  it('todo al día: "Octubre está pagado", sin plazo ni «Pagar»', async () => {
+  it('todo al día: "Octubre ya está pagado", sin plazo ni «Pagar»', async () => {
     programar({
       '/inquilino/contratos/c1/panel': { ...PANEL, estado_pago: 'al_dia', proximo_periodo: null },
       '/inquilino/contratos/c1/estado-cuenta': cuentaCon({ estado: 'PAGADO' }),
     });
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('Octubre está pagado');
+    expect(t).toContain('Octubre ya está pagado');
     expect(t).not.toMatch(/Faltan|Vence hoy|Vencido hace/);
     expect(t).not.toMatch(NO_OFRECE_PAGAR);
     expect(t).not.toMatch(/Debes/);
@@ -330,9 +327,9 @@ describe('Mi panel ACTIVO: bloques y orden', () => {
     expect(todo(raiz)).toContain('Pregúntale a tu arrendador a dónde transferirle.');
   });
 
-  it('el contrato es una fila que abre Mi contrato; el Inicio ya no tiene accesos ni "Nueva solicitud"', async () => {
+  it('el contrato es una puerta que abre Mi contrato; el Inicio ya no tiene accesos ni "Nueva solicitud"', async () => {
     const raiz = await montar();
-    await pulsar(raiz, 'Tu contrato');
+    await pulsar(raiz, 'Contrato');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
@@ -370,7 +367,7 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     fecha_fin: '2028-01-31T00:00:00.000Z',
   };
 
-  it('PROGRAMADO: "Tu contrato empieza el …", la fila del contrato y sin pago, cómo pagar ni historial', async () => {
+  it('PROGRAMADO: "Tu contrato empieza el …", la puerta del contrato y sin pago, cómo pagar ni historial', async () => {
     programar({
       '/inquilino/contratos': [resumen({ estado: 'PROGRAMADO', estado_pago: null })],
       '/inquilino/contratos/c1/panel': PROGRAMADO,
@@ -383,14 +380,14 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     expect(hayBoton(raiz, 'Nueva solicitud')).toBe(false);
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1');
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
-    await pulsar(raiz, 'Tu contrato');
+    await pulsar(raiz, 'Contrato');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
     });
   });
 
-  it('finalizado: el mensaje del estado y la fila del contrato, sin pago ni solicitudes nuevas', async () => {
+  it('finalizado: el mensaje del estado y la puerta del contrato, sin pago ni solicitudes nuevas', async () => {
     programar({
       '/inquilino/contratos': [resumen({ estado: 'VENCIDO', estado_pago: null })],
       '/inquilino/contratos/c1/panel': { contratoFinalizado: true, estado: 'VENCIDO' },
@@ -401,7 +398,7 @@ describe('Mi panel PROGRAMADO y finalizado', () => {
     expect(t).not.toMatch(NO_OFRECE_PAGAR);
     expect(t).not.toContain('Bancolombia');
     expect(hayBoton(raiz, 'Nueva solicitud')).toBe(false);
-    await pulsar(raiz, 'Tu contrato');
+    await pulsar(raiz, 'Contrato');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/mi-contrato/[id]',
       params: { id: 'c1' },
@@ -482,10 +479,10 @@ describe('P1-A1: Mi panel — llave, referencia y contrato cerrado con deuda', (
     await esperar(); // el detalle se pide después de leer el panel
     const t = todo(raiz);
     expect(t).toContain('Tu contrato finalizó.');
-    expect(t).toMatch(/Debes 2 meses.*Son \$3\.700\.000 en total/);
+    expect(t).toMatch(/Debes 2 meses.*\$3\.700\.000 en total/);
     expect(t).toContain('Debes agosto');
     expect(mockGet).not.toHaveBeenCalledWith('/inquilino/contratos/c1/estado-cuenta');
-    await pulsar(raiz, 'Pagar agosto');
+    await pulsar(raiz, 'Pagar');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/como-pagar',
       params: { contratoId: 'c1', periodo: '2026-08-01' },
@@ -564,7 +561,7 @@ describe('P1-A2: el Inicio no muestra la puntualidad', () => {
     const raiz = await montar();
     await esperar();
     const t = todo(raiz);
-    expect(t).toContain('Debes septiembre | $1.850.000');
+    expect(t).toContain('Debes septiembre | $1.850.000. Se pagaba');
     expect(t).not.toMatch(LINEA);
   });
 });

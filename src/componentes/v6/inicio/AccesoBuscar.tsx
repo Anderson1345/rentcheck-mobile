@@ -3,24 +3,18 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { tipografiaV6, v6 } from '../../../tema';
 import { Dibujo } from '../Dibujo';
 
-/** La entrada al asistente, al final de la pantalla. Quien la usa ya comprobó que la IA está activa. */
-export function AccesoAsistente({
-  titulo = 'Pregúntale al asistente',
-  onPress,
-}: {
-  titulo?: string;
-  onPress: () => void;
-}) {
+/** La entrada a «¿Qué quieres hacer?», al final de los dos inicios. */
+export function AccesoBuscar({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
-      testID="acceso-asistente"
+      testID="acceso-buscar"
       accessibilityRole="button"
-      accessibilityLabel={titulo}
+      accessibilityLabel="Busca o pregunta algo"
       onPress={onPress}
       style={({ pressed }) => [estilos.caja, pressed && estilos.presionada]}
     >
-      <Dibujo nombre="chat" tamano={48} />
-      <Text style={estilos.texto}>{titulo}</Text>
+      <Dibujo nombre="celular" tamano={48} />
+      <Text style={estilos.texto}>Busca o pregunta algo</Text>
     </Pressable>
   );
 }
@@ -37,5 +31,5 @@ const estilos = StyleSheet.create({
     backgroundColor: v6.colores.relleno,
   },
   presionada: { opacity: 0.6 },
-  texto: { ...tipografiaV6.boton, flexShrink: 1, color: v6.colores.tinta },
+  texto: { ...tipografiaV6.fila, flexShrink: 1, color: v6.colores.tinta },
 });

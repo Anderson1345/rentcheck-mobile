@@ -34,6 +34,11 @@ export function useContratos() {
   });
 }
 
+/** Los que ya se conocen, sin pedirlos: para decir un nombre donde el servidor solo manda el lugar. */
+export function useContratosEnMemoria() {
+  return useQuery({ queryKey: clavesContratos.todos, queryFn: listarContratos, enabled: false }).data;
+}
+
 export function useContrato(id: string) {
   return useQuery({
     queryKey: clavesContratos.detalle(id),

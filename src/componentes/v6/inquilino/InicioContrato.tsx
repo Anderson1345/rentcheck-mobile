@@ -1,5 +1,5 @@
-// El Inicio del inquilino para un contrato (v6, pantalla 68): cómo va su mes, con una sola acción, y debajo su
-// contrato y cómo hablar con su arrendador. Los estados del mes salen del estado de cuenta (o del panel en un contrato
+// El Inicio de quien vive ahí para un contrato (EA1-C): cómo va su mes, como escena y con lo que toca hacer; debajo,
+// tres puertas y cómo hablar con quien le arrienda. Los estados del mes salen del estado de cuenta (o del panel en un contrato
 // cerrado) y la app no los calcula.
 import { type Href, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -12,8 +12,6 @@ import type {
   PanelContratoProgramado,
   PeriodoPanel,
 } from '../../../api/inquilino';
-import type { PagoRespuesta } from '../../../api/pagos';
-import { useIaActiva } from '../../../consultas/capacidades';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import {
   useContratoInquilino,
@@ -22,17 +20,17 @@ import {
   useRefrescarSiNoEncontrado,
 } from '../../../consultas/inquilino';
 import { useMisPagos } from '../../../consultas/pagos';
+import { useAlDia } from '../../../consultas/servicios';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
-import { plazoDePago } from '../../../inquilino/miPanel';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
 import { partesPorDar, type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
 import { mientrasTanto } from '../../../pagos/desacuerdo';
 import { primerNombre } from '../../../pagos/presentacion';
 import { diaDePeriodo, montoSugerido } from '../../../pagos/reglas';
 import type { TemaV6 } from '../../../tema';
-import { v6 } from '../../../tema';
+import { esAlDia, faltaDeServicios } from '../../../servicios/textos';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { formatearFechaLarga } from '../../../utilidades/fechas';
+import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { CampanaAlertas } from '../alertas/CampanaAlertas';
 import { ContratoNoEncontrado } from '../../inquilino/PortalInquilino';
 import { Esqueleto } from '../Esqueleto';
@@ -41,19 +39,17 @@ import { ErrorConReintento } from '../ErrorConReintento';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { Contacto } from '../Contacto';
-import type { NombreDibujo } from '../dibujos';
-import { AccesoAsistente } from '../inicio/AccesoAsistente';
-import { AvisoV6, Fila } from '../Listas';
-import { Lugar } from '../Lugar';
-import { dibujoDeUnidad, type TipoUnidad } from '../lugares';
+import type { NombreEscena } from '../dibujos';
+import { EscenaMomento } from '../EscenaMomento';
+import { AccesoBuscar } from '../inicio/AccesoBuscar';
 import { Grupo, Pantalla } from '../Pantalla';
+import { Puertas } from '../Puertas';
 import { rutaMiParte } from '../reparto/rutas';
 import { rutaArriendo } from '../servicios/ConArriendo';
-import { FilaAlDia } from '../servicios/FilaAlDia';
-import { Cuerpo, Monto, Seccion } from '../Textos';
+import { Cuerpo, Seccion } from '../Textos';
+import { Tira } from '../Tira';
 import { ContratoALaVista } from './Compartido';
-import { diaYMes, estaCerrado, nombreDelMes, vigenciaDelContrato } from './formato';
-import { LoQueEnviaste } from './LoQueEnviaste';
+import { diaYMes, estaCerrado, nombreDelMes } from './formato';
 
 /** Cómo quedó el mes tras un rechazo, según su estado. */
 const SIGUE: Partial<Record<PeriodoCuenta['estado'], string>> = {
@@ -61,11 +57,6 @@ const SIGUE: Partial<Record<PeriodoCuenta['estado'], string>> = {
   PENDIENTE: 'por pagar',
   PARCIAL: 'pagado en parte',
 };
-
-/** Foto de la unidad en los pagos, como respaldo del detalle del contrato. */
-const fotoDe = (pagos: readonly PagoRespuesta[] | undefined) =>
-  pagos?.find((p) => p.contrato?.unidad?.foto_principal_url)?.contrato.unidad.foto_principal_url ??
-  null;
 
 /** Un período del panel (contrato cerrado) con la forma de los del estado de cuenta. */
 const periodoDelPanel = (p: PeriodoPanel): PeriodoCuenta => ({
@@ -77,16 +68,19 @@ const periodoDelPanel = (p: PeriodoPanel): PeriodoCuenta => ({
   referencia: p.referencia,
 });
 
-const COMO_SE_PAGA = 'En efectivo o por transferencia';
+interface BotonDeEscena {
+  titulo: string;
+  onPress: () => void;
+}
 
-/** Lo que dice la franja de arriba. Con `cifra` nunca lleva dibujo. */
+/** Lo que dice la escena de arriba, con hasta dos botones. */
 interface Franja {
   tema: TemaV6;
-  titulo?: string;
+  escena: NombreEscena;
+  titulo: string;
   bajada?: string;
-  dibujo?: NombreDibujo;
-  cifra?: { frase: string; valor: string; explicacion?: string };
-  boton?: { titulo: string; detalle?: string; onPress: () => void };
+  boton?: BotonDeEscena;
+  otro?: BotonDeEscena;
 }
 
 interface Props {
@@ -100,7 +94,6 @@ interface Props {
 
 export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefrescar }: Props) {
   const router = useRouter();
-  const iaActiva = useIaActiva();
   const id = contrato.id;
   const activo = contrato.estado === 'ACTIVO';
   const panel = usePanelInquilino(id);
@@ -116,8 +109,10 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   const cuenta = useEstadoCuentaInquilino(id, activo && !noEncontrado);
   const conPagos = contrato.estado !== 'PROGRAMADO' && contrato.estado !== 'CANCELADO';
   const pagos = useMisPagos(id, conPagos && !noEncontrado);
+  const alDia = useAlDia('inquilino', id, null, activo && !noEncontrado);
   useRefrescarAlEnfocar(cuenta);
   useRefrescarAlEnfocar(pagos);
+  useRefrescarAlEnfocar(alDia);
 
   const pantalla = (franja: Franja | null, cuerpo: ReactNode) => (
     <Pantalla
@@ -163,58 +158,53 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     );
   }
 
-  const fotoContrato = detalle.data?.unidad?.foto_principal_url ?? null;
   const arrendador = detalle.data?.arrendador;
+  const servicios = activo && esAlDia(alDia.data) ? alDia.data : null;
   const debajo = (
     <>
-      <Grupo>
-        {partesPorDar(contrato).map((p) => (
-          <Fila
-            key={p.facturaId}
-            testID={`parte-por-dar-${p.facturaId}`}
-            dibujo={p.dibujo}
-            titulo={p.titulo}
-            detalle={p.detalle}
-            tono="rojo"
-            onPress={() => router.push(rutaMiParte(id, p.facturaId))}
-          />
-        ))}
-        {activo ? <FilaAlDia rol="inquilino" contratoId={id} /> : null}
-        <Fila
-          testID="fila-contrato"
-          titulo="Tu contrato"
-          detalle={`${contrato.unidad.nombre}, ${vigenciaDelContrato(contrato)}`}
-          imagen={
-            <Lugar
-              testID="foto-vivienda"
-              uri={fotoContrato ?? fotoDe(pagos.data)}
-              dibujo={dibujoDeUnidad(contrato.unidad.tipo as TipoUnidad)}
-              renovar={async () => {
-                if (fotoContrato) {
-                  const nueva = (await detalle.refetch()).data?.unidad?.foto_principal_url;
-                  if (nueva) return nueva;
-                }
-                return conPagos ? fotoDe((await pagos.refetch()).data) : null;
-              }}
-            />
-          }
-          onPress={() => router.push({ pathname: '/mi-contrato/[id]', params: { id } })}
+      {partesPorDar(contrato).map((p) => (
+        <Tira
+          key={p.facturaId}
+          testID={`parte-por-dar-${p.facturaId}`}
+          dibujo={p.dibujo}
+          titulo={p.titulo}
+          dato={p.detalle}
+          tono="rojo"
+          onPress={() => router.push(rutaMiParte(id, p.facturaId))}
         />
-        <Fila
-          testID="historia-del-arriendo"
-          dibujo="cuaderno"
-          titulo="Historia del arriendo"
-          detalle="Lo que ha pasado, con su fecha"
-          onPress={() => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'historia'))}
-        />
-      </Grupo>
+      ))}
+      <Puertas
+        porFila={3}
+        puertas={[
+          // Un servidor que todavía no tiene el mes por servicios no la muestra.
+          servicios && {
+            clave: 'servicios',
+            titulo: 'Servicios',
+            dibujo: 'grifo',
+            ...faltaDeServicios(servicios),
+            onPress: () => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'al-dia')),
+          },
+          {
+            clave: 'contrato',
+            titulo: 'Contrato',
+            dibujo: 'contrato',
+            onPress: () => router.push({ pathname: '/mi-contrato/[id]', params: { id } }),
+          },
+          {
+            clave: 'historia',
+            titulo: 'Historia',
+            dibujo: 'cuaderno',
+            onPress: () => router.push(rutaArriendo({ rol: 'inquilino', contratoId: id }, 'historia')),
+          },
+        ]}
+      />
       {arrendador?.telefono ? (
         <Grupo>
-          <Seccion>{`Habla con ${primerNombre(arrendador.nombre)}`}</Seccion>
+          <Seccion>{primerNombre(arrendador.nombre)}</Seccion>
           <Contacto nombre={arrendador.nombre} telefono={arrendador.telefono} />
         </Grupo>
       ) : null}
-      {iaActiva ? <AccesoAsistente onPress={() => router.push('/asistente')} /> : null}
+      <AccesoBuscar onPress={() => router.push('/mi-que-hacer' as unknown as Href)} />
     </>
   );
   const abrirPago = (pagoId: string) =>
@@ -226,49 +216,44 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     p.pagoId
       ? abrirPago(p.pagoId)
       : router.push({ pathname: '/mi-contrato/[id]/saldo', params: { id } } as unknown as Href);
-  // Lo que espera su respuesta va primero, y el mes pasa a una fila con la misma acción. Lo del mes que ya está en la
-  // franja no se repite.
+  // Lo que espera su respuesta va primero, y el mes pasa a una franja con la misma acción. Lo del mes que ya está en la
+  // escena no se repite.
   const conMes = (franja: Franja | null, cuerpo: ReactNode = null, delPago?: string | null) => {
     const pendientes = pendientesDe(
       contrato,
       arrendador ? primerNombre(arrendador.nombre) : null,
     ).filter((p) => p.pagoId === null || p.pagoId !== delPago);
     const primero = pendientes.at(0);
-    const otros = pendientes.slice(1);
     return pantalla(
       primero
         ? {
             tema: 'azulSuave',
-            ...primero.franja,
-            // Con cifra nunca lleva dibujo.
-            dibujo: primero.franja.cifra ? undefined : primero.dibujo,
-            boton: { titulo: primero.franja.boton, onPress: () => abrirPendiente(primero) },
+            ...primero.escena,
+            boton: { titulo: primero.escena.boton, onPress: () => abrirPendiente(primero) },
           }
         : franja,
       <>
         <ContratoALaVista contrato={contrato} />
-        {primero ? (
-          <Grupo testID="por-responder">
-            {otros.map((p) => (
-              <Fila
-                key={p.clave}
-                dibujo={p.dibujo}
-                titulo={p.titulo}
-                detalle={p.detalle}
-                tono="azul"
-                onPress={() => abrirPendiente(p)}
-              />
-            ))}
-            {franja ? (
-              <Fila
-                testID="fila-del-mes"
-                dibujo={franja.dibujo ?? 'calendario'}
-                titulo={franja.titulo ?? `${franja.cifra?.frase ?? ''}: ${franja.cifra?.valor ?? ''}`}
-                detalle={franja.boton?.titulo ?? franja.bajada}
-                onPress={franja.boton?.onPress}
-              />
-            ) : null}
-          </Grupo>
+        {pendientes.slice(1).map((p) => (
+          <Tira
+            key={p.clave}
+            testID={`por-responder-${p.clave}`}
+            fondo="azulSuave"
+            dibujo={p.dibujo}
+            titulo={p.titulo}
+            dato={p.detalle}
+            tono="azul"
+            onPress={() => abrirPendiente(p)}
+          />
+        ))}
+        {primero && franja ? (
+          <Tira
+            testID="fila-del-mes"
+            dibujo="calendario"
+            titulo={franja.titulo}
+            dato={franja.bajada}
+            onPress={franja.boton?.onPress}
+          />
         ) : null}
         {cuerpo}
         {debajo}
@@ -281,8 +266,8 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     return conMes({
       tema: 'ambar',
       titulo: `Tu contrato empieza el ${formatearFechaLarga(programado.fecha_inicio)}`,
-      bajada: 'Cuando empiece, verás aquí tu próximo pago y cómo pagarlo.',
-      dibujo: 'llave',
+      bajada: 'Cuando empiece, verás aquí tu próximo pago y cómo pagarlo',
+      escena: 'decidir',
     });
   }
 
@@ -312,42 +297,16 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             : '/pagos',
         ),
     });
-  const delMes = (actual: MesQueManda) => (
-    <>
-      {actual.caso === 'en_revision' && actual.pago ? (
-        <LoQueEnviaste
-          pago={actual.pago}
-          onRenovar={async () =>
-            (await pagos.refetch()).data?.find((p) => p.id === actual.pago?.id)?.comprobante_url ??
-            null
-          }
-          onPress={() => abrirPago(actual.pago?.id ?? '')}
-        />
-      ) : null}
-      {actual.caso === 'en_desacuerdo' && actual.periodo.estado !== 'PAGADO' && puedePagar ? (
-        <Boton
-          variante="secundario"
-          titulo={`Pagar ${nombreDelMes(actual.periodo.periodo).toLowerCase()}`}
-          detalle={COMO_SE_PAGA}
-          onPress={() =>
-            router.push({
-              pathname: '/como-pagar',
-              params: { contratoId: id, periodo: diaDePeriodo(actual.periodo.periodo) },
-            } as unknown as Href)
-          }
-        />
-      ) : null}
-      {deuda && deuda.cantidad > 1 ? (
-        <AvisoV6
-          testID="aviso-deuda"
-          tono="rojo"
-          dibujo="alerta"
-          titulo={`Debes ${deuda.cantidad} meses`}
-          texto={`Son ${centavosAPesosTexto(deuda.total_pendiente_centavos)} en total. Empieza por el más viejo.`}
-        />
-      ) : null}
-    </>
-  );
+  const delMes =
+    deuda && deuda.cantidad > 1 ? (
+      <Tira
+        testID="aviso-deuda"
+        dibujo="calendario_x"
+        titulo={`Debes ${deuda.cantidad} meses`}
+        dato={`${centavosAPesosTexto(deuda.total_pendiente_centavos)} en total. Empieza por el más viejo.`}
+        onPress={() => router.push('/pagos')}
+      />
+    ) : null;
 
   if (variante === 'finalizado') {
     const mensaje = mensajeFinalizado((datos as { estado: ContratoInquilinoResumen['estado'] }).estado);
@@ -358,15 +317,15 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
           franjaDe(actual, periodos),
           <>
             <Cuerpo>{mensaje}</Cuerpo>
-            {delMes(actual)}
+            {delMes}
           </>,
           actual.caso === 'en_desacuerdo' ? actual.pago?.id : null,
         )
       : conMes({
           tema: 'gris',
           titulo: mensaje,
-          bajada: estaCerrado(contrato.estado) ? 'Tus recibos y documentos siguen aquí.' : undefined,
-          dibujo: 'carpeta',
+          bajada: estaCerrado(contrato.estado) ? 'Tus recibos y documentos siguen aquí' : undefined,
+          escena: 'salida',
         });
   }
 
@@ -385,45 +344,26 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   return actual
     ? conMes(
         franjaDe(actual, periodos),
-        delMes(actual),
+        delMes,
         actual.caso === 'en_desacuerdo' ? actual.pago?.id : null,
       )
     : conMes({
         tema: 'ambar',
         titulo: 'Todavía no hay cobros',
-        bajada: 'Cuando salga el primero, verás aquí cuánto y hasta cuándo.',
-        dibujo: 'calendario',
+        bajada: 'Cuando salga el primero, verás aquí cuánto y hasta cuándo',
+        escena: 'calma',
       });
 }
 
 function FranjaDelMes({ saludo, franja }: { saludo: string; franja: Franja | null }) {
-  const { cifra, boton } = franja ?? {};
+  const barra = { raiz: saludo, derecha: <CampanaAlertas rol="inquilino" /> };
+  if (!franja) return <CabeceraMomento testID="franja-mes" tema="ambar" {...barra} />;
+  const { boton, otro, ...escena } = franja;
   return (
-    <CabeceraMomento
-      testID="franja-mes"
-      tema={franja?.tema ?? 'ambar'}
-      raiz={saludo}
-      derecha={<CampanaAlertas rol="inquilino" />}
-      titulo={franja?.titulo}
-      bajada={franja?.bajada}
-      dibujo={franja?.dibujo}
-    >
-      {cifra ? (
-        <>
-          <Cuerpo accessibilityRole="header">{cifra.frase}</Cuerpo>
-          <Monto>{cifra.valor}</Monto>
-          {cifra.explicacion ? <Cuerpo color={v6.colores.tinta}>{cifra.explicacion}</Cuerpo> : null}
-        </>
-      ) : null}
-      {boton ? (
-        <Boton
-          titulo={boton.titulo}
-          detalle={boton.detalle}
-          onPress={boton.onPress}
-          style={{ marginTop: 8 }}
-        />
-      ) : null}
-    </CabeceraMomento>
+    <EscenaMomento testID="franja-mes" {...escena} {...barra}>
+      {boton ? <Boton titulo={boton.titulo} onPress={boton.onPress} /> : null}
+      {otro ? <Boton variante="secundario" titulo={otro.titulo} onPress={otro.onPress} /> : null}
+    </EscenaMomento>
   );
 }
 
@@ -452,90 +392,81 @@ function franjaDelMes({
   const Nombre = arrendador ? primerNombre(arrendador.nombre) : 'Tu arrendador';
   const falta = centavosAPesosTexto(montoSugerido(periodo));
   const limite = diaYMes(periodo.fechaLimite);
-  const plazo = plazoDePago(periodo.fechaLimite).texto;
-  const pagar = onPagar
-    ? { titulo: `Pagar ${mes}`, detalle: COMO_SE_PAGA, onPress: onPagar }
-    : undefined;
+  const pagar = onPagar ? { titulo: 'Pagar', onPress: onPagar } : undefined;
+  const ver = (titulo: string) => (pago ? { titulo, onPress: () => onVerPago(pago.id) } : undefined);
+  const cuanto = pago ? `, ${centavosAPesosTexto(pago.monto_centavos)}` : '';
 
   switch (caso) {
     case 'en_revision':
       return {
         tema: 'azulSuave',
+        escena: 'pago',
         titulo: `${Nombre} está revisando tu pago`,
-        bajada: `${Mes}${pago ? `, ${centavosAPesosTexto(pago.monto_centavos)}` : ''}. Te avisamos cuando responda.`,
+        bajada: `${Mes}${cuanto}. Te avisamos cuando responda.`,
+        otro: ver('Ver lo que enviaste'),
       };
     case 'por_confirmar':
       return {
         tema: 'azulSuave',
+        escena: 'efectivo',
         titulo: `Falta que ${arrendador ? Nombre : 'tu arrendador'} confirme`,
-        bajada: `${Mes}${pago ? `, ${centavosAPesosTexto(pago.monto_centavos)} en efectivo` : ''}. Todavía no cuenta como pagado.`,
-        dibujo: 'reloj',
-        boton: pago ? { titulo: 'Ver cómo va', onPress: () => onVerPago(pago.id) } : undefined,
+        bajada: `${Mes}${pago ? `${cuanto} en efectivo` : ''}. Todavía no cuenta como pagado.`,
+        boton: ver('Ver cómo va'),
       };
     case 'en_desacuerdo':
       return {
-        tema: 'gris',
+        tema: 'rojoSuave',
+        escena: 'versiones',
         titulo: `No coinciden en el pago de ${mes}`,
-        bajada: pago?.desacuerdo
-          ? mientrasTanto(pago, pago.desacuerdo.tipo)
-          : 'Mira las dos versiones.',
-        dibujo: 'balanza',
-        boton: pago ? { titulo: 'Aclararlo', onPress: () => onVerPago(pago.id) } : undefined,
+        bajada: pago?.desacuerdo ? mientrasTanto(pago, pago.desacuerdo.tipo) : 'Mira las dos versiones',
+        boton: ver('Aclararlo'),
+        otro: periodo.estado !== 'PAGADO' && pagar ? { ...pagar, titulo: `Pagar ${mes}` } : undefined,
       };
     case 'por_pagar':
       return {
         tema: 'ambar',
-        cifra: {
-          frase: `Te toca pagar ${mes}`,
-          valor: falta,
-          explicacion: `${plazo}, ${plazo.startsWith('Falta') ? 'hasta ' : ''}el ${limite}`,
-        },
+        escena: 'pagar',
+        titulo: `Te toca pagar ${mes}`,
+        bajada: `${falta}, hasta ${
+          periodo.fechaLimite.slice(0, 10) === hoyBogota() ? 'hoy' : `el ${limite}`
+        }`,
         boton: pagar,
       };
     case 'vencido':
       return {
         tema: 'rojoSuave',
-        cifra: {
-          frase: `Debes ${mes}`,
-          valor: falta,
-          explicacion: `Se pagaba el ${limite}. ${plazo}.`,
-        },
+        escena: 'pagar',
+        titulo: `Debes ${mes}`,
+        bajada: `${falta}. Se pagaba el ${limite}.`,
         boton: pagar,
       };
     case 'parcial':
       return {
         tema: 'rojoSuave',
-        cifra: {
-          frase: `De ${mes} te faltan`,
-          valor: falta,
-          explicacion:
-            periodo.montoAprobadoCentavos > 0
-              ? `${Nombre} ya aprobó ${centavosAPesosTexto(periodo.montoAprobadoCentavos)}.`
-              : undefined,
-        },
+        escena: 'pagar',
+        titulo: `Te falta una parte de ${mes}`,
+        bajada: `${falta}.${
+          periodo.montoAprobadoCentavos > 0
+            ? ` ${Nombre} ya aprobó ${centavosAPesosTexto(periodo.montoAprobadoCentavos)}.`
+            : ''
+        }`,
         boton: pagar,
       };
     case 'pagado':
       return {
         tema: 'menta',
-        titulo: `${Mes} está pagado`,
-        bajada: proximo ? `El próximo se paga el ${diaYMes(proximo)}.` : undefined,
-        dibujo: 'calendario_ok',
-        boton: { titulo: 'Ver el recibo', onPress: () => onVerRecibo(pago?.id ?? null) },
+        escena: 'calma',
+        titulo: `${Mes} ya está pagado`,
+        bajada: proximo ? `El próximo se paga el ${diaYMes(proximo)}` : undefined,
+        otro: { titulo: 'Ver el recibo', onPress: () => onVerRecibo(pago?.id ?? null) },
       };
     case 'rechazado':
       return {
         tema: 'rojoSuave',
+        escena: 'pago',
         titulo: `No aprobaron tu pago de ${mes}`,
-        bajada: `${Mes} sigue ${SIGUE[periodo.estado] ?? 'por pagar'}.`,
-        dibujo: 'calendario_x',
-        boton: pago
-          ? {
-              titulo: 'Ver qué pasó',
-              detalle: onPagar ? 'Y enviar otro comprobante' : undefined,
-              onPress: () => onVerPago(pago.id),
-            }
-          : pagar,
+        bajada: `${Mes} sigue ${SIGUE[periodo.estado] ?? 'por pagar'}`,
+        boton: ver('Ver qué pasó') ?? pagar,
       };
   }
 }

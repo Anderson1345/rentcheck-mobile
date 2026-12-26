@@ -48,6 +48,8 @@ const PARAMS = {
   fotoId: 'f1',
   servicio: 'AGUA',
   mes: '2026-09',
+  momento: 'pagos',
+  accion: 'subir',
 };
 
 const que = (raiz: ReactTestRenderer) => {

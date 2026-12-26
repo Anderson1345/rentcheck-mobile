@@ -7,7 +7,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 |---|---|---|---|
 | C1 | Conexión (65e055a y 6e69ea2) | Hecha | `ea1c-c1`, `ea1c-c1b` |
 | C2 | Figuras y piezas | Hecha | `ea1c-c2` |
-| C3 | Inicio y «Busca o pregunta algo» | Pendiente | `ea1c-c3` |
+| C3 | Inicio y «Busca o pregunta algo» | Hecha | `ea1c-c3` |
 | C4 | Inmuebles y el lugar | Pendiente | `ea1c-c4` |
 | C5 | Pagos y el mes | Pendiente | `ea1c-c5` |
 | C6 | Contratos y papeles | Pendiente | `ea1c-c6` |
@@ -30,6 +30,13 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C2 · `Fachada` (en `Escena.tsx`) reemplaza a `VentanasGrandes`: los meses y las personas usan la misma pieza.
 - C2 · El botón solo admite los íconos que permite el encargo; los demás se quitaron de cada llamado. El renglón de apoyo de un
   botón (`detalle`) quedó solo donde cambia la decisión, y va encima.
+- C3 · Quien vive ahí tiene su «¿Qué quieres hacer?» en `/mi-que-hacer`: dos grupos de rutas no pueden compartir `/que-hacer`.
+- C3 · La puerta Arreglos dice «3 por hacer» cuando ninguno es urgente. La puerta Contratos abre «Contratos por decidir» si los hay.
+- C3 · Los nombres de la escena salen de lo que ya está en memoria; si no están, se dice el lugar. No se pide nada nuevo.
+- C3 · Cuando la fecha límite es hoy, la escena de quien paga dice «hasta hoy». Se quitó «Faltan N días» (la fecha ya lo dice).
+- C3 · «¿Qué quieres hacer?» pide la lista de contratos y de inmuebles una vez, si no están; la búsqueda no las espera.
+- C3 · El buscador no tiene en cuenta palabras de relleno («quiero sacar a mi inquilino» busca «sacar inquilino»).
+- C3 · «Terminar el contrato» lleva por ahora al contrato; en C6 pasa a su página propia.
 - C2 · Con letra grande, si el nombre de una puerta no cabe en dos renglones, la puerta va en una fila con la figura al lado.
 
 ## Pruebas que cambiaron
@@ -37,3 +44,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C2 · `piezas`, `barraInferior`, `letraGrande`, `PortadaInmueble`: el aspecto nuevo (botón sin círculo, píldora ámbar, fachada en vez
   de ventanas sueltas, sin color detrás de la figura). `cuadernoArrendador` y `panelArrendador`: el renglón de apoyo del botón ya no
   está o va encima. Nueva: `piezasEa1c`.
+- C3 · `panelArrendador`: el recaudo se prueba en «Lo que has recibido» y la lista de tareas en `/pendientes`; la escena y las puertas,
+  nuevas. `asistenteEntrada`: la entrada se prueba en «¿Qué quieres hacer?». `inicio` y `miPanelInquilino`: textos de la escena y
+  puertas. La foto del lugar que se renueva se prueba en `portalInquilino` (Mi contrato). Nuevas: `momento`, `buscar`, `ea1cBuscar`.
+- C3 · `ea1cCaida`: Inicio baja de 5 a 4 peticiones y el de quien vive ahí de 9 a 8 (ya no se pregunta si la IA está activa).

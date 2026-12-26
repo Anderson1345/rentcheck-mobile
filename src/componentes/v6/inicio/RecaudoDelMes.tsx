@@ -1,4 +1,4 @@
-// Lo del mes, sobre la franja ámbar del Inicio: recibido (la cifra), por revisar y lo que falta. Las cifras son
+// Lo del mes en curso, en «Lo que has recibido»: recibido, por revisar y lo que falta. Las cifras son
 // las del servidor; el ancho de cada tramo lo reparte src/inicio/recaudo.
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -6,10 +6,10 @@ import type { RecaudoPanel } from '../../../api/panel';
 import { tramosDeRecaudo } from '../../../inicio/recaudo';
 import { tipografiaV6, v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { Monto } from '../Textos';
 
 const c = v6.colores;
 const FALTA = 'rgba(15,26,23,0.2)';
+const POR_REVISAR = c.ambar;
 
 export function RecaudoDelMes({ mes, recaudo }: { mes: string; recaudo: RecaudoPanel }) {
   const tramos = tramosDeRecaudo(recaudo);
@@ -18,7 +18,7 @@ export function RecaudoDelMes({ mes, recaudo }: { mes: string; recaudo: RecaudoP
     <View testID="recaudo-mes" style={estilos.grupo}>
       <View accessible accessibilityRole="header" accessibilityLabel={`En ${mes} has recibido ${recibido}`}>
         <Text style={estilos.frase}>{`En ${mes} has recibido`}</Text>
-        <Monto>{recibido}</Monto>
+        <Text style={estilos.recibido}>{recibido}</Text>
       </View>
       {tramos ? (
         <>
@@ -29,12 +29,12 @@ export function RecaudoDelMes({ mes, recaudo }: { mes: string; recaudo: RecaudoP
             style={estilos.barra}
           >
             <Tramo testID="tramo-aprobado" centavos={tramos.aprobado} color={c.tinta} />
-            <Tramo testID="tramo-en-revision" centavos={tramos.enRevision} color={c.fondo} />
+            <Tramo testID="tramo-en-revision" centavos={tramos.enRevision} color={POR_REVISAR} />
             <Tramo testID="tramo-sin-reportar" centavos={tramos.sinReportar} color={FALTA} />
           </View>
           <View style={estilos.partes}>
             {tramos.enRevision > 0 ? (
-              <Parte nombre="Por revisar" centavos={recaudo.en_revision_centavos} color={c.fondo} />
+              <Parte nombre="Por revisar" centavos={recaudo.en_revision_centavos} color={POR_REVISAR} />
             ) : null}
             {tramos.sinReportar > 0 ? (
               <Parte nombre="Falta" centavos={recaudo.sin_reportar_centavos} color={FALTA} />
@@ -71,6 +71,7 @@ function Parte({ nombre, centavos, color }: { nombre: string; centavos: number; 
 const estilos = StyleSheet.create({
   grupo: { gap: 10 },
   frase: { ...tipografiaV6.bajada, color: c.tinta },
+  recibido: { ...tipografiaV6.pendiente, fontVariant: ['tabular-nums'], color: c.tinta },
   barra: { flexDirection: 'row', gap: 3, height: 20 },
   tramo: { minWidth: 6, borderRadius: 5 },
   partes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 8 },

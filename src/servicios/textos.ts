@@ -178,6 +178,16 @@ export function resumenDelMes(alDia: AlDia): ResumenDelMes {
     : { cifra: 'Por verificar', cuales: null, frase: `Mira cómo va ${mes}`, tono: 'apoyo' };
 }
 
+/** Lo que falta de los servicios, para su puerta: «Falta la luz». El arriendo va aparte. */
+export function faltaDeServicios(alDia: AlDia): { dato: string; tono: 'rojo' | 'azul' } | null {
+  const con = (estado: EstadoAlDia) => serviciosDelTablero(alDia).filter((s) => s.estado === estado);
+  const faltan = con('FALTA');
+  if (faltan.length === 1) return { dato: `Falta ${textoServicio(faltan[0].servicio).con}`, tono: 'rojo' };
+  if (faltan.length > 1) return { dato: `Faltan ${faltan.length}`, tono: 'rojo' };
+  const porConfirmar = con('POR_CONFIRMAR').length;
+  return porConfirmar > 0 ? { dato: `${porConfirmar} por confirmar`, tono: 'azul' } : null;
+}
+
 // ---- Los recibos ----
 
 const MOTIVO: Record<MotivoAnulacionFactura, string> = {

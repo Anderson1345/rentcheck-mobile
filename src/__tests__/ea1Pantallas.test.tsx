@@ -47,6 +47,7 @@ const PANTALLAS = [
   '(arrendador)/contrato/[id]/servicio',
   '(arrendador)/contrato/[id]/subir-recibo',
   '(arrendador)/contrato/existente',
+  '(arrendador)/de-quien',
   '(arrendador)/enlaces',
   '(arrendador)/inmueble/[id]/compartido',
   '(arrendador)/inmueble/[id]/compartidos',
@@ -59,7 +60,10 @@ const PANTALLAS = [
   '(arrendador)/inmueble/[id]/unidad/[unidadId]/servicios',
   '(arrendador)/me-pago',
   '(arrendador)/pago/[id]/anular',
+  '(arrendador)/pendientes',
   '(arrendador)/por-decidir',
+  '(arrendador)/que-hacer',
+  '(arrendador)/que-hacer/[momento]',
   '(arrendador)/recibo-compartido/[id]/anular',
   '(arrendador)/recibo-compartido/[id]/index',
   '(arrendador)/recibo-compartido/[id]/pago',
@@ -79,11 +83,13 @@ const PANTALLAS = [
   '(inquilino)/mi-contrato/[id]/saldo',
   '(inquilino)/mi-contrato/[id]/servicio',
   '(inquilino)/mi-contrato/[id]/subir-recibo',
+  '(inquilino)/mi-que-hacer',
   '(inquilino)/mis-avisos',
   '(inquilino)/mis-datos',
 ];
-/** No carga nada al abrir: es un formulario. */
+/** No carga nada al abrir, o lo suyo se ve sin esperar. */
 const SIN_CARGA = [
+  '(arrendador)/que-hacer/[momento]',
   '(arrendador)/inmueble/[id]/repartir',
 ];
 
@@ -114,6 +120,8 @@ it.each(PANTALLAS)('%s', async (ruta) => {
     fotoId: 'f1',
     servicio: 'AGUA',
     mes: '2026-09',
+    momento: 'pagos',
+    accion: 'subir',
   });
   navegacion.puedeVolver = false;
   const { raiz } = await renderizarPantalla(

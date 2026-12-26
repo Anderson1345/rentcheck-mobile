@@ -1,7 +1,7 @@
 // Lo que espera respuesta de quien vive ahí, en orden: primero lo que le anotaron, después lo que no coincide. Sale de
 // la lista de contratos; un servidor viejo no lo manda y no hay nada que mostrar.
 import type { ContratoInquilinoResumen } from '../api/inquilino';
-import type { NombreDibujo } from '../componentes/v6/dibujos';
+import type { NombreDibujo, NombreEscena } from '../componentes/v6/dibujos';
 import { conMayuscula, mesDelPeriodo } from '../pagos/presentacion';
 import { textoServicio } from '../servicios/textos';
 import { centavosAPesosTexto } from '../utilidades/dinero';
@@ -15,7 +15,7 @@ export interface PendienteInquilino {
   titulo: string;
   detalle: string;
   /** Cómo se dice cuando es lo primero del inicio. */
-  franja: { titulo?: string; bajada?: string; cifra?: { frase: string; valor: string; explicacion?: string }; boton: string };
+  escena: { escena: NombreEscena; titulo: string; bajada: string; boton: string };
 }
 
 export interface ParteDelInicio {
@@ -54,12 +54,10 @@ export function pendientesDe(
         pagoId: p.pago_id,
         titulo: `${conMayuscula(cubre)}: te anotaron ${valor}`,
         detalle: 'Di si está bien',
-        franja: {
-          cifra: {
-            frase: `${Quien} anotó que pagaste ${cubre}`,
-            valor,
-            explicacion: p.medio === 'EFECTIVO' ? 'En efectivo. Di si está bien.' : 'Di si está bien.',
-          },
+        escena: {
+          escena: p.medio === 'EFECTIVO' ? 'efectivo' : 'pago',
+          titulo: `${Quien} anotó que pagaste ${cubre}`,
+          bajada: `${valor}${p.medio === 'EFECTIVO' ? ' en efectivo' : ''}. Di si está bien.`,
           boton: 'Responder',
         },
       };
@@ -72,9 +70,10 @@ export function pendientesDe(
       pagoId: d.pago_id,
       titulo: d.pago_id ? 'No coinciden en un pago' : 'No coinciden en el saldo de antes',
       detalle: 'Mira las dos versiones',
-      franja: {
+      escena: {
+        escena: 'versiones',
         titulo: d.pago_id ? 'No coinciden en un pago' : 'No coinciden en el saldo de antes',
-        bajada: 'Mira las dos versiones y agrega lo que falte.',
+        bajada: 'Mira las dos versiones y agrega lo que falte',
         boton: 'Aclararlo',
       },
     }),

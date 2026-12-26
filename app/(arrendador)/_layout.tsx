@@ -53,6 +53,10 @@ export default function LayoutArrendador() {
         <Stack.Screen name="contrato/[id]/historia" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/cierre" options={{ headerShown: false }} />
         <Stack.Screen name="por-decidir" options={{ headerShown: false }} />
+        <Stack.Screen name="pendientes" options={{ headerShown: false }} />
+        <Stack.Screen name="que-hacer" options={{ headerShown: false }} />
+        <Stack.Screen name="que-hacer/[momento]" options={{ headerShown: false }} />
+        <Stack.Screen name="de-quien" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/decidir" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/paz-completo" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/hoja-empresa" options={{ headerShown: false }} />

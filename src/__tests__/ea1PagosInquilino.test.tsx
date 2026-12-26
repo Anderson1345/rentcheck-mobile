@@ -303,13 +303,13 @@ describe('Te anotaron un pago', () => {
     expect(textos).toEqual(
       expect.arrayContaining([
         'Marta anotó que pagaste septiembre',
-        'En efectivo. Di si está bien.',
+        '$1.000.000 en efectivo. Di si está bien.',
         'No coinciden en un pago',
-        'Debes octubre: $1.000.000',
+        'Debes octubre',
       ]),
     );
     expect(textos.indexOf('Marta anotó que pagaste septiembre')).toBeLessThan(
-      textos.indexOf('Debes octubre: $1.000.000'),
+      textos.indexOf('Debes octubre'),
     );
     await pulsar(raiz, 'Responder');
     expect(navegacion.push).toHaveBeenLastCalledWith({

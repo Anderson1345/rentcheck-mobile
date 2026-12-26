@@ -1,11 +1,13 @@
-// Inicio del arrendador (v6): el saludo con los avisos, lo recibido del mes, «Hoy te toca» con lo primero como acción
-// principal, la entrada del asistente, los tres pasos de quien empieza, carga y error con reintento, y la insignia de la
-// pestaña Pagos. La API y el router son dobles. Todo sale del servidor (el Panel no depende de la fecha de hoy). La mora
+// Inicio de quien arrienda (EA1-C): el saludo con los avisos, lo primero de hoy como escena, las puertas, «Lo que te
+// toca» completo en /pendientes, «Busca o pregunta algo», la pregunta de quien empieza, carga y error con reintento, y la
+// insignia de la pestaña Pagos. Lo recibido del mes vive en «Lo que has recibido». La API y el router son dobles. Todo sale del servidor (el Panel no depende de la fecha de hoy). La mora
 // de cada persona vive en Pagos y en Cobrar (cobrarArrendador.test.tsx) y el año en Ingresos.
 import { RefreshControl } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import PanelArrendadorPantalla from '../../app/(arrendador)/(pestanas)/panel';
+import Ingresos from '../../app/(arrendador)/ingresos';
+import Pendientes from '../../app/(arrendador)/pendientes';
 import LayoutPestanas from '../../app/(arrendador)/(pestanas)/_layout';
 import { ErrorSinConexion } from '../api/cliente';
 import { DETALLE_NO_CARGO } from '../componentes/v6/MensajeConexion';
@@ -324,6 +326,13 @@ async function esperar() {
   });
 }
 
+async function montarOtra(pantalla: React.ReactElement, panel: PanelArrendador) {
+  programar(panel);
+  const montado = await renderizarPantalla(pantalla, sesion);
+  await esperar();
+  return montado;
+}
+
 async function montarPanel(panel: PanelArrendador | Error, conteoAlertas = 0, iaActiva = false) {
   programar(panel, conteoAlertas, iaActiva);
   const montado = await renderizarPantalla(<PanelArrendadorPantalla />, sesion);
@@ -356,11 +365,10 @@ const tocarEnlace = async (raiz: ReactTestRenderer, etiqueta: string) =>
   );
 
 describe('cabecera', () => {
-  it('saluda por el primer nombre, sin suponer género, y dice de qué mes es la cifra', async () => {
+  it('saluda por el primer nombre, sin suponer género, y no muestra lo recibido', async () => {
     const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Hola, Marta', 'En octubre has recibido']),
-    );
+    expect(textosDe(raiz)).toContain('Hola, Marta');
+    expect(textosDe(raiz).join(' ')).not.toMatch(/has recibido|\$13\.650\.000/);
   });
 
   it('«Avisos» con punto si hay sin leer; abre la lista', async () => {
@@ -377,10 +385,11 @@ describe('cabecera', () => {
   });
 });
 
-describe('recaudo del mes', () => {
+describe('recaudo del mes, en «Lo que has recibido»', () => {
   it('lo recibido como cifra, y aparte lo que está por revisar y lo que falta', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    const { raiz } = await montarOtra(<Ingresos />, PANEL_COMPLETO);
     const textos = textosDentro(seccion(raiz, 'recaudo-mes'));
+    expect(textosDe(raiz)).toContain('En octubre has recibido');
     expect(textos).toEqual(
       expect.arrayContaining([
         '$13.650.000',
@@ -393,7 +402,7 @@ describe('recaudo del mes', () => {
   });
 
   it('la barra dice sus tres tramos con las cifras del servidor, sin recalcular', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    const { raiz } = await montarOtra(<Ingresos />, PANEL_COMPLETO);
     expect(porTestId(raiz, 'barra-recaudo')[0].props.accessibilityLabel).toBe(
       'Recibido $13.650.000, por revisar $3.350.000, falta $600.000, de $17.600.000',
     );
@@ -403,7 +412,7 @@ describe('recaudo del mes', () => {
   });
 
   it('sin recaudo esperado: lo dice y no dibuja una barra vacía', async () => {
-    const { raiz } = await montarPanel(SIN_PENDIENTES);
+    const { raiz } = await montarOtra(<Ingresos />, SIN_PENDIENTES);
     expect(textosDe(raiz)).toContain('Este mes todavía no esperas arriendos.');
     expect(porTestId(raiz, 'barra-recaudo')).toHaveLength(0);
   });
@@ -415,43 +424,104 @@ const SIN_PENDIENTES: PanelArrendador = {
   ocupacion: PANEL_COMPLETO.ocupacion,
 };
 
-describe('Hoy te toca', () => {
-  /** Cada tarea en pantalla: su clave y sus textos. */
+describe('lo primero de hoy y las puertas', () => {
+  const escena = (raiz: ReactTestRenderer) => textosDentro(porTestId(raiz, 'lo-primero')[0]);
+  const puertas = (raiz: ReactTestRenderer) =>
+    raiz.root
+      .findAll((n) => typeof n.type === 'string' && String(n.props.testID).startsWith('puerta-'))
+      .map(textosDentro);
+  const tocar = async (raiz: ReactTestRenderer, testID: string) =>
+    act(async () =>
+      raiz.root
+        .findAll((n) => n.props.testID === testID && typeof n.props.onPress === 'function')[0]
+        .props.onPress(),
+    );
+
+  it('la escena dice lo primero, con quién, y un solo botón', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    expect(escena(raiz)).toEqual(
+      expect.arrayContaining(['3 pagos por revisar', 'De Andrés, Natalia y 1 más', 'Revisar']),
+    );
+    await act(async () => botonDe(raiz, 'Revisar').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/pago/[id]', params: { id: 'p0' } });
+  });
+
+  it('las cuatro puertas, siempre en el mismo orden, con su dato si lo hay', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    expect(puertas(raiz)).toEqual([
+      ['Cobrar', '2 personas'],
+      ['Arreglos', '1 urgente'],
+      ['Apto 104', 'Libre'],
+      ['Contratos'],
+    ]);
+    for (const [clave, destino] of [
+      ['cobrar', { pathname: '/pagos-arrendador' }],
+      ['arreglos', '/mantenimiento'],
+      ['contratos', '/contratos-arrendador'],
+    ] as const) {
+      await tocar(raiz, `puerta-${clave}`);
+      expect(mockPush).toHaveBeenLastCalledWith(destino);
+    }
+  });
+
+  it('lo que no tiene puerta queda en una franja que abre la lista completa', async () => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO);
+    expect(textosDe(raiz)).toContain('Y 3 cosas más por responder');
+    await tocar(raiz, 'lo-demas');
+    expect(mockPush).toHaveBeenLastCalledWith('/pendientes');
+  });
+
+  it('sin pagos por revisar lo primero es cobrar, y su puerta no repite el dato', async () => {
+    const { raiz } = await montarPanel({
+      ...PANEL_COMPLETO,
+      pendientes: { ...PANEL_COMPLETO.pendientes, comprobantes_por_validar: 0 },
+    });
+    expect(escena(raiz)).toEqual(expect.arrayContaining(['2 personas te deben', 'Ver a quién cobrar']));
+    expect(puertas(raiz)[0]).toEqual(['Cobrar']);
+  });
+
+  it('con un solo arriendo atrasado, «Cobrar» va directo a esa persona', async () => {
+    const { raiz } = await montarPanel({
+      ...PANEL_COMPLETO,
+      pendientes: PANEL_EN_CERO.pendientes,
+      morosos: [PANEL_COMPLETO.morosos[0]],
+      mora: { contratos: 1, periodos: 2, total_centavos: millones(1.5) },
+    });
+    expect(escena(raiz)).toContain('Andrés te debe 2 meses');
+    const boton = raiz.root.findAll(
+      (n) => n.props.accessibilityLabel === 'Cobrar' && typeof n.props.onPress === 'function',
+    )[0];
+    await act(async () => boton.props.onPress());
+    await tocar(raiz, 'puerta-cobrar');
+    const directo = { pathname: '/cobrar', params: { contratoId: 'm1' } };
+    expect(mockPush.mock.calls).toEqual([[directo], [directo]]);
+  });
+
+  it('todo en 0: lo dice, sin botón ni franja', async () => {
+    const { raiz } = await montarPanel(SIN_PENDIENTES);
+    expect(escena(raiz)).toContain('No tienes nada pendiente');
+    expect(porTestId(raiz, 'lo-demas')).toHaveLength(0);
+    expect(puertas(raiz)[0]).toEqual(['Cobrar']);
+  });
+
+  it('sin comprobantes por revisar no pide los pagos', async () => {
+    await montarPanel(SIN_PENDIENTES);
+    expect(mockGet.mock.calls.some((c) => String(c[0]).startsWith('/pagos'))).toBe(false);
+  });
+});
+
+describe('«Lo que te toca»: la lista completa', () => {
   const tareas = (raiz: ReactTestRenderer) =>
     raiz.root
       .findAll((n) => typeof n.type === 'string' && String(n.props.testID).startsWith('tarea-'))
       .map((n) => [String(n.props.testID).slice('tarea-'.length), ...textosDentro(n)]);
   const claves = (raiz: ReactTestRenderer) => tareas(raiz).map(([clave]) => clave);
-  const TODAS = [
-    'comprobantes',
-    'cobrar',
-    'solicitudes',
-    'terminaciones',
-    'incrementos',
-    'porVencer',
-  ];
-  /** El control de una tarea: la fila entera, o el botón si es la primera. */
-  const tocarTarea = async (raiz: ReactTestRenderer, clave: string) =>
-    act(async () => {
-      const nodo = seccion(raiz, `tarea-${clave}`);
-      const control =
-        typeof nodo.props.onPress === 'function'
-          ? nodo
-          : nodo.findAll((n) => typeof n.props.onPress === 'function')[0];
-      control.props.onPress();
-    });
+  const montarPendientes = (panel: PanelArrendador) => montarOtra(<Pendientes />, panel);
 
   it('una tarea por cada cantidad > 0, en orden, con palabras de todos los días', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(textosDe(raiz)).toContain('Hoy te toca');
+    const { raiz } = await montarPendientes(PANEL_COMPLETO);
     expect(tareas(raiz)).toEqual([
-      [
-        'comprobantes',
-        'Revisar 3 pagos',
-        'De Andrés, Natalia y 1 más',
-        'Mira si la plata te llegó',
-        'Revisar',
-      ],
+      ['comprobantes', 'Revisar 3 pagos'],
       ['cobrar', 'Cobrar 2 arriendos', 'Te deben $21.000.000'],
       ['solicitudes', 'Ver 3 arreglos', 'Hay 1 urgente'],
       ['terminaciones', '1 terminación por confirmar'],
@@ -460,15 +530,8 @@ describe('Hoy te toca', () => {
     ]);
   });
 
-  it('un solo botón principal: el de la primera tarea', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    expect(hayBoton(raiz, 'Revisar')).toBe(true);
-    for (const otro of ['Cobrar', 'Ver los arreglos', 'Subir el arriendo'])
-      expect(hayBoton(raiz, otro)).toBe(false);
-  });
-
-  it('los pendientes en 0 no aparecen, y la siguiente tarea pasa a ser la principal', async () => {
-    const { raiz } = await montarPanel({
+  it('los pendientes en 0 no aparecen', async () => {
+    const { raiz } = await montarPendientes({
       ...PANEL_COMPLETO,
       pendientes: {
         ...PANEL_COMPLETO.pendientes,
@@ -476,69 +539,35 @@ describe('Hoy te toca', () => {
         incrementos_disponibles: { cantidad: 0, contratos: [] },
       },
     });
-    expect(claves(raiz)).toEqual([TODAS[1], TODAS[2], TODAS[3], TODAS[5]]);
-    expect(hayBoton(raiz, 'Cobrar')).toBe(true);
-    expect(textosDe(raiz)).not.toContain('Nada pendiente por hoy');
-    // Junto a la cifra de lo que deben no va ninguna imagen.
-    expect(seccion(raiz, 'tarea-cobrar').findAll((n) => n.props.source !== undefined)).toEqual([]);
+    expect(claves(raiz)).toEqual(['cobrar', 'solicitudes', 'terminaciones', 'porVencer']);
+    expect(textosDe(raiz)).not.toContain('No tienes nada pendiente');
   });
 
   it('cada tarea navega a su destino', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const destinos = [
-      { pathname: '/pagos-arrendador' },
-      { pathname: '/pagos-arrendador' },
-      { pathname: '/mantenimiento' },
-      { pathname: '/contrato/[id]/terminacion', params: { id: 'ct1' } },
-      { pathname: '/contratos-arrendador' },
-      { pathname: '/contratos-arrendador' },
-    ];
-    for (const [i, clave] of TODAS.entries()) {
-      await tocarTarea(raiz, clave);
-      expect(mockPush).toHaveBeenLastCalledWith(destinos[i]);
+    const { raiz } = await montarPendientes(PANEL_COMPLETO);
+    for (const [clave, destino] of [
+      ['comprobantes', { pathname: '/pagos-arrendador' }],
+      ['cobrar', { pathname: '/pagos-arrendador' }],
+      ['solicitudes', { pathname: '/mantenimiento' }],
+      ['terminaciones', { pathname: '/contrato/[id]/terminacion', params: { id: 'ct1' } }],
+      ['incrementos', { pathname: '/contratos-arrendador' }],
+      ['porVencer', { pathname: '/contratos-arrendador' }],
+    ] as const) {
+      await act(async () => seccion(raiz, `tarea-${clave}`).props.onPress());
+      expect(mockPush).toHaveBeenLastCalledWith(destino);
     }
   });
 
-  it('con un solo arriendo atrasado, «Cobrar» va directo a esa persona', async () => {
-    const { raiz } = await montarPanel({
-      ...PANEL_COMPLETO,
-      morosos: [PANEL_COMPLETO.morosos[0]],
-      mora: { contratos: 1, periodos: 2, total_centavos: millones(1.5) },
-    });
-    await tocarTarea(raiz, 'cobrar');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/cobrar',
-      params: { contratoId: 'm1' },
-    });
-  });
-
   it('todo en 0: un solo estado vacío', async () => {
-    const { raiz } = await montarPanel(SIN_PENDIENTES);
+    const { raiz } = await montarPendientes(SIN_PENDIENTES);
     expect(tareas(raiz)).toEqual([]);
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Hoy te toca', 'Nada pendiente por hoy']),
-    );
-  });
-
-  it('las imágenes son las de los 2 primeros lugares por revisar, solo en memoria', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO);
-    const fotos = raiz.root.findAll((n) =>
-      String(n.props.source?.uri ?? '').startsWith('https://fotos/u'),
-    );
-    expect([...new Set(fotos.map((n) => n.props.source.uri))]).toEqual(['https://fotos/u1.jpg']);
-    for (const n of fotos.filter((x) => x.props.cachePolicy !== undefined))
-      expect(n.props.cachePolicy).toBe('memory');
-  });
-
-  it('sin comprobantes por revisar no pide los pagos', async () => {
-    await montarPanel(SIN_PENDIENTES);
-    expect(mockGet.mock.calls.some((c) => String(c[0]).startsWith('/pagos'))).toBe(false);
+    expect(textosDe(raiz)).toContain('No tienes nada pendiente');
   });
 
   it('la mora aparece aunque no haya otros pendientes, y sin mora no hay «Cobrar»', async () => {
-    let { raiz } = await montarPanel({ ...PANEL_COMPLETO, pendientes: PANEL_EN_CERO.pendientes });
+    let { raiz } = await montarPendientes({ ...PANEL_COMPLETO, pendientes: PANEL_EN_CERO.pendientes });
     expect(claves(raiz)).toEqual(['cobrar']);
-    ({ raiz } = await montarPanel({
+    ({ raiz } = await montarPendientes({
       ...PANEL_COMPLETO,
       morosos: [],
       mora: { contratos: 0, periodos: 0, total_centavos: 0 },
@@ -548,21 +577,23 @@ describe('Hoy te toca', () => {
 });
 
 describe('quien apenas empieza', () => {
-  it('sin inmuebles: los tres pasos y un solo botón, agregar el primero', async () => {
+  it('sin inmuebles: una sola pregunta, con dos caminos', async () => {
     inmueblesDelServidor = [];
     const { raiz } = await montarPanel(PANEL_EN_CERO);
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Tres pasos y listo', 'Agrega tu inmueble', 'Haz el contrato']),
+      expect.arrayContaining(['RentCheck', '¿Ya le arriendas a alguien?', 'En 3 pasos quedan sus pagos y sus recibos']),
     );
-    expect(textosDe(raiz)).not.toContain('Hoy te toca');
-    await act(async () => botonDe(raiz, 'Agregar mi inmueble').props.onPress());
+    expect(porTestId(raiz, 'puerta-cobrar')).toHaveLength(0);
+    await act(async () => botonDe(raiz, 'Sí, ya vive alguien ahí').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/contrato/existente');
+    await act(async () => botonDe(raiz, 'No, tengo un lugar libre').props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith('/inmueble/nuevo');
   });
 
   it('con el inmueble creado pero sin unidades, sigue agregarle una', async () => {
     inmueblesDelServidor = [INMUEBLES[0]];
     const { raiz } = await montarPanel(PANEL_EN_CERO);
-    await act(async () => botonDe(raiz, 'Agregar una unidad').props.onPress());
+    await act(async () => botonDe(raiz, 'No, tengo un lugar libre').props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/inmueble/[id]/unidad/nueva',
       params: { id: 'i1' },
@@ -570,16 +601,13 @@ describe('quien apenas empieza', () => {
   });
 });
 
-describe('asistente y secciones que no van en el Inicio', () => {
-  it('con la IA activa en el servidor, ofrece «Pregúntale al asistente» y lo abre', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO, 0, true);
-    await act(async () => botonDe(raiz, 'Pregúntale al asistente').props.onPress());
-    expect(mockPush).toHaveBeenLastCalledWith('/asistente-arrendador');
-  });
-
-  it('sin la IA activa no se ofrece', async () => {
-    const { raiz } = await montarPanel(PANEL_COMPLETO, 0, false);
+describe('buscar y secciones que no van en el Inicio', () => {
+  it.each([true, false])('«Busca o pregunta algo» está siempre (IA activa: %s) y no pregunta por la IA', async (ia) => {
+    const { raiz } = await montarPanel(PANEL_COMPLETO, 0, ia);
+    await act(async () => seccion(raiz, 'acceso-buscar').props.onPress());
+    expect(mockPush).toHaveBeenLastCalledWith('/que-hacer');
     expect(hayBoton(raiz, 'Pregúntale al asistente')).toBe(false);
+    expect(mockGet.mock.calls.map((c) => c[0])).not.toContain('/auth/capacidades');
   });
 
   it('no trae los ingresos del año, los inmuebles, la ocupación por unidad ni «Cerrar sesión»', async () => {
@@ -600,7 +628,7 @@ describe('carga, error y refresco', () => {
     expect(
       raiz.root.findAll((n) => n.props.accessibilityLabel === 'Cargando').length,
     ).toBeGreaterThan(0);
-    expect(textos).not.toContain('Hoy te toca');
+    expect(porTestId(raiz, 'lo-primero')).toHaveLength(0);
     expect(textos.join(' ')).not.toContain('$');
   });
 
@@ -614,7 +642,7 @@ describe('carga, error y refresco', () => {
       botonDe(raiz, 'Probar otra vez').props.onPress();
     });
     await esperar();
-    expect(textosDe(raiz)).toContain('Hoy te toca');
+    expect(porTestId(raiz, 'lo-primero')).toHaveLength(1);
     expect(llamadasAlPanel()).toBe(2);
   });
 
@@ -632,7 +660,7 @@ describe('carga, error y refresco', () => {
     void raiz;
     const enfocar = () =>
       act(async () => {
-        mockEnfoques[mockEnfoques.length - 1]();
+        for (const enfocada of mockEnfoques) enfocada();
         await new Promise<void>((r) => setTimeout(r, 20));
       });
     await enfocar();

@@ -96,6 +96,15 @@ export function useSolicitudes(filtros: FiltrosSolicitudes) {
   });
 }
 
+/** Las que ya se conocen, sin pedirlas. */
+export function useSolicitudesEnMemoria() {
+  return useQuery({
+    queryKey: clavesSolicitudes.lista({}),
+    queryFn: () => listarSolicitudes({}),
+    enabled: false,
+  }).data;
+}
+
 /** La URL firmada del adjunto caduca en 1 hora: se vuelve a pedir siempre al abrir la pantalla. */
 export function useSolicitud(id: string) {
   return useQuery({

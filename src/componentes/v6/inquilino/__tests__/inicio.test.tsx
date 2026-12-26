@@ -146,42 +146,31 @@ const comoPagar = (mes: string) => {
 const hay = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === testID).length > 0;
 describe('Inicio del inquilino: los seis casos', () => {
-  it('en revisión: lo que envió, con su miniatura, monto y fecha; sin llave ni «Pagar»', async () => {
+  it('en revisión: el mes y cuánto, y «Ver lo que enviaste»; sin llave ni «Pagar»', async () => {
     programar(
       [periodo('2026-09', 'EN_REVISION'), periodo('2026-10', 'PENDIENTE')],
-      [
-        pago('p1', '2026-09', 'PENDIENTE', {
-          comprobante_url: 'https://b.test/p1.jpg?token=A',
-          comprobante_tipo: 'IMAGEN',
-        }),
-      ],
+      [pago('p1', '2026-09', 'PENDIENTE')],
     );
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Marta está revisando tu pago');
     expect(t).toContain('Septiembre, $1.500.000. Te avisamos cuando responda.');
-    expect(t).toContain('Lo enviaste el 3 de septiembre');
-    const miniatura = raiz.root.findAll(
-      (n) => n.props.source?.uri === 'https://b.test/p1.jpg?token=A',
-    )[0];
-    expect(miniatura.props.cachePolicy).toBe('memory');
     expect(hay(raiz, 'tarjeta-llave')).toBe(false);
-    expect(t).not.toContain('Pagar septiembre');
-    await pulsar(raiz, 'Lo que enviaste');
+    expect(t).not.toMatch(/\| Pagar /);
+    await pulsar(raiz, 'Ver lo que enviaste');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/enviado/[id]',
       params: { id: 'p1', contratoId: 'c1' },
     });
   });
 
-  it('por pagar: cuánto, hasta cuándo y «Pagar octubre», que lleva a cómo pagar ese mes', async () => {
+  it('por pagar: cuánto, hasta cuándo y «Pagar», que lleva a cómo pagar ese mes', async () => {
     programar([periodo('2026-09', 'PAGADO', 150_000_000), periodo('2026-10', 'PENDIENTE')]);
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Te toca pagar octubre');
-    expect(t).toContain('$1.500.000');
-    expect(t).toContain('Faltan 3 días, hasta el 5 de octubre');
-    await pulsar(raiz, 'Pagar octubre');
+    expect(t).toContain('$1.500.000, hasta el 5 de octubre');
+    await pulsar(raiz, 'Pagar');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/como-pagar',
       params: { contratoId: 'c1', periodo: '2026-10-01' },
@@ -193,8 +182,8 @@ describe('Inicio del inquilino: los seis casos', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('Debes septiembre');
-    expect(t).toContain('Se pagaba el 5 de septiembre. Vencido hace 27 días.');
-    expect(tocable(raiz, 'Pagar septiembre')).toBeTruthy();
+    expect(t).toContain('$1.500.000. Se pagaba el 5 de septiembre.');
+    expect(tocable(raiz, 'Pagar')).toBeTruthy();
   });
 
   it('varios meses vencidos: cuántos son y cuánto suman, con lo que dice el servidor', async () => {
@@ -207,13 +196,13 @@ describe('Inicio del inquilino: los seis casos', () => {
     const t = todo(await montar());
     expect(t).toContain('Debes agosto');
     expect(t).toContain('Debes 2 meses');
-    expect(t).toContain('Son $3.000.000 en total.');
+    expect(t).toContain('$3.000.000 en total. Empieza por el más viejo.');
   });
 
   it('pagado: lo dice y «Ver el recibo» abre el de ese pago', async () => {
     programar([periodo('2026-09', 'PAGADO', 150_000_000)], [pago('p9', '2026-09', 'APROBADO')]);
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Septiembre está pagado');
+    expect(todo(raiz)).toContain('Septiembre ya está pagado');
     expect(hay(raiz, 'tarjeta-llave')).toBe(false);
     await pulsar(raiz, 'Ver el recibo');
     expect(mockPush).toHaveBeenLastCalledWith({
@@ -226,10 +215,9 @@ describe('Inicio del inquilino: los seis casos', () => {
     programar([periodo('2026-09', 'PARCIAL', 100_000_000)]);
     const raiz = await montar();
     const t = todo(raiz);
-    expect(t).toContain('De septiembre te faltan');
-    expect(t).toContain('$500.000');
-    expect(t).toContain('Marta ya aprobó $1.000.000.');
-    expect(tocable(raiz, 'Pagar septiembre')).toBeTruthy();
+    expect(t).toContain('Te falta una parte de septiembre');
+    expect(t).toContain('$500.000. Marta ya aprobó $1.000.000.');
+    expect(tocable(raiz, 'Pagar')).toBeTruthy();
   });
 
   it('comprobante rechazado sobre un mes vencido: lo dice, sigue vencido y lleva a ver qué pasó', async () => {
@@ -245,7 +233,7 @@ describe('Inicio del inquilino: los seis casos', () => {
     const raiz = await montar();
     const t = todo(raiz);
     expect(t).toContain('No aprobaron tu pago de septiembre');
-    expect(t).toContain('Septiembre sigue vencido.');
+    expect(t).toContain('Septiembre sigue vencido');
     await pulsar(raiz, 'Ver qué pasó');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/enviado/[id]',
@@ -327,7 +315,7 @@ describe('Cómo pagar (pantalla 69)', () => {
   });
 });
 
-describe('Inicio del inquilino: la llave (regla 11), la foto y el contrato', () => {
+describe('Inicio del inquilino: la llave (regla 11), las puertas y el contrato', () => {
   const sinLlave = (raiz: ReactTestRenderer) => {
     expect(hay(raiz, 'tarjeta-llave')).toBe(false);
     expect(todo(raiz)).not.toContain('@marta.rios');
@@ -377,78 +365,58 @@ describe('Inicio del inquilino: la llave (regla 11), la foto y el contrato', () 
     sinLlave(raiz);
   });
 
-  it('da prioridad a la foto del contrato y la renueva una sola vez desde su detalle', async () => {
-    const detalleConFoto = (uri: string) => ({
-      ...DETALLE,
-      unidad: { id: 'u1', foto_principal_url: uri },
+  it('tres puertas: los servicios con lo que falta, el contrato y la historia', async () => {
+    programar([periodo('2026-10', 'PENDIENTE')], [], {
+      '/inquilino/contratos/c1/al-dia': {
+        contrato_id: 'c1',
+        mes: '2026-10',
+        arriendo: { valor_centavos: 150_000_000, pagado_centavos: 0, estado: 'FALTA', vence_el: '2026-10-05', atraso_centavos: 0 },
+        servicios: [
+          { servicio: 'LUZ', modo: 'PAGA_INQUILINO', valor_centavos: null, vence_el: null, estado: 'FALTA', factura_id: null, archivo_url: null, comprobante_url: null },
+          { servicio: 'AGUA', modo: 'PAGA_INQUILINO', valor_centavos: null, vence_el: null, estado: 'PAGADO', factura_id: null, archivo_url: null, comprobante_url: null },
+        ],
+      },
     });
-    const ruta = '/inquilino/contratos/c1';
-    const pagosRuta = '/pagos/mios?contratoId=c1';
-    programar(
-      [periodo('2026-10', 'PENDIENTE')],
-      [pago('p1', '2026-09', 'APROBADO', {
-        contrato: { unidad: { foto_principal_url: 'https://b.test/pagos.jpg' } },
-      })],
-      { [ruta]: detalleConFoto('https://b.test/contrato.jpg?token=A') },
-    );
     const raiz = await montar();
-    const imagen = () => raiz.root.findAll(
-      (n) => n.props.source?.uri && n.props.onError,
-    )[0];
-    expect(imagen().props.source.uri).toBe('https://b.test/contrato.jpg?token=A');
-    expect(imagen().props.cachePolicy).toBe('memory');
-
-    rutas[ruta] = detalleConFoto('https://b.test/contrato.jpg?token=B');
-    await act(async () => imagen().props.onError());
-    await esperar();
-    expect(imagen().props.source.uri).toBe('https://b.test/contrato.jpg?token=B');
-    expect(mockGet.mock.calls.filter(([url]) => url === ruta)).toHaveLength(2);
-    expect(mockGet.mock.calls.filter(([url]) => url === pagosRuta)).toHaveLength(1);
-
-    await act(async () => imagen().props.onError());
-    await esperar();
-    expect(hay(raiz, 'foto-vivienda-foto')).toBe(false);
-    expect(mockGet.mock.calls.filter(([url]) => url === ruta)).toHaveLength(2);
+    const puertas = raiz.root
+      .findAll((n) => typeof n.type === 'string' && String(n.props.testID).startsWith('puerta-'))
+      .map((n) => n.props.testID);
+    expect(puertas).toEqual(['puerta-servicios', 'puerta-contrato', 'puerta-historia']);
+    expect(todo(raiz)).toContain('Servicios | Falta la luz');
+    const abrir = async (clave: string) =>
+      act(async () =>
+        raiz.root
+          .findAll((n) => n.props.testID === `puerta-${clave}` && typeof n.props.onPress === 'function')[0]
+          .props.onPress(),
+      );
+    await abrir('contrato');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/mi-contrato/[id]', params: { id: 'c1' } });
+    await abrir('historia');
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/mi-contrato/[id]/historia', params: { id: 'c1' } });
   });
 
-  it('si el contrato no trae foto, la fila usa la de los pagos; sin ella, el dibujo', async () => {
-    programar(
-      [periodo('2026-10', 'PENDIENTE')],
-      [
-        pago('p1', '2026-09', 'APROBADO', {
-          contrato: { unidad: { foto_principal_url: 'https://b.test/u1.jpg?token=F' } },
-        }),
-      ],
-    );
-    const con = await montar();
-    expect(
-      con.root.findAll((n) => n.props.source?.uri === 'https://b.test/u1.jpg?token=F').length,
-    ).toBeGreaterThan(0);
-    expect(hay(con, 'foto-vivienda-foto')).toBe(true);
-
-    programar([periodo('2026-10', 'PENDIENTE')]);
-    const sin = await montar();
-    expect(hay(sin, 'foto-vivienda-foto')).toBe(false);
-  });
-
-  it('«Tu contrato» dice la unidad y hasta cuándo, y lo abre', async () => {
+  it('un servidor que aún no tiene el mes por servicios: sin esa puerta y sin error', async () => {
     programar([periodo('2026-10', 'PENDIENTE')]);
     const raiz = await montar();
-    expect(todo(raiz)).toContain('Apto 302, hasta diciembre de 2027');
-    await pulsar(raiz, 'Tu contrato');
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/mi-contrato/[id]',
-      params: { id: 'c1' },
-    });
+    expect(hay(raiz, 'puerta-servicios')).toBe(false);
+    expect(hay(raiz, 'puerta-contrato')).toBe(true);
   });
 
-  it('un solo botón principal y ningún dibujo al lado de la cifra', async () => {
+  it('un solo botón en la escena', async () => {
     programar([periodo('2026-10', 'PENDIENTE')]);
     const raiz = await montar();
     const franja = raiz.root.findAll(
       (n) => typeof n.type === 'string' && n.props.testID === 'franja-mes',
     )[0];
-    expect(franja.findAll((n) => n.props.source !== undefined)).toHaveLength(0);
+    const botones = franja.findAll(
+      (n) => typeof n.type === 'string' && n.props.accessibilityRole === 'button',
+    );
+    expect(botones.map((n) => n.props.accessibilityLabel)).toEqual(['Avisos', 'Pagar']);
+  });
+
+  it('el último día dice «hasta hoy»', async () => {
+    programar([{ ...periodo('2026-10', 'PENDIENTE'), fechaLimite: '2026-10-02T00:00:00.000Z' }]);
+    expect(todo(await montar())).toContain('$1.500.000, hasta hoy');
   });
 
   it('si falla el estado de cuenta: aviso y «Reintentar»', async () => {

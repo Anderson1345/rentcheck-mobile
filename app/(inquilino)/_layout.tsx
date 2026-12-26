@@ -45,6 +45,7 @@ export default function LayoutInquilino() {
           <Stack.Screen name="mi-contrato/[id]/historia" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/cierre" options={{ headerShown: false }} />
           <Stack.Screen name="mis-datos" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-que-hacer" options={{ headerShown: false }} />
           <Stack.Screen name="mi-perfil" options={{ headerShown: false }} />
           <Stack.Screen name="asistente" options={{ headerShown: false }} />
           <Stack.Screen name="alertas" options={{ headerShown: false }} />

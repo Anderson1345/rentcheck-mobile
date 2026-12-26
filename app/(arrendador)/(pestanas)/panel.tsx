@@ -3,35 +3,32 @@ import { useState } from 'react';
 
 import type { Inmueble } from '@/api/inmuebles';
 import { CampanaAlertas } from '@/componentes/v6/alertas/CampanaAlertas';
-import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
-import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Boton } from '@/componentes/v6/Boton';
-import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
-import { AccesoAsistente } from '@/componentes/v6/inicio/AccesoAsistente';
-import { HoyTeToca } from '@/componentes/v6/inicio/HoyTeToca';
-import { RecaudoDelMes } from '@/componentes/v6/inicio/RecaudoDelMes';
-import { Fila, Pasos } from '@/componentes/v6/Listas';
-import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Seccion } from '@/componentes/v6/Textos';
-import { useIaActiva } from '@/consultas/capacidades';
+import { CabeceraMomento, type PropsBarra } from '@/componentes/v6/Cabeceras';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { EscenaMomento } from '@/componentes/v6/EscenaMomento';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { AccesoBuscar } from '@/componentes/v6/inicio/AccesoBuscar';
+import { EscenaDeHoy, PuertasDeHoy } from '@/componentes/v6/inicio/Hoy';
+import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
+import { useCola } from '@/inicio/useCola';
 import { primerNombre } from '@/pagos/presentacion';
-import { nombreDelMes } from '@/panel/presentacion';
 import { useSesion } from '@/sesion/SesionProvider';
 
-// Inicio del arrendador (v6, pantallas 9 y 10): lo recibido del mes y lo que toca hacer hoy, con lo primero como
-// acción principal. Sin unidades todavía, los tres pasos para empezar. Todo sale del Panel del servidor, sin
-// recalcular nada. Se refresca al enfocar (si los datos ya están viejos) y al arrastrar; no hay intervalo.
+// Inicio de quien arrienda (EA1-C): lo primero de hoy con su botón, cuatro puertas y «Busca o pregunta algo». Sin
+// unidades todavía, una sola pregunta. Todo sale del Panel del servidor, sin recalcular nada. Se refresca al enfocar (si
+// los datos ya están viejos) y al arrastrar; no hay intervalo.
 export default function PanelArrendador() {
   const router = useRouter();
   const { usuario } = useSesion();
   const consulta = usePanelArrendador();
   const inmuebles = useInmuebles();
   const { data: panel } = consulta;
-  const iaActiva = useIaActiva();
+  const cola = useCola(panel);
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(inmuebles);
   useRefrescarAlEnfocar(consulta);
@@ -46,30 +43,13 @@ export default function PanelArrendador() {
   }
 
   const nombre = primerNombre(usuario?.nombre ?? '');
-  const saludo = nombre ? `Hola, ${nombre}` : 'Hola';
-  const avisos = <CampanaAlertas rol="arrendador" />;
+  const barra: PropsBarra = {
+    raiz: nombre ? `Hola, ${nombre}` : 'Hola',
+    derecha: <CampanaAlertas rol="arrendador" />,
+  };
   const sinUnidades = panel !== undefined && panel.ocupacion.unidades === 0;
   const empieza = sinUnidades && !inmuebles.isPending;
-
-  const asistente = iaActiva ? (
-    <AccesoAsistente onPress={() => router.push('/asistente-arrendador')} />
-  ) : null;
-
-  let cuerpo;
-  if (panel === undefined && !consulta.isPending) {
-    cuerpo = (
-      <ErrorConReintento que="lo que te toca hoy" error={consulta.error} onReintentar={() => void consulta.refetch()} />
-    );
-  } else if (panel === undefined || (sinUnidades && !empieza)) {
-    cuerpo = <Esqueleto filas={4} />;
-  } else {
-    cuerpo = (
-      <>
-        {empieza ? <TresPasos inmuebles={inmuebles.data ?? []} /> : <HoyTeToca panel={panel} />}
-        {asistente}
-      </>
-    );
-  }
+  const lista = panel !== undefined && (!sinUnidades || empieza);
 
   return (
     <Pantalla
@@ -77,35 +57,32 @@ export default function PanelArrendador() {
       refrescando={refrescando}
       onRefrescar={() => void arrastrar()}
       cabecera={
-        empieza ? (
-          <CabeceraMomento
-            tema="ambar"
-            raiz="RentCheck"
-            derecha={avisos}
-            titulo={saludo}
-            bajada="Empecemos con tu primer inmueble"
-            dibujo="edificio"
-          />
+        !lista ? (
+          <CabeceraMomento tema="ambar" {...barra} />
+        ) : empieza ? (
+          <Empezar inmuebles={inmuebles.data ?? []} derecha={barra.derecha} />
         ) : (
-          <CabeceraMomento tema="ambar" raiz={saludo} derecha={avisos}>
-            {panel ? (
-              <RecaudoDelMes
-                mes={nombreDelMes(panel.calculado_para.slice(0, 7))}
-                recaudo={panel.recaudo}
-              />
-            ) : null}
-          </CabeceraMomento>
+          <EscenaDeHoy panel={panel} cola={cola} {...barra} />
         )
       }
     >
       <AvisoSinConexion hayDatos={panel !== undefined} />
-      {cuerpo}
+      {lista ? (
+        <>
+          {empieza ? null : <PuertasDeHoy panel={panel} cola={cola} />}
+          <AccesoBuscar onPress={() => router.push('/que-hacer' as unknown as Href)} />
+        </>
+      ) : panel === undefined && !consulta.isPending ? (
+        <ErrorConReintento que="lo que te toca hoy" error={consulta.error} onReintentar={() => void consulta.refetch()} />
+      ) : (
+        <Esqueleto filas={4} />
+      )}
     </Pantalla>
   );
 }
 
-/** Quien apenas empieza: qué hacer y en qué orden. Con un inmueble ya creado, sigue agregarle su unidad. */
-function TresPasos({ inmuebles }: { inmuebles: readonly Inmueble[] }) {
+/** Quien apenas empieza. Con un inmueble ya creado, sigue agregarle su unidad. */
+function Empezar({ inmuebles, derecha }: { inmuebles: readonly Inmueble[]; derecha: PropsBarra['derecha'] }) {
   const router = useRouter();
   const primero = inmuebles[0];
   const destino: Href = !primero
@@ -114,27 +91,20 @@ function TresPasos({ inmuebles }: { inmuebles: readonly Inmueble[] }) {
       ? { pathname: '/inmueble/[id]/unidad/nueva', params: { id: primero.id } }
       : '/inmuebles';
   return (
-    <Grupo testID="tres-pasos">
-      <Seccion>Tres pasos y listo</Seccion>
-      <Pasos
-        pasos={[
-          { dibujo: 'casa', cuando: 'Primero', que: 'Agrega tu inmueble' },
-          { dibujo: 'contrato', cuando: 'Después', que: 'Haz el contrato' },
-          { dibujo: 'recibo', cuando: 'Cada mes', que: 'Recibe pagos y da recibos' },
-        ]}
-      />
+    <EscenaMomento
+      testID="empezar"
+      tema="ambar"
+      escena="decidir"
+      raiz="RentCheck"
+      derecha={derecha}
+      titulo="¿Ya le arriendas a alguien?"
+      bajada="En 3 pasos quedan sus pagos y sus recibos"
+    >
       <Boton
-        titulo={primero ? 'Agregar una unidad' : 'Agregar mi inmueble'}
-        icono="mas"
-        onPress={() => router.push(destino)}
-      />
-      <Fila
-        testID="ya-arriendo"
-        dibujo="llave"
-        titulo="Ya le arriendo a alguien"
-        detalle="Sin hacer otro contrato, en 3 pasos"
+        titulo="Sí, ya vive alguien ahí"
         onPress={() => router.push('/contrato/existente' as unknown as Href)}
       />
-    </Grupo>
+      <Boton variante="secundario" titulo="No, tengo un lugar libre" onPress={() => router.push(destino)} />
+    </EscenaMomento>
   );
 }

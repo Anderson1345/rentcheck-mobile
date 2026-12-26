@@ -8,6 +8,7 @@ import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { RecaudoDelMes } from '@/componentes/v6/inicio/RecaudoDelMes';
 import { GraficaMeses } from '@/componentes/v6/ingresos/GraficaMeses';
 import { ListaMeses } from '@/componentes/v6/ingresos/ListaMeses';
 import { PorInmueble } from '@/componentes/v6/ingresos/PorInmueble';
@@ -196,6 +197,9 @@ function ConPanel({
           </>
         )}
       </Grupo>
+      {mes === null && !inmueble ? (
+        <RecaudoDelMes mes={nombreDelMes(panel.calculado_para.slice(0, 7))} recaudo={panel.recaudo} />
+      ) : null}
       {mes?.enCurso && !inmueble && panel.recaudo.esperado_centavos > 0 ? (
         <View testID="mes-en-curso">
           <Dato nombre="Por revisar" valor={centavosAPesosTexto(panel.recaudo.en_revision_centavos)} />

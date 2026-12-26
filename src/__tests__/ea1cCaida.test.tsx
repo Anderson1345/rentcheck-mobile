@@ -273,12 +273,12 @@ describe('el límite de verdad', () => {
 describe('con el servidor despierto', () => {
   // Antes, Pagos pedía además un estado de cuenta por persona (hasta 12).
   it.each([
-    ['panel', 5],
+    ['panel', 4],
     ['inmuebles', 5],
     ['pagosArrendador', 4],
     ['contratos', 4],
     ['cuentaArrendador', 3],
-    ['miPanel', 9],
+    ['miPanel', 8],
     ['misPagos', 6],
     ['arreglos', 3],
     ['cuentaInquilino', 3],

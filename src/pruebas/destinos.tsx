@@ -27,7 +27,7 @@ const d = (base: Partial<Destino>, nombre: string, pantalla: React.ReactNode, ca
   ({ ...base, nombre, pantalla, cargada }) as DestinoDePrueba;
 
 export const DESTINOS = {
-  panel: d(enPestanasA, 'panel', <Panel />, 'Cobrar 1 arriendo'),
+  panel: d(enPestanasA, 'panel', <Panel />, 'Camilo te debe 1 mes'),
   inmuebles: d(enPestanasA, 'inmuebles', <Inmuebles />, 'Bogotá, 3 unidades'),
   pagosArrendador: d(enPestanasA, 'pagos-arrendador', <PagosArrendador />, 'Zoe Paz'),
   contratos: d(enPestanasA, 'contratos-arrendador', <Contratos />, 'Zoe Paz'),
