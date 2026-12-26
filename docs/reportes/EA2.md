@@ -96,12 +96,12 @@ Pruebas nuevas de B10: `ea2SegundaVuelta` y `ea2CasosDificiles`, y un grupo «se
 - Quitar una fecha de aviso o de arreglo ya guardada en «Mi arriendo»: el servidor solo deja cambiarla.
 - Dos comprobaciones de `expo-doctor`, por la red de la nube.
 
-**Dudas para Jesús**
-1. `POST /pagos` (quien vive ahí) no documenta `concepto`, `cobro_arreglo_id` ni `cuota_id`, aunque el reporte del servidor dice que van así. Hay que probarlo.
-2. El OpenAPI no dice con qué nombre viene la cuota en `detalles` de `MES_EN_ACUERDO` y `CUOTA_ANTERIOR_PENDIENTE`. La app espera `cuota_id`; si no viene, lleva al acuerdo.
-3. Al borrar el nombre de quien arrienda en «Mi arriendo» se manda vacío. El OpenAPI lo admite, pero no dice que lo borre.
-4. Al quitar un descuento, la app muestra como «ya no se descuenta» los meses sin pagar ni vencer. El corte exacto lo hace el servidor.
-5. ¿El tope de $21.474.836 está bien para locales y bodegas? Subirlo es del servidor.
+**Dudas para Jesús** (respondidas en EA2-V, con el código del servidor y con pruebas contra un servidor local: ver `EA2V.md`)
+1. `POST /pagos` (quien vive ahí) no documenta `concepto`, `cobro_arreglo_id` ni `cuota_id`, aunque el reporte del servidor dice que van así. Hay que probarlo. → **Sí los acepta;** solo faltaban en la documentación.
+2. El OpenAPI no dice con qué nombre viene la cuota en `detalles` de `MES_EN_ACUERDO` y `CUOTA_ANTERIOR_PENDIENTE`. La app espera `cuota_id`; si no viene, lleva al acuerdo. → **Viene como `cuota_id`** en los dos.
+3. Al borrar el nombre de quien arrienda en «Mi arriendo» se manda vacío. El OpenAPI lo admite, pero no dice que lo borre. → **Vacío lo borra.**
+4. Al quitar un descuento, la app muestra como «ya no se descuenta» los meses sin pagar ni vencer. El corte exacto lo hace el servidor. → Ver `EA2V.md`.
+5. ¿El tope de $21.474.836 está bien para locales y bodegas? Subirlo es del servidor. → **Se queda así por ahora.**
 
 ## f. Lo que encontró la segunda vuelta
 Hubo tres lecturas del código, dos de ellas independientes, y una revisión en el navegador. Los errores de comportamiento tienen una prueba que falló antes del arreglo. En el 29 y en la Cuenta (48) la prueba se escribió después. Lo marcado con * se corrigió sin una prueba propia.
