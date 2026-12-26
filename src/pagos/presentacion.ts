@@ -137,6 +137,15 @@ export function enumerar(palabras: readonly string[]): string {
   return `${palabras.slice(0, -1).join(', ')} y ${palabras[palabras.length - 1]}`;
 }
 
+/** «agosto y septiembre»: cada mes una vez, con su año si hay de varios. */
+export function mesesDe(cosas: readonly { mes: string }[]): string {
+  const meses = [...new Set(cosas.map((x) => x.mes.slice(0, 7)))].sort();
+  const conAnio = new Set(meses.map((m) => m.slice(0, 4))).size > 1;
+  return enumerar(
+    meses.map((m) => `${mesDelPeriodo(`${m}-01`)}${conAnio ? ` de ${m.slice(0, 4)}` : ''}`),
+  );
+}
+
 /** Los meses en mora según el servidor, del más antiguo al más nuevo, y cuánto suman. Los de un acuerdo van aparte. */
 export function deudaDelContrato(periodos: readonly PeriodoCuenta[]): {
   periodos: PeriodoCuenta[];

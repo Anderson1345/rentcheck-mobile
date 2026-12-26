@@ -210,7 +210,12 @@ describe('empezar, corregir y terminar', () => {
     raiz = await abrir(suya());
     await tocar(raiz, 'terminar-propio');
     expect(textos(raiz)).toContain('No se puede deshacer');
-    await dosToques(raiz, 'confirmar-terminar');
+    await act(async () =>
+      raiz.root
+        .findAll((n) => n.props.testID === 'casilla-entiendo' && n.props.onCambiar)[0]
+        .props.onCambiar(true),
+    );
+    await dosToques(raiz, 'boton-decision');
     expect(servidor.hechas(`POST ${RAIZ}/r1/terminar`)).toHaveLength(1);
   });
 
@@ -325,6 +330,92 @@ describe('pagos y daños', () => {
     expect(cuerpos(`POST ${FOTOS}`)).toEqual([{ espacio: 'Cocina' }]);
     await tocar(raiz, 'quitar-foto-f1');
     expect(servidor.hechas(`DELETE ${FOTOS}/f1`)).toHaveLength(1);
+  });
+});
+
+describe('segunda vuelta (B10)', () => {
+  it('mientras no se sabe si lleva uno, no dice que no tiene; si falla, deja reintentar', async () => {
+    servidor.cuando(`GET ${RAIZ}`, () => new Promise(() => undefined));
+    let raiz = await abrir('/mi-panel');
+    expect(nodo(raiz, 'lo-llevo-yo', 'onPress')).toBeUndefined();
+    servidor.cuando(`GET ${RAIZ}`, fallo('ERROR', undefined, 500));
+    raiz = await abrir('/mi-panel');
+    expect(nodo(raiz, 'lo-llevo-yo', 'onPress')).toBeUndefined();
+    // Un servidor de antes no conoce la ruta: se ofrece lo de siempre.
+    servidor.cuando(`GET ${RAIZ}`, fallo('NO', undefined, 404));
+    raiz = await abrir('/mi-panel');
+    expect(textos(raiz)).toContain('Agregar contrato con código');
+  });
+
+  it('el Inicio que quedó abierto cambia de día', async () => {
+    const raiz = await abrir('/mi-panel');
+    expect(textos(raiz)).toContain('Faltan 3 días');
+    fijarReloj('2026-10-04T17:00:00Z');
+    await act(async () =>
+      raiz.root.findAll((n) => n.props.testID === 'inicio-propio' && n.props.onRefrescar)[0]
+        .props.onRefrescar(),
+    );
+    await espera();
+    expect(textos(raiz)).toContain('Falta 1 día');
+  });
+
+  it('dejar de llevarlo no se deshace: va con casilla', async () => {
+    servidor.cuando(`POST ${RAIZ}/r1/terminar`, miArriendoEa2({ estado: 'TERMINADO' }));
+    const raiz = await abrir(suya());
+    await tocar(raiz, 'terminar-propio');
+    expect(nodo(raiz, 'boton-decision', 'onPress').props.deshabilitado).toBe(true);
+    expect(nodo(raiz, 'boton-decision', 'onPress').props.variante).toBe('rojo');
+  });
+
+  it('borrar el nombre de quien arrienda sí se manda', async () => {
+    servidor.cuando(`PATCH ${RAIZ}/r1`, miArriendoEa2({ nombre_arrendador: null }));
+    const raiz = await abrir(suya('/editar'));
+    await escribirEn(raiz, '¿Quién te arrienda? (opcional)', '');
+    await pulsar(raiz, 'Guardar');
+    expect(cuerpos(`PATCH ${RAIZ}/r1`)).toEqual([{ nombre_arrendador: '' }]);
+  });
+
+  it('el mes dice lo que suma el servidor, y un medio nuevo no lo tumba', async () => {
+    servidor.cuando(
+      `GET ${RAIZ}/r1`,
+      miArriendoEa2({
+        meses: [{ mes: '2026-08', estado: 'ANOTADO', anotado_centavos: 120_000_000 }],
+        pagos: [pagoPropioEa2('x1', '2026-08', { medio: 'CRIPTO' as never })],
+      }),
+    );
+    const raiz = await abrir(suya('/mes', { mes: '2026-08' }));
+    expect(textos(raiz)).toContain('Anotaste $1.200.000');
+    expect(textos(raiz)).toContain('otro medio');
+  });
+
+  it('una foto que no subió se manda igual al reintentar, sin reducirla otra vez', async () => {
+    const reducir = jest.spyOn(jest.requireMock('../utilidades/comprobante'), 'prepararFoto');
+    servidor.cuando(`POST ${RAIZ}/r1/fotos`, fallo('ERROR', undefined, 500));
+    const raiz = await abrir(suya('/fotos'));
+    const sala = raiz.root.findAll((n) => n.props.titulo === 'Sala' && n.props.onPress)[0];
+    await act(async () => sala.props.onPress());
+    await pulsar(raiz, 'Elegir de la galería');
+    await espera();
+    await pulsar(raiz, 'Probar otra vez');
+    await espera();
+    expect(servidor.hechas(`POST ${RAIZ}/r1/fotos`)).toHaveLength(2);
+    expect(reducir).toHaveBeenCalledTimes(1);
+  });
+
+  it('la lista no dice «solo lo ves tú» si alguno está compartido', async () => {
+    servidor.cuando(`GET ${RAIZ}`, [miArriendoEa2({ invitacion: invitacionEa2() })]);
+    const raiz = await abrir('/mis-arriendos');
+    expect(textos(raiz)).not.toContain('Solo lo ves tú');
+  });
+
+  it('si ya había una invitación creada en otro teléfono, aparece para anularla', async () => {
+    const raiz = await abrir(suya('/invitar'));
+    servidor
+      .cuando(`POST ${RAIZ}/r1/invitaciones`, fallo('YA_HAY_INVITACION'))
+      .cuando(`GET ${RAIZ}/r1`, miArriendoEa2({ invitacion: invitacionEa2() }));
+    await tocar(raiz, 'crear-invitacion');
+    await espera();
+    expect(nodo(raiz, 'anular-invitacion', 'onPress')).toBeDefined();
   });
 });
 
@@ -477,6 +568,95 @@ describe('¿es quien te arrienda?', () => {
       respuesta: 'NO_ES',
       huella: 'h2',
     });
+  });
+});
+
+describe('¿es quien te arrienda?, segunda vuelta (B10)', () => {
+  const INVITACION = `${RAIZ}/r1/invitaciones/i1`;
+  const mes = (clave: string) => ({
+    mes: clave,
+    estado: 'SIN_PAGAR' as const,
+    arriendo_centavos: 95_000_000,
+    pagado_centavos: 0,
+  });
+  const detalle = (
+    propuesta: Partial<NonNullable<InvitacionDetalle['propuesta']>> = {},
+  ): InvitacionDetalle => ({
+    ...invitacionEa2({ estado: 'TOMADA' }),
+    propuesta: {
+      arrendador_nombre: 'Elvira Mendoza',
+      condiciones: {
+        lugar: 'Apto 301',
+        direccion: 'Calle 45 # 12-30',
+        ciudad: 'Bogotá',
+        inquilino_nombre: 'Camila Torres',
+        inquilino_telefono: '3205550144',
+        inquilino_cedula: null,
+        canon_centavos: 95_000_000,
+        dia_pago: 5,
+        fecha_inicio: '2025-08-01',
+        fecha_fin: '2027-07-31',
+        acuerdo: 'DE_PALABRA',
+        cuentas_desde: '2025-08-01',
+        saldo_anterior_centavos: 0,
+        deposito_centavos: 0,
+      },
+      pagos_aceptados: [],
+      pagos_no_aceptados: [],
+      meses: [mes('2026-09')],
+      sin_pagar_centavos: 0,
+      huella: 'h1',
+      ...propuesta,
+    },
+  });
+  const aceptar = async (raiz: ReactTestRenderer) => {
+    await act(async () =>
+      raiz.root
+        .findAll((n) => n.props.testID === 'casilla-entiendo' && n.props.onCambiar)[0]
+        .props.onCambiar(true),
+    );
+    await tocar(raiz, 'boton-decision');
+    await espera();
+  };
+  beforeEach(() =>
+    servidor
+      .cuando(`GET ${RAIZ}/r1`, miArriendoEa2({ invitacion: invitacionEa2({ estado: 'TOMADA' }) }))
+      .cuando(`GET ${INVITACION}`, detalle()),
+  );
+
+  it('si la propuesta ya no vale, lo dice y no deja responderla otra vez', async () => {
+    const raiz = await abrir(suya('/quien-arrienda'));
+    servidor
+      .cuando(`POST ${INVITACION}/respuesta`, fallo('PROPUESTA_YA_NO_VALE'))
+      .cuando(`GET ${INVITACION}`, fallo('PROPUESTA_YA_NO_VALE'));
+    await aceptar(raiz);
+    expect(textos(raiz)).toContain('Lo que te propusieron ya no se puede hacer');
+    expect(nodo(raiz, 'boton-decision', 'onPress')).toBeUndefined();
+  });
+
+  it('sin pagos aceptados no dice que tienen recibo', async () => {
+    servidor.cuando(`POST ${INVITACION}/respuesta`, { ...detalle(), estado: 'ACEPTADA' });
+    const raiz = await abrir(suya('/quien-arrienda'));
+    await aceptar(raiz);
+    expect(textos(raiz)).toContain('Ya tienes tu contrato');
+    expect(textos(raiz)).not.toContain('ya tienen recibo');
+  });
+
+  it('el mismo mes de dos años no se confunde', async () => {
+    const compartido = (id: string, m: string) => ({
+      id,
+      mes: m,
+      valor_centavos: 95_000_000,
+      fecha: `${m}-05`,
+      medio: 'EFECTIVO' as const,
+      desde_el_enlace: null,
+    });
+    servidor.cuando(
+      `GET ${INVITACION}`,
+      detalle({ pagos_no_aceptados: [compartido('a', '2025-09'), compartido('b', '2026-09')] }),
+    );
+    const raiz = await abrir(suya('/quien-arrienda'));
+    expect(textos(raiz)).toContain('septiembre de 2025 y septiembre de 2026');
   });
 });
 

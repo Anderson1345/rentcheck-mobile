@@ -32,7 +32,7 @@ import {
   usePreviaDeAcuerdo,
 } from '../../../consultas/acuerdos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
-import { useEnvio, useRefrescarTodo } from '../../../consultas/useEnvio';
+import { useEnvio } from '../../../consultas/useEnvio';
 import { rutaPagarAparte } from '../../../pagos/errorConDestino';
 import { conMayuscula } from '../../../pagos/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -188,7 +188,6 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
   const router = useRouter();
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
-  const refrescar = useRefrescarTodo(rol);
   const [entiendo, setEntiendo] = useState(false);
   /** La cuenta ya no es la de la propuesta, o la primera cuota se pasó: hay que proponer otra. */
   const [vieja, setVieja] = useState<'DEUDA' | 'FECHA' | null>(null);
@@ -200,8 +199,6 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
         if (esCodigo(falla, 'DEUDA_CAMBIO')) setVieja('DEUDA');
         else if (esCodigo(falla, 'PRIMERA_CUOTA_VENCIDA')) setVieja('FECHA');
         else return false;
-        // Proponer sale lleno con lo de hoy, no con lo que estaba guardado.
-        void refrescar();
         return true;
       },
     });

@@ -95,8 +95,8 @@ export const ACCIONES: readonly AccionArrendador[] = [
     dibujo: 'calendario',
     palabras: 'acuerdo de pago plazos cuotas dividir deuda no alcanza a pagar refinanciar',
     necesita: 'arriendo',
-    aplica: (c) => c.estado_pago === 'EN_MORA',
-    sinNadie: 'Nadie te debe',
+    // Con un acuerdo al día nadie está en mora, y el saldo de antes o un arreglo también se dividen.
+    aplica: conRegistro,
     ruta: deContrato('/acuerdo'),
   },
   {

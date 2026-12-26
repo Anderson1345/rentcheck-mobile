@@ -82,16 +82,24 @@ export function comoVaElPago(p: PagoPropio): string {
   return 'Lo anotaste tú';
 }
 
-export const MEDIO: Record<PagoPropio['medio'], string> = {
+const MEDIO: Record<PagoPropio['medio'], string> = {
   EFECTIVO: 'En efectivo',
   TRANSFERENCIA: 'Transferencia',
   CONSIGNACION: 'Consignación',
   OTRO: 'Otro',
 };
 
+/** Dentro de una frase. Uno que la app no conozca no tumba la pantalla. */
+export const medioDe = (medio: PagoPropio['medio']): string =>
+  MEDIO[medio]?.toLowerCase() ?? 'otro medio';
+
 /** Una abierta que ya pasó sus 14 días no abre: cuenta como vencida. */
 export const invitacionAbierta = (i: InvitacionArriendo | null | undefined) =>
   i?.estado === 'ABIERTA' && !i.vencida;
+
+/** Alguien más puede ver lo que se escogió compartir. */
+export const estaCompartido = (i: InvitacionArriendo | null | undefined) =>
+  invitacionAbierta(i) || i?.estado === 'TOMADA';
 
 export function comoVaLaInvitacion(i: InvitacionArriendo): { titulo: string; detalle: string } {
   const creada = `La creaste el ${formatearFechaLarga(i.creado_en)}`;

@@ -8,7 +8,7 @@ import type { MiArriendo, MiArriendoResumen } from '../../../api/miArriendo';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { esNoEncontrado } from '../../../consultas/inquilino';
 import { useMiArriendo } from '../../../consultas/miArriendo';
-import { invitacionAbierta } from '../../../miArriendo/textos';
+import { estaCompartido } from '../../../miArriendo/textos';
 import { useVolver } from '../../navegacion/useVolver';
 import { CabeceraTitulo } from '../Cabeceras';
 import { Dibujo } from '../Dibujo';
@@ -77,8 +77,7 @@ export function CargaPropio({
 
 /** «Solo lo ves tú», siempre a la vista; con una invitación abierta, qué más puede ver quien la tenga. */
 export function QuienLoVe({ arriendo }: { arriendo: Pick<MiArriendoResumen, 'invitacion'> }) {
-  const i = arriendo.invitacion;
-  const compartido = invitacionAbierta(i) || i?.estado === 'TOMADA';
+  const compartido = estaCompartido(arriendo.invitacion);
   return (
     <View testID="solo-tu" style={estilos.fila}>
       <Dibujo nombre="candado" tamano={36} />

@@ -6,10 +6,17 @@ import { borrarRecordatorios } from '../cobro/registro';
 import { borrarBorrador } from '../contratos/borrador';
 import { borrarNotas } from '../entrega/notas';
 import { borrarBorradorExistente } from '../existente/borrador';
+import { elegirArriendoPropio } from '../miArriendo/elegido';
 import { olvidarLectorIa } from '../preferencias/lectorIa';
 
 /** Donde la cámara, la galería y el compresor dejan sus copias. */
 const CARPETAS = ['ImageManipulator', 'ImagePicker', 'DocumentPicker', 'Camera'];
+
+/** Al cerrar la sesión: lo que quedó a medio escribir. */
+export async function borrarAlCerrarSesion(): Promise<void> {
+  elegirArriendoPropio(null);
+  await Promise.all([borrarBorrador(), borrarBorradorExistente(), borrarNotas()]);
+}
 
 export async function borrarLoGuardado(): Promise<void> {
   await Promise.allSettled([

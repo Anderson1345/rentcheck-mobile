@@ -27,6 +27,7 @@ import { CampanaAlertas } from '../alertas/CampanaAlertas';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
+import { PieDecision } from '../contratos/PieDecision';
 import { DescargarPdf } from '../DescargarPdf';
 import { FranjaDeVentanas } from '../Escena';
 import { EscenaMomento } from '../EscenaMomento';
@@ -60,7 +61,8 @@ export function InicioPropio({
 }) {
   const router = useRouter();
   const volver = useVolver('/mi-panel');
-  const [hoy] = useState(() => hoyBogota());
+  // En cada pintada: la pestaña queda abierta de un día para otro.
+  const hoy = hoyBogota();
   const [terminando, setTerminando] = useState(false);
   const cerrado = a.estado !== 'ACTIVO';
   const mes = a.meses.find((m) => m.mes === hoy.slice(0, 7));
@@ -224,6 +226,7 @@ function Terminar({
   onCerrar: () => void;
 }) {
   const envio = useEnvio('inquilino');
+  const [entiendo, setEntiendo] = useState(false);
   return (
     <HojaInferior
       visible={visible}
@@ -240,12 +243,13 @@ function Terminar({
           invitación abierta, deja de servir. No se puede deshacer.
         </Cuerpo>
         {envio.error ? <Aviso mensaje={envio.error} /> : null}
-        <Boton
-          testID="confirmar-terminar"
+        <PieDecision
+          marcada={entiendo}
+          onMarcar={setEntiendo}
           titulo="Dejar de llevarlo"
-          cargando={envio.enviando}
-          tituloCargando="Guardando…"
-          onPress={() =>
+          variante="rojo"
+          enviando={envio.enviando}
+          onConfirmar={() =>
             void envio.enviar(() => terminarMiArriendo(arriendo.id), { alExito: onCerrar })
           }
         />

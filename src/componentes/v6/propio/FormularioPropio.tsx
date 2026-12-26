@@ -61,7 +61,10 @@ export function FormularioPropio({ arriendo }: { arriendo?: MiArriendo }) {
       valor_centavos: valor,
       dia_pago: numero,
       desde,
-      ...(nombre.trim() ? { nombre_arrendador: nombre.trim() } : {}),
+      // Borrarlo también es un cambio: sin mandarlo, quedaría el de antes.
+      ...(nombre.trim() || arriendo?.nombre_arrendador
+        ? { nombre_arrendador: nombre.trim() }
+        : {}),
     };
     if (arriendo) {
       const antes = { ...arriendo, desde: arriendo.desde.slice(0, 7) };

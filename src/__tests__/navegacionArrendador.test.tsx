@@ -82,6 +82,10 @@ jest.mock('../api/inquilino', () => ({
   ...jest.requireActual('../api/inquilino'),
   listarContratosInquilino: async () => [],
 }));
+jest.mock('../api/miArriendo', () => ({
+  ...jest.requireActual('../api/miArriendo'),
+  listarMisArriendos: async () => [],
+}));
 jest.mock('../api/perfil', () => ({
   ...jest.requireActual('../api/perfil'),
   obtenerPerfil: (...a: unknown[]) => mockPerfil(...a),

@@ -9,7 +9,7 @@ import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { validarZona, type ZonaChip } from '../../../contratos/zonas';
 import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
-import { prepararFoto } from '../../../utilidades/comprobante';
+import { useFotoLista } from '../../../utilidades/useFotoLista';
 import { Aviso } from '../../Aviso';
 import { confirmarAccion } from '../../contratos/AccionesContrato';
 import { OpcionesFoto } from '../../inmuebles/OpcionesFoto';
@@ -37,6 +37,7 @@ export function FotosPropias({ arriendo: a }: { arriendo: MiArriendo }) {
   const [zona, setZona] = useState<ZonaChip | null>(null);
   const [otra, setOtra] = useState('');
   const [errorZona, setErrorZona] = useState<string | null>(null);
+  const fotoLista = useFotoLista();
   const [ultima, setUltima] = useState<{ archivo: ArchivoFoto; espacio: string } | null>(null);
   const fotos = consulta.data ?? [];
   const cerrado = a.estado !== 'ACTIVO';
@@ -56,7 +57,7 @@ export function FotosPropias({ arriendo: a }: { arriendo: MiArriendo }) {
         guardarFotoPropia(
           a.id,
           donde,
-          await prepararFoto(archivo),
+          await fotoLista(archivo),
           borrador.claveParaEnvio([a.id, donde], archivo.uri),
         ),
       {

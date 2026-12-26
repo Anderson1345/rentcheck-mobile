@@ -215,6 +215,38 @@ describe('un enlace repetido', () => {
     expect(claves()[2]).not.toBe(claves()[0]);
     expect(compartir.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('https://ejemplo.test/e/xyz') });
   });
+
+  it('«Anular y crear otro» sin respuesta se repite con la misma clave: no quedan dos', async () => {
+    const { ErrorTimeout } = jest.requireActual('../api/cliente');
+    jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    let intento = 0;
+    servidor
+      .cuando('GET /pagos/p1', PAGO)
+      .cuando('GET /pagos/p1/recibo', {
+        etiqueta: 'RC-000001',
+        emitido_en: '2026-10-02T15:00:00.000Z',
+        hash_sha256: 'a'.repeat(64),
+        url_firmada: null,
+        url_verificacion: 'https://ejemplo.test/v',
+      })
+      .cuando('POST /enlaces/e1/anular', enlace('e1', null))
+      .cuando('POST /pagos/p1/enlaces', () => {
+        intento += 1;
+        if (intento === 1) return enlace('e1', null);
+        return intento === 2 ? new ErrorTimeout() : enlace('e2', null);
+      });
+    const raiz = await abrir({ pathname: '/pago/[id]/recibo', params: { id: 'p1' } });
+    await tocar(raiz, 'enviar-por-enlace');
+    await tocar(raiz, 'enlace-VER_RECIBO');
+    await tocar(raiz, 'anular-y-crear');
+    await tocar(raiz, 'anular-y-crear');
+    const claves = servidor
+      .hechas('POST /pagos/p1/enlaces')
+      .map((l) => l.encabezados?.['Idempotency-Key']);
+    expect(claves).toHaveLength(3);
+    expect(claves[1]).not.toBe(claves[0]);
+    expect(claves[2]).toBe(claves[1]);
+  });
 });
 
 it('el aviso de una parte abre esa parte; sin el recibo, la lista', () => {

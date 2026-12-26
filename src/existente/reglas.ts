@@ -27,11 +27,14 @@ export interface DatosExistente {
   /** Vacía: no ha subido, o no se sabe. */
   ultimoAumento: string;
   desde: DesdeCuando;
+  /** Al tomar una invitación: el primer mes que anotó quien vive ahí. */
+  primerAnotado?: string;
   debe: boolean;
   saldoCentavos: number | null;
 }
 
-export type DesdeCuando = 'ENTRANTE' | 'ESTE' | 'INICIO';
+/** `ANOTADO`: desde el primer mes de una invitación, que no es el día en que empezó el arriendo. */
+export type DesdeCuando = 'ENTRANTE' | 'ESTE' | 'INICIO' | 'ANOTADO';
 export type ErroresExistente = Partial<Record<keyof DatosExistente, string>>;
 
 export const DATOS_VACIOS: DatosExistente = {
@@ -68,9 +71,15 @@ export function esVivienda(
 
 const primerDia = (fecha: string) => `${fecha.slice(0, 7)}-01`;
 
-/** El día 1 del primer mes que se lleva. */
-export function cuentasDesde(d: Pick<DatosExistente, 'desde' | 'inicio'>, hoy: string): string {
-  if (d.desde === 'INICIO') return primerDia(d.inicio);
+type Desde = Pick<DatosExistente, 'desde' | 'inicio' | 'primerAnotado'>;
+
+/** El día 1 del primer mes que se lleva. Nunca antes de que empezara. */
+export function cuentasDesde(d: Desde, hoy: string): string {
+  if (d.desde === 'ANOTADO' && d.primerAnotado) {
+    const primero = primerDia(d.inicio);
+    return d.primerAnotado > primero ? d.primerAnotado : primero;
+  }
+  if (d.desde === 'INICIO' || d.desde === 'ANOTADO') return primerDia(d.inicio);
   return d.desde === 'ESTE' ? primerDia(hoy) : sumarMeses(primerDia(hoy), 1);
 }
 
@@ -87,13 +96,28 @@ export interface OpcionDesde {
 }
 
 /** Si empezó este mes, «desde el inicio» y «desde este mes» son lo mismo. */
-export const desdeElegido = (d: Pick<DatosExistente, 'desde' | 'inicio'>, hoy: string): DesdeCuando =>
-  d.desde === 'INICIO' && mesesHastaHoy(d.inicio, hoy) <= 1 ? 'ESTE' : d.desde;
+export function desdeElegido(d: Desde, hoy: string): DesdeCuando {
+  if (d.desde !== 'INICIO' && d.desde !== 'ANOTADO') return d.desde;
+  const primero = cuentasDesde(d, hoy);
+  if (mesesHastaHoy(primero, hoy) <= 1) return 'ESTE';
+  return primero === primerDia(d.inicio) ? 'INICIO' : 'ANOTADO';
+}
 
-export function opcionesDesde(inicio: string, hoy: string): OpcionDesde[] {
+export function opcionesDesde(inicio: string, hoy: string, primerAnotado?: string): OpcionDesde[] {
+  const anotado = { desde: 'ANOTADO', inicio, primerAnotado } as const;
+  const conAnotado = Boolean(primerAnotado) && desdeElegido(anotado, hoy) === 'ANOTADO';
   const mes = (desde: DesdeCuando) => mesDelPeriodo(cuentasDesde({ desde, inicio }, hoy));
   const meses = mesesHastaHoy(inicio, hoy);
   return [
+    ...(conAnotado
+      ? [
+          {
+            clave: 'ANOTADO' as const,
+            titulo: `Desde ${mesDelPeriodo(cuentasDesde(anotado, hoy))} de ${cuentasDesde(anotado, hoy).slice(0, 4)}`,
+            detalle: 'El primer mes que te compartieron',
+          },
+        ]
+      : []),
     {
       clave: 'ENTRANTE',
       titulo: `Desde ${mes('ENTRANTE')}`,

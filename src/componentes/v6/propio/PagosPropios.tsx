@@ -12,7 +12,7 @@ import {
 import { useEnvio } from '../../../consultas/useEnvio';
 import {
   comoVaElPago,
-  MEDIO,
+  medioDe,
   quienArrienda,
   TEXTO_VENTANA_PROPIA,
   ventanasPropias,
@@ -126,6 +126,8 @@ export function MesPropioPantalla({ arriendo: a, mes }: { arriendo: MiArriendo; 
   const vigentes = suyos.filter((p) => !p.anulado_en);
   const anulados = suyos.filter((p) => p.anulado_en);
   const cerrado = a.estado !== 'ACTIVO';
+  // Lo suma el servidor.
+  const cuanto = a.meses.find((m) => m.mes === mes)?.anotado_centavos;
   return (
     <Pantalla
       testID="mes-propio"
@@ -135,7 +137,9 @@ export function MesPropioPantalla({ arriendo: a, mes }: { arriendo: MiArriendo; 
           bajada={
             vigentes.length === 0
               ? 'Sin anotar'
-              : `Anotaste ${centavosAPesosTexto(vigentes.reduce((n, p) => n + p.valor_centavos, 0))}`
+              : cuanto === undefined
+                ? undefined
+                : `Anotaste ${centavosAPesosTexto(cuanto)}`
           }
           onVolver={volver}
         />
@@ -190,7 +194,7 @@ function UnPago({
         dibujo="billetes"
         titulo={centavosAPesosTexto(p.valor_centavos)}
         detalle={[
-          `El ${formatearFechaLarga(p.fecha)}, ${MEDIO[p.medio].toLowerCase()}`,
+          `El ${formatearFechaLarga(p.fecha)}, ${medioDe(p.medio)}`,
           comoVaElPago(p),
         ].join('\n')}
       />

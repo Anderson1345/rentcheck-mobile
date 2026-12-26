@@ -11,6 +11,11 @@ import MiPanel from '../../app/(inquilino)/(pestanas)/mi-panel';
 import MisPagos from '../../app/(inquilino)/(pestanas)/pagos';
 import ProponerInquilino from '../../app/(inquilino)/mi-contrato/[id]/proponer-acuerdo';
 import SaldoInquilino from '../../app/(inquilino)/mi-contrato/[id]/saldo';
+import * as SecureStore from 'expo-secure-store';
+
+import { ACCIONES } from '../busqueda/acciones';
+import { borrarAlCerrarSesion } from '../cuenta/borrarLoGuardado';
+import { CLAVE_NOTAS_ENTREGA } from '../entrega/notas';
 import { colaDeTareas } from '../inicio/cola';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
@@ -301,4 +306,19 @@ describe('Inicio de quien vive ahí, con un acuerdo al día', () => {
     const raiz = await abrir('/mi-panel');
     expect(hayBoton(raiz, 'Ver el acuerdo')).toBe(true);
   });
+});
+
+it('en la búsqueda, «Pagar en cuotas» ofrece también a quien va al día con su acuerdo', () => {
+  const accion = ACCIONES.find((a) => a.clave === 'acuerdo');
+  if (accion?.necesita !== 'arriendo') throw new Error('Falta la acción');
+  const contrato = (estado_pago: string) => ({ estado: 'ACTIVO', estado_pago }) as never;
+  expect(accion.aplica?.(contrato('AL_DIA'))).toBe(true);
+  expect(accion.sinNadie).toBeUndefined();
+});
+
+it('al cerrar la sesión se borran las notas de la entrega', async () => {
+  const borrar = jest.spyOn(SecureStore, 'deleteItemAsync').mockResolvedValue(undefined);
+  await borrarAlCerrarSesion();
+  expect(borrar.mock.calls.map(([clave]) => clave)).toContain(CLAVE_NOTAS_ENTREGA);
+  borrar.mockRestore();
 });

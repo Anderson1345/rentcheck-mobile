@@ -19,19 +19,21 @@ import type { PropsPaso } from './RegistrarArriendo';
 function CampoDesde({
   inicio,
   desde,
+  primerAnotado,
   hoy,
   onElegir,
 }: {
   inicio: string;
   desde: DesdeCuando;
+  primerAnotado?: string;
   hoy: string;
   onElegir: (desde: DesdeCuando) => void;
 }) {
-  const elegida = desdeElegido({ desde, inicio }, hoy);
+  const elegida = desdeElegido({ desde, inicio, primerAnotado }, hoy);
   return (
     <>
       <View accessibilityRole="radiogroup" accessibilityLabel="Desde cuándo llevamos las cuentas">
-        {opcionesDesde(inicio, hoy).map((o) => (
+        {opcionesDesde(inicio, hoy, primerAnotado).map((o) => (
           <OpcionConCirculo
             key={o.clave}
             testID={`desde-${o.clave}`}
@@ -42,7 +44,7 @@ function CampoDesde({
           />
         ))}
       </View>
-      <MesesQueSeLlevan primero={cuentasDesde({ desde: elegida, inicio }, hoy)} />
+      <MesesQueSeLlevan primero={cuentasDesde({ desde: elegida, inicio, primerAnotado }, hoy)} />
     </>
   );
 }
@@ -76,6 +78,7 @@ export function PasoDesde({ datos, errores, cambiar, hoy, nombre }: PropsPaso & 
       <CampoDesde
         inicio={datos.inicio}
         desde={datos.desde}
+        primerAnotado={datos.primerAnotado}
         hoy={hoy}
         onElegir={(desde) => cambiar({ desde })}
       />

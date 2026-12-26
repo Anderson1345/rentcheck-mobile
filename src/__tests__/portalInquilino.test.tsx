@@ -247,6 +247,7 @@ const respuestas: {
 const error404 = () => new ErrorApi({ status: 404, codigo: 'NO_ENCONTRADO', mensaje: 'x' });
 
 function responderGet(url: string): Promise<unknown> {
+  if (url === '/inquilino/mi-arriendo') return Promise.resolve([]);
   if (url === '/inquilino/contratos') {
     return respuestas.lista instanceof Error
       ? Promise.reject(respuestas.lista)

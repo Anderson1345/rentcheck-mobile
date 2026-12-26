@@ -43,7 +43,8 @@ interface Props {
   inmuebles: readonly Inmueble[];
   contratos: ContratoResumen[];
   inquilinos: readonly InquilinoFicha[];
-  onSalir: () => void;
+  /** Con lo escrito, para que quien lo abrió lo conserve. */
+  onSalir: (datos: DatosExistente) => void;
   /** Los datos son para responder una invitación: no se registra nada ni se guarda un borrador. */
   invitacion?: {
     /** Con todo lleno, se pasa a revisarlo. */
@@ -103,12 +104,18 @@ export function RegistrarArriendo({
   useEffect(() => {
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
       if (enviando) return true;
-      if (listo || paso === 0) return false;
+      if (listo) return false;
+      if (paso === 0) {
+        // Sin borrador, salir así perdería lo escrito.
+        if (!invitacion) return false;
+        onSalir(datos);
+        return true;
+      }
       setPaso(paso - 1);
       return true;
     });
     return () => suscripcion.remove();
-  }, [enviando, listo, paso]);
+  }, [enviando, listo, paso, invitacion, onSalir, datos]);
 
   const conocido = inquilinos.find((q) => q.id === datos.inquilinoId);
   const nombreCompleto = (conocido?.nombre ?? datos.nombre).trim();
@@ -134,7 +141,7 @@ export function RegistrarArriendo({
     if (enviando) return;
     envio.setError(null);
     setErrores({});
-    if (paso === 0) onSalir();
+    if (paso === 0) onSalir(datos);
     else setPaso(paso - 1);
   }
 
@@ -205,8 +212,8 @@ export function RegistrarArriendo({
   return (
     <Pantalla
       key={paso}
-      // Lo de una invitación no se guarda en el teléfono: salir pregunta antes.
-      conBorrador={!invitacion}
+      // Lo escrito queda en el borrador o, si es de una invitación, en quien la abrió.
+      conBorrador
       testID={`existente-paso-${paso + 1}`}
       cabecera={
         <CabeceraTitulo

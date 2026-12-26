@@ -59,11 +59,11 @@ export function HojaEnlace({ pago, onCerrar, onVerTodos }: Props) {
     void envio.enviar(
       async () => {
         await anularEnlace(viejo.id);
-        borrador.reiniciar();
+        // La clave depende del que se anuló: si esta respuesta se pierde, repetir no crea otro más.
         return crearEnlace(
           pago.id,
           viejo.proposito,
-          borrador.claveParaEnvio([pago.id, viejo.proposito], null),
+          borrador.claveParaEnvio([pago.id, viejo.proposito, viejo.id], null),
         );
       },
       {

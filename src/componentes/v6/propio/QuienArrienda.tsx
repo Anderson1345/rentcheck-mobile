@@ -6,13 +6,14 @@ import { useState } from 'react';
 import {
   type InvitacionDetalle,
   type MiArriendo,
+  obtenerMiArriendo,
   responderInvitacion,
 } from '../../../api/miArriendo';
 import { esCodigo } from '../../../api/errores';
 import { useInvitacion } from '../../../consultas/miArriendo';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { useContratoSeleccionado } from '../../../inquilino/ContratoSeleccionado';
-import { conMayuscula, enumerar, mesDelPeriodo } from '../../../pagos/presentacion';
+import { conMayuscula, mesDelPeriodo, mesesDe } from '../../../pagos/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { useVolver } from '../../navegacion/useVolver';
@@ -43,12 +44,13 @@ export function QuienArrienda({ arriendo: a }: { arriendo: MiArriendo }) {
   const envio = useEnvio('inquilino');
   const [entiendo, setEntiendo] = useState(false);
   const [cambio, setCambio] = useState(false);
-  const [acepto, setAcepto] = useState(false);
+  /** Cuántos de sus pagos pasaron con recibo. `null`: no ha aceptado. */
+  const [acepto, setAcepto] = useState<number | null>(null);
+  const [yaNoVale, setYaNoVale] = useState(false);
   const detalle = consulta.data;
   const propuesta = detalle?.propuesta ?? null;
 
-  if (acepto) {
-    const contratoId = a.contrato_id;
+  if (acepto !== null) {
     return (
       <ResultadoAccion
         dibujo="contrato"
@@ -57,25 +59,47 @@ export function QuienArrienda({ arriendo: a }: { arriendo: MiArriendo }) {
           <Boton
             testID="entrar-al-contrato"
             titulo="Ir a mi inicio"
-            onPress={() => {
-              if (contratoId) seleccionar(contratoId);
-              router.dismissTo('/mi-panel');
-            }}
+            onPress={() =>
+              void (async () => {
+                // Con mala señal puede no haber llegado todavía cuál es: con otro contrato, abriría el viejo.
+                const contratoId =
+                  a.contrato_id ??
+                  (await obtenerMiArriendo(a.id).then(
+                    (nuevo) => nuevo.contrato_id,
+                    () => null,
+                  ));
+                if (contratoId) seleccionar(contratoId);
+                router.dismissTo('/mi-panel');
+              })()
+            }
           />
         }
       >
         <LineaResultado>
-          Tus pagos aceptados ya tienen recibo. Lo que anotaste queda guardado en Cuenta.
+          {`${
+            acepto === 0
+              ? ''
+              : acepto === 1
+                ? 'El pago que marcó ya tiene recibo. '
+                : `Los ${acepto} pagos que marcó ya tienen recibo. `
+          }Lo que anotaste queda guardado en Cuenta.`}
         </LineaResultado>
       </ResultadoAccion>
     );
   }
 
-  if (!detalle || !propuesta) {
-    const vieja = esCodigo(consulta.error, 'PROPUESTA_YA_NO_VALE');
+  // El error de ahora manda sobre lo que se alcanzó a ver antes.
+  const vieja = yaNoVale || esCodigo(consulta.error, 'PROPUESTA_YA_NO_VALE');
+  if (!detalle || !propuesta || vieja) {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
-        {!a.invitacion || detalle ? (
+        {vieja ? (
+          <EstadoVacio
+            dibujo="sobre"
+            titulo="Lo que te propusieron ya no se puede hacer"
+            detalle="Pídele que lo envíe otra vez desde su cuenta."
+          />
+        ) : !a.invitacion || detalle ? (
           <EstadoVacio
             dibujo="sobre"
             titulo="No hay nada por responder"
@@ -83,12 +107,6 @@ export function QuienArrienda({ arriendo: a }: { arriendo: MiArriendo }) {
           />
         ) : consulta.isPending ? (
           <Esqueleto filas={4} />
-        ) : vieja ? (
-          <EstadoVacio
-            dibujo="sobre"
-            titulo="Lo que te propusieron ya no se puede hacer"
-            detalle="Pídele que lo envíe otra vez desde su cuenta."
-          />
         ) : (
           <ErrorConReintento
             que="lo que te proponen"
@@ -107,14 +125,14 @@ export function QuienArrienda({ arriendo: a }: { arriendo: MiArriendo }) {
         alExito: () => {
           if (respuesta === 'NO_ES') return volver();
           void lista.refetch();
-          return setAcepto(true);
+          return setAcepto(propuesta.pagos_aceptados.length);
         },
         atender: (falla) => {
           if (!esCodigo(falla, 'PROPUESTA_CAMBIO', 'PROPUESTA_YA_NO_VALE')) return false;
           // Se muestra lo nuevo y hay que volver a mirarlo: la casilla se suelta.
           setEntiendo(false);
-          setCambio(esCodigo(falla, 'PROPUESTA_CAMBIO'));
-          void consulta.refetch();
+          if (esCodigo(falla, 'PROPUESTA_CAMBIO')) setCambio(true);
+          else setYaNoVale(true);
           return true;
         },
       },
@@ -238,8 +256,6 @@ const ESTADO: Record<Propuesta['meses'][number]['estado'], { texto: string; tono
 };
 
 function TusPagos({ propuesta: p }: { propuesta: Propuesta }) {
-  const mesesDe = (pagos: Propuesta['pagos_aceptados']) =>
-    enumerar([...new Set(pagos.map((x) => mesDelPeriodo(`${x.mes.slice(0, 7)}-01`)))]);
   return (
     <Grupo testID="tus-pagos">
       <Seccion>Así quedaría la cuenta</Seccion>

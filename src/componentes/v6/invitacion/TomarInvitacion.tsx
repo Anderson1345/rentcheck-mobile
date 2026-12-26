@@ -24,13 +24,15 @@ import {
   PASO_DE_INVITACION,
 } from '../../../invitacion/reglas';
 import { dibujoDeArreglo } from '../../../mantenimiento/presentacion';
-import { MEDIO } from '../../../miArriendo/textos';
-import { conMayuscula, enumerar, mesDelPeriodo } from '../../../pagos/presentacion';
+import { medioDe } from '../../../miArriendo/textos';
+import { conMayuscula, mesDelPeriodo, mesesDe } from '../../../pagos/presentacion';
 import { useSesion } from '../../../sesion/SesionProvider';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { CampoTexto } from '../../CampoTexto';
+import { confirmarAccion } from '../../contratos/AccionesContrato';
+import { useAtrasDelTelefono } from '../../navegacion/useAtrasDelTelefono';
 import { useVolver } from '../../navegacion/useVolver';
 import { usePegarCodigo } from '../acceso/usePegarCodigo';
 import { Enlace } from '../Acciones';
@@ -52,6 +54,11 @@ type Momento = 'PEGAR' | 'MIRAR' | 'DATOS' | 'REVISAR' | 'ESPERAR';
 
 const mesDe = (mes: string) => mesDelPeriodo(`${mes.slice(0, 7)}-01`);
 
+function Atras({ alTocar }: { alTocar: () => void }) {
+  useAtrasDelTelefono(alTocar);
+  return null;
+}
+
 export function TomarInvitacion() {
   const [momento, setMomento] = useState<Momento>('PEGAR');
   const [codigo, setCodigo] = useState('');
@@ -63,6 +70,25 @@ export function TomarInvitacion() {
     paso: 0,
     error: null,
   });
+  const [errorPagos, setErrorPagos] = useState<string | null>(null);
+
+  /** Lo marcado y lo escrito viven solo aquí: dejarlo todo pregunta antes. */
+  function dejar() {
+    const salir = () => setMomento('PEGAR');
+    const intacta =
+      recibidos.size === 0 &&
+      invitacion !== null &&
+      JSON.stringify(datos) === JSON.stringify(datosDeInvitacion(invitacion));
+    if (intacta) salir();
+    else {
+      confirmarAccion(
+        '¿Dejar esta invitación?',
+        'Se pierde lo que marcaste y escribiste.',
+        'Dejarla',
+        salir,
+      );
+    }
+  }
 
   if (momento === 'PEGAR' || !invitacion || !datos) {
     return (
@@ -71,6 +97,7 @@ export function TomarInvitacion() {
           setCodigo(suyo);
           setInvitacion(abierta);
           setRecibidos(new Set());
+          setErrorPagos(null);
           setDatos(datosDeInvitacion(abierta));
           setMomento('MIRAR');
         }}
@@ -83,9 +110,14 @@ export function TomarInvitacion() {
         <Mirar
           invitacion={invitacion}
           recibidos={recibidos}
-          onRecibidos={setRecibidos}
-          onVolver={() => setMomento('PEGAR')}
+          onRecibidos={(ids) => {
+            setErrorPagos(null);
+            setRecibidos(ids);
+          }}
+          error={errorPagos}
+          onVolver={dejar}
           onSeguir={() => {
+            setErrorPagos(null);
             setCorregir({ paso: 0, error: null });
             setMomento('DATOS');
           }}
@@ -99,7 +131,10 @@ export function TomarInvitacion() {
           recibidos={recibidos}
           datos={datos}
           corregir={corregir}
-          onVolver={() => setMomento('MIRAR')}
+          onVolver={(escritos) => {
+            if (escritos) setDatos(escritos);
+            setMomento('MIRAR');
+          }}
           onRevisar={(nuevos) => {
             setDatos(nuevos);
             setMomento('REVISAR');
@@ -117,7 +152,10 @@ export function TomarInvitacion() {
             setCorregir({ paso, error });
             setMomento('DATOS');
           }}
-          onPagos={() => setMomento('MIRAR')}
+          onPagos={(error) => {
+            setErrorPagos(error);
+            setMomento('MIRAR');
+          }}
           onEnviada={() => setMomento('ESPERAR')}
         />
       );
@@ -217,6 +255,7 @@ function Mirar({
   invitacion: i,
   recibidos,
   onRecibidos,
+  error,
   onVolver,
   onSeguir,
   renovar,
@@ -224,11 +263,14 @@ function Mirar({
   invitacion: InvitacionAbierta;
   recibidos: ReadonlySet<string>;
   onRecibidos: (ids: ReadonlySet<string>) => void;
+  /** Algo de los pagos que el servidor no aceptó. */
+  error: string | null;
   onVolver: () => void;
   onSeguir: () => void;
   /** Las fotos se piden otra vez: sus direcciones caducan. */
   renovar: () => Promise<void>;
 }) {
+  useAtrasDelTelefono(onVolver);
   const conAnio = new Set(i.pagos.map((p) => p.mes.slice(0, 4))).size > 1;
   const cambiar = (id: string) => {
     const nuevo = new Set(recibidos);
@@ -249,18 +291,21 @@ function Mirar({
         />
       }
       pie={
-        <Boton
-          testID="seguir-invitacion"
-          titulo="Seguir"
-          detalle={
-            i.pagos.length === 0
-              ? undefined
-              : recibidos.size === 0
-                ? 'No marcaste ningún pago'
-                : `Marcaste ${recibidos.size} de ${i.pagos.length}`
-          }
-          onPress={onSeguir}
-        />
+        <>
+          {error ? <Aviso mensaje={error} /> : null}
+          <Boton
+            testID="seguir-invitacion"
+            titulo="Seguir"
+            detalle={
+              i.pagos.length === 0
+                ? undefined
+                : recibidos.size === 0
+                  ? 'No marcaste ningún pago'
+                  : `Marcaste ${recibidos.size} de ${i.pagos.length}`
+            }
+            onPress={onSeguir}
+          />
+        </>
       }
     >
       <Grupo testID="pagos-compartidos">
@@ -272,7 +317,7 @@ function Mirar({
             testID={`recibi-${p.id}`}
             titulo={`${conMayuscula(mesDe(p.mes))}${conAnio ? ` de ${p.mes.slice(0, 4)}` : ''}, ${centavosAPesosTexto(p.valor_centavos)}`}
             detalle={[
-              `El ${formatearFechaLarga(p.fecha)}, ${MEDIO[p.medio].toLowerCase()}`,
+              `El ${formatearFechaLarga(p.fecha)}, ${medioDe(p.medio)}`,
               p.desde_el_enlace === 'MARCADO' ? 'Se marcó desde el enlace' : null,
             ]
               .filter(Boolean)
@@ -351,7 +396,8 @@ function Datos({
   recibidos: ReadonlySet<string>;
   datos: DatosExistente;
   corregir: { paso: number; error: string | null };
-  onVolver: () => void;
+  /** Con lo escrito, si alcanzó a escribir. */
+  onVolver: (escritos?: DatosExistente) => void;
   onRevisar: (datos: DatosExistente) => void;
 }) {
   const { usuario } = useSesion();
@@ -360,7 +406,10 @@ function Datos({
   if (inmuebles.data === undefined || contratos.data === undefined) {
     const falla = [inmuebles, contratos].find((q) => q.data === undefined && q.error);
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo="¿Quién vive ahí?" onVolver={onVolver} />}>
+      <Pantalla
+        cabecera={<CabeceraTitulo titulo="¿Quién vive ahí?" onVolver={() => onVolver()} />}
+      >
+        <Atras alTocar={() => onVolver()} />
         {falla ? (
           <ErrorConReintento
             que="tus inmuebles y contratos"
@@ -388,7 +437,7 @@ function Datos({
         revisarDesde: (d) => {
           const fuera = pagosPorFuera(invitacion, recibidos, d, hoyBogota());
           return fuera.length > 0
-            ? `Marcaste ${fuera.length === 1 ? 'el pago' : 'los pagos'} de ${enumerar(fuera.map((p) => mesDe(p.mes)))}: las cuentas tienen que ir desde ese mes o antes.`
+            ? `Marcaste ${fuera.length === 1 ? 'el pago' : 'los pagos'} de ${mesesDe(fuera)}: las cuentas tienen que ir desde ese mes o antes.`
             : null;
         },
       }}
@@ -410,10 +459,13 @@ function Revisar({
   recibidos: ReadonlySet<string>;
   datos: DatosExistente;
   onCorregir: (paso: number, error: string | null) => void;
-  onPagos: () => void;
+  onPagos: (error: string | null) => void;
   onEnviada: () => void;
 }) {
   const envio = useEnvio('arrendador');
+  useAtrasDelTelefono(() => {
+    if (!envio.enviando) onCorregir(2, null);
+  });
   const [hoy] = useState(() => hoyBogota());
   const inmuebles = useInmuebles().data ?? [];
   const casa = inmuebles.find((x) => x.unidades?.some((u) => u.id === d.unidadId));
@@ -431,6 +483,11 @@ function Revisar({
       alExito: onEnviada,
       atender: (falla) => {
         if (esCodigo(falla, 'PAGO_NO_COMPARTIDO')) return false;
+        // Aquí no es que alguien ya haya pagado: son dos de los que se marcaron.
+        if (esCodigo(falla, 'PERIODO_YA_PAGADO')) {
+          onPagos('Marcaste dos pagos completos del mismo mes. Deja solo uno.');
+          return true;
+        }
         const paso =
           falla instanceof ErrorApi && falla.codigo ? PASO_DE_INVITACION[falla.codigo] : undefined;
         if (paso === undefined) return false;
@@ -518,7 +575,7 @@ function Revisar({
           titulo="Corregir los datos"
           onPress={() => onCorregir(0, null)}
         />
-        <Enlace testID="corregir-pagos" titulo="Cambiar los pagos" onPress={onPagos} />
+        <Enlace testID="corregir-pagos" titulo="Cambiar los pagos" onPress={() => onPagos(null)} />
       </View>
       <AvisoV6
         dibujo="reloj"

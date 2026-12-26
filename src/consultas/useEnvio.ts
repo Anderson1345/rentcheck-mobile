@@ -3,7 +3,7 @@
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { pudoLlegar } from '../api/cliente';
+import { ErrorApi, pudoLlegar } from '../api/cliente';
 import { mensajeDeErrorEnvio } from '../api/errores';
 import { clavesContratos } from './contratos';
 import { clavesInmuebles } from './inmuebles';
@@ -60,8 +60,8 @@ export function useEnvio(rol: 'arrendador' | 'inquilino') {
         setTexto(mensajeDeErrorEnvio(falla, repetible));
         setFalla(falla);
       }
-      // Sin respuesta no se sabe si quedó: lo que se ve se vuelve a pedir.
-      if (pudoLlegar(falla)) void refrescar();
+      // Sin respuesta no se sabe si quedó, y un 409 es que algo cambió mientras se miraba: lo que se ve se vuelve a pedir.
+      if (pudoLlegar(falla) || (falla instanceof ErrorApi && falla.status === 409)) void refrescar();
     } finally {
       enCurso.current = false;
       setEnviando(false);

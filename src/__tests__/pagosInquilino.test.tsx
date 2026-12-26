@@ -192,6 +192,7 @@ const datos: {
 
 function responder(url: string): Promise<unknown> {
   const mapa: Record<string, unknown> = {
+    '/inquilino/mi-arriendo': [],
     // Los servicios y el cierre del mes tienen sus propias pruebas (ea1cMes): aquí, un servidor que no los tiene.
     ...Object.fromEntries(
       ['al-dia?mes=', 'meses/'].flatMap((ruta) =>

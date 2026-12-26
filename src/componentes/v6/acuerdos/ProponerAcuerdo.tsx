@@ -93,7 +93,6 @@ export function ProponerAcuerdo({ arriendo, desde }: { arriendo: Arriendo; desde
       arriendo={arriendo}
       datos={datos}
       base={datos.acuerdos.find((a) => a.id === desde) ?? null}
-      recargar={() => void consulta.refetch()}
       onVolver={volver}
     />
   );
@@ -109,14 +108,12 @@ function Armar({
   arriendo,
   datos,
   base,
-  recargar,
   onVolver,
 }: {
   arriendo: Arriendo;
   datos: AcuerdosDelContrato;
   /** El acuerdo del que se parte. */
   base: Acuerdo | null;
-  recargar: () => void;
   onVolver: () => void;
 }) {
   const router = useRouter();
@@ -256,11 +253,8 @@ function Armar({
         alExito: setPropuesto,
         atender: (falla) => {
           if (!esCodigo(falla, 'DEUDA_CAMBIO', 'NO_SE_DEBE')) return false;
-          // La cuenta nueva reemplaza a la que se veía; lo escogido sigue. La vista previa se pide otra vez aunque los
-          // meses sean los mismos: lo que cambió puede ser solo cuánto se debe.
+          // La cuenta y la vista previa nuevas (las pide `useEnvio`) reemplazan a las que se veían; lo escogido sigue.
           setCambio(true);
-          recargar();
-          void previaPareja.refetch();
           return true;
         },
       },

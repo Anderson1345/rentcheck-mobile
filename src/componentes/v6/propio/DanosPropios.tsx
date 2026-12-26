@@ -18,7 +18,7 @@ import { useEnvio } from '../../../consultas/useEnvio';
 import { sumarMeses } from '../../../contratos/fechasContrato';
 import { dibujoDeArreglo } from '../../../mantenimiento/presentacion';
 import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
-import { prepararFoto } from '../../../utilidades/comprobante';
+import { useFotoLista } from '../../../utilidades/useFotoLista';
 import { diaDeNegocio, formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { CampoTexto } from '../../CampoTexto';
@@ -205,7 +205,7 @@ function Dano({
     const cuerpo: CuerpoDanoPropio = {
       que_paso: quePaso.trim(),
       ...(avisado ? { avisado_el: avisado } : {}),
-      ...(avisado && como.trim() ? { avisado_como: como.trim() } : {}),
+      ...(avisado && (como.trim() || dano?.avisado_como) ? { avisado_como: como.trim() } : {}),
       ...(arreglado ? { arreglado_el: arreglado } : {}),
     };
     if (dano) {
@@ -253,6 +253,10 @@ function Dano({
           maximo={hoy}
           onCambio={setAvisado}
         />
+        {/* Una fecha que ya se guardó se cambia, pero el servidor no la quita. */}
+        {avisado && !dano?.avisado_el ? (
+          <Enlace alInicio titulo="Quitar esa fecha" onPress={() => setAvisado('')} />
+        ) : null}
         {avisado ? (
           <CampoTexto
             etiqueta="¿Cómo le avisaste? (opcional)"
@@ -270,6 +274,9 @@ function Dano({
           maximo={hoy}
           onCambio={setArreglado}
         />
+        {arreglado && !dano?.arreglado_el ? (
+          <Enlace alInicio titulo="Quitar esa fecha" onPress={() => setArreglado('')} />
+        ) : null}
       </GrupoCampos>
       {dano ? (
         <FotosDelDano arriendoId={a.id} dano={dano} cerrado={cerrado} renovar={renovar} />
@@ -293,6 +300,7 @@ function FotosDelDano({
 }) {
   const envio = useEnvio('inquilino');
   const [borrador] = useState(() => new BorradorIdempotente());
+  const fotoLista = useFotoLista();
   const [ultima, setUltima] = useState<ArchivoFoto | null>(null);
   const subir = (archivo: ArchivoFoto) => {
     setUltima(archivo);
@@ -301,7 +309,7 @@ function FotosDelDano({
         agregarFotoDeDano(
           arriendoId,
           dano.id,
-          await prepararFoto(archivo),
+          await fotoLista(archivo),
           borrador.claveParaEnvio([dano.id], archivo.uri),
         ),
       {

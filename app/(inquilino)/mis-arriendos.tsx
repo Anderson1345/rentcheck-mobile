@@ -15,7 +15,7 @@ import { Seccion } from '@/componentes/v6/Textos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useMisArriendos } from '@/consultas/miArriendo';
 import { elegirArriendoPropio } from '@/miArriendo/elegido';
-import { MAXIMO_ARRIENDOS } from '@/miArriendo/textos';
+import { estaCompartido, MAXIMO_ARRIENDOS } from '@/miArriendo/textos';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 
 // Los arriendos que lleva quien vive ahí por su cuenta. Con contrato, esta es su entrada, desde Cuenta.
@@ -26,6 +26,7 @@ export default function MisArriendos() {
   useRefrescarAlEnfocar(consulta);
   const activos = (consulta.data ?? []).filter((a) => a.estado === 'ACTIVO');
   const cerrados = (consulta.data ?? []).filter((a) => a.estado !== 'ACTIVO');
+  const compartido = activos.some((a) => estaCompartido(a.invitacion));
   const lleno = activos.length >= MAXIMO_ARRIENDOS;
   const fila = (a: MiArriendoResumen) => (
     <Fila
@@ -52,7 +53,11 @@ export default function MisArriendos() {
   return (
     <Pantalla
       cabecera={
-        <CabeceraTitulo titulo="Lo que llevas tú" bajada="Solo lo ves tú" onVolver={volver} />
+        <CabeceraTitulo
+          titulo="Lo que llevas tú"
+          bajada={compartido ? undefined : 'Solo lo ves tú'}
+          onVolver={volver}
+        />
       }
       pie={
         consulta.data ? (

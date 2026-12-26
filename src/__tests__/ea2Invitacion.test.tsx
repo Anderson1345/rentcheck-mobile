@@ -1,5 +1,6 @@
 // EA2 B8: quien arrienda abre la invitación, marca qué recibió, completa los datos y espera el sí.
 import * as Clipboard from 'expo-clipboard';
+import { Alert, BackHandler } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import YaVive from '../../app/(arrendador)/contrato/ya-vive';
@@ -244,5 +245,101 @@ it('la lista dice qué le respondieron y lleva al contrato', async () => {
   expect(navegacion.push).toHaveBeenCalledWith({
     pathname: '/contrato/[id]',
     params: { id: 'c1' },
+  });
+});
+
+describe('segunda vuelta (B10)', () => {
+  const atrasDelTelefono = async (oyentes: jest.SpyInstance): Promise<boolean> => {
+    // Como el teléfono: pregunta del último en suscribirse al primero, solo a los que siguen.
+    const vivos = oyentes.mock.calls
+      .map(([, f], i) => ({ f, quitar: oyentes.mock.results[i].value.remove as jest.Mock }))
+      .filter((x) => x.quitar.mock.calls.length === 0)
+      .reverse();
+    let atendido = false;
+    await act(async () => {
+      atendido = vivos.some((x) => x.f() === true);
+    });
+    await espera();
+    return atendido;
+  };
+  let oyentes: jest.SpyInstance;
+  beforeEach(() => {
+    oyentes = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation(() => ({ remove: jest.fn() }));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('las cuentas siguen desde el primer mes que anotó, aunque se corrija desde cuándo vive ahí', async () => {
+    const raiz = await hastaRevisar();
+    await tocar(raiz, 'corregir-datos');
+    await tocar(raiz, 'seguir-existente');
+    const inicio = raiz.root.findAll(
+      (n) => n.props.etiqueta === 'Vive ahí desde' && n.props.onCambio,
+    )[0];
+    if (inicio) await act(async () => inicio.props.onCambio('2023-03-10'));
+    else {
+      await tocar(raiz, 'puesta-inicio');
+      const campo = raiz.root.findAll(
+        (n) => n.props.etiqueta === 'Vive ahí desde' && n.props.onCambio,
+      )[0];
+      await act(async () => campo.props.onCambio('2023-03-10'));
+    }
+    await tocar(raiz, 'seguir-existente');
+    expect(textos(raiz)).toContain('Desde agosto de 2026');
+    await tocar(raiz, 'seguir-existente');
+    await tocar(raiz, 'enviar-invitacion');
+    expect(cuerpos(TOMAR)).toMatchObject([
+      { fecha_inicio: '2023-03-10', cuentas_desde: '2026-08-01' },
+    ]);
+  });
+
+  it('volver a los pagos y seguir no borra lo escrito', async () => {
+    const raiz = await hastaRevisar();
+    await tocar(raiz, 'corregir-datos');
+    await escribirEn(raiz, 'Ciudad', 'Soacha');
+    await act(async () => {
+      raiz.root.findAll((n) => n.props.onVolver && n.props.titulo)[0].props.onVolver();
+    });
+    expect(textos(raiz)).toContain('¿Cuáles de estos pagos recibiste?');
+    await tocar(raiz, 'seguir-invitacion');
+    await espera();
+    const ciudad = raiz.root.findAll((n) => n.props.etiqueta === 'Ciudad' && n.props.onCambio)[0];
+    expect(ciudad.props.valor).toBe('Soacha');
+  });
+
+  it('el atrás del teléfono va un momento atrás; solo al dejarlo todo pregunta', async () => {
+    const preguntar = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const raiz = await hastaRevisar();
+    expect(await atrasDelTelefono(oyentes)).toBe(true);
+    expect(textos(raiz)).toContain('3 de 3');
+    for (const esperado of ['2 de 3', '1 de 3', '¿Cuáles de estos pagos recibiste?']) {
+      expect(await atrasDelTelefono(oyentes)).toBe(true);
+      expect(textos(raiz)).toContain(esperado);
+    }
+    expect(preguntar).not.toHaveBeenCalled();
+    expect(await atrasDelTelefono(oyentes)).toBe(true);
+    expect(preguntar).toHaveBeenCalledTimes(1);
+    expect(textos(raiz)).toContain('¿Cuáles de estos pagos recibiste?');
+  });
+
+  it('dos pagos completos del mismo mes: vuelve a los pagos y dice qué quitar', async () => {
+    servidor.cuando(TOMAR, fallo('PERIODO_YA_PAGADO'));
+    const raiz = await hastaRevisar();
+    await tocar(raiz, 'enviar-invitacion');
+    await espera();
+    expect(textos(raiz)).toContain('¿Cuáles de estos pagos recibiste?');
+    expect(textos(raiz)).toContain('Marcaste dos pagos completos del mismo mes. Deja solo uno.');
+  });
+
+  it('un medio que la app no conoce se ve como «otro medio», sin caerse', async () => {
+    servidor.cuando(
+      ABRIR,
+      abierta({ pagos: [{ ...pago('x9', '2026-09'), medio: 'CRIPTO' as never }] }),
+    );
+    const raiz = await abrir('/invitacion');
+    await escribirEn(raiz, 'El enlace o el código', ENLACE);
+    await tocar(raiz, 'abrir-invitacion');
+    expect(textos(raiz)).toContain('El 5 de septiembre de 2026, otro medio');
   });
 });
