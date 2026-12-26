@@ -186,7 +186,6 @@ function Medio({
       titulo={titulo}
       accessibilityLabel={etiqueta}
       dibujo={dibujo}
-      fondo={v6.colores.menta}
       deshabilitada={deshabilitado}
       onPress={onPress}
     />

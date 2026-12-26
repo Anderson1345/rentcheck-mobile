@@ -168,7 +168,6 @@ function Formulario({
               testID="guardar-regla"
               titulo="Guardar la regla"
               detalle="Les avisamos a quienes viven ahí"
-              icono="visto"
               cargando={envio.enviando}
               tituloCargando="Guardando…"
               onPress={guardar}

@@ -134,7 +134,6 @@ export function DesdeLaFicha({
       <Boton
         testID="entregar-desde-ficha"
         variante="secundario"
-        icono="visto"
         titulo={ids.length === 1 ? 'Confirmar 1 foto' : `Confirmar ${ids.length} fotos`}
         detalle="Quedan en la entrega y no se pueden quitar"
         tituloCargando="Un momento…"

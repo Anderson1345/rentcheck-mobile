@@ -12,7 +12,7 @@ const c = v6.colores;
 
 export type TonoV6 = 'rojo' | 'verde' | 'azul' | 'apoyo';
 
-const COLOR_TONO: Record<TonoV6, string> = { rojo: c.rojo, verde: c.verde, azul: c.azul, apoyo: c.apoyo };
+export const COLOR_TONO: Record<TonoV6, string> = { rojo: c.rojo, verde: c.verde, azul: c.azul, apoyo: c.apoyo };
 
 interface PropsFila {
   titulo: string;
@@ -21,7 +21,7 @@ interface PropsFila {
   tono?: TonoV6;
   /** Un objeto de la app. */
   dibujo?: NombreDibujo;
-  /** O una imagen propia de 62 (un `Lugar`). */
+  /** O una imagen propia (un `Lugar`). */
   imagen?: ReactNode;
   /** A la derecha del título, en su misma línea (una cifra). */
   valor?: string;
@@ -37,7 +37,7 @@ interface PropsFila {
   testID?: string;
 }
 
-/** Imagen de 62, nombre, un dato y flecha. Si falta la imagen, el texto no cambia de sangría dentro de la lista. */
+/** Imagen, nombre y un dato. Si falta la imagen, el texto no cambia de sangría dentro de la lista. */
 export function Fila({
   titulo,
   detalle,
@@ -78,9 +78,6 @@ export function Fila({
         ) : null}
         {children}
       </View>
-      {onPress && elegida === undefined ? (
-        <Icono nombre="adelante" tamano={18} color={c.flecha} />
-      ) : null}
     </>
   );
   const etiqueta = accessibilityLabel ?? [titulo, valor, detalle].filter(Boolean).join(', ');
@@ -156,7 +153,6 @@ interface PropsCelda {
   dibujo?: NombreDibujo;
   /** O una imagen propia (un `Lugar`), de 118 de alto. */
   imagen?: ReactNode;
-  fondo?: string;
   /** Si se escoge entre varias; sin él, la celda es un botón que abre algo. */
   elegida?: boolean;
   onPress: () => void;
@@ -174,7 +170,6 @@ export function Celda({
   tono = 'apoyo',
   dibujo,
   imagen,
-  fondo = c.relleno,
   elegida,
   onPress,
   deshabilitada = false,
@@ -206,11 +201,10 @@ export function Celda({
       <View
         style={[
           estilos.cajaCelda,
-          { backgroundColor: elegida ? c.ambarSuave : fondo },
           elegida && estilos.celdaElegida,
         ]}
       >
-        {imagen ?? (dibujo ? <Dibujo nombre={dibujo} tamano={100} /> : null)}
+        {imagen ?? (dibujo ? <Dibujo nombre={dibujo} tamano={112} alto={108} /> : null)}
       </View>
       <Text style={estilos.tituloCelda}>{titulo}</Text>
       {detalle ? (
@@ -303,7 +297,7 @@ interface PropsAviso {
   dibujo: NombreDibujo;
   titulo?: string;
   texto?: string;
-  /** Sin tono solo informa. `rojo` y `ambar` piden atención: franja de lado a lado. */
+  /** Sin tono solo informa, sin color. `rojo` y `ambar` son una advertencia: franja de lado a lado. */
   tono?: 'rojo' | 'ambar';
   children?: ReactNode;
   testID?: string;
@@ -319,7 +313,7 @@ export function AvisoV6({ dibujo, titulo, texto, tono, children, testID }: Props
         tono && { backgroundColor: tono === 'rojo' ? c.rojoSuave : c.ambarSuave },
       ]}
     >
-      <Dibujo nombre={dibujo} tamano={52} />
+      <Dibujo nombre={dibujo} tamano={62} alto={56} />
       <View style={estilos.textos}>
         {titulo ? <Text style={estilos.tituloAviso}>{titulo}</Text> : null}
         {texto ? <Text style={estilos.textoAviso}>{texto}</Text> : null}
@@ -393,7 +387,7 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
   },
   cajaAgregar: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.bordeControl },
-  celdaElegida: { borderWidth: 3, borderColor: c.tinta },
+  celdaElegida: { borderWidth: 3, borderColor: c.tinta, backgroundColor: c.ambarSuave },
   tituloCelda: { ...tipografiaV6.fila, fontSize: 18, lineHeight: 22, color: c.tinta },
   paso: { flexDirection: 'row', gap: 16 },
   columnaPaso: { alignItems: 'center' },

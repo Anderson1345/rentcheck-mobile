@@ -264,8 +264,6 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
             <Boton
               testID="anotar"
               titulo="Anotar el pago"
-              detalle={contrato.vinculado ? `${nombre} recibe el recibo` : 'Sale el recibo'}
-              icono="visto"
               cargando={envio.enviando}
               tituloCargando="Anotando…"
               onPress={() => anotar()}
@@ -445,14 +443,12 @@ function HojaRepetido({
           <Boton
             titulo="Es el mismo"
             detalle="No se anota nada más"
-            icono="cerrar"
             deshabilitado={enviando}
             onPress={onCerrar}
           />
           <Boton
             variante="secundario"
             titulo="Sí, es otro pago"
-            icono="visto"
             testID="confirmar-repetido"
             cargando={enviando}
             tituloCargando="Anotando…"

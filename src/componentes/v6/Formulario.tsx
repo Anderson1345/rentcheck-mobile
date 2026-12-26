@@ -18,7 +18,6 @@ interface Props {
     titulo: string;
     detalle?: string;
     tituloCargando?: string;
-    /** El círculo del botón; por defecto confirma. */
     icono?: PropsBotonV6['icono'];
     onPress: () => void;
     deshabilitada?: boolean;
@@ -58,7 +57,7 @@ export function Formulario({
             titulo={accion.titulo}
             detalle={accion.detalle}
             tituloCargando={accion.tituloCargando ?? 'Guardando…'}
-            icono={accion.icono ?? 'visto'}
+            icono={accion.icono}
             cargando={enviando}
             deshabilitado={accion.deshabilitada}
             onPress={accion.onPress}

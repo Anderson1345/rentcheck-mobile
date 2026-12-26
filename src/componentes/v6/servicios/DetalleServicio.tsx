@@ -114,7 +114,6 @@ export function DetalleServicio({ arriendo }: { arriendo: Arriendo }) {
           <Boton
             testID="ver-compartido"
             titulo="Recibos que se reparten"
-            detalle="Para subir uno o cambiar la regla"
             onPress={() => router.push(rutaServicioCompartido(arriendo.inmuebleId!, servicio, mes))}
           />
         ) : undefined
@@ -166,7 +165,6 @@ function VerReparto({ factura: f, arriendo }: { factura: FacturaServicio; arrien
       testID={`ver-reparto-${f.id}`}
       variante="secundario"
       titulo={rol === 'arrendador' ? 'Ver cómo va el reparto' : 'Ver mi parte'}
-      detalle={rol === 'arrendador' ? 'Quién ya dio la suya' : 'Y de dónde sale'}
       onPress={() =>
         router.push(
           rol === 'arrendador'
@@ -201,8 +199,6 @@ export function Acciones({
         <Boton
           testID={`ya-se-pago-${f.id}`}
           titulo="Ya se pagó"
-          detalle="Dices qué día y pones el comprobante"
-          icono="visto"
           onPress={irAPagar}
         />
       ) : null}
@@ -212,7 +208,6 @@ export function Acciones({
             testID={`confirmar-${f.id}`}
             titulo="Confirmar que se pagó"
             detalle={`Lo dijo ${quienDijo(f.pago_anotado_por, rol, otra) ?? otra}, sin comprobante`}
-            icono="visto"
             cargando={envio.enviando}
             tituloCargando="Confirmando…"
             onPress={() =>

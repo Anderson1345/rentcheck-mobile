@@ -124,7 +124,6 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
             <Boton
               testID="anotar-abono"
               titulo="Anotar un abono"
-              detalle={`Lo que ${nombre} te dio de este saldo`}
               onPress={() =>
                 router.push({
                   pathname: '/me-pago',
@@ -203,7 +202,6 @@ function HojaCorregir({
         <Boton
           testID="confirmar-corregir-saldo"
           titulo="Guardar"
-          icono="visto"
           cargando={envio.enviando}
           tituloCargando="Guardando…"
           onPress={() => {
@@ -219,7 +217,6 @@ function HojaCorregir({
         <Boton
           variante="secundario"
           titulo="Cancelar"
-          icono="cerrar"
           deshabilitado={envio.enviando}
           onPress={onCerrar}
         />

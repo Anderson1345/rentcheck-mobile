@@ -12,6 +12,7 @@ import {
 
 import { tipografiaV6, v6 } from '../../tema';
 import { cabenEnBarra, cabenLasPalabras } from './cabenEnBarra';
+import { usePrimeraOpcion } from './foco';
 import { Icono } from './Icono';
 
 const c = v6.colores;
@@ -47,6 +48,7 @@ export function BarraOpciones<C extends string>({
   testID = 'segmento',
 }: PropsBarra<C>) {
   const { width, fontScale } = useWindowDimensions();
+  const primera = usePrimeraOpcion();
   const enFila = cabenEnBarra(
     opciones.map((o) => o.etiqueta),
     width - v6.medidas.margen * 2,
@@ -59,11 +61,12 @@ export function BarraOpciones<C extends string>({
       accessibilityLabel={accessibilityLabel}
       style={[enFila ? estilos.barra : estilos.sueltas, style]}
     >
-      {opciones.map((opcion) => {
+      {opciones.map((opcion, i) => {
         const elegida = opcion.clave === activa;
         return (
           <Pressable
             key={opcion.clave}
+            ref={i === 0 ? primera : undefined}
             testID={`${testID}-${opcion.clave}`}
             accessibilityRole={rol}
             accessibilityLabel={opcion.etiquetaAccesible ?? opcion.etiqueta}
@@ -121,6 +124,7 @@ export function Opciones<C extends string>({
   testID = 'opciones',
 }: PropsOpciones<C>) {
   const { width, fontScale } = useWindowDimensions();
+  const primera = usePrimeraOpcion();
   const anchoParte = (width - v6.medidas.margen * 2 - 8 * (columnas - 1)) / columnas - 12;
   const caben = cabenLasPalabras(
     opciones.map((o) => o.etiqueta),
@@ -135,11 +139,12 @@ export function Opciones<C extends string>({
       accessibilityLabel={accessibilityLabel}
       style={estilos.sueltas}
     >
-      {opciones.map((o) => {
+      {opciones.map((o, i) => {
         const activa = o.clave === elegida;
         return (
           <Pressable
             key={o.clave}
+            ref={i === 0 ? primera : undefined}
             testID={`${testID}-${o.clave}`}
             accessibilityRole="radio"
             accessibilityLabel={o.etiquetaAccesible ?? o.etiqueta}
@@ -189,8 +194,10 @@ export function OpcionConCirculo({
   imagen,
   testID,
 }: PropsRadio) {
+  const primera = usePrimeraOpcion();
   return (
     <Pressable
+      ref={primera}
       testID={testID}
       accessibilityRole="radio"
       accessibilityLabel={accessibilityLabel ?? [titulo, detalle].filter(Boolean).join(', ')}

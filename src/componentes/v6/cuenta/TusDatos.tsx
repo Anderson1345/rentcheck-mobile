@@ -138,7 +138,6 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
             marcada={marcada}
             onMarcar={setMarcada}
             variante="rojo"
-            icono="cerrar"
             titulo="Cerrar mi cuenta"
             enviando={cierre.enviando}
             bloqueado={contrasena === ''}
@@ -152,7 +151,6 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
           testID="descargar-mis-datos"
           variante="secundario"
           titulo="Descargar mis datos"
-          detalle="Un archivo con todo lo que tenemos de ti"
           cargando={descargando}
           tituloCargando="Preparando el archivo…"
           onPress={() => void descargar()}

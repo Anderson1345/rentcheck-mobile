@@ -79,7 +79,6 @@ export default function RecuperarContrasena() {
       accion={{
         titulo: 'Enviar código',
         tituloCargando: 'Enviando…',
-        icono: 'sigue',
         onPress: () => void alEnviar(),
       }}
       enviando={isSubmitting}

@@ -12,11 +12,10 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { Edificio, LeyendaVentanas, VENTANA_DE_ESTADO } from '@/componentes/v6/Escena';
+import { Fachada, LeyendaVentanas, VENTANA_DE_ESTADO } from '@/componentes/v6/Escena';
 import { AvisoV6, Dato } from '@/componentes/v6/Listas';
 import { FilaSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { DetalleDelMes } from '@/componentes/v6/pagos/DetalleDelMes';
-import { VentanasGrandes } from '@/componentes/v6/pagos/VentanasGrandes';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { yaExistia } from '@/existente/reglas';
@@ -131,24 +130,21 @@ export default function EstadoCuenta() {
           titulo={nombre ? `Pagos de ${nombre}` : 'Pagos del contrato'}
           bajada={detalle?.unidad ? `${detalle.unidad.nombre}. Toca un mes` : 'Toca un mes'}
         >
-          <Edificio>
-            <VentanasGrandes
-              meses={visibles.map((p) => ({
+          <Fachada
+              ventanas={visibles.map((p) => ({
                 clave: clave(p),
                 nombre: nombreDe(p),
                 clase: VENTANA_DE_ESTADO[p.estado],
               }))}
-              elegido={clave(elegido)}
+              elegida={clave(elegido)}
               onElegir={setElegidoPorTi}
             />
-          </Edificio>
         </CabeceraMomento>
       }
       pie={
         debe ? (
           <Boton
             titulo="Cobrar"
-            detalle={nombre ? `Le escribes a ${nombre}` : undefined}
             onPress={() => router.push({ pathname: '/cobrar', params: { contratoId: id } })}
           />
         ) : undefined

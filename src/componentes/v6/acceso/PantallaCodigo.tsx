@@ -309,7 +309,6 @@ function PasoCuenta({
           {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
           <Boton
             titulo="Crear mi cuenta"
-            icono="visto"
             tituloCargando="Creando cuenta…"
             cargando={isSubmitting}
             onPress={() => void alEnviar()}

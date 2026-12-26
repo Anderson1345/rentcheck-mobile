@@ -32,7 +32,6 @@ export function SubirContratoEscrito({ contratoId, hay }: { contratoId: string; 
         <Boton
           testID="guardar-contrato-escrito"
           titulo="Guardar"
-          icono="visto"
           cargando={envio.enviando}
           tituloCargando="Subiendo…"
           onPress={() =>

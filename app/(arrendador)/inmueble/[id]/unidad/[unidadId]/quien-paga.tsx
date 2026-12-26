@@ -123,7 +123,6 @@ function Formulario({
           <Boton
             testID="guardar-servicio"
             titulo="Guardar"
-            icono="visto"
             cargando={envio.enviando}
             tituloCargando="Guardando…"
             onPress={guardar}

@@ -98,7 +98,6 @@ function Detalle({
               <Boton
                 testID="responder-reclamo"
                 titulo="Responder"
-                detalle="Cambias el reparto o explicas por qué queda igual"
                 onPress={() =>
                   router.push(
                     rutaCompartido(factura.id, 'reclamo', {
@@ -113,7 +112,6 @@ function Detalle({
                 <Boton
                   testID="si-me-la-dio"
                   titulo="Sí, me la dio"
-                  icono="visto"
                   cargando={envio.enviando}
                   tituloCargando="Guardando…"
                   onPress={recibida}
@@ -123,7 +121,6 @@ function Detalle({
                   variante="secundario"
                   titulo="No me ha llegado"
                   detalle={`Le avisamos a ${nombre}`}
-                  icono="cerrar"
                   deshabilitado={envio.enviando}
                   onPress={() => void envio.enviar(() => marcarParteNoRecibida(p.id))}
                 />
@@ -137,7 +134,6 @@ function Detalle({
                     ? undefined
                     : `Lo que faltaba: ${centavosAPesosTexto(p.diferencia_centavos)}`
                 }
-                icono="visto"
                 cargando={envio.enviando}
                 tituloCargando="Guardando…"
                 onPress={recibida}

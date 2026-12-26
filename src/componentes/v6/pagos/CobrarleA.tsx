@@ -16,11 +16,10 @@ import {
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
-import { Edificio } from '../Escena';
+import { Fachada } from '../Escena';
 import { AvisoV6, Fila } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
-import { VentanasGrandes } from './VentanasGrandes';
 
 interface Props {
   moroso: Moroso;
@@ -109,15 +108,13 @@ export function CobrarleA({
           }\nLleva ${textoDias(m.dias_mora)} de atraso`}
         >
           {meses.length > 0 ? (
-            <Edificio>
-              <VentanasGrandes
-                meses={meses.map((mes) => ({
+            <Fachada
+                ventanas={meses.map((mes) => ({
                   clave: mes.periodo,
                   nombre: mes.etiqueta.toLowerCase(),
                   clase: 'debe',
                 }))}
               />
-            </Edificio>
           ) : null}
         </CabeceraMomento>
       }
@@ -134,7 +131,6 @@ export function CobrarleA({
           ) : (
             <Boton
               titulo="Enviar por WhatsApp"
-              detalle="Se abre con el mensaje escrito"
               icono="whatsapp"
               deshabilitado={recordatorio.bloqueado}
               onPress={escribir}

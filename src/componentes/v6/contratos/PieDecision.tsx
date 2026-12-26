@@ -9,7 +9,6 @@ interface Props {
   detalle?: string;
   /** `rojo` solo para lo que tiene efecto legal. */
   variante?: VarianteBotonV6;
-  icono?: 'sigue' | 'visto' | 'cerrar';
   enviando: boolean;
   /** Además de la casilla, algo más impide enviar (p. ej. todavía no se sabe cómo quedaría). */
   bloqueado?: boolean;
@@ -23,7 +22,6 @@ export function PieDecision({
   titulo,
   detalle,
   variante = 'principal',
-  icono = 'visto',
   enviando,
   bloqueado = false,
   onConfirmar,
@@ -43,7 +41,6 @@ export function PieDecision({
         detalle={detalle}
         tituloCargando="Enviando…"
         variante={variante}
-        icono={icono}
         cargando={enviando}
         deshabilitado={!marcada || bloqueado}
         onPress={onConfirmar}

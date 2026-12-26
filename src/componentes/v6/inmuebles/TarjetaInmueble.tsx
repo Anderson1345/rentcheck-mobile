@@ -7,7 +7,7 @@ import { tipografiaV6, v6 } from '../../../tema';
 import { Dibujo } from '../Dibujo';
 import { Etiqueta } from '../Listas';
 import { Lugar } from '../Lugar';
-import { dibujoDeInmueble, fondoDeDibujo } from '../lugares';
+import { dibujoDeInmueble } from '../lugares';
 import { useFotoConRelevo } from '../useFotoConRelevo';
 
 interface Props {
@@ -52,7 +52,7 @@ export function TarjetaInmueble({ inmueble, senal, renovarUri, onPress }: Props)
           <View>{textos}</View>
         </View>
       ) : (
-        <View style={[estilos.lamina, { backgroundColor: fondoDeDibujo(dibujo) }]}>
+        <View style={estilos.lamina}>
           <View style={estilos.textos}>
             {textos}
             {etiqueta ? <View style={estilos.etiqueta}>{etiqueta}</View> : null}
@@ -73,9 +73,6 @@ const estilos = StyleSheet.create({
     gap: 8,
     minHeight: 150,
     paddingVertical: 16,
-    paddingLeft: 18,
-    paddingRight: 10,
-    borderRadius: 26,
   },
   textos: { flex: 1, minWidth: 0, gap: 2 },
   etiqueta: { marginTop: 8 },

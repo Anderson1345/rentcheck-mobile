@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 import { numeroWhatsApp } from '../../cobro/whatsapp';
 import { v6 } from '../../tema';
 import { BotonDoble, type MitadDoble } from './Acciones';
-import { Boton } from './Boton';
+import { Boton, type IconoDeBoton } from './Boton';
 import { Apoyo } from './Textos';
 
 interface Props {
@@ -26,13 +26,13 @@ export function Contacto({ nombre, telefono, onEscribir }: Props) {
     setError(false);
     void Linking.openURL(url).catch(() => setError(true));
   };
-  const llamar: MitadDoble = {
+  const llamar: MitadDoble & { icono: IconoDeBoton } = {
     titulo: 'Llamar',
     icono: 'telefono',
     accessibilityLabel: `Llamar a ${nombre}`,
     onPress: () => abrir(`tel:${limpio}`),
   };
-  const escribir: MitadDoble = {
+  const escribir: MitadDoble & { icono: IconoDeBoton } = {
     titulo: 'Escribir',
     icono: 'whatsapp',
     accessibilityLabel: `Escribir a ${nombre} por WhatsApp`,

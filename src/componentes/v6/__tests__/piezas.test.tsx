@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Animated, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { v6 } from '../../../tema';
@@ -8,6 +8,7 @@ import { Boton } from '../Boton';
 import { CabeceraCifra, CabeceraLugar, CabeceraMomento, CabeceraTitulo } from '../Cabeceras';
 import { cabenEnBarra } from '../cabenEnBarra';
 import { TEXTO_VENTANA, VENTANA_DE_ESTADO, VentanaMes } from '../Escena';
+import { Icono } from '../Icono';
 import { AvisoV6, Celda, Dato, Fila, Pasos } from '../Listas';
 import { Lugar } from '../Lugar';
 import { dibujoDeInmueble, dibujoDeUnidad } from '../lugares';
@@ -44,11 +45,11 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('Boton', () => {
-  it('dice qué se hace; lo que va a pasar va en la pista del lector', () => {
+  it('dice qué se hace; lo que cambia la decisión va encima y en la pista del lector', () => {
     const raiz = montar(<Boton titulo="Aprobar el pago" detalle="Andrés recibe su recibo" onPress={jest.fn()} />);
     const boton = tocable(raiz, 'Aprobar el pago');
     expect(boton.props.accessibilityHint).toBe('Andrés recibe su recibo');
-    expect(textos(raiz)).toEqual(['Aprobar el pago', 'Andrés recibe su recibo']);
+    expect(textos(raiz)).toEqual(['Andrés recibe su recibo', 'Aprobar el pago']);
   });
 
   it('mientras carga cambia el texto, avisa «ocupado» y no se puede pulsar otra vez', () => {
@@ -61,17 +62,10 @@ describe('Boton', () => {
     expect(boton.props.accessibilityState).toEqual({ disabled: true, busy: true });
   });
 
-  it('al presionar crece el círculo; con «reducir movimiento» no hay animación, solo cambia el color', () => {
-    const animar = jest.spyOn(Animated, 'timing');
-    const normal = montar(<Boton testID="b" titulo="Seguir" onPress={jest.fn()} />);
-    act(() => tocable(normal, 'Seguir').props.onPressIn());
-    expect(animar).toHaveBeenCalledTimes(1);
-    animar.mockClear();
-    mockReducir = true;
-    const quieto = montar(<Boton testID="b" titulo="Seguir" onPress={jest.fn()} />);
-    act(() => tocable(quieto, 'Seguir').props.onPressIn());
-    expect(animar).not.toHaveBeenCalled();
-    expect(estilo(quieto, 'b').backgroundColor).toBe(v6.colores.ambar);
+  it('sin círculo ni flecha: solo lleva ícono si se le pide', () => {
+    const iconos = (raiz: ReactTestRenderer) => raiz.root.findAllByType(Icono).map((i) => i.props.nombre);
+    expect(iconos(montar(<Boton titulo="Seguir" onPress={jest.fn()} />))).toEqual([]);
+    expect(iconos(montar(<Boton titulo="Anotar un pago" icono="mas" onPress={jest.fn()} />))).toEqual(['mas']);
   });
 
   it('mide 64 aunque vaya compacto', () => {
@@ -198,7 +192,8 @@ describe('lugares', () => {
     await act(async () => foto()[0].props.onError());
     expect(renovar).toHaveBeenCalledTimes(1);
     expect(foto()).toHaveLength(0);
-    expect(estilo(raiz, 'lugar')).toEqual(antes);
+    const { width, height, borderRadius } = antes;
+    expect(estilo(raiz, 'lugar')).toMatchObject({ width, height, borderRadius });
   });
 });
 

@@ -196,14 +196,13 @@ export default function InventarioContrato() {
             <Boton
               titulo="Subir fotos"
               tituloCargando="Subiendo…"
-              icono="visto"
               cargando={procesando}
               onPress={() => void subirTodas()}
             />
             <Enlace titulo="Terminar" onPress={terminar} />
           </>
         ) : (
-          <Boton titulo="Terminar" icono="visto" onPress={terminar} />
+          <Boton titulo="Terminar" onPress={terminar} />
         )
       }
     >

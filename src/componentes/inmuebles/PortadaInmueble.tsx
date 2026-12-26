@@ -6,7 +6,6 @@ import { claveCachePortada } from '../../inmuebles/claveImagen';
 import { tipografiaV6, v6 } from '../../tema';
 import { Dibujo } from '../v6/Dibujo';
 import type { NombreDibujo } from '../v6/dibujos';
-import { fondoDeDibujo } from '../v6/lugares';
 import { ImagenAmpliable } from '../VisorImagen';
 
 /** miniatura 56 dp; cuadro: el ancho de su celda, cuadrado (inventario); grande 190 dp de alto. */
@@ -72,7 +71,7 @@ export function PortadaInmueble({
       style={[
         estilos.base,
         FORMAS[variante],
-        !mostrarImagen && { backgroundColor: fondoDeDibujo(dibujo) },
+        mostrarImagen && estilos.conImagen,
       ]}
     >
       {mostrarImagen ? (
@@ -111,7 +110,8 @@ export function PortadaInmueble({
 
 const estilos = StyleSheet.create({
   anchoCompleto: { width: '100%' },
-  base: { overflow: 'hidden', backgroundColor: v6.colores.gris },
+  base: { overflow: 'hidden' },
+  conImagen: { backgroundColor: v6.colores.gris },
   textoSinFoto: { ...tipografiaV6.apoyo, marginTop: 6, color: v6.colores.apoyo },
   marcador: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

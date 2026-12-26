@@ -49,6 +49,7 @@ export const DIBUJOS = {
   medalla: require('../../../assets/v6/medalla.webp'),
   monedas: require('../../../assets/v6/monedas.webp'),
   parqueadero: require('../../../assets/v6/parqueadero.webp'),
+  pluma_sola: require('../../../assets/v6/pluma_sola.webp'),
   portal: require('../../../assets/v6/portal.webp'),
   puerta: require('../../../assets/v6/puerta.webp'),
   recibo: require('../../../assets/v6/recibo.webp'),
@@ -64,3 +65,23 @@ export const DIBUJOS = {
 } as const satisfies Record<string, number>;
 
 export type NombreDibujo = keyof typeof DIBUJOS;
+
+/** Las escenas: varios objetos juntos, para lo primero de una pantalla (`EscenaMomento`). */
+export const ESCENAS = {
+  arreglo: require('../../../assets/v6/e_arreglo.webp'),
+  calma: require('../../../assets/v6/e_calma.webp'),
+  cobrar: require('../../../assets/v6/e_cobrar.webp'),
+  decidir: require('../../../assets/v6/e_decidir.webp'),
+  efectivo: require('../../../assets/v6/e_efectivo.webp'),
+  libre: require('../../../assets/v6/e_libre.webp'),
+  pagar: require('../../../assets/v6/e_pagar.webp'),
+  pago: require('../../../assets/v6/e_pago.webp'),
+  salida: require('../../../assets/v6/e_salida.webp'),
+  servicios: require('../../../assets/v6/e_servicios.webp'),
+  versiones: require('../../../assets/v6/e_versiones.webp'),
+} as const satisfies Record<string, number>;
+
+export type NombreEscena = keyof typeof ESCENAS;
+
+/** La mesa con todo encima: solo en la bienvenida. */
+export const MESA: number = require('../../../assets/v6/mesa.webp');

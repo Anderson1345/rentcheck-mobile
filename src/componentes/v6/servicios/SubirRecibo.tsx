@@ -228,7 +228,6 @@ export function SubirRecibo({
                   testID="es-otro-recibo"
                   variante="secundario"
                   titulo="Es otro, guardarlo"
-                  icono="visto"
                   onPress={() => guardar(true)}
                 />
               )}
@@ -238,7 +237,6 @@ export function SubirRecibo({
               testID="guardar-recibo"
               titulo={tituloGuardar}
               detalle={otra ? `${otra} también lo ve` : undefined}
-              icono="visto"
               cargando={envio.enviando}
               tituloCargando="Guardando…"
               onPress={() => guardar()}

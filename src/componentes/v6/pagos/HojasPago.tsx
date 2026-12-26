@@ -57,7 +57,6 @@ export function HojaAprobar({
         <Boton
           testID="confirmar-aprobar"
           titulo={boton}
-          icono="visto"
           tituloCargando={boton === 'Sí, aprobar' ? 'Aprobando…' : 'Guardando…'}
           cargando={enviando}
           onPress={onConfirmar}
@@ -65,7 +64,6 @@ export function HojaAprobar({
         <Boton
           variante="secundario"
           titulo="Cancelar"
-          icono="cerrar"
           deshabilitado={enviando}
           onPress={onCancelar}
         />
@@ -155,7 +153,6 @@ export function HojaRechazar({
         <Boton
           variante="secundario"
           titulo="Cancelar"
-          icono="cerrar"
           deshabilitado={enviando}
           onPress={onCancelar}
         />

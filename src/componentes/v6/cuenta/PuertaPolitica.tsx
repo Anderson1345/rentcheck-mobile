@@ -167,7 +167,6 @@ function Puerta({ rol, alAceptar }: { rol: RolSesion; alAceptar: () => void }) {
             <Boton
               variante="secundario"
               titulo="Cerrar sesión"
-              icono="salir"
               onPress={() => void cerrarSesion()}
             />
           </Grupo>

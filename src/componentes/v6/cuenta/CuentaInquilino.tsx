@@ -86,7 +86,6 @@ export function CuentaInquilino() {
         <Boton
           titulo="Cerrar sesión"
           variante="secundario"
-          icono="salir"
           onPress={() => {
             // El contrato elegido es de esta cuenta: se olvida antes de salir.
             limpiar();

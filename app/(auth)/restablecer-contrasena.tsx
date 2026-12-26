@@ -81,7 +81,6 @@ export default function RestablecerContrasena() {
       accion={{
         titulo: 'Cambiar contraseña',
         tituloCargando: 'Cambiando…',
-        icono: 'sigue',
         onPress: () => void alEnviar(),
       }}
       enviando={isSubmitting}

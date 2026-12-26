@@ -50,7 +50,6 @@ function useCancelar(contrato: ContratoInquilinoDetalle) {
           titulo="Cancelar mi solicitud"
           tituloCargando="Cancelando…"
           variante="secundario"
-          icono="cerrar"
           cargando={ocupado(solicitud.fase)}
           onPress={() =>
             confirmarAccion(
@@ -67,7 +66,6 @@ function useCancelar(contrato: ContratoInquilinoDetalle) {
           titulo="Cancelar mi aviso"
           tituloCargando="Cancelando…"
           variante="secundario"
-          icono="cerrar"
           cargando={ocupado(aviso.fase)}
           onPress={() =>
             confirmarAccion(

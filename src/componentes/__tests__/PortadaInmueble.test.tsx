@@ -5,7 +5,6 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { marcarPortadaCambiada } from '../../inmuebles/claveImagen';
 import { v6 } from '../../tema';
 import { PortadaInmueble } from '../inmuebles/PortadaInmueble';
-import { fondoDeDibujo } from '../v6/lugares';
 
 /** Solo las fotos con URL: el dibujo del marcador también es una imagen, pero del paquete. */
 const imagenes = (raiz: ReactTestRenderer) =>
@@ -135,6 +134,7 @@ describe('PortadaInmueble: caché estable y sin parpadeo oscuro', () => {
 
     const sinFoto = await montar(<PortadaInmueble url={null} variante="miniatura" />);
     const marco = sinFoto.root.findAll((n) => typeof n.type === 'string')[0];
-    expect(StyleSheet.flatten(marco.props.style).backgroundColor).toBe(fondoDeDibujo('camara'));
+    // Nada de color detrás de una figura (EA1-C, C2).
+    expect(StyleSheet.flatten(marco.props.style).backgroundColor).toBeUndefined();
   });
 });

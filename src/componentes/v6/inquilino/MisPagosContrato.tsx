@@ -24,10 +24,9 @@ import { AvisoSinConexion } from '../AvisoSinConexion';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Enlace } from '../Acciones';
 import { CabeceraMomento } from '../Cabeceras';
-import { type ClaseVentana, Edificio, LeyendaVentanas, VENTANA_DE_ESTADO } from '../Escena';
+import { type ClaseVentana, Fachada, LeyendaVentanas, VENTANA_DE_ESTADO } from '../Escena';
 import { Fila } from '../Listas';
 import { FilaSaldo } from '../existente/SaldoDeAntes';
-import { VentanasGrandes } from '../pagos/VentanasGrandes';
 import { Grupo, Pantalla } from '../Pantalla';
 import { ContratoALaVista } from './Compartido';
 import { DetalleDelMes } from './DetalleDelMes';
@@ -206,10 +205,9 @@ function Meses(props: Props) {
       {...props}
       {...titular}
       edificio={
-        <Edificio>
-          <VentanasGrandes
+        <Fachada
             textos={TEXTO_VENTANA_INQUILINO}
-            meses={visibles.map((p) => ({
+            ventanas={visibles.map((p) => ({
               clave: clave(p),
               nombre: conAnio
                 ? `${mesDelPeriodo(p.periodo)} ${p.periodo.slice(0, 4)}`
@@ -220,10 +218,9 @@ function Meses(props: Props) {
                   ? 'revision'
                   : VENTANA_DE_ESTADO[p.estado],
             }))}
-            elegido={clave(elegido)}
+            elegida={clave(elegido)}
             onElegir={setElegidoPorTi}
           />
-        </Edificio>
       }
     >
       <Grupo>

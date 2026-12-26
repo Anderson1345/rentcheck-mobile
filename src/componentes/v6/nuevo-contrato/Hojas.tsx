@@ -45,8 +45,8 @@ export function HojaSalir({
             {error}
           </Cuerpo>
         ) : null}
-        <Boton titulo="Guardar y salir" icono="visto" onPress={onGuardar} />
-        <Boton titulo="Salir sin guardar" variante="secundario" icono="cerrar" onPress={onDescartar} />
+        <Boton titulo="Guardar y salir" onPress={onGuardar} />
+        <Boton titulo="Salir sin guardar" variante="secundario" onPress={onDescartar} />
         <Enlace titulo="Seguir escribiendo" onPress={onSeguir} />
       </View>
     </HojaInferior>
@@ -91,13 +91,12 @@ export function HojaTope({
         {bajar && topeCentavos !== null ? (
           <Boton
             titulo={`Bajarlo a ${centavosAPesosTexto(topeCentavos)}`}
-            icono="visto"
             onPress={bajar}
           />
         ) : (
           <Boton titulo={cambiar} onPress={onCambiar} />
         )}
-        <Boton titulo={confirmar} variante="secundario" icono="visto" onPress={onConfirmar} />
+        <Boton titulo={confirmar} variante="secundario" onPress={onConfirmar} />
         {bajar ? <Enlace titulo={cambiar} onPress={onCambiar} /> : null}
       </View>
     </HojaInferior>

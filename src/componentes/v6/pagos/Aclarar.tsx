@@ -229,7 +229,6 @@ function HojaAgregar({
         {envio.error ? <Aviso mensaje={envio.error} /> : null}
         <Boton
           titulo="Agregar"
-          icono="visto"
           cargando={envio.enviando}
           tituloCargando="Enviando…"
           deshabilitado={preparando}
@@ -239,7 +238,6 @@ function HojaAgregar({
         <Boton
           variante="secundario"
           titulo="Cancelar"
-          icono="cerrar"
           deshabilitado={envio.enviando}
           onPress={onCerrar}
         />

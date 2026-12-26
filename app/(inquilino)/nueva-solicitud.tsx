@@ -198,7 +198,6 @@ function Formulario({
               key={t.titulo}
               titulo={t.titulo}
               dibujo={t.dibujo}
-              fondo={v6.colores.durazno}
               elegida={tipo === t.titulo}
               deshabilitada={enviando}
               onPress={() => setTipo(t.titulo)}

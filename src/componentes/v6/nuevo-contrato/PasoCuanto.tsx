@@ -93,7 +93,6 @@ export function PasoCuanto({
         {distinto ? (
           <Boton
             variante="secundario"
-            icono="visto"
             titulo={`Usar ${centavosAPesosTexto(canonBase)}`}
             detalle="Es lo que pides hoy"
             onPress={onUsarBase}

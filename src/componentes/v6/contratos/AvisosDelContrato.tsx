@@ -45,7 +45,6 @@ export function AvisosDelContrato({ contrato }: { contrato: ContratoDetalle }) {
           titulo="Cancelar mi solicitud"
           tituloCargando="Enviando…"
           variante="secundario"
-          icono="cerrar"
           cargando={ocupado}
           onPress={() =>
             confirmarAccion(

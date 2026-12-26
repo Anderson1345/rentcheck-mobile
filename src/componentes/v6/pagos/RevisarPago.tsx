@@ -283,7 +283,6 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
             <Boton
               titulo={efectivo ? 'Sí, los recibí' : 'Sí, ya me llegó'}
               detalle={`${nombre} recibe su recibo`}
-              icono="visto"
               cargando={ocupado(aprobar.fase)}
               tituloCargando="Aprobando…"
               deshabilitado={bloqueada}
@@ -295,7 +294,6 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
               variante="secundario"
               titulo={efectivo ? 'No los he recibido' : 'No me ha llegado'}
               detalle={efectivo ? 'Le decimos que no coincide' : 'Le dices qué pasó'}
-              icono="cerrar"
               testID="rechazar-con-motivo"
               deshabilitado={bloqueada}
               onPress={() => {

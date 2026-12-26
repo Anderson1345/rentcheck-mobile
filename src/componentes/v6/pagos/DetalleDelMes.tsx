@@ -115,7 +115,6 @@ function YaMePago({ periodo, contratoId }: Pick<Props, 'periodo' | 'contratoId'>
       testID="ya-me-pago"
       variante="secundario"
       titulo="Ya me pagó"
-      detalle="Lo anotas y sale el recibo"
       onPress={() =>
         router.push({
           pathname: '/me-pago',

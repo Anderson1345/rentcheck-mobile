@@ -59,7 +59,6 @@ function HojaCuenta({
         />
         <Boton
           titulo="Usar esta cuenta"
-          icono="visto"
           deshabilitado={cuenta.trim() === ''}
           onPress={() => onUsar(cuenta)}
         />

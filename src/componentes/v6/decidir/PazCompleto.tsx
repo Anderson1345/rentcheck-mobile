@@ -80,7 +80,7 @@ export function PazCompleto({ contrato: c }: { contrato: ContratoDetalle }) {
   if (previa?.procede) {
     pie =
       emision.fase === 'incierto' ? (
-        <Boton titulo="Verificar" icono="visto" onPress={() => void emision.verificar()} />
+        <Boton titulo="Verificar" onPress={() => void emision.verificar()} />
       ) : (
         <PieDecision
           titulo="Crear paz y salvo"

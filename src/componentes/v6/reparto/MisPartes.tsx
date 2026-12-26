@@ -263,7 +263,6 @@ function Detalle({
                     ? `${otra} confirma que la recibió`
                     : `Lo que faltaba: ${centavosAPesosTexto(p.diferencia_centavos)}`
                 }
-                icono="visto"
                 cargando={envio.enviando}
                 tituloCargando="Guardando…"
                 onPress={() =>
@@ -276,7 +275,6 @@ function Detalle({
                 testID="algo-no-cuadra"
                 variante="secundario"
                 titulo="Algo no me cuadra"
-                icono="pregunta"
                 deshabilitado={envio.enviando}
                 onPress={() =>
                   router.push(

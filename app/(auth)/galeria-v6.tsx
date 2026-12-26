@@ -16,7 +16,10 @@ import { Contador } from '@/componentes/v6/Contador';
 import { DIBUJOS, type NombreDibujo } from '@/componentes/v6/dibujos';
 import { Dibujo } from '@/componentes/v6/Dibujo';
 import { DosVersiones } from '@/componentes/v6/DosVersiones';
-import { type ClaseVentana, Edificio, LeyendaVentanas, VentanaMes } from '@/componentes/v6/Escena';
+import { Caras } from '@/componentes/v6/Caras';
+import { CampoBuscar } from '@/componentes/v6/CampoBuscar';
+import { type ClaseVentana, Fachada, LeyendaVentanas } from '@/componentes/v6/Escena';
+import { EscenaMomento } from '@/componentes/v6/EscenaMomento';
 import {
   AvisoV6,
   Celda,
@@ -33,6 +36,10 @@ import { Lugar } from '@/componentes/v6/Lugar';
 import { BarraOpciones, Casilla, Interruptor, OpcionConCirculo } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { PESTANAS_V6_ARRENDADOR, PESTANAS_V6_INQUILINO } from '@/componentes/v6/pestanas';
+import { PuertaAncha, Puertas } from '@/componentes/v6/Puertas';
+import { RespuestaPuesta } from '@/componentes/v6/RespuestaPuesta';
+import { Tira } from '@/componentes/v6/Tira';
+import { VerMas } from '@/componentes/v6/VerMas';
 import { Tablero } from '@/componentes/v6/Tablero';
 import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { tipografiaV6, v6 } from '@/tema';
@@ -42,7 +49,17 @@ export default function GaleriaV6() {
   return <Piezas />;
 }
 
-const MESES: readonly (ClaseVentana | null)[] = [null, 'pago', 'pago', 'debe', 'revision', 'futuro'];
+const MESES: readonly { clave: string; nombre: string; clase: ClaseVentana }[] = [
+  { clave: '08', nombre: 'agosto', clase: 'pago' },
+  { clave: '09', nombre: 'septiembre', clase: 'debe' },
+  { clave: '10', nombre: 'octubre', clase: 'revision' },
+  { clave: '11', nombre: 'noviembre', clase: 'futuro' },
+];
+const GENTE: readonly { clave: string; nombre: string; estado?: string; clase: ClaseVentana }[] = [
+  { clave: 'j', nombre: 'Julián', estado: 'Debe 3 meses', clase: 'debe' },
+  { clave: 'a', nombre: 'Andrés', estado: 'Por revisar', clase: 'revision' },
+  { clave: 'c', nombre: 'María Fernanda', estado: 'Al día', clase: 'pago' },
+];
 
 function Piezas() {
   const router = useRouter();
@@ -57,6 +74,9 @@ function Piezas() {
   const [cargando, setCargando] = useState(false);
   const [arrendador, setArrendador] = useState('panel');
   const [inquilino, setInquilino] = useState('mi-panel');
+  const [mes, setMes] = useState<'oct' | 'nov'>('oct');
+  const [mascotas, setMascotas] = useState<'si' | 'no' | null>(null);
+  const [buscado, setBuscado] = useState('');
   const tocar = () => setToques((n) => n + 1);
 
   return (
@@ -72,7 +92,7 @@ function Piezas() {
     >
       <Grupo>
         <Seccion>Botones</Seccion>
-        <Boton titulo="Aprobar el pago" detalle="Andrés recibe su recibo" icono="visto" onPress={tocar} />
+        <Boton titulo="Aprobar el pago" detalle="Andrés recibe su recibo" onPress={tocar} />
         <Boton
           titulo="Probar la espera"
           tituloCargando="Aprobando…"
@@ -83,11 +103,11 @@ function Piezas() {
             setTimeout(() => setCargando(false), 2000);
           }}
         />
-        <Boton titulo="Terminar el contrato" variante="rojo" icono="cerrar" onPress={tocar} />
+        <Boton titulo="Terminar el contrato" variante="rojo" onPress={tocar} />
         <Boton titulo="No disponible" deshabilitado onPress={tocar} />
         <View style={estilos.fila}>
-          <Boton titulo="No" compacto variante="secundario" icono="cerrar" style={estilos.mitad} onPress={tocar} />
-          <Boton titulo="Sí" compacto icono="visto" style={estilos.mitad} onPress={tocar} />
+          <Boton titulo="No" compacto variante="secundario" style={estilos.mitad} onPress={tocar} />
+          <Boton titulo="Sí" compacto style={estilos.mitad} onPress={tocar} />
         </View>
         <BotonDoble
           mitades={[
@@ -161,13 +181,117 @@ function Piezas() {
       <Grupo>
         <Seccion>Ventanas</Seccion>
         <LeyendaVentanas />
-        <Edificio>
-          <View style={estilos.ventanas}>
-            {MESES.map((clase, i) => (
-              <VentanaMes key={i} clase={clase} />
-            ))}
-          </View>
-        </Edificio>
+        <Fachada ventanas={MESES} onElegir={tocar} />
+        <Fachada prefijo="persona" ventanas={GENTE} onElegir={tocar} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Lo primero</Seccion>
+        <View style={estilos.sangre}>
+          <EscenaMomento
+            tema="ambar"
+            escena="pago"
+            raiz="Hola, Rodrigo"
+            derecha={<Pildora titulo="Avisos" icono="campana" sobreColor onPress={tocar} />}
+            titulo="3 pagos por revisar"
+            bajada="De Andrés y Natalia"
+          >
+            <Boton titulo="Revisar" onPress={tocar} />
+          </EscenaMomento>
+        </View>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Puertas</Seccion>
+        <Puertas
+          puertas={[
+            { clave: 'cobrar', titulo: 'Cobrar', dibujo: 'calendario_x', dato: '4 personas', tono: 'rojo', onPress: tocar },
+            { clave: 'arreglos', titulo: 'Arreglos', dibujo: 'herramientas', dato: '1 urgente', tono: 'rojo', onPress: tocar },
+            { clave: 'libre', titulo: 'Apartaestudio', dibujo: 'letrero', dato: 'Libre', tono: 'azul', onPress: tocar },
+          ]}
+        />
+        <Puertas
+          porFila={3}
+          puertas={[
+            { clave: 'servicios', titulo: 'Servicios', dibujo: 'grifo', dato: 'Falta la luz', tono: 'rojo', onPress: tocar },
+            { clave: 'contrato', titulo: 'Contrato', dibujo: 'contrato', onPress: tocar },
+            { clave: 'historia', titulo: 'Historia', dibujo: 'cuaderno', onPress: tocar },
+          ]}
+        />
+        <PuertaAncha titulo="Arriendo" valor="$1.300.000" dato="Por revisar" tono="azul" dibujo="billetes" onPress={tocar} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Caras</Seccion>
+        <Caras
+          caras={[
+            { clave: '1', nombre: 'Julián Herrera', uri: null, dibujo: 'habitacion', onPress: tocar },
+            { clave: '2', nombre: 'Diana Pineda', uri: null, dibujo: 'casa', onPress: tocar },
+            { clave: '3', nombre: 'Camilo Torres', uri: null, dibujo: 'local', onPress: tocar },
+          ]}
+        />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Respuestas puestas</Seccion>
+        <View>
+          <RespuestaPuesta pregunta="Es el pago de" respuesta={mes === 'oct' ? 'Octubre' : 'Noviembre'}>
+            {(cerrar) => (
+              <BarraOpciones
+                rol="radio"
+                testID="mes-puesto"
+                accessibilityLabel="Es el pago de"
+                activa={mes}
+                onCambiar={(m) => {
+                  setMes(m);
+                  cerrar();
+                }}
+                opciones={[
+                  { clave: 'oct', etiqueta: 'octubre' },
+                  { clave: 'nov', etiqueta: 'noviembre' },
+                ]}
+              />
+            )}
+          </RespuestaPuesta>
+          <RespuestaPuesta
+            pregunta="¿Acepta mascotas?"
+            respuesta={mascotas === null ? null : mascotas === 'si' ? 'Sí' : 'No'}
+          >
+            {(cerrar) => (
+              <BarraOpciones
+                rol="radio"
+                testID="mascotas"
+                accessibilityLabel="¿Acepta mascotas?"
+                activa={mascotas}
+                onCambiar={(m) => {
+                  setMascotas(m);
+                  cerrar();
+                }}
+                opciones={[
+                  { clave: 'si', etiqueta: 'Sí' },
+                  { clave: 'no', etiqueta: 'No' },
+                ]}
+              />
+            )}
+          </RespuestaPuesta>
+        </View>
+        <VerMas titulo="Ver cómo quedaría el último recibo">
+          <Cuerpo>Lo que ayuda a decidir y no siempre hace falta.</Cuerpo>
+        </VerMas>
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Buscar y lo que espera</Seccion>
+        <CampoBuscar valor={buscado} onCambiar={setBuscado} indicacion="Busca o pregunta algo" />
+        <Tira dibujo="factura" titulo="El recibo del agua" dato="Falta la parte de Diana" tono="azul" onPress={tocar} />
+        <Tira
+          fondo="azulSuave"
+          dibujo="letrero"
+          titulo="Lo que preguntan antes de arrendar"
+          dato="Mascotas, administración"
+          tono="azul"
+          onPress={tocar}
+        />
       </Grupo>
 
       <Grupo>
@@ -240,7 +364,7 @@ function Piezas() {
         <HojaInferior visible={hoja} onCerrar={() => setHoja(false)} accessibilityLabel="Hoja de ejemplo">
           <Grupo>
             <Seccion>Hoja de ejemplo</Seccion>
-            <Boton titulo="Cerrar" icono="cerrar" onPress={() => setHoja(false)} />
+            <Boton titulo="Cerrar" onPress={() => setHoja(false)} />
           </Grupo>
         </HojaInferior>
       </Grupo>
@@ -276,7 +400,6 @@ function Piezas() {
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', gap: 10 },
   mitad: { flex: 1 },
-  ventanas: { flexDirection: 'row', justifyContent: 'space-around', flexWrap: 'wrap', padding: 16, rowGap: 14 },
   sangre: { marginHorizontal: -v6.medidas.margen, gap: 16 },
   dibujos: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   muestra: { width: '33.33%', alignItems: 'center' },

@@ -151,7 +151,6 @@ function Precio({
           pie={
             <Boton
               titulo="Escribir un arriendo parecido"
-              detalle="Con uno ya podemos comparar"
               onPress={() => {
                 if (comparables.length === 0) agregar();
                 cambiarDatos();
@@ -276,7 +275,7 @@ function UsarPrecio({
 
   return (
     <>
-      <Boton titulo={`Usar ${cifra}`} icono="visto" onPress={() => setConfirmar(true)} />
+      <Boton titulo={`Usar ${cifra}`} onPress={() => setConfirmar(true)} />
       <HojaInferior
         testID="hoja-usar-precio"
         visible={confirmar}
@@ -298,7 +297,6 @@ function UsarPrecio({
           <Boton
             titulo="Sí, usar este precio"
             tituloCargando="Guardando…"
-            icono="visto"
             cargando={actualizar.isPending}
             onPress={() => void guardar()}
           />

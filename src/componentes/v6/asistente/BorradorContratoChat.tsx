@@ -135,7 +135,6 @@ export function BorradorContratoChat({ mensaje, borrador, reemplazado }: Props) 
           {guardado ? (
             <Boton
               titulo="Guardado en Contratos"
-              icono="visto"
               variante="secundario"
               accessibilityLabel="Guardado en Contratos. Ver"
               onPress={() => router.push('/contratos-arrendador')}
@@ -143,7 +142,6 @@ export function BorradorContratoChat({ mensaje, borrador, reemplazado }: Props) 
           ) : (
             <Boton
               titulo="Guardar borrador"
-              icono="visto"
               variante="secundario"
               onPress={() => void guardar(false)}
             />
@@ -193,10 +191,9 @@ export function BorradorContratoChat({ mensaje, borrador, reemplazado }: Props) 
             ) : (
               <>
                 <Cuerpo>Solo se guarda uno. Si guardas este, el anterior se borra.</Cuerpo>
-                <Boton titulo="Reemplazar el guardado" icono="visto" onPress={() => void guardar(true)} />
+                <Boton titulo="Reemplazar el guardado" onPress={() => void guardar(true)} />
                 <Boton
                   titulo="Dejar el que está"
-                  icono="cerrar"
                   variante="secundario"
                   onPress={() => setHoja(null)}
                 />

@@ -69,7 +69,7 @@ export function HojaEnlace({ pago, onCerrar, onVerTodos }: Props) {
             icono="compartir"
             onPress={() => void compartir(creado)}
           />
-          <Boton variante="secundario" titulo="Listo" icono="visto" onPress={onCerrar} />
+          <Boton variante="secundario" titulo="Listo" onPress={onCerrar} />
         </Grupo>
       ) : (
         <Grupo>

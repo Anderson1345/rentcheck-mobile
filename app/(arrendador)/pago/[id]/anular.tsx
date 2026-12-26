@@ -118,7 +118,6 @@ function Formulario({
             onMarcar={setEntiendo}
             titulo="Anular el pago"
             variante="rojo"
-            icono="cerrar"
             enviando={envio.enviando}
             onConfirmar={anular}
           />

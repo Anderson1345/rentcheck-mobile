@@ -141,7 +141,6 @@ export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
             <PieDecision
               titulo="Cancelar este contrato"
               variante="rojo"
-              icono="cerrar"
               marcada={marcada}
               onMarcar={setMarcada}
               enviando={ocupado(programado.fase)}
@@ -154,7 +153,6 @@ export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
             <Boton
               titulo="Volver a las opciones"
               variante="secundario"
-              icono="atras"
               onPress={() => setPorCancelar(false)}
             />
           </Grupo>

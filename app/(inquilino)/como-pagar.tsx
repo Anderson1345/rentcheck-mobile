@@ -134,7 +134,6 @@ function Pasos({
       pie={
         <Boton
           titulo={efectivo ? 'Ya se la entregué' : 'Ya pagué'}
-          detalle={efectivo ? 'Anotarlo' : 'Enviar el comprobante'}
           onPress={() =>
             router.push({
               pathname: '/reportar-pago',

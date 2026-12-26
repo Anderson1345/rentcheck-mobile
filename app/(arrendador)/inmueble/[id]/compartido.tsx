@@ -94,7 +94,6 @@ export default function ServicioCompartido() {
           <Boton
             testID="decir-regla"
             titulo="Decir cómo se reparte"
-            detalle="Se dice una vez y vale todos los meses"
             onPress={irARegla}
           />
         )

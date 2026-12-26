@@ -16,7 +16,7 @@ interface Props {
   insignias?: Partial<Record<string, number>>;
 }
 
-/** Dibujos con su palabra: la actual a color y con una raya arriba; las demás en gris. */
+/** Dibujos con su palabra; la actual, en una píldora ámbar. */
 export function BarraInferior({ pestanas, activa, onSeleccionar, insignias = {} }: Props) {
   const { bottom } = useSafeAreaInsets();
   return (
@@ -38,13 +38,15 @@ export function BarraInferior({ pestanas, activa, onSeleccionar, insignias = {} 
             onPress={() => onSeleccionar(pestana.clave)}
             style={estilos.pestana}
           >
-            {esActiva ? <View testID={`raya-${pestana.clave}`} style={estilos.raya} /> : null}
-            <View testID={`icono-${pestana.clave}`} style={estilos.caja}>
+            <View
+              testID={`icono-${pestana.clave}`}
+              style={[estilos.caja, esActiva && estilos.cajaActiva]}
+            >
               <Image
                 accessible={false}
-                source={esActiva ? pestana.dibujo : pestana.dibujoGris}
+                source={pestana.dibujo}
                 contentFit="contain"
-                style={esActiva ? estilos.dibujoActivo : estilos.dibujo}
+                style={estilos.dibujo}
               />
               {insignia ? (
                 <View testID={`insignia-${pestana.clave}`} style={estilos.insignia}>
@@ -79,24 +81,15 @@ const estilos = StyleSheet.create({
     backgroundColor: c.fondo,
   },
   pestana: { flex: 1, minWidth: 0, minHeight: 62, alignItems: 'center', gap: 1 },
-  raya: {
-    position: 'absolute',
-    top: -7,
-    width: 36,
-    height: 4,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
-    backgroundColor: c.tinta,
-  },
-  caja: { width: 48, height: 42, alignItems: 'center', justifyContent: 'center' },
-  dibujo: { width: 35, height: 35 },
-  dibujoActivo: { width: 40, height: 40 },
+  caja: { width: 58, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  cajaActiva: { backgroundColor: c.ambar },
+  dibujo: { width: 40, height: 38 },
   texto: { ...tipografiaV6.barra, color: c.apoyo },
   textoActivo: { fontFamily: fuentes.extranegrita, color: c.tinta },
   insignia: {
     position: 'absolute',
-    top: -2,
-    right: -4,
+    top: -5,
+    right: -3,
     minWidth: 22,
     height: 22,
     borderRadius: 11,

@@ -98,7 +98,6 @@ function Arreglos({
       {puedeCrearSolicitud(contrato.estado) ? (
         <Boton
           titulo="Pedir un arreglo"
-          detalle="Con foto o video, si quieres"
           icono="mas"
           onPress={() => router.push('/nueva-solicitud')}
         />

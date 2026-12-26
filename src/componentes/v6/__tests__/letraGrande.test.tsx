@@ -6,9 +6,9 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Aviso } from '../../Aviso';
 import { BotonDoble } from '../Acciones';
 import { cabenLasPalabras } from '../cabenEnBarra';
+import { Fachada } from '../Escena';
 import { Cuadricula } from '../Listas';
 import { Opciones } from '../Opciones';
-import { VentanasGrandes } from '../pagos/VentanasGrandes';
 
 const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
 const conLetra = (fontScale: number) => {
@@ -37,17 +37,19 @@ it('cabenLasPalabras: mira la palabra más larga, no la frase', () => {
 });
 
 it.each([
-  [1, '33.33%'],
-  [1.3, '50%'],
-])('los meses en ventanas, con letra %s: %s cada uno', (letra, ancho) => {
+  [1, 3],
+  [1.3, 2],
+])('los meses en ventanas, con letra %s: %d por piso', (letra, porPiso) => {
   conLetra(letra);
   const raiz = montar(
-    <VentanasGrandes meses={[{ clave: '2026-09', nombre: 'septiembre', clase: 'pago' }]} />,
+    <Fachada ventanas={[{ clave: '2026-09', nombre: 'septiembre', clase: 'pago' }]} />,
   );
-  const mes = raiz.root.findAll(
-    (n) => typeof n.type === 'string' && /^septiembre: /.test(n.props.accessibilityLabel ?? ''),
-  )[0];
-  expect(StyleSheet.flatten(mes.props.style).width).toBe(ancho);
+  const fachada = raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'fachada')[0];
+  const [piso] = fachada.findAll(
+    (n) => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.flexDirection === 'row',
+  );
+  // La ventana y los huecos que completan el piso.
+  expect(piso.children).toHaveLength(porPiso);
 });
 
 it.each([

@@ -111,7 +111,6 @@ export default function VerificaCorreo() {
           {errorServidor ? <AvisoIngreso mensaje={errorServidor} /> : null}
           <Boton
             titulo="Confirmar"
-            icono="visto"
             tituloCargando="Confirmando…"
             cargando={isSubmitting}
             onPress={() => void alVerificar()}

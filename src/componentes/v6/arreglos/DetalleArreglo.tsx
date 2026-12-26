@@ -87,7 +87,6 @@ function useAcciones(arreglo: SolicitudArrendador) {
               key={accion}
               titulo={titulo}
               detalle={accion === 'resolver' ? `${nombre} lo verá terminado` : undefined}
-              icono={accion === 'resolver' ? 'visto' : 'herramienta'}
               tituloCargando="Guardando…"
               cargando={ocupado(actual.fase)}
               deshabilitado={trabajando && !ocupado(actual.fase)}

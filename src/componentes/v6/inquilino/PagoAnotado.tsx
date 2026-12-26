@@ -88,7 +88,6 @@ export function PagoAnotado({
             <Boton
               testID="esta-bien"
               titulo="Está bien"
-              icono="visto"
               cargando={envio.enviando && !contando}
               tituloCargando="Enviando…"
               onPress={() =>
@@ -105,7 +104,6 @@ export function PagoAnotado({
               testID="no-fue-asi"
               variante="secundario"
               titulo="No fue así"
-              icono="cerrar"
               deshabilitado={envio.enviando}
               onPress={() => {
                 envio.setError(null);

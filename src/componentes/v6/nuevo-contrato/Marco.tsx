@@ -93,7 +93,6 @@ export function CabeceraPaso({
 interface PropsPie {
   titulo: string;
   detalle?: string;
-  icono?: 'sigue' | 'visto';
   onPrincipal: () => void;
   cargando?: boolean;
   tituloCargando?: string;
@@ -106,7 +105,6 @@ interface PropsPie {
 export function PieDelPaso({
   titulo,
   detalle,
-  icono = 'sigue',
   onPrincipal,
   cargando,
   tituloCargando,
@@ -137,7 +135,6 @@ export function PieDelPaso({
       <Boton
         titulo={titulo}
         detalle={detalle}
-        icono={icono}
         tituloCargando={tituloCargando}
         cargando={cargando}
         onPress={onPrincipal}

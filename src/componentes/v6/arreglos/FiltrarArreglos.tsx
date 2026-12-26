@@ -59,7 +59,7 @@ export function FiltrarArreglos({ visible, onCerrar, filtros, onCambiar, unidade
             ))}
           </View>
         ) : null}
-        <Boton titulo="Ver arreglos" icono="visto" onPress={onCerrar} />
+        <Boton titulo="Ver arreglos" onPress={onCerrar} />
         <Enlace
           titulo="Quitar filtros"
           onPress={() => {

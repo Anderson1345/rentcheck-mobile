@@ -36,6 +36,9 @@ export const v6 = {
     edificio: '#2F6694',
     anden: '#C3CBCE',
     piso: '#F6F6F3',
+    // La losa de la fachada: de arriba abajo
+    losa: '#EFEBE2',
+    losaSombra: '#DFDACE',
     // Gráficas
     dato: '#2366A8',
     datoPista: '#DCE7F2',
@@ -57,8 +60,8 @@ export const v6 = {
     boton: 64,
     perilla: 48,
     pildora: 46,
-    fila: 76,
-    imagenFila: 62,
+    fila: 80,
+    imagenFila: 68,
     portada: 214,
     radioBanda: 30,
     radioCampo: 15,
@@ -68,7 +71,7 @@ export const v6 = {
 /** El color de cada tema de cabecera (LEEME §2). */
 export type TemaV6 = 'ambar' | 'cielo' | 'menta' | 'ambarSuave' | 'durazno' | 'rojoSuave' | 'azulSuave' | 'gris';
 
-/** Escala v6: mínimo 14; solo la barra inferior baja a 13. */
+/** Escala v6: mínimo 14. */
 export const tipografiaV6 = {
   titulo: { fontFamily: fuentes.extranegrita, fontSize: 31, lineHeight: 35, letterSpacing: -0.9 },
   cifra: {
@@ -90,7 +93,7 @@ export const tipografiaV6 = {
   dato: { fontFamily: fuentes.seminegrita, fontSize: 19, lineHeight: 25 },
   etiqueta: { fontFamily: fuentes.negrita, fontSize: 17, lineHeight: 22 },
   chica: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20 },
-  barra: { fontFamily: fuentes.seminegrita, fontSize: 13, lineHeight: 17 },
+  barra: { fontFamily: fuentes.seminegrita, fontSize: 14, lineHeight: 18 },
 } as const;
 
 /** Cifras con ancho fijo para que los montos no "bailen". */

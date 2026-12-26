@@ -87,7 +87,6 @@ export function CuentaArrendador() {
         <Boton
           titulo="Cerrar sesión"
           variante="secundario"
-          icono="salir"
           onPress={() => void cerrarSesion()}
         />
         <Apoyo>

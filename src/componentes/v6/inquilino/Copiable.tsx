@@ -56,7 +56,7 @@ export function Copiable({
       {nota ? <Apoyo>{nota}</Apoyo> : null}
       <Boton
         variante="secundario"
-        icono={copia === 'copiado' ? 'visto' : 'copiar'}
+        icono="copiar"
         titulo={boton}
         accessibilityLabel={accessibilityLabel}
         onPress={() => void copiar()}

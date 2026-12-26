@@ -403,7 +403,6 @@ function Campos({
             <Boton
               testID="enviar-comprobante"
               titulo={`Enviar a ${quien}`}
-              detalle="Confirma que le llegó"
               tituloCargando="Enviando…"
               cargando={enviando}
               onPress={enviar}

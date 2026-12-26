@@ -87,7 +87,6 @@ export function ComoVa({ recibo, onVolver }: { recibo: ReciboCompartido; onVolve
           <Boton
             testID="repartir"
             titulo="Repartirlo"
-            detalle="Ves la cuenta antes de enviarla"
             onPress={() => ir('repartir')}
           />
         ) : pagada ? undefined : (
@@ -95,7 +94,6 @@ export function ComoVa({ recibo, onVolver }: { recibo: ReciboCompartido; onVolve
             testID="pagar-empresa"
             titulo="Ya le pagué a la empresa"
             detalle="Sube el comprobante y lo ven quienes reparten"
-            icono="visto"
             onPress={() => ir('pago')}
           />
         )

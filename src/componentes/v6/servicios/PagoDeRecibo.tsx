@@ -112,7 +112,6 @@ export function PagarRecibo({ factura, rol, contratoId, otra, onVolver, volverA 
           <Boton
             testID="guardar-pago-recibo"
             titulo="Guardar"
-            icono="visto"
             cargando={envio.enviando}
             tituloCargando="Guardando…"
             onPress={guardar}
@@ -217,7 +216,6 @@ export function AnularRecibo({
             onMarcar={setEntiendo}
             titulo="Anular el recibo"
             variante="rojo"
-            icono="cerrar"
             enviando={envio.enviando}
             onConfirmar={anular}
           />

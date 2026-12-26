@@ -57,7 +57,7 @@ export function CorregirSaldo({
       titulo="Corregir el saldo de antes"
       bajada={`Se puede hasta que ${primerNombre(contrato.inquilino.nombre)} entre o haya un pago`}
       respaldo="/contratos-arrendador"
-      accion={{ titulo: 'Guardar', icono: 'visto', onPress: guardar }}
+      accion={{ titulo: 'Guardar', onPress: guardar }}
       enviando={envio.enviando}
       error={envio.error}
     >

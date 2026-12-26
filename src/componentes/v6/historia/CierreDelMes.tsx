@@ -105,7 +105,6 @@ export function CierreDelMes({ arriendo }: { arriendo: Arriendo }) {
               testID="de-acuerdo"
               titulo={mio.estado === 'CAMBIO' ? 'Estoy de acuerdo con el cambio' : 'Estoy de acuerdo'}
               detalle="Queda con la fecha de hoy"
-              icono="visto"
               cargando={envio.enviando}
               tituloCargando="Guardando…"
               deshabilitado={consulta.isFetching}

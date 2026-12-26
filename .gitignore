@@ -51,3 +51,6 @@ example
 build/
 *.apk
 *.aab
+
+# Maqueta del diseño EA1-C: grande y solo de consulta
+docs/diseno/ea1c/maqueta/

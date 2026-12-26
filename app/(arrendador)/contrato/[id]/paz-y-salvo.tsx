@@ -67,13 +67,12 @@ function PazYSalvo({ contrato: c }: { contrato: ContratoDetalle }) {
       />
     );
   } else if (admite && emision.fase === 'incierto') {
-    boton = <Boton titulo="Verificar" icono="visto" onPress={() => void emision.verificar()} />;
+    boton = <Boton titulo="Verificar" onPress={() => void emision.verificar()} />;
   } else if (admite) {
     boton = (
       <Boton
         titulo="Crear paz y salvo"
         tituloCargando={emision.fase === 'verificando' ? 'Verificando…' : 'Creando…'}
-        icono="visto"
         cargando={emision.fase === 'enviando' || emision.fase === 'verificando'}
         onPress={pedir}
       />

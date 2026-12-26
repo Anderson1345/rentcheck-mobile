@@ -108,7 +108,6 @@ export function SelectorComprobante({
             key="camara"
             titulo="Tomar foto"
             dibujo="camara"
-            fondo={v6.colores.menta}
             deshabilitada={bloqueado}
             onPress={() => void deFoto('camara')}
           />,
@@ -116,7 +115,6 @@ export function SelectorComprobante({
             key="galeria"
             titulo="Elegir foto"
             dibujo="celular"
-            fondo={v6.colores.menta}
             deshabilitada={bloqueado}
             onPress={() => void deFoto('galeria')}
           />,
@@ -127,7 +125,6 @@ export function SelectorComprobante({
                   key="pdf"
                   titulo="Subir PDF"
                   dibujo="recibosolo"
-                  fondo={v6.colores.menta}
                   deshabilitada={bloqueado}
                   onPress={() => void dePdf()}
                 />,

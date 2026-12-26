@@ -5,10 +5,9 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { v6 } from '../../tema';
 import { Dibujo } from './Dibujo';
 import type { NombreDibujo } from './dibujos';
-import { fondoDeDibujo } from './lugares';
 import { type RenovarFoto, useFotoConRelevo } from './useFotoConRelevo';
 
-type Tamano = 62 | 72 | 118 | 'tarjeta';
+type Tamano = 62 | 72 | 118 | 'cara' | 'tarjeta';
 
 interface Props {
   /** URL firmada de la foto (o null si no tiene). Solo vive en memoria. */
@@ -25,7 +24,7 @@ interface Props {
   testID?: string;
 }
 
-const RADIO: Record<Tamano, number> = { 62: 17, 72: 22, 118: 28, tarjeta: 26 };
+const RADIO: Record<Tamano, number> = { 62: 17, 72: 22, 118: 28, cara: 20, tarjeta: 26 };
 
 /** Un inmueble o una unidad: su foto o el dibujo de su tipo, siempre en el mismo puesto y tamaño. */
 export function Lugar({
@@ -40,8 +39,9 @@ export function Lugar({
 }: Props) {
   const { mostrada, alFallar } = useFotoConRelevo(uri, renovar);
   const caja: ViewStyle =
-    tamano === 'tarjeta' ? { width: '100%', height: 168 } : { width: tamano, height: tamano };
-  const lado = tamano === 'tarjeta' ? 150 : Math.round(tamano * 0.87);
+    typeof tamano === 'string'
+      ? { width: '100%', height: tamano === 'cara' ? 92 : 168 }
+      : { width: tamano, height: tamano };
   return (
     <View
       testID={testID}
@@ -50,7 +50,8 @@ export function Lugar({
       style={[
         estilos.caja,
         caja,
-        { borderRadius: RADIO[tamano], backgroundColor: fondoDeDibujo(dibujo) },
+        { borderRadius: RADIO[tamano] },
+        mostrada !== null && estilos.conFoto,
         style,
       ]}
     >
@@ -65,7 +66,7 @@ export function Lugar({
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <Dibujo nombre={dibujo} tamano={lado} />
+        <Dibujo nombre={dibujo} tamano="100%" alto="100%" />
       )}
       {children ? <View style={estilos.encima}>{children}</View> : null}
     </View>
@@ -78,7 +79,7 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: v6.colores.gris,
   },
+  conFoto: { backgroundColor: v6.colores.gris },
   encima: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row' },
 });

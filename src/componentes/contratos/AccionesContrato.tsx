@@ -54,7 +54,7 @@ export function MensajeAccion({
       {fase === 'verificando' ? <Aviso tono="informacion" mensaje={MENSAJE_VERIFICANDO} /> : null}
       {error ? <Aviso mensaje={error} /> : null}
       {fase === 'incierto' ? (
-        <Boton titulo="Verificar" icono="visto" variante="secundario" onPress={onVerificar} />
+        <Boton titulo="Verificar" variante="secundario" onPress={onVerificar} />
       ) : null}
       {recargable && onRecargar ? (
         <>

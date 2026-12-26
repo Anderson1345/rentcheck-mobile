@@ -259,7 +259,6 @@ export default function Enviado() {
     pie = efectivo ? (
       <Boton
         titulo={`Pagar ${mesDelPeriodo(pago.periodo)}`}
-        detalle="En efectivo o por transferencia"
         onPress={() =>
           router.push({
             pathname: '/como-pagar',
@@ -280,7 +279,6 @@ export default function Enviado() {
         testID="no-estoy-de-acuerdo"
         variante="secundario"
         titulo="No estoy de acuerdo"
-        detalle="Cuentas tu versión"
         onPress={() => {
           envio.setError(null);
           setContando(true);

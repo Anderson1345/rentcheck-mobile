@@ -242,7 +242,6 @@ export function SolicitarTerminacion({
           titulo="Enviar solicitud"
           detalle={`${quien ?? 'La otra parte'} debe aceptarla`}
           variante="rojo"
-          icono="sigue"
           marcada={marcada}
           onMarcar={setMarcada}
           enviando={ocupada(accion)}
@@ -358,7 +357,6 @@ export function ConfirmarTerminacion({
               compacto
               variante="secundario"
               titulo="Ahora no"
-              icono="cerrar"
               onPress={volver}
               style={estilos.mitad}
             />

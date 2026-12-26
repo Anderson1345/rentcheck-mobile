@@ -69,7 +69,6 @@ export function EfectivoPorConfirmar({
             <Boton
               testID="recordarselo"
               titulo="Recordárselo"
-              detalle="Se abre WhatsApp con el mensaje"
               icono="whatsapp"
               onPress={recordar}
             />

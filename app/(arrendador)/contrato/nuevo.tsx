@@ -735,7 +735,6 @@ export default function NuevoContrato() {
                       : 'Siguiente'
               }
               detalle={revisando ? 'Se hace el PDF y el código' : undefined}
-              icono={revisando || editando ? 'visto' : 'sigue'}
               tituloCargando="Creando contrato…"
               cargando={enviando}
               onPrincipal={() => void (revisando ? pulsarCrear() : siguiente())}

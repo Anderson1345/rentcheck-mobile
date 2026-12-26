@@ -157,7 +157,6 @@ export function DetalleDelMes({ contratoId, periodo, pagos, recibos, puedeEnviar
       {puedeEnviar ? (
         <Boton
           titulo={`Pagar ${mes}`}
-          detalle="En efectivo o por transferencia"
           onPress={() =>
             router.push({
               pathname: '/como-pagar',

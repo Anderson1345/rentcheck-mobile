@@ -118,7 +118,6 @@ function Saldo({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
             <Boton
               testID="abonar"
               titulo="Ya aboné"
-              detalle={`Le cuentas a ${c.arrendador ? otra : 'tu arrendador'}`}
               onPress={() =>
                 router.push({
                   pathname: '/mi-contrato/[id]/abonar',

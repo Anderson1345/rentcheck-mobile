@@ -16,7 +16,7 @@ import { type RenovarFoto, useFotoConRelevo } from './useFotoConRelevo';
 
 const c = v6.colores;
 
-interface PropsBarra {
+export interface PropsBarra {
   /** «Volver», escrito. */
   onVolver?: () => void;
   etiquetaVolver?: string;
@@ -26,7 +26,7 @@ interface PropsBarra {
   derecha?: ReactNode;
 }
 
-function Barra({
+export function Barra({
   onVolver,
   etiquetaVolver = 'Volver',
   raiz,
@@ -50,7 +50,7 @@ function Barra({
   );
 }
 
-const useArriba = () => useSafeAreaInsets().top + 12;
+export const useArriba = () => useSafeAreaInsets().top + 12;
 
 interface PropsTitulo extends PropsBarra {
   titulo: string;
@@ -140,7 +140,14 @@ export function CabeceraMomento({
             </Text>
             {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}
           </View>
-          {dibujo ? <Dibujo nombre={dibujo} tamano={justo ? 84 : 128} style={estilos.dibujo} /> : null}
+          {dibujo ? (
+            <Dibujo
+              nombre={dibujo}
+              tamano={justo ? 96 : 154}
+              alto={justo ? 84 : 134}
+              style={estilos.dibujo}
+            />
+          ) : null}
         </View>
       ) : null}
       {children}
@@ -242,9 +249,9 @@ const estilos = StyleSheet.create({
   },
   recta: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 0 },
   conDibujo: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  altoDibujo: { minHeight: 104 },
+  altoDibujo: { minHeight: 118 },
   textos: { flex: 1, minWidth: 0, gap: 5 },
-  dibujo: { marginRight: -6, marginVertical: -12 },
+  dibujo: { marginRight: -10, marginVertical: -10 },
   portada: { backgroundColor: c.gris },
   bajoFoto: { marginTop: -28, paddingTop: 22, borderRadius: v6.medidas.radioBanda },
 });

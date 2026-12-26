@@ -65,7 +65,6 @@ export function HojaContar({
         <Boton
           variante="secundario"
           titulo="Cancelar"
-          icono="cerrar"
           deshabilitado={enviando}
           onPress={onCerrar}
         />

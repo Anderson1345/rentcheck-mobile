@@ -81,10 +81,10 @@ describe('barra inferior', () => {
     }
   });
 
-  it('solo la ruta actual lleva la raya de arriba y la palabra en tinta', () => {
+  it('solo la ruta actual lleva la píldora ámbar y la palabra en tinta', () => {
     const raiz = montar(barra());
-    expect(nativo(raiz, 'raya-pagos-arrendador')).toHaveLength(1);
-    expect(nativo(raiz, 'raya-panel')).toHaveLength(0);
+    expect(estiloDe(raiz, 'icono-pagos-arrendador').backgroundColor).toBe(v6.colores.ambar);
+    expect(estiloDe(raiz, 'icono-panel').backgroundColor).toBeUndefined();
     const color = (texto: string) =>
       (
         StyleSheet.flatten(

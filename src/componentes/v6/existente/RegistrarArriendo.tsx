@@ -199,7 +199,6 @@ export function RegistrarArriendo({
             testID="seguir-existente"
             titulo={paso < 2 ? 'Siguiente' : 'Guardar'}
             detalle={paso < 2 ? undefined : `${nombre} no recibe nada todavía`}
-            icono={paso < 2 ? undefined : 'visto'}
             cargando={enviando}
             tituloCargando="Guardando…"
             onPress={seguir}
