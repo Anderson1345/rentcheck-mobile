@@ -193,7 +193,8 @@ export function FormularioInmueble(props: Props) {
             valorCentavos={field.value}
             onCambio={field.onChange}
             ayuda="Está en el recibo predial. Sirve para avisarte si pasas el tope legal."
-            error={errors.avaluoCentavos?.message}
+            // El tope de los demás valores no es el de un avalúo: con '' el campo no lo dice.
+            error={errors.avaluoCentavos?.message ?? ''}
           />
         )}
       />

@@ -51,7 +51,7 @@ export default function NuevaUnidad() {
               router.push({ pathname: '/inmueble/[id]/editar', params: { id } })
             }
             onCrear={async (cuerpo, conFotos) => {
-              const nueva = await crear.mutateAsync(cuerpo);
+              const nueva = await crear.mutateAsync({ datos: cuerpo, deAntes: inmueble.unidades });
               if (conFotos) router.replace(rutaUnidad(id, nueva.id, 'fotos'));
               else if (router.canGoBack()) router.back();
               else router.replace({ pathname: '/inmueble/[id]', params: { id } });
