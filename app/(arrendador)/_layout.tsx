@@ -54,6 +54,7 @@ export default function LayoutArrendador() {
         <Stack.Screen name="recibo-compartido/[id]/pago" options={{ headerShown: false }} />
         <Stack.Screen name="recibo-compartido/[id]/anular" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/historia" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/otros-cobros" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/cierre" options={{ headerShown: false }} />
         <Stack.Screen name="por-decidir" options={{ headerShown: false }} />
         <Stack.Screen name="pendientes" options={{ headerShown: false }} />
@@ -83,6 +84,12 @@ export default function LayoutArrendador() {
         <Stack.Screen name="mantenimiento/index" options={{ headerShown: false }} />
         <Stack.Screen name="mantenimiento/terminados" options={{ headerShown: false }} />
         <Stack.Screen name="mantenimiento/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="mantenimiento/nuevo" options={{ headerShown: false }} />
+        <Stack.Screen name="mantenimiento/[id]/datos" options={{ headerShown: false }} />
+        <Stack.Screen name="mantenimiento/[id]/agregar" options={{ headerShown: false }} />
+        <Stack.Screen name="mantenimiento/[id]/como-quedo" options={{ headerShown: false }} />
+        <Stack.Screen name="mantenimiento/[id]/proponer" options={{ headerShown: false }} />
+        <Stack.Screen name="mantenimiento/[id]/cobro" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/index" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/documentos" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/paz-y-salvo" options={{ headerShown: false }} />

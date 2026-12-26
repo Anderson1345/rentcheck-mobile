@@ -5,6 +5,7 @@ import { ErrorApi } from '@/api/cliente';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
+import { EnlaceOtrosCobros, TirasAparte } from '@/componentes/v6/acuerdos/TirasAparte';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
@@ -12,7 +13,6 @@ import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Fachada, LeyendaVentanas } from '@/componentes/v6/Escena';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
-import { TiraSaldo } from '@/componentes/v6/existente/SaldoDeAntes';
 import { DosCampos } from '@/componentes/v6/Formulario';
 import { ventanasDeMeses } from '@/componentes/v6/pagos/meses';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -76,7 +76,7 @@ export default function EstadoCuenta() {
   const saldo = puedeAnotarSaldo ? (
     <Enlace testID="cuentas-desde" titulo="¿Te debía algo de antes?" onPress={abrirSaldo} />
   ) : (
-    <TiraSaldo saldo={data?.saldo_anterior} onPress={abrirSaldo} />
+    <TirasAparte rol="arrendador" contratoId={id} cuenta={data} />
   );
   if (noEncontrado || data === undefined || data.periodos.length === 0) {
     return (
@@ -192,6 +192,7 @@ export default function EstadoCuenta() {
         />
       ) : null}
       {saldo}
+      <EnlaceOtrosCobros rol="arrendador" contratoId={id} cuenta={data} />
     </Pantalla>
   );
 }

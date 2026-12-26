@@ -45,6 +45,7 @@ export default function LayoutInquilino() {
           <Stack.Screen name="mi-contrato/[id]/parte" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/reclamar" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/historia" options={{ headerShown: false }} />
+          <Stack.Screen name="mi-contrato/[id]/otros-cobros" options={{ headerShown: false }} />
           <Stack.Screen name="mi-contrato/[id]/cierre" options={{ headerShown: false }} />
           <Stack.Screen name="mis-datos" options={{ headerShown: false }} />
           <Stack.Screen name="mi-que-hacer" options={{ headerShown: false }} />
@@ -57,6 +58,10 @@ export default function LayoutInquilino() {
           <Stack.Screen name="enviado/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="nueva-solicitud" options={{ headerShown: false }} />
           <Stack.Screen name="solicitud/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="solicitud/[id]/agregar" options={{ headerShown: false }} />
+          <Stack.Screen name="solicitud/[id]/sigue" options={{ headerShown: false }} />
+          <Stack.Screen name="solicitud/[id]/descuento" options={{ headerShown: false }} />
+          <Stack.Screen name="solicitud/[id]/cobro" options={{ headerShown: false }} />
         </Stack>
       </ContratoSeleccionadoProvider>
     </PuertaPolitica>

@@ -7,8 +7,8 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 ## Fases
 - [x] B0 · Base
 - [x] B1 · Lo que la app pidió en EA1
-- [ ] B2 · Un arreglo, quien arrienda
-- [ ] B3 · Un arreglo, quien vive ahí, y quién paga
+- [x] B2 · Un arreglo, quien arrienda
+- [x] B3 · Un arreglo, quien vive ahí, y quién paga
 - [ ] B4 · Entrega aceptada
 - [ ] B5 · Acuerdo de pago
 - [ ] B6 · Papeles y expediente
@@ -43,6 +43,8 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - 2026-12-26 06:52 UTC · Primera sesión: rama creada.
 - B0 cerrada: 210 suites, 4565 pruebas, tsc y lint en 0.
 - B1 cerrada: 211 suites, 4584 pruebas, tsc y lint en 0. Rutas nuevas: `/inmueble/[id]/unidad/[unidadId]/historia` y `/mi-contrato/[id]/pagos-anotados`.
+- B2 cerrada: 212 suites, 4626 pruebas, tsc y lint en 0. Rutas nuevas: `/mantenimiento/nuevo` y `/mantenimiento/[id]/{datos,agregar,como-quedo,proponer,cobro}`.
+- B3 cerrada: 212 suites, 4633 pruebas, tsc y lint en 0. Rutas nuevas: `/solicitud/[id]/{agregar,sigue,descuento,cobro}`, `/contrato/[id]/otros-cobros` y `/mi-contrato/[id]/otros-cobros`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -54,6 +56,14 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B1, contratos anteriores:** siguen donde estaban y además al final de la historia del lugar.
 - **B1, varios pagos anotados:** en Inicio son una sola cosa («Rodrigo anotó 3 pagos tuyos») que abre su lista.
 - **B1, juegos de llaves:** sale el número de la última devolución; si no hay, 1, a la vista y con más y menos.
+- **B2, servidor viejo:** si el arreglo no trae `seguimientos`, la pantalla y la confirmación quedan como antes.
+- **B2, «¿Cómo quedó?»:** son varias peticiones. Primero queda terminado; si falla la foto, la factura o la propuesta, se dice qué falta y se repite solo eso.
+- **B2, «La factura»:** se abre aparte (texto subrayado), para no mostrar dos selectores de archivo seguidos. No hay un ícono de factura y no creé uno.
+- **B2, nombre y celular de quien arregla:** dos campos, porque el servidor los guarda por separado.
+- **B3, «¿Quedó bien?»:** la captura dice que se puede abrir otra vez; el servidor lo cierra con «Quedó bien». El texto dice que, si se daña de nuevo, se pide uno nuevo.
+- **B3, responder un cobro:** lleva la casilla «Entiendo lo que esto significa», que pide R28 aunque la captura no la muestra.
+- **B3, meses del descuento que todavía no están en la cuenta:** se calcula lo que queda con el arriendo de hoy, y se dice.
+- **B3, arreglos de antes de la etapa 4:** si no se sabe cuándo quedaron, no se pregunta «¿Quedó bien?».
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.
@@ -61,6 +71,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - `galeriaV6.test.tsx`, `inmuebleCrear.test.tsx`: suman las piezas nuevas y «Apartamento».
 - `ea1Cuenta.test.tsx`: la política de quien arrienda va en la petición del registro; antes se mandaba después de entrar. Sumé el caso de la política que cambió.
 - `unidadesPantallas.test.tsx`: la unidad libre tiene cuarta puerta, «historia».
+- `mantenimiento/presentacion.test.ts`: `nombreDeArreglo` recibe el arreglo (con su título), no solo el texto.
 - `ea1Decidir.test.tsx`: el paz y salvo completo manda `juegos_de_llaves`.
 
 ## Dudas para Jesús

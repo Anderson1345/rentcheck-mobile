@@ -2,19 +2,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 
 import { ErrorApi } from '@/api/cliente';
-import type { ContratoResumen } from '@/api/contratos';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { Caras } from '@/componentes/v6/Caras';
-import { caraDeContrato } from '@/componentes/v6/contratos/caraDeContrato';
+import { EscogerArriendo } from '@/componentes/v6/contratos/EscogerArriendo';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
-import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AnotarPago } from '@/componentes/v6/pagos/AnotarPago';
 import { Pantalla } from '@/componentes/v6/Pantalla';
-import { useContrato, useContratos, useEstadoCuenta } from '@/consultas/contratos';
-import { useInmueblesEnMemoria } from '@/consultas/inmuebles';
+import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 
 const TITULO = 'Anotar un pago';
 
@@ -40,63 +36,15 @@ export default function MePago() {
       />
     );
   }
-  return <Quien onVolver={volver} onElegir={setElegido} />;
-}
-
-/** Con quién puede haber un pago por anotar: lo que ya terminó también, por si quedó debiendo. */
-const ADMITE_PAGOS: Record<ContratoResumen['estado'], boolean> = {
-  ACTIVO: true,
-  PROXIMO_A_VENCER: true,
-  VENCIDO: true,
-  TERMINADO_ANTICIPADAMENTE: true,
-  PROGRAMADO: false,
-  CANCELADO: false,
-};
-
-function Quien({ onVolver, onElegir }: { onVolver: () => void; onElegir: (id: string) => void }) {
-  const contratos = useContratos();
-  // Las fotos, solo si ya se tienen: escoger una persona no las espera.
-  const casas = useInmueblesEnMemoria() ?? [];
-  const lista = (contratos.data ?? []).filter((c) => ADMITE_PAGOS[c.estado]);
-  const vigente = (c: ContratoResumen) => c.estado === 'ACTIVO' || c.estado === 'PROXIMO_A_VENCER';
-  const activos = lista.filter(vigente);
-  const terminados = lista.filter((c) => !vigente(c));
-  const caras = [...activos, ...terminados].map((c) => {
-    const cara = caraDeContrato(c, casas);
-    return {
-      ...cara,
-      ...(vigente(c)
-        ? {}
-        : { dato: 'Ya terminó', accessibilityLabel: `${cara.accessibilityLabel}, ya terminó` }),
-      onPress: () => onElegir(c.id),
-    };
-  });
   return (
-    <Pantalla
-      cabecera={
-        <CabeceraTitulo titulo="¿Quién te pagó?" bajada="Anotar un pago" onVolver={onVolver} />
-      }
-    >
-      {contratos.data === undefined ? (
-        contratos.isPending ? (
-          <Esqueleto filas={4} />
-        ) : (
-          <ErrorConReintento
-            que="tus contratos"
-            error={contratos.error}
-            onReintentar={() => void contratos.refetch()}
-          />
-        )
-      ) : lista.length === 0 ? (
-        <EstadoVacio
-          dibujo="contrato"
-          titulo="No hay arriendos"
-          detalle="Cuando tengas uno, aquí anotas lo que te paguen."
-        />
-      ) : (
-        <Caras testID="quien-pago" caras={caras} />
-      )}
-    </Pantalla>
+    <EscogerArriendo
+      testID="quien-pago"
+      titulo="¿Quién te pagó?"
+      bajada="Anotar un pago"
+      vacio="Cuando tengas uno, aquí anotas lo que te paguen."
+      onVolver={volver}
+      onElegir={setElegido}
+    />
   );
 }
 

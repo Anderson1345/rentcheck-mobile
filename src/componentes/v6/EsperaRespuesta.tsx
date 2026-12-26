@@ -1,5 +1,6 @@
 // Algo que propuso uno y tiene que responder el otro (R26): quien lo propuso solo ve que falta y puede retirarlo; la otra
 // persona, a dónde ir a responder. Nunca se ofrece aceptar lo propio.
+import { conMayuscula } from '../../pagos/presentacion';
 import { StyleSheet, View } from 'react-native';
 
 import { v6 } from '../../tema';
@@ -40,7 +41,7 @@ export function EsperaRespuesta({
     <View testID={testID} style={estilos.franja}>
       <AvisoV6
         dibujo={dibujo}
-        titulo={mio ? `Falta que ${otra} responda` : `${otra} espera tu respuesta`}
+        titulo={mio ? `Falta que ${otra} responda` : `${conMayuscula(otra)} espera tu respuesta`}
         texto={que}
       >
         {error ? <Aviso mensaje={error} /> : null}

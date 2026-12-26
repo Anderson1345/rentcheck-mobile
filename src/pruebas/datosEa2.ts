@@ -1,14 +1,30 @@
 // Lo de la etapa 4 como lo responde el servidor: la cuenta con acuerdo, otros cobros y descuentos. Hoy es HOY_PRUEBAS
 // (2 de octubre de 2026).
 import { ErrorApi } from '../api/cliente';
-import type { AcuerdoVigente, CuotaConEstado, EstadoCuenta, OtroCobro, PeriodoCuenta } from '../api/contratos';
+import type {
+  CobroArreglo,
+  DetalleArrendador,
+  DetalleInquilino,
+  SeguimientoArreglo,
+} from '../api/mantenimiento';
+import type {
+  AcuerdoVigente,
+  CuotaConEstado,
+  EstadoCuenta,
+  OtroCobro,
+  PeriodoCuenta,
+} from '../api/contratos';
 
 export const fallo = (codigo: string, detalles?: unknown, status = 409) =>
   new ErrorApi({ status, codigo, mensaje: codigo, detalles });
 
 const CANON = 130_000_000;
 
-export function mesEa2(mes: string, estado: PeriodoCuenta['estado'], extra: Partial<PeriodoCuenta> = {}): PeriodoCuenta {
+export function mesEa2(
+  mes: string,
+  estado: PeriodoCuenta['estado'],
+  extra: Partial<PeriodoCuenta> = {},
+): PeriodoCuenta {
   return {
     periodo: `${mes}-01T00:00:00.000Z`,
     fechaLimite: `${mes}-05T00:00:00.000Z`,
@@ -68,7 +84,11 @@ export const otroCobroEa2 = (extra: Partial<OtroCobro> = {}): OtroCobro => ({
 
 export const cuentaEa2 = (extra: Partial<EstadoCuenta> = {}): EstadoCuenta => ({
   estadoPago: 'pendiente',
-  periodos: [mesEa2('2026-08', 'PAGADO'), mesEa2('2026-09', 'PAGADO'), mesEa2('2026-10', 'PENDIENTE')],
+  periodos: [
+    mesEa2('2026-08', 'PAGADO'),
+    mesEa2('2026-09', 'PAGADO'),
+    mesEa2('2026-10', 'PENDIENTE'),
+  ],
   saldo_anterior: null,
   otros_cobros: [],
   descuentos_por_venir: [],
@@ -76,3 +96,80 @@ export const cuentaEa2 = (extra: Partial<EstadoCuenta> = {}): EstadoCuenta => ({
   saldo_a_favor_centavos: 0,
   ...extra,
 });
+
+// ---- Arreglos ----
+
+export const seguimientoEa2 = (
+  id: string,
+  tipo: SeguimientoArreglo['tipo'],
+  extra: Partial<SeguimientoArreglo> = {},
+): SeguimientoArreglo => ({
+  id,
+  autor: 'ARRENDADOR',
+  tipo,
+  texto: null,
+  archivo_url: tipo === 'NOTA' ? null : `https://b.test/${id}.jpg?token=VIEJO`,
+  archivo_tipo: tipo === 'NOTA' ? null : 'IMAGEN',
+  creado_en: '2026-09-28T15:00:00.000Z',
+  ...extra,
+});
+
+export const cobroEa2 = (extra: Partial<CobroArreglo> = {}): CobroArreglo => ({
+  id: 'k1',
+  sentido: 'LO_PAGA_EL_INQUILINO',
+  valor_centavos: 9_000_000,
+  motivo: 'El tubo se rompió al colgar el mueble.',
+  estado: 'PROPUESTO',
+  propuesto_por: 'ARRENDADOR',
+  creado_en: '2026-10-01T15:00:00.000Z',
+  cerrado_en: null,
+  costo_centavos: 18_000_000,
+  pagado_centavos: 0,
+  pendiente_centavos: 0,
+  descuentos: [],
+  quitar_pedido_por: null,
+  ...extra,
+});
+
+const arregloComun = {
+  id: 's1',
+  arrendador_id: 'a1',
+  unidad_id: 'u1',
+  inquilino_id: 'q1',
+  descripcion: 'Hay humedad en la pared del cuarto.',
+  urgencia: 'MEDIO',
+  estado: 'EN_PROCESO',
+  creado_en: '2026-09-26T15:00:00.000Z',
+  actualizado_en: '2026-09-28T15:00:00.000Z',
+  resuelta_en: null,
+  adjunto_url: null,
+  adjunto_tipo: null,
+  titulo: 'Humedad en la habitación',
+  contrato_id: 'c1',
+  pedida_por: 'INQUILINO',
+  anotada_por: 'INQUILINO',
+  pedida_el: null,
+  visita_en: null,
+  visita_franja: null,
+  respuesta_inquilino: null,
+  respondida_en: null,
+  veces_reabierta: 0,
+  dias_que_tomo: null,
+  seguimientos: [],
+  cobros: [],
+  base_legal: [],
+} satisfies Partial<DetalleInquilino>;
+
+export const arregloInquilinoEa2 = (extra: Partial<DetalleInquilino> = {}) =>
+  ({ ...arregloComun, ...extra }) as DetalleInquilino;
+
+export const arregloEa2 = (extra: Partial<DetalleArrendador> = {}) =>
+  ({
+    ...arregloComun,
+    costo_centavos: null,
+    lo_arreglo_nombre: null,
+    lo_arreglo_telefono: null,
+    unidad: { id: 'u1', nombre: 'Apto 202', inmueble: { id: 'i1', direccion: 'Calle 45 # 12-30' } },
+    inquilino: { id: 'q1', nombre: 'Julián Herrera', telefono: '3001234567' },
+    ...extra,
+  }) as DetalleArrendador;

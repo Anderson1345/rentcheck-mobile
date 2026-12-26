@@ -20,7 +20,7 @@ import { ErrorConReintento } from '../ErrorConReintento';
 import { Enlace } from '../Acciones';
 import { CabeceraMomento } from '../Cabeceras';
 import { type ClaseVentana, Fachada, LeyendaVentanas } from '../Escena';
-import { TiraSaldo } from '../existente/SaldoDeAntes';
+import { EnlaceOtrosCobros, TirasAparte } from '../acuerdos/TirasAparte';
 import { comoSeVe, ventanasDeMeses } from '../pagos/meses';
 import { comoVaElAcuerdo } from '../../../pagos/cuenta';
 import { Grupo, Pantalla } from '../Pantalla';
@@ -138,7 +138,7 @@ function Meses(props: Props) {
     );
   }
 
-  const { periodos, saldo_anterior: saldo } = cuenta.data;
+  const { periodos } = cuenta.data;
   const titular = titularDeMisPagos({
     estadoContrato: contrato.estado,
     fechaInicio: contrato.fecha_inicio,
@@ -151,12 +151,7 @@ function Meses(props: Props) {
   );
   const alFinal = (
     <>
-      <TiraSaldo
-        saldo={saldo}
-        onPress={() =>
-          router.push({ pathname: '/mi-contrato/[id]/saldo', params: { id } } as unknown as Href)
-        }
-      />
+      <TirasAparte rol="inquilino" contratoId={id} cuenta={cuenta.data} />
       <Enlace
         testID="todo-lo-enviado"
         titulo="Ver los comprobantes que enviaste"
@@ -164,6 +159,7 @@ function Meses(props: Props) {
           router.push({ pathname: '/enviados', params: { contratoId: id } } as unknown as Href)
         }
       />
+      <EnlaceOtrosCobros rol="inquilino" contratoId={id} cuenta={cuenta.data} />
     </>
   );
   if (periodos.length === 0) {

@@ -152,6 +152,15 @@ export default function MantenimientoArrendador() {
 
       <GrupoDeArreglos testID="sin-empezar" titulo="Sin empezar" arreglos={sinEmpezar} onAbrir={abrir} renovar={renovar} />
       <GrupoDeArreglos testID="en-arreglo" titulo="En camino" arreglos={enCamino} onAbrir={abrir} renovar={renovar} />
+      {lista !== undefined ? (
+        <Boton
+          testID="anotar-arreglo"
+          variante="secundario"
+          icono="mas"
+          titulo="Anotar un arreglo"
+          onPress={() => router.push('/mantenimiento/nuevo' as Href)}
+        />
+      ) : null}
       {lista !== undefined && (abiertos > 1 || conFiltros) ? (
         <Enlace titulo="Filtrar por urgencia o unidad" onPress={() => setVerFiltros(true)} />
       ) : null}

@@ -47,7 +47,10 @@ export type CobroArreglo = components['schemas']['CobroArregloDto'];
 export type FranjaVisita = components['schemas']['FranjaVisita'];
 export type RespuestaDeLaParte = components['schemas']['RespuestaDeLaParte'];
 export type VistaPreviaDescuento = components['schemas']['VistaPreviaDescuentoDto'];
-export type CuerpoAnotarArreglo = components['schemas']['AnotarArregloDto'];
+type Anotar = components['schemas']['AnotarArregloDto'];
+/** Con valor por defecto en el servidor: se mandan solo si la persona los vio. */
+export type CuerpoAnotarArreglo = Omit<Anotar, 'urgencia' | 'pedida_por'> &
+  Partial<Pick<Anotar, 'urgencia' | 'pedida_por'>>;
 export type CuerpoCambiarArreglo = components['schemas']['CambiarArregloDto'];
 
 /** Lo que solo trae el detalle. Con un servidor anterior no viene: la pantalla se queda en lo de siempre. */

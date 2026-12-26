@@ -5,6 +5,7 @@ import type { SolicitudInquilino } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoEmergencia } from '@/componentes/v6/AvisoEmergencia';
+import { faltaSuRespuesta } from '@/mantenimiento/detalle';
 import { tituloDeArreglo } from '@/mantenimiento/presentacion';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -70,7 +71,10 @@ function Arreglos({
   const motivoSinCrear = textoSinCrear(contrato.estado);
   const datos = consulta.data;
   const abiertos = filtrarSegmento(datos ?? [], 'abiertas');
-  const terminados = filtrarSegmento(datos ?? [], 'resueltas');
+  const resueltos = filtrarSegmento(datos ?? [], 'resueltas');
+  const vigente = contrato.estado === 'ACTIVO';
+  const porDecir = vigente ? resueltos.filter(faltaSuRespuesta) : [];
+  const terminados = resueltos.filter((s) => !porDecir.includes(s));
 
   const fila = (s: SolicitudInquilino) => (
     <FilaPedido
@@ -117,6 +121,12 @@ function Arreglos({
         </Cuerpo>
       ) : (
         <>
+          {porDecir.length > 0 ? (
+            <Grupo testID="arreglos-por-decir">
+              <Seccion>¿Quedó bien?</Seccion>
+              {porDecir.map(fila)}
+            </Grupo>
+          ) : null}
           {abiertos.length > 0 ? (
             <Grupo testID="arreglos-abiertos">
               <Seccion>Abiertos</Seccion>

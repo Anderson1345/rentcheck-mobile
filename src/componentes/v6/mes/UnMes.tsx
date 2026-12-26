@@ -6,13 +6,14 @@ import { useState } from 'react';
 import { ErrorApi } from '../../../api/cliente';
 import { esCodigo } from '../../../api/errores';
 import { rutaCierrePdf } from '../../../api/historia';
+import type { PeriodoCuenta } from '../../../api/contratos';
 import type { AlDia, ServicioAlDia } from '../../../api/servicios';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useCierre } from '../../../consultas/historia';
 import { useAlDia } from '../../../consultas/servicios';
 import { arreglosDelCierre, desacuerdosDelCierre, esCierre } from '../../../historia/textos';
 import { mesYAnio, nombreDelMes } from '../../../panel/presentacion';
-import { estaEnAcuerdo } from '../../../pagos/cuenta';
+import { aPagarDe, estaEnAcuerdo } from '../../../pagos/cuenta';
 import { conMayuscula } from '../../../pagos/presentacion';
 import {
   aspectoAlDia,
@@ -29,6 +30,7 @@ import { Enlace } from '../Acciones';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento, CabeceraTitulo } from '../Cabeceras';
+import { CuentaPorMeses, type RenglonDeMes } from '../CuentaPorMeses';
 import { DescargarPdf } from '../DescargarPdf';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
@@ -71,6 +73,18 @@ function DeQuienArrienda({ arriendo, mes }: Props) {
 function DeQuienVive({ arriendo, mes }: Props) {
   return <Mes arriendo={arriendo} mes={mes} delArriendo={useArriendoDeQuienVive(arriendo, mes)} />;
 }
+
+/** El arriendo, lo que se descuenta por un arreglo y lo que queda por pagar: los tres del servidor. */
+const cuentaConDescuento = (p: PeriodoCuenta, rol: Arriendo['rol']): RenglonDeMes[] => [
+  { clave: 'canon', mes: 'Arriendo', valor: centavosAPesosTexto(p.canonVigenteCentavos) },
+  {
+    clave: 'descuento',
+    mes: 'Descuento',
+    cambio: `Por un arreglo que ${rol === 'inquilino' ? 'pagaste' : 'ya pagó'}`,
+    valor: `– ${centavosAPesosTexto(p.descuentoCentavos ?? 0)}`,
+  },
+  { clave: 'a-pagar', mes: 'A pagar', valor: centavosAPesosTexto(aPagarDe(p)) },
+];
 
 /** «Diciembre», o «Diciembre de 2025» si es de otro año. */
 const nombreConAnio = (mes: string, hoy: string) =>
@@ -157,6 +171,9 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
   });
   const ultimoPago = cierre?.pagos.filter((p) => p.estado === 'APROBADO').at(-1)?.fecha;
   const { recibos, porRevisar, noCoincide } = delArriendo;
+  // Con un descuento, lo que toca pagar no es el canon (R27).
+  const toca =
+    periodo && canon.valor_centavos !== null ? aPagarDe(periodo) : canon.valor_centavos;
   const unico = recibos.length === 1 ? recibos[0].abrir : undefined;
   const abrirArriendo = noCoincide
     ? () => delArriendo.abrirPago(noCoincide.id)
@@ -219,12 +236,13 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
           testID="puerta-ARRIENDO"
           dibujo="billetes"
           titulo="Arriendo"
-          valor={
-            canon.valor_centavos === null ? undefined : centavosAPesosTexto(canon.valor_centavos)
-          }
+          valor={toca === null ? undefined : centavosAPesosTexto(toca)}
           {...comoVaElArriendo(canon, delArriendo, { rol, pagadoEl: ultimoPago })}
           onPress={abrirArriendo}
         />
+        {periodo && (periodo.descuentoCentavos ?? 0) > 0 ? (
+          <CuentaPorMeses testID="mes-con-descuento" renglones={cuentaConDescuento(periodo, rol)} />
+        ) : null}
         {/* Con varios abonos, un recibo por cada uno. */}
         {recibos.length > 1 || (recibos.length === 1 && abrirArriendo !== unico)
           ? recibos.map((r) => (
