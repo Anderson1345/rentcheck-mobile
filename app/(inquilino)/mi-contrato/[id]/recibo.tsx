@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
-import { mensajeDeError } from '@/api/errores';
+import { esCodigo, mensajeDeError } from '@/api/errores';
 import { obtenerReciboInquilino, rutaMiReciboAnulado } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
@@ -174,7 +174,12 @@ export default function ReciboInquilino() {
             tituloCargando="Descargando…"
             onPress={() =>
               void descarga.descargar(
-                () => obtenerReciboInquilino(id, pagoId),
+                () =>
+                  obtenerReciboInquilino(id, pagoId).catch((falla: unknown) => {
+                    // Lo anularon con el recibo abierto: se vuelve a leer y la pantalla dice que ya no vale.
+                    if (esCodigo(falla, 'PAGO_NO_APROBADO')) void misPagos.refetch();
+                    throw falla;
+                  }),
                 (fresco) => nombreArchivoRecibo(fresco.etiqueta),
                 'Compartir recibo',
               )

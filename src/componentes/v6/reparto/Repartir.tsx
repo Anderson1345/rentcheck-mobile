@@ -20,6 +20,7 @@ import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
+import { EstadoVacio } from '../EstadoVacio';
 import { AvisoV6 } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
@@ -142,6 +143,18 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
     });
   }
 
+  if (factura.anulada_en) {
+    return (
+      <Pantalla cabecera={<CabeceraTitulo titulo="El recibo" onVolver={onVolver} />}>
+        <EstadoVacio
+          dibujo="recibosolo"
+          titulo="Este recibo está anulado"
+          detalle="Ya no se reparte."
+          accion={{ titulo: 'Volver', onPress: onVolver }}
+        />
+      </Pantalla>
+    );
+  }
   return (
     <Pantalla
       testID="repartir-recibo"

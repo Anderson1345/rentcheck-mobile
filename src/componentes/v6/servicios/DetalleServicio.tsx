@@ -1,5 +1,5 @@
 // Un servicio en un mes: sus recibos y lo que puede hacer quien mira.
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import {
@@ -62,8 +62,20 @@ export function DetalleServicio({ arriendo }: { arriendo: Arriendo }) {
             titulo={`Falta decir quién paga ${texto.con}`}
             detalle={
               rol === 'arrendador'
-                ? 'Se dice en «Cambiar», arriba en Todo al día.'
+                ? 'Se dice una vez y vale para todos los meses.'
                 : `Lo dice ${otra}.`
+            }
+            accion={
+              arriendo.inmuebleId === null
+                ? undefined
+                : {
+                    titulo: 'Decir quién paga',
+                    onPress: () =>
+                      router.push({
+                        pathname: '/inmueble/[id]/unidad/[unidadId]/quien-paga',
+                        params: { id: arriendo.inmuebleId, unidadId: arriendo.unidadId, servicio },
+                      } as unknown as Href),
+                  }
             }
           />
         ) : consulta.isPending ? (

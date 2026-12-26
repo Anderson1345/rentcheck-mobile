@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
-import { mensajeDeError } from '@/api/errores';
+import { esCodigo, mensajeDeError } from '@/api/errores';
 import { obtenerRecibo, rutaReciboAnulado } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
 import {
@@ -121,7 +121,7 @@ export default function ReciboDelPago() {
         </View>
       }
       pie={
-        recibo ? (
+        recibo && !anulado ? (
           <>
             <Boton
               titulo="Enviar o descargar"
@@ -130,7 +130,12 @@ export default function ReciboDelPago() {
               tituloCargando="Descargando…"
               onPress={() =>
                 void descarga.descargar(
-                  () => obtenerRecibo(id),
+                  () =>
+                    obtenerRecibo(id).catch((falla: unknown) => {
+                      // Se anuló con el recibo abierto: se vuelve a leer y la pantalla dice que ya no vale.
+                      if (esCodigo(falla, 'PAGO_NO_APROBADO')) void refrescarPago();
+                      throw falla;
+                    }),
                   (fresco) => nombreArchivoRecibo(fresco.etiqueta),
                   'Compartir recibo',
                 )
@@ -219,7 +224,7 @@ export default function ReciboDelPago() {
           <Enlace titulo="Reintentar" onPress={() => void refetch()} />
         </View>
       ) : null}
-      {descarga.mensaje ? <Aviso mensaje={descarga.mensaje} /> : null}
+      {descarga.mensaje && !anulado ? <Aviso mensaje={descarga.mensaje} /> : null}
       {aviso ? <Aviso tono={aviso.tono} mensaje={aviso.texto} /> : null}
       {recibo ? (
         <View style={estilos.acciones}>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { ContratoDetalle } from '../../../api/contratos';
+import { esCodigo, mensajeDeErrorEnvio } from '../../../api/errores';
 import { corregirSaldoAnterior } from '../../../api/existente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { cuentasDesde, type DesdeCuando, opcionesDesde } from '../../../existente/reglas';
@@ -22,10 +23,13 @@ export function CorregirSaldo({
   contrato,
   saldoCentavos,
   onListo,
+  onYaNoSePuede,
 }: {
   contrato: ContratoDetalle;
   saldoCentavos: number | null;
   onListo: () => void;
+  /** Entró la otra persona, o hubo un pago, mientras se corregía. */
+  onYaNoSePuede: (porque: string) => void;
 }) {
   const envio = useEnvio('arrendador');
   const [hoy] = useState(() => hoyBogota());
@@ -49,7 +53,13 @@ export function CorregirSaldo({
           saldo_anterior_centavos: debe && monto ? monto : 0,
           ...(desde === ACTUAL ? {} : { cuentas_desde: dia(desde) }),
         }),
-      { alExito: onListo },
+      {
+        alExito: onListo,
+        atender: (falla) => {
+          if (esCodigo(falla, 'SALDO_NO_EDITABLE')) onYaNoSePuede(mensajeDeErrorEnvio(falla));
+          return false;
+        },
+      },
     );
   }
 

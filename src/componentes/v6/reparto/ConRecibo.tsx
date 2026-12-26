@@ -2,13 +2,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
-import { ErrorApi } from '../../../api/cliente';
 import type { ContratoResumen } from '../../../api/contratos';
-import { esRutaDesconocida } from '../../../api/errores';
 import type { Reparto } from '../../../api/reparto';
 import type { FacturaServicio } from '../../../api/servicios';
 import { useContratos } from '../../../consultas/contratos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
+import { useNoHay } from '../../../consultas/noHay';
 import { useReparto } from '../../../consultas/reparto';
 import { useFacturasDeInmueble } from '../../../consultas/servicios';
 import { useVolver } from '../../navegacion/useVolver';
@@ -51,10 +50,7 @@ export function ConRecibo({
   const reparto = useReparto(id);
   const contratos = useContratos();
   // Un 404 manda sobre lo guardado: ya no hay reparto o nunca lo hubo.
-  const sinReparto =
-    reparto.error instanceof ErrorApi &&
-    reparto.error.status === 404 &&
-    !esRutaDesconocida(reparto.error);
+  const sinReparto = useNoHay(reparto);
   // Ya repartido trae su factura: la lista solo hace falta si no.
   const lista = useFacturasDeInmueble(inmuebleId, mes, sinReparto);
   useRefrescarAlEnfocar(reparto);
@@ -74,7 +70,7 @@ export function ConRecibo({
       <>{children({ params, factura, reparto: actual, contratos: contratos.data, refrescar }, volver)}</>
     );
   }
-  const buscando = reparto.isPending || (sinReparto && inmuebleId !== '' && lista.isPending);
+  const buscando = (reparto.isPending && !sinReparto) || (sinReparto && inmuebleId !== '' && lista.isPending);
   return (
     <Pantalla cabecera={<CabeceraTitulo titulo="El recibo" onVolver={volver} />}>
       {buscando ? (
