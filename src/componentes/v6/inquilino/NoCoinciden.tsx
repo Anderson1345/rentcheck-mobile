@@ -141,7 +141,7 @@ export function NoCoinciden({
           rol="inquilino"
           otra={otra}
           cuando={cuandoDeCadaQuien(pago, desacuerdo)}
-          mientrasTanto={`${mientrasTanto(pago, desacuerdo.tipo)} RentCheck guarda las dos versiones y no decide quién tiene la razón.`}
+          mientrasTanto={mientrasTanto(pago, desacuerdo.tipo)}
           acciones={
             ceder
               ? [

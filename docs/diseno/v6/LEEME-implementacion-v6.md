@@ -1,5 +1,7 @@
 # RentCheck v6 — guía de implementación en la app
 
+> **El aspecto y el orden vigentes están en `docs/diseno/ea1c/`** (EA1-C, 25/12/2026). Lo de aquí sirve donde ese paquete no diga otra cosa.
+>
 > Aprobada por Jesús el 23/12/2026. En **aspecto y estructura** reemplaza a `docs/diseno/v5/LEEME-implementacion-v5.md`.
 > **Las reglas de negocio no cambian.** Si la maqueta contradice lo que hace hoy el código, gana el código: se conserva el comportamiento y se anota en el reporte.
 

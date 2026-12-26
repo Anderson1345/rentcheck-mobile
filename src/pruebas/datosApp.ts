@@ -57,7 +57,7 @@ const persona = {
   requiere_aceptar_politica: false,
 };
 
-const RUTAS: Record<string, unknown> = {
+export const RUTAS_DE_EJEMPLO: Record<string, unknown> = {
   ...comunes,
   'GET /alertas/conteo': { no_leidas: 0 },
   'GET /arrendadores/perfil': { id: 'arrendador', ...persona, foto_cedula_nit_url: null },
@@ -174,5 +174,5 @@ const RUTAS: Record<string, unknown> = {
 };
 
 export function llenar(borde: typeof Borde): void {
-  for (const [ruta, respuesta] of Object.entries(RUTAS)) borde.cuando(ruta, respuesta);
+  for (const [ruta, respuesta] of Object.entries(RUTAS_DE_EJEMPLO)) borde.cuando(ruta, respuesta);
 }

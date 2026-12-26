@@ -104,7 +104,7 @@ export function SaldoDeAntes({
           rol={rol}
           otra={otra}
           cuando={{ INQUILINO: cuandoFue(desacuerdo.abierto_en) }}
-          mientrasTanto="El saldo sigue como está mientras lo aclaran. RentCheck guarda las dos versiones y no decide quién tiene la razón."
+          mientrasTanto="El saldo sigue como está mientras lo aclaran."
           acciones={acciones}
           onAgregar={(texto, foto) => agregarVersionSaldo(rol, contratoId, texto, foto)}
         />

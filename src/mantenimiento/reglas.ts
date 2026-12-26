@@ -34,13 +34,6 @@ export const OPCIONES_URGENCIA: readonly {
   },
 ];
 
-/** Una frase por estado, desde el punto de vista del inquilino (solo el arrendador cambia el estado). */
-export const FRASE_ESTADO: Record<EstadoSolicitud, string> = {
-  PENDIENTE: 'El arrendador aún no la ha atendido',
-  EN_PROCESO: 'El arrendador la está atendiendo',
-  RESUELTO: 'El arrendador la marcó como resuelta',
-};
-
 export type SegmentoSolicitudes = 'abiertas' | 'resueltas';
 
 export function segmentoDeEstado(estado: EstadoSolicitud): SegmentoSolicitudes {

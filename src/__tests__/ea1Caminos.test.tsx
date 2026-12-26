@@ -27,8 +27,7 @@ import type { CierreMes } from '../api/historia';
 import type { PagoRespuesta } from '../api/pagos';
 import type { MiParte as Parte, Reparto } from '../api/reparto';
 import { colaDeTareas } from '../inicio/cola';
-import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
-import { crearToken } from '../pruebas/crearToken';
+import { caminos, type Rutas } from '../pruebas/caminos';
 import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { cuentaDelMes, desacuerdoEjemplo, pagoEjemplo } from '../pruebas/datosPagos';
 import { panelEjemplo } from '../pruebas/datosPanel';
@@ -42,10 +41,9 @@ import {
 } from '../pruebas/datosReparto';
 import { alDiaEjemplo, contratoDeServicios, servicioEjemplo } from '../pruebas/datosServicios';
 import { navegacion } from '../pruebas/navegacion';
-import { escribirEn, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { escribirEn, pulsar, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
-import type { DatosSesion } from '../sesion/tipos';
 
 const mockLlavero = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
@@ -68,14 +66,7 @@ jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimient
 // Caminos largos: con el PC ocupado, el primero pasa de los 5 s de siempre y arrastra a los demás.
 jest.setTimeout(30_000);
 
-type Rol = 'arrendador' | 'inquilino';
-const sesionDe = (rol: Rol): DatosSesion => ({
-  token: crearToken({ id: rol, exp: 4_102_444_800 }),
-  rol,
-  usuario: { id: rol, nombre: 'Quien Mira', correo: 'mira@ejemplo.com' },
-});
-
-const PANTALLAS: Record<string, [Rol, React.ComponentType]> = {
+const PANTALLAS: Rutas = {
   '/contrato/existente': ['arrendador', Existente],
   '/contrato/[id]': ['arrendador', Contrato],
   '/contrato/[id]/estado-cuenta': ['arrendador', PagosDelContrato],
@@ -97,51 +88,12 @@ const PANTALLAS: Record<string, [Rol, React.ComponentType]> = {
   '/mi-contrato/[id]/reclamar': ['inquilino', Reclamar],
 };
 
-const espera = (ms = 10) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-let abierta: ReactTestRenderer | null = null;
-
-/** Abre una ruta como lo haría el teléfono: cierra la que estaba y monta la que corresponde, con sus parámetros. */
-async function abrir(ruta: unknown): Promise<ReactTestRenderer> {
-  const { pathname, params = {} } =
-    typeof ruta === 'string' ? { pathname: ruta } : (ruta as { pathname: string; params?: object });
-  const pantalla = PANTALLAS[pathname];
-  if (!pantalla) throw new Error(`Ningún paso abre ${pathname}`);
-  const anterior = abierta;
-  if (anterior) await act(async () => anterior.unmount());
-  navegacion.reiniciar(params as Record<string, string>);
-  const [rol, Pantalla] = pantalla;
-  const { raiz } = await renderizarPantalla(
-    rol === 'inquilino' ? (
-      <ContratoSeleccionadoProvider>
-        <Pantalla />
-      </ContratoSeleccionadoProvider>
-    ) : (
-      <Pantalla />
-    ),
-    sesionDe(rol),
-  );
-  await espera();
-  abierta = raiz;
-  return raiz;
-}
+const { abrir, seguir, nodo, tocar, textos, cerrar, espera } = caminos(PANTALLAS);
 /** Un aviso de antes abre el cierre, y el cierre lleva a su mes. */
 async function abrirCierre(pathname: string, params: object) {
   const [vista] = textosDe(await abrir({ pathname, params }));
   return abrir(JSON.parse(vista.replace('redirige:', '')));
 }
-/** Sigue a donde llevó el último toque. */
-const seguir = () =>
-  abrir((navegacion.push.mock.lastCall ?? navegacion.replace.mock.lastCall)?.[0]);
-
-const nodo = (raiz: ReactTestRenderer, testID: string, prop: string) =>
-  raiz.root.findAll((n) => n.props.testID === testID && typeof n.props[prop] === 'function')[0];
-const tocar = async (raiz: ReactTestRenderer, testID: string) => {
-  const boton = nodo(raiz, testID, 'onPress') ?? nodo(raiz, testID, 'onElegir');
-  if (!boton) throw new Error(`No está «${testID}» en: ${textos(raiz)}`);
-  await act(async () => (boton.props.onPress ?? boton.props.onElegir)());
-  await espera();
-};
-const textos = (raiz: ReactTestRenderer) => textosDe(raiz).join(' | ');
 
 beforeEach(() => {
   fijarReloj();
@@ -150,9 +102,7 @@ beforeEach(() => {
   navegacion.reiniciar({});
 });
 afterEach(async () => {
-  const anterior = abierta;
-  abierta = null;
-  if (anterior) await act(async () => anterior.unmount());
+  await cerrar();
   restaurarReloj();
 });
 

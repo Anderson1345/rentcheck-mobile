@@ -49,7 +49,6 @@ export const DIBUJOS = {
   medalla: require('../../../assets/v6/medalla.webp'),
   monedas: require('../../../assets/v6/monedas.webp'),
   parqueadero: require('../../../assets/v6/parqueadero.webp'),
-  pluma_sola: require('../../../assets/v6/pluma_sola.webp'),
   portal: require('../../../assets/v6/portal.webp'),
   puerta: require('../../../assets/v6/puerta.webp'),
   recibo: require('../../../assets/v6/recibo.webp'),

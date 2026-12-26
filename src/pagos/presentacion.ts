@@ -5,31 +5,9 @@
 import type { PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta, PeriodoCuentaPago } from '../api/pagos';
 import { centavosAPesosTexto } from '../utilidades/dinero';
-import { diaDeNegocio, type FechaNegocio, formatearFechaLarga } from '../utilidades/fechas';
-import { diaDePeriodo } from './reglas';
+import { formatearFechaLarga } from '../utilidades/fechas';
 
 // ---- Nombres y fechas ----
-
-const MESES_CORTOS = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-];
-
-/** "2026-12-04T15:00:00Z" → "4 dic" (el día de Bogotá). */
-export function diaMesCorto(fecha: FechaNegocio): string {
-  const [, mes, dia] = diaDeNegocio(fecha).split('-');
-  return `${Number(dia)} ${MESES_CORTOS[Number(mes) - 1]}`;
-}
 
 /** "2026-12-01T00:00:00.000Z" → "diciembre". */
 export function mesDelPeriodo(periodo: string): string {
@@ -246,20 +224,3 @@ export const textoDebe = (meses: number) => `Debe ${meses} ${meses === 1 ? 'mes'
 
 /** "2026-12-01" → "dic". */
 export const mesCorto = (periodo: string) => mesDelPeriodo(periodo).slice(0, 3);
-
-/** Los pagos por revisar (PENDIENTE) de un contrato y período. */
-export function pagosPorRevisarDelPeriodo(
-  pagos: readonly PagoRespuesta[],
-  contratoId: string,
-  periodo: string,
-): PagoRespuesta[] {
-  const dia = diaDePeriodo(periodo);
-  return pagos.filter(
-    (p) =>
-      p.estado === 'PENDIENTE' &&
-      p.contrato_id === contratoId &&
-      // Un abono al saldo de antes trae un período, pero no es de ningún mes.
-      p.concepto !== 'SALDO_ANTERIOR' &&
-      diaDePeriodo(p.periodo) === dia,
-  );
-}

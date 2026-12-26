@@ -13,7 +13,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 | C6 | Contratos y papeles | Hecha | `ea1c-c6` |
 | C7 | Arreglos, servicios, Cuenta y lo demás | Hecha | `ea1c-c7` |
 | C8 | Que cualquiera la pueda usar | Hecha | `ea1c-c8` |
-| C9 | Cierre e inventario | Pendiente | `ea1c-c9` |
+| C9 | Cierre e inventario | Hecha | `ea1c-c9` |
 
 ## Línea base (6e69ea2, 25/12/2026)
 
@@ -85,6 +85,8 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C8 · Con «reducir movimiento» también se quitan el paso entre pantallas, el visor de fotos y la entrada de la portada.
 - C8 · Medido en 294 vistas de 133 rutas a 360 dp, con letra 1 y 1,6: ningún toque menor de 48 dp, ningún botón sin nombre y nada
   cortado. En un recibo con letra 1,6 la cifra se achica un 8 % para caber en un renglón.
+- C9 · Se quitó solo lo que EA1-C dejó sin uso: la figura `pluma_sola`, cuatro íconos y cinco textos o cálculos que ninguna pantalla
+  mostraba. Lo que ya sobraba antes de EA1-C en otros módulos no se tocó, salvo `FRASE_ESTADO`.
 - Duda · En «¿Qué vas a agregar?» no hay una opción para quien tiene un solo apartamento.
 
 ## Pruebas que cambiaron
@@ -116,3 +118,6 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
   peticiones. Nuevas: `ea1cQuienVe`, `nombreDeArreglo` y `quien-ve` en `ea1Pantallas`.
 - C8 · `letraGrande`: el botón doble se apila en vez de subir el ícono. `acceso`, `accesoRediseno`, `activacion` y `recuperacion`: solo
   se agregó `useFocusEffect` a su navegación simulada. Nuevas: `escrito` («Volver» no pierde lo escrito) y `contraste` (4,5 a 1).
+- C9 · Nueva: `ea1cCaminos`, los seis caminos de punta a punta del encargo. `ea1Caminos` comprueba lo mismo; su armazón pasó a
+  `src/pruebas/caminos.tsx` para usarlo en las dos. De `miPanel`, `presentacion` (pagos) y `mantenimiento` salieron las pruebas de cuatro
+  textos que ya no existen: el plazo y la fecha límite se prueban en la escena de Inicio.

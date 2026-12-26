@@ -6,7 +6,6 @@ import {
   avisoDeValor,
   compararReportadoEsperado,
   deudaDelContrato,
-  diaMesCorto,
   enumerar,
   fraseTrasRechazo,
   inicialDeMes,
@@ -118,12 +117,6 @@ describe('ventanas y meses', () => {
 });
 
 describe('fechas y nombres', () => {
-  it('diaMesCorto: «4 dic», con el día de Bogotá', () => {
-    expect(diaMesCorto('2026-12-04T15:00:00.000Z')).toBe('4 dic');
-    expect(diaMesCorto('2026-12-05T02:00:00.000Z')).toBe('4 dic'); // 21:00 del 4 en Bogotá
-    expect(diaMesCorto('2026-03-01')).toBe('1 mar');
-  });
-
   it('primerNombre', () => {
     expect(primerNombre('Natalia Quintero')).toBe('Natalia');
     expect(primerNombre('  Camilo ')).toBe('Camilo');

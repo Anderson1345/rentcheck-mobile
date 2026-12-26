@@ -26,6 +26,13 @@ Expo (SDK estable actual) + TypeScript estricto + Expo Router + TanStack Query +
 - De un recibo que se reparte, quien vive ahí ve de los demás solo «Otra unidad» y su peso.
 - Lo que un servidor viejo no manda es opcional y no tumba la pantalla; una ruta que no conoce dice MENSAJE_AUN_NO_DISPONIBLE.
 - Volver usa `useVolver(respaldo)`: se puede llegar por un aviso, sin pantalla anterior. Una pantalla nueva entra en src/__tests__/ea1Pantallas.test.tsx.
+- Aspecto y orden vigentes: docs/diseno/ea1c/. Se cambia la pieza de src/componentes/v6, no cada pantalla, y no se crean variantes.
+- Una sola cosa grande por pantalla y un solo botón negro. Máximo cuatro puertas por sección, siempre en el mismo orden; la que no aplica no sale. Lo de menos uso va al final, en texto subrayado. La única excepción son las seis de «¿Qué quieres hacer?».
+- Un segundo renglón solo dice algo que falta, un valor o una fecha.
+- Lo que la app ya sabe sale respondido con «Cambiar» (`RespuestaPuesta`); nunca se manda una respuesta que la persona no vio.
+- Una función vive en un solo lugar. Si es una acción, entra también en src/busqueda/acciones.ts: la búsqueda la encuentra sin internet.
+- Cifras de plata solo al cobrar, al pagar, dentro de un mes y en «Lo que has recibido». La única flecha es la de «Volver».
+- Lo escrito no se pierde al salir: `Pantalla` y `HojaInferior` preguntan (src/componentes/v6/escrito.tsx). La pantalla que guarda sola usa `conBorrador`.
 - Pantallas de un rol solo dentro de su grupo de rutas: (arrendador) o (inquilino).
 - Textos de interfaz en español de Colombia.
 - Las pruebas no pueden depender de la fecha de hoy: usa un reloj simulado o calcula lo esperado de forma independiente; nunca una cadena de fecha fija contra un valor relativo a hoy.

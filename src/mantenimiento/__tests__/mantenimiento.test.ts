@@ -27,7 +27,6 @@ import {
 } from '../../utilidades/adjuntoSolicitud';
 import { BorradorIdempotente } from '../../utilidades/borradorIdempotente';
 import {
-  FRASE_ESTADO,
   filtrarSegmento,
   MAXIMO_DESCRIPCION,
   OPCIONES_URGENCIA,
@@ -335,14 +334,6 @@ describe('reglas de la solicitud', () => {
     expect(OPCIONES_URGENCIA.map((o) => o.etiqueta)).toEqual(['Baja', 'Media', 'Alta']);
     for (const o of OPCIONES_URGENCIA) expect(o.ayuda.length).toBeGreaterThan(5);
     expect(URGENCIA_POR_DEFECTO).toBe('MEDIO');
-  });
-
-  it('una frase por estado', () => {
-    expect(FRASE_ESTADO).toEqual({
-      PENDIENTE: 'El arrendador aún no la ha atendido',
-      EN_PROCESO: 'El arrendador la está atendiendo',
-      RESUELTO: 'El arrendador la marcó como resuelta',
-    });
   });
 
   it('segmentos: abiertas (pendiente y en proceso) y resueltas', () => {
