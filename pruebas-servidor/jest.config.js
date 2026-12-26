@@ -13,4 +13,6 @@ module.exports = {
   testTimeout: 120_000,
   // Un solo servidor con un solo reloj: una prueba a la vez.
   maxWorkers: 1,
+  // react-query deja 5 minutos el temporizador de limpieza de cada envío: sin esto, jest acaba y no cierra.
+  forceExit: true,
 };
