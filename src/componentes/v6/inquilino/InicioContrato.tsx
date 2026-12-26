@@ -239,6 +239,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       arrendador ? primerNombre(arrendador.nombre) : null,
       propios.data,
       actas.data,
+      detalle.data?.terminacion_anticipada,
     ).filter((p) => p.pagoId === null || p.pagoId !== delPago);
     const primero = pendientes.at(0);
     const demas = pendientes.slice(1).map((p) => (

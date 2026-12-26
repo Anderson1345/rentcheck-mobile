@@ -170,6 +170,25 @@ export const propias = (quien: Persona) =>
     .map((p) => `${p.metodo} ${p.ruta}`)
     .filter((l) => !/\/legal\/politica\/version|GET \/(arrendadores|inquilino)\/perfil$|nube-|:499\d/.test(l));
 
+/** Toca un botón por su testID o su título y no espera: para ver lo que dice la app mientras envía. */
+export async function tocarYa(quien: Persona, que: string, veces = 1) {
+  const [nodo] = raizDe(quien).findAll(
+    (n) => (n.props.testID === que || n.props.titulo === que) && typeof n.props.onPress === 'function',
+  );
+  if (!nodo) throw new Error(`No hay «${que}» en: ${quien.dice()}`);
+  await act(async () => {
+    for (let v = 0; v < veces; v += 1) nodo.props.onPress();
+  });
+}
+
+/** Espera a que pase algo: una descarga no es una consulta y a veces empieza un momento después. */
+export async function hasta(quien: Persona, pasa: () => boolean, maximo = 20_000) {
+  for (const limite = performance.now() + maximo; !pasa(); ) {
+    if (performance.now() > limite) throw new Error(`Nunca pasó. Se ve: ${quien.dice()}`);
+    await quien.calma();
+  }
+}
+
 /** Vuelve el servidor (o la señal) y la app pregunta ya, como con «Probar otra vez», sin esperar los 5 segundos. */
 export async function vuelveLaSenal(quien: Persona) {
   red.normal();

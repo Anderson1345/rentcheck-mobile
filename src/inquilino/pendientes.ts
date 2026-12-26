@@ -3,7 +3,7 @@
 import type { Href } from 'expo-router';
 
 import type { ResumenActa } from '../api/entrega';
-import type { ContratoInquilinoResumen } from '../api/inquilino';
+import type { ContratoInquilinoDetalle, ContratoInquilinoResumen } from '../api/inquilino';
 import type { MiArriendoResumen } from '../api/miArriendo';
 import { rutaAcuerdo } from '../componentes/v6/acuerdos/rutas';
 import type { NombreDibujo, NombreEscena } from '../componentes/v6/dibujos';
@@ -70,6 +70,8 @@ export function pendientesDe(
   propios: readonly MiArriendoResumen[] = [],
   /** Las versiones de la entrega, si ya se saben: solo la última se puede responder. */
   actas?: readonly ResumenActa[],
+  /** Del contrato. El servidor no la cuenta entre los pendientes, pero también espera respuesta. */
+  terminacion?: ContratoInquilinoDetalle['terminacion_anticipada'],
 ): PendienteInquilino[] {
   const { pendientes } = contrato;
   const h = (pathname: string, params: Record<string, string> = {}) =>
@@ -188,6 +190,7 @@ export function pendientesDe(
         { escena: 'arreglo', titulo, bajada: detalle, boton: 'Responder' },
       );
     }),
+    ...pideTerminar(),
     ...arreglos(),
     ...propios
       .filter((a) => a.estado === 'ACTIVO' && a.invitacion?.estado === 'TOMADA')
@@ -244,6 +247,26 @@ export function pendientesDe(
         ),
         vencido: true,
       },
+    ];
+  }
+
+  function pideTerminar(): PendienteInquilino[] {
+    if (terminacion?.estado !== 'SOLICITADA' || terminacion.solicitada_por !== 'ARRENDADOR') return [];
+    const titulo = `${Quien} quiere terminar el contrato antes`;
+    const detalle = terminacion.fecha_efectiva
+      ? `Sería el ${formatearFechaLarga(terminacion.fecha_efectiva)}. Tú decides si aceptas`
+      : 'Tú decides si aceptas';
+    return [
+      deuna(
+        {
+          clave: 'terminacion',
+          dibujo: 'caja',
+          titulo,
+          detalle,
+          ruta: h('/mi-contrato/[id]/terminacion', { id: contrato.id }),
+        },
+        { escena: 'salida', titulo, bajada: detalle, boton: 'Responder' },
+      ),
     ];
   }
 

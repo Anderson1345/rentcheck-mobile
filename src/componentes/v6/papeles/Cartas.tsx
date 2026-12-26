@@ -3,6 +3,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { esCodigo } from '../../../api/errores';
 import {
   guardarSoporte,
   retirarSoporte,
@@ -273,6 +274,12 @@ export function VerCarta({ arriendo, soporteId }: { arriendo: Arriendo; soporteI
     }
     void envio.enviar(() => retirarSoporte(rol, contratoId, soporteId, motivo), {
       alExito: () => setRetirando(false),
+      // Desde otro celular ya lo había retirado: debajo se ve cuándo y por qué.
+      atender: (falla) => {
+        if (!esCodigo(falla, 'SOPORTE_YA_RETIRADO')) return false;
+        setRetirando(false);
+        return true;
+      },
     });
   }
 
