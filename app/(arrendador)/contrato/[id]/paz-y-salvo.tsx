@@ -11,6 +11,7 @@ import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
 import { Fila, Pasos } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { IrAResolver } from '@/componentes/v6/decidir/PazCompleto';
 import { AnulacionDeQuienArrienda } from '@/componentes/v6/papeles/AnularPaz';
 import { useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
@@ -48,8 +49,17 @@ function PazYSalvo({ contrato: c }: { contrato: ContratoDetalle }) {
   const meses = resumen?.vencidos.length ?? 0;
   const debe = admite && meses > 0;
   const enRevision = resumen?.proximo?.estado === 'EN_REVISION';
+  // Lo que se debe aparte de los meses tampoco deja crearlo.
+  const debeAparte =
+    (cuenta.data?.saldo_anterior?.pendiente ?? 0) > 0 ||
+    (cuenta.data?.otros_cobros ?? []).some((o) => o.pendiente > 0);
   const alDia =
-    admite && resumen !== undefined && !debe && !enRevision && !cuenta.data?.acuerdo_vigente;
+    admite &&
+    resumen !== undefined &&
+    !debe &&
+    !enRevision &&
+    !debeAparte &&
+    !cuenta.data?.acuerdo_vigente;
 
   function pedir() {
     if (emision.fase !== 'inactivo') return;
@@ -113,13 +123,7 @@ function PazYSalvo({ contrato: c }: { contrato: ContratoDetalle }) {
       {emision.error ? (
         <Grupo>
           <Aviso mensaje={emision.error.mensaje} />
-          {emision.error.motivo === 'PAGO_EN_REVISION' ? (
-            <Boton
-              variante="secundario"
-              titulo="Ir a revisar pagos"
-              onPress={() => router.push('/pagos-arrendador')}
-            />
-          ) : null}
+          <IrAResolver variante="secundario" contratoId={c.id} motivo={emision.error.motivo} />
         </Grupo>
       ) : null}
       <Cuerpo>El paz y salvo es el papel que dice que ya no te deben nada.</Cuerpo>

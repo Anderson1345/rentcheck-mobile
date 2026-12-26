@@ -11,6 +11,7 @@ import { SelectorFecha } from '@/componentes/contratos/SelectorFecha';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { ErrorDeEnvio } from '@/componentes/v6/ErrorDeEnvio';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
@@ -118,6 +119,7 @@ function Formulario({
   const panel = usePanelInquilino(id, necesitaPanel);
   // Solo para decir para quién es el comprobante; si falla, se dice «tu arrendador».
   const detalle = useContratoInquilino(id, true);
+  const [abierto, setAbierto] = useState<PeriodoCuenta | null>(null);
   const noEncontrado = useRefrescarSiNoEncontrado(cuenta.error);
   const marco = (contenido: ReactNode) => (
     <Pantalla
@@ -152,7 +154,10 @@ function Formulario({
 
   const proximo =
     panel.data && 'proximo_periodo' in panel.data ? panel.data.proximo_periodo?.periodo : undefined;
-  const inicial = periodoInicial(cuenta.data.periodos, contrato.estado, [periodoParam, proximo]);
+  const deHoy = periodoInicial(cuenta.data.periodos, contrato.estado, [periodoParam, proximo]);
+  // Con el que se abrió: al enviar, la cuenta cambia y ese mes puede salir de los que se pueden pagar.
+  if (deHoy !== null && abierto === null) setAbierto(deHoy);
+  const inicial = abierto ?? deHoy;
   if (inicial === null) {
     return marco(<Cuerpo>Este contrato no tiene meses por pagar.</Cuerpo>);
   }
@@ -201,7 +206,7 @@ function Campos({
   // Sin lector con IA en el servidor, todo va a mano (RD5-8d).
   const iaActiva = useIaActiva();
   const hoy = useMemo(() => hoyBogota(), []);
-  const [periodoElegido, setPeriodoElegido] = useState(inicial.periodo);
+  const [elegido, setElegido] = useState(inicial);
   const [monto, setMonto] = useState<number | null>(montoSugerido(inicial));
   const [fecha, setFecha] = useState(hoy);
   const [comprobante, setComprobante] = useState<Comprobante | null>(null);
@@ -214,7 +219,8 @@ function Campos({
   const aMano = !iaActiva || (casilla ?? lector.activo === false);
   const [aplicado, setAplicado] = useState<RespuestaLecturaComprobante | null>(null);
 
-  const periodo = periodos.find((p) => p.periodo === periodoElegido) ?? inicial;
+  // Si ya no se puede pagar (se pagó mientras tanto), sigue siendo ese: nunca se pasa solo a otro mes.
+  const periodo = periodos.find((p) => p.periodo === elegido.periodo) ?? elegido;
   const falta = montoSugerido(periodo);
   const aviso = avisoDeMonto(monto, periodo);
   const minimo = diaDePeriodo(contrato.fecha_inicio);
@@ -282,7 +288,7 @@ function Campos({
     const nuevo = periodos.find((p) => p.periodo === clave);
     if (!nuevo) return;
     sinLectura();
-    setPeriodoElegido(clave);
+    setElegido(nuevo);
     setMonto(montoSugerido(nuevo));
     setMontoEscrito(false);
     // Con la foto puesta, se lee contra el mes que quedó.
@@ -401,7 +407,7 @@ function Campos({
       pie={
         leyendo ? undefined : (
           <>
-            {reporte.error ? <Aviso mensaje={reporte.error} /> : null}
+            <ErrorDeEnvio envio={reporte} rol="inquilino" contratoId={contrato.id} />
             <Boton
               testID="enviar-comprobante"
               titulo={`Enviar a ${quien}`}

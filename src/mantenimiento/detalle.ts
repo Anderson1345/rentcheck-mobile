@@ -162,7 +162,7 @@ function deCobro(c: CobroArreglo, rol: RolArreglo, otra: string): HechoDelArregl
   const cierre = {
     ACEPTADO: mio ? `${conMayuscula(otra)} aceptó` : 'Aceptaste',
     NO_ACEPTADO: mio ? `${conMayuscula(otra)} no estuvo de acuerdo` : 'No estuviste de acuerdo',
-    RETIRADO: 'Se retiró',
+    RETIRADO: seQuitoLoQueFaltaba(c) ? 'Ya no se descuenta' : 'Se retiró',
   }[c.estado] ?? 'Se cerró';
   return [
     propuesta,

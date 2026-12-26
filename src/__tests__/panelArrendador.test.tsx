@@ -389,7 +389,7 @@ describe('recaudo del mes, en «Lo que has recibido»', () => {
   it('lo recibido como cifra, y aparte lo que está por revisar y lo que falta', async () => {
     const { raiz } = await montarOtra(<Ingresos />, PANEL_COMPLETO);
     const textos = textosDentro(seccion(raiz, 'recaudo-mes'));
-    expect(textosDe(raiz)).toContain('En octubre has recibido');
+    expect(textosDe(raiz)).toContain('Del arriendo de octubre has recibido');
     expect(textos).toEqual(
       expect.arrayContaining([
         '$13.650.000',

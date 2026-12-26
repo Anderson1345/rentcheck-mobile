@@ -24,6 +24,10 @@ export const tituloDeCobro = (titulo: string | null | undefined): string => {
   return limpio.length > MAXIMO_TITULO ? `${limpio.slice(0, MAXIMO_TITULO).trimEnd()}…` : limpio;
 };
 
+/** «Arreglo: La llave gotea». Sin título, «Un arreglo». */
+export const nombreDeArreglo = (titulo: string | null | undefined): string =>
+  titulo?.trim() ? `Arreglo: ${tituloDeCobro(titulo)}` : tituloDeCobro(null);
+
 /** Lo que hoy se puede pagar aparte, de lo más viejo a lo más nuevo. De un acuerdo, solo la cuota que toca. */
 export function cobrosAparte(cuenta: EstadoCuenta): CobroAparte[] {
   const saldo = cuenta.saldo_anterior;
@@ -60,7 +64,7 @@ export function cobrosAparte(cuenta: EstadoCuenta): CobroAparte[] {
         clave: `COBRO-${o.cobro_arreglo_id}`,
         concepto: 'ARREGLO' as const,
         cobro_arreglo_id: o.cobro_arreglo_id,
-        nombre: `Arreglo: ${tituloDeCobro(o.titulo)}`,
+        nombre: nombreDeArreglo(o.titulo),
         de: 'del arreglo',
         pendiente: o.pendiente,
       })),

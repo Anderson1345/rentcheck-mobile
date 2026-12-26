@@ -46,8 +46,27 @@ export function destinoDeError(
           }),
         };
   }
+  // La cuota ya no se paga así, o el saldo de antes se está pagando en un acuerdo.
+  if (esCodigo(error, 'SIN_CUOTA_POR_PAGAR', 'ACUERDO_VIGENTE')) {
+    const acuerdoId = detalleDeError(error, 'acuerdo_id');
+    return {
+      titulo: 'Ver el acuerdo',
+      ruta: h(`/${rol === 'arrendador' ? 'contrato' : 'mi-contrato'}/[id]/acuerdo`, {
+        id: contratoId,
+        ...(acuerdoId ? { acuerdoId } : {}),
+      }),
+    };
+  }
   // Un recibo que se reparte es de varios arriendos: no se sabe cuál.
-  if (contratoId && esCodigo(error, 'SALDO_CUBIERTO_POR_PAZ_Y_SALVO', 'FACTURA_CUBIERTA_POR_PAZ_Y_SALVO')) {
+  if (
+    contratoId &&
+    esCodigo(
+      error,
+      'SALDO_CUBIERTO_POR_PAZ_Y_SALVO',
+      'FACTURA_CUBIERTA_POR_PAZ_Y_SALVO',
+      'PAGO_CUBIERTO_POR_PAZ_Y_SALVO',
+    )
+  ) {
     // Lo pide quien arrienda; quien vive ahí solo lo puede mirar.
     return rol === 'arrendador'
       ? { titulo: 'Pedir que se anule el paz y salvo', ruta: h('/contrato/[id]/paz-y-salvo', { id: contratoId }) }

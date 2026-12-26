@@ -242,27 +242,42 @@ const SALIDA: Record<
 };
 
 function NoProcede({ contratoId, previa }: { contratoId: string; previa: VistaPreviaPazYSalvo }) {
-  const router = useRouter();
-  const salida = previa.motivo ? SALIDA[previa.motivo] : null;
   return (
     <Grupo testID="no-procede">
       <Cuerpo>{previa.mensaje ?? mensajePazYSalvoNoProcede({ motivo: previa.motivo })}</Cuerpo>
-      {salida ? (
-        <Boton
-          testID="ir-a-resolver"
-          titulo={salida.titulo}
-          onPress={() =>
-            router.push(
-              (salida.pantalla === 'pagos'
-                ? '/pagos-arrendador'
-                : {
-                    pathname: `/contrato/[id]/${salida.pantalla}`,
-                    params: { id: contratoId },
-                  }) as unknown as Href,
-            )
-          }
-        />
-      ) : null}
+      <IrAResolver contratoId={contratoId} motivo={previa.motivo} />
     </Grupo>
+  );
+}
+
+/** Lleva a lo que no deja crear el paz y salvo, el de cánones o el completo. */
+export function IrAResolver({
+  contratoId,
+  motivo,
+  variante,
+}: {
+  contratoId: string;
+  motivo: VistaPreviaPazYSalvo['motivo'];
+  variante?: 'secundario';
+}) {
+  const router = useRouter();
+  const salida = motivo ? SALIDA[motivo] : null;
+  if (!salida) return null;
+  return (
+    <Boton
+      testID="ir-a-resolver"
+      variante={variante}
+      titulo={salida.titulo}
+      onPress={() =>
+        router.push(
+          (salida.pantalla === 'pagos'
+            ? '/pagos-arrendador'
+            : {
+                pathname: `/contrato/[id]/${salida.pantalla}`,
+                params: { id: contratoId },
+              }) as unknown as Href,
+        )
+      }
+    />
   );
 }

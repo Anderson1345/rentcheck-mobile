@@ -1,4 +1,5 @@
-// Lo del mes en curso, en «Lo que has recibido»: recibido, por revisar y lo que falta. Las cifras son
+// El arriendo del mes en curso, en «Lo que has recibido». No es toda la plata que entró este mes: lo que se pagó de meses
+// viejos, de un arreglo o de una cuota no suma aquí. Recibido, por revisar y lo que falta. Las cifras son
 // las del servidor; el ancho de cada tramo lo reparte src/inicio/recaudo.
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -16,8 +17,8 @@ export function RecaudoDelMes({ mes, recaudo }: { mes: string; recaudo: RecaudoP
   const recibido = centavosAPesosTexto(recaudo.aprobado_centavos);
   return (
     <View testID="recaudo-mes" style={estilos.grupo}>
-      <View accessible accessibilityRole="header" accessibilityLabel={`En ${mes} has recibido ${recibido}`}>
-        <Text style={estilos.frase}>{`En ${mes} has recibido`}</Text>
+      <View accessible accessibilityRole="header" accessibilityLabel={`Del arriendo de ${mes} has recibido ${recibido}`}>
+        <Text style={estilos.frase}>{`Del arriendo de ${mes} has recibido`}</Text>
         <Text style={estilos.recibido}>{recibido}</Text>
       </View>
       {tramos ? (

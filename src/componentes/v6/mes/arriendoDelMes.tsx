@@ -20,7 +20,7 @@ import {
   pagosDelMes,
 } from '../../../inquilino/mesQueManda';
 import { nombreDelMes } from '../../../panel/presentacion';
-import { aPagarDe, estaEnAcuerdo, estaEnMora, faltaDe } from '../../../pagos/cuenta';
+import { aPagarDe, debePorFuera, estaEnAcuerdo, estaEnMora, faltaDe } from '../../../pagos/cuenta';
 import { diaDePeriodo, periodosReportables, textoMotivoRechazo } from '../../../pagos/reglas';
 import { esDeUnMes, esperaRespuesta, situacionDe } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -39,8 +39,8 @@ export interface ArriendoDelMes {
   error: unknown;
   /** Lo que no se pudo traer: el mes se ve igual, y se dice. */
   falla: { que: string; error: unknown } | null;
-  /** Está pagado y su recibo no aparece. */
-  sinRecibo: boolean;
+  /** Está pagado y su recibo no aparece, o no lo tiene porque se pagó con las cuotas de un acuerdo. */
+  sinRecibo: 'NO_APARECE' | 'CON_CUOTAS' | null;
   /** `null`: el estado de cuenta no tiene ese mes. */
   periodo: PeriodoCuenta | null;
   reintentar: () => Promise<unknown>;
@@ -50,6 +50,8 @@ export interface ArriendoDelMes {
   noCoincide: PagoRespuesta | null;
   /** Está en mora, según el servidor. */
   vencido: boolean;
+  /** Va en un acuerdo y además debe algo que el acuerdo no cubre. */
+  porFuera: boolean;
   recibos: readonly { id: string; valor: string; abrir: () => void }[];
   abrirPago: (id: string) => void;
   /** Lo que toca hacer con el arriendo de ese mes. `null`: nada. */
@@ -74,12 +76,13 @@ function loQueFallo(pagos: readonly Consulta[], recibos: Consulta): ArriendoDelM
 }
 const noTieneRecibo = (
   periodo: PeriodoCuenta | null,
-  recibos: { data?: readonly PagoConReciboVista[] },
+  { data }: { data?: readonly PagoConReciboVista[] },
   mes: string,
-) =>
-  periodo?.estado === 'PAGADO' &&
-  recibos.data !== undefined &&
-  recibosDe(recibos.data, mes).length === 0;
+): ArriendoDelMes['sinRecibo'] => {
+  if (periodo?.estado !== 'PAGADO' || !data || recibosDe(data, mes).length > 0) return null;
+  // Cada cuota tiene su recibo, y no es de ningún mes.
+  return data.some((r) => r.concepto === 'CUOTA_ACUERDO') ? 'CON_CUOTAS' : 'NO_APARECE';
+};
 
 function NoCoinciden({ mes, onPress }: { mes: string; onPress: () => void }) {
   return (
@@ -138,6 +141,7 @@ export function useArriendoDeQuienArrienda({ contratoId }: Arriendo, mes: string
     porRevisar,
     noCoincide,
     vencido,
+    porFuera: periodo !== null && debePorFuera(periodo, cuenta.data?.acuerdo_vigente),
     recibos: recibosDe(recibos.data, mes).map((r) => ({
       id: r.pago_id,
       valor: centavosAPesosTexto(r.monto_centavos),
@@ -221,6 +225,7 @@ export function useArriendoDeQuienVive(
     porRevisar,
     noCoincide,
     vencido: periodo !== null && estaEnMora(periodo),
+    porFuera: periodo !== null && debePorFuera(periodo, cuenta.data?.acuerdo_vigente),
     recibos: recibosDe(recibos.data, mes).map((r) => ({
       id: r.pago_id,
       valor: centavosAPesosTexto(r.monto_centavos),
@@ -300,8 +305,10 @@ export function comoVaElArriendo(
     porRevisar,
     noCoincide,
     vencido,
+    porFuera,
     periodo,
-  }: Pick<ArriendoDelMes, 'porRevisar' | 'noCoincide' | 'vencido' | 'periodo'>,
+  }: Pick<ArriendoDelMes, 'porRevisar' | 'noCoincide' | 'vencido' | 'periodo'> &
+    Partial<Pick<ArriendoDelMes, 'porFuera'>>,
   { rol, pagadoEl }: { rol: Arriendo['rol']; pagadoEl?: string },
 ): { dato: string; tono: TonoV6 } {
   if (noCoincide) return { dato: 'No coinciden', tono: 'apoyo' };
@@ -315,7 +322,12 @@ export function comoVaElArriendo(
       const tarde = vaTarde(a, { periodo, vencido });
       if (a.en_acuerdo || (periodo && estaEnAcuerdo(periodo))) {
         return tarde
-          ? { dato: 'En un acuerdo, con una cuota vencida', tono: 'rojo' }
+          ? {
+              dato: porFuera
+                ? 'Debe una parte que el acuerdo no cubre'
+                : 'En un acuerdo, con una cuota vencida',
+              tono: 'rojo',
+            }
           : { dato: 'Se paga con las cuotas del acuerdo', tono: 'apoyo' };
       }
       const falta = periodo ? faltaDe(periodo) : (a.valor_centavos ?? 0) - a.pagado_centavos;

@@ -40,7 +40,7 @@ export function ResponderReclamo({
   return parte && reclamo && reclamo.resuelto_en === null ? (
     <Formulario recibo={recibo} parte={parte} reclamo={reclamo} onVolver={onVolver} />
   ) : (
-    <ParteNoEsta onVolver={onVolver} />
+    <ParteNoEsta onVolver={onVolver} yaRespondido={reclamo !== undefined} />
   );
 }
 

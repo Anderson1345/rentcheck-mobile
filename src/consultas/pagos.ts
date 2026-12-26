@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { ErrorApi, pudoLlegar } from '../api/cliente';
 import {
   type FiltroPagos,
   listarMisPagos,
   listarPagos,
   listarPagosDeContrato,
+  listarTodosLosPagosDeContrato,
   obtenerPago,
   type PagoRespuesta,
   reportarPago,
@@ -39,15 +41,20 @@ export function useActualizarMiPago(contratoId: string) {
  */
 export function useReportarPagoMutacion(contratoId: string) {
   const cliente = useQueryClient();
+  const refrescar = async () => {
+    await Promise.all([
+      cliente.invalidateQueries({ queryKey: clavesInquilino.pagos(contratoId) }),
+      cliente.invalidateQueries({ queryKey: clavesInquilino.estadoCuenta(contratoId) }),
+      cliente.invalidateQueries({ queryKey: clavesInquilino.panel(contratoId) }),
+      cliente.invalidateQueries({ queryKey: clavesInquilino.contratos, exact: true }),
+    ]);
+  };
   return useMutation({
     mutationFn: reportarPago,
-    onSuccess: async () => {
-      await Promise.all([
-        cliente.invalidateQueries({ queryKey: clavesInquilino.pagos(contratoId) }),
-        cliente.invalidateQueries({ queryKey: clavesInquilino.estadoCuenta(contratoId) }),
-        cliente.invalidateQueries({ queryKey: clavesInquilino.panel(contratoId) }),
-        cliente.invalidateQueries({ queryKey: clavesInquilino.contratos, exact: true }),
-      ]);
+    onSuccess: refrescar,
+    // Sin respuesta puede que haya quedado, y un 409 es que la cuenta cambió mientras se escribía.
+    onError: (falla) => {
+      if (pudoLlegar(falla) || (falla instanceof ErrorApi && falla.status === 409)) void refrescar();
     },
   });
 }
@@ -62,7 +69,8 @@ export function useReportarPagoMutacion(contratoId: string) {
 export const clavesPagos = {
   todos: clavesContratos.todos,
   lista: (estado: FiltroPagos) => ['contratos', 'pagos', 'lista', estado] as const,
-  deContrato: (contratoId: string, estado: FiltroPagos) =>
+  /** `null`: en cualquier estado. */
+  deContrato: (contratoId: string, estado: FiltroPagos | null) =>
     ['contratos', 'pagos', 'contrato', contratoId, estado] as const,
   detalle: (id: string) => ['contratos', 'pagos', 'detalle', id] as const,
 };
@@ -83,6 +91,16 @@ export function usePagosDeContrato(contratoId: string, estado: FiltroPagos, habi
     staleTime: 30_000,
     select: (pagos) => pagos.filter((p) => p.contrato_id === contratoId),
     enabled: habilitada,
+  });
+}
+
+/** Todos los de un contrato con una sola petición, para una pantalla que muestra varios estados a la vez. */
+export function useTodosLosPagosDeContrato(contratoId: string) {
+  return useQuery({
+    queryKey: clavesPagos.deContrato(contratoId, null),
+    queryFn: () => listarTodosLosPagosDeContrato(contratoId),
+    staleTime: 30_000,
+    select: (pagos) => pagos.filter((p) => p.contrato_id === contratoId),
   });
 }
 

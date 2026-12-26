@@ -268,7 +268,7 @@ it('un arriendo que ya existe, hasta su primer pago', async () => {
     .cuando('GET /pagos?estado=PENDIENTE', [])
     .cuando('GET /pagos?contratoId=c9&estado=APROBADO', () => abonos)
     .cuando('GET /pagos?contratoId=c9&estado=PENDIENTE', [])
-    .cuando('GET /pagos?contratoId=c9&estado=ANULADO', [])
+    .cuando('GET /pagos?contratoId=c9', () => abonos)
     .cuando('POST /contratos/c9/pagos', (l: { cuerpo: { monto_centavos: number } }) => {
       pagado += l.cuerpo.monto_centavos;
       abonos.push(

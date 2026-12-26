@@ -6,7 +6,7 @@ import { acuerdoPropio } from '../../../acuerdos/textos';
 import type { EstadoCuenta } from '../../../api/contratos';
 import type { RolDePago } from '../../../api/pagos';
 import { useAcuerdos } from '../../../consultas/acuerdos';
-import { tituloDeCobro } from '../../../pagos/aparte';
+import { nombreDeArreglo } from '../../../pagos/aparte';
 import { comoVaElAcuerdo } from '../../../pagos/cuenta';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Enlace } from '../Acciones';
@@ -21,7 +21,9 @@ export const rutaOtrosCobros = (rol: RolDePago, contratoId: string): Href =>
 interface Props {
   rol: RolDePago;
   contratoId: string;
-  cuenta: Pick<EstadoCuenta, 'saldo_anterior' | 'otros_cobros' | 'acuerdo_vigente'> | undefined;
+  cuenta:
+    | Pick<EstadoCuenta, 'periodos' | 'saldo_anterior' | 'otros_cobros' | 'acuerdo_vigente'>
+    | undefined;
 }
 
 export function TirasAparte({ rol, contratoId, cuenta }: Props) {
@@ -74,7 +76,7 @@ export function TirasAparte({ rol, contratoId, cuenta }: Props) {
           dibujo="monedas"
           titulo={
             cobros.length === 1
-              ? `Arreglo: ${tituloDeCobro(cobros[0].titulo)}`
+              ? nombreDeArreglo(cobros[0].titulo)
               : `${cobros.length} arreglos por pagar`
           }
           dato={`Faltan ${centavosAPesosTexto(falta)}`}

@@ -1,7 +1,7 @@
 // Las ventanas de los meses de un arriendo, iguales para las dos partes: cuáles se ven, cómo se llaman y los que siguen
 // para completar la fila.
 import type { PeriodoCuenta } from '../../../api/contratos';
-import { estaEnAcuerdo, estaEnMora } from '../../../pagos/cuenta';
+import { debePorFuera, estaEnAcuerdo, estaEnMora } from '../../../pagos/cuenta';
 import { sumarMeses } from '../../../contratos/fechasContrato';
 import { mesDelPeriodo } from '../../../pagos/presentacion';
 import { diaDePeriodo } from '../../../pagos/reglas';
@@ -14,12 +14,15 @@ export const MESES_A_LA_VISTA = 12;
  * Qué ventana le toca a un mes y, si hace falta, su palabra debajo. Roja solo si el servidor dice que está en mora: uno
  * en acuerdo o pagado en parte que todavía no se vence queda oscuro, con su palabra.
  */
-export function comoSeVe(p: PeriodoCuenta): { clase: ClaseVentana; estado?: string } {
+export function comoSeVe(
+  p: PeriodoCuenta,
+  acuerdo?: Parameters<typeof debePorFuera>[1],
+): { clase: ClaseVentana; estado?: string } {
   if (p.desacuerdo_abierto) return { clase: 'revision', estado: 'No coinciden' };
   if (p.estado === 'PAGADO' || p.estado === 'EN_REVISION') return { clase: VENTANA_DE_ESTADO[p.estado] };
   if (estaEnAcuerdo(p)) {
     return estaEnMora(p)
-      ? { clase: 'debe', estado: 'Cuota vencida' }
+      ? { clase: 'debe', estado: debePorFuera(p, acuerdo) ? 'Falta una parte' : 'Cuota vencida' }
       : { clase: 'futuro', estado: 'En acuerdo' };
   }
   if (estaEnMora(p)) return { clase: 'debe' };
@@ -43,7 +46,7 @@ export function ventanasDeMeses(
     todos,
     hasta,
     verDe = comoSeVe,
-  }: { todos: boolean; hasta: string | null; verDe?: typeof comoSeVe },
+  }: { todos: boolean; hasta: string | null; verDe?: (p: PeriodoCuenta) => ReturnType<typeof comoSeVe> },
 ): VentanasDeMeses {
   const ordenados = [...periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
   const ocultos = todos ? 0 : Math.max(0, ordenados.length - MESES_A_LA_VISTA);

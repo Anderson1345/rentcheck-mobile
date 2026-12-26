@@ -14,14 +14,16 @@ export function Conformidad({
   cierre,
   consulta,
   principal,
+  envio,
 }: {
   arriendo: Arriendo;
   mes: string;
   cierre: CierreMes;
   consulta: { isFetching: boolean; refetch: () => unknown };
   principal: boolean;
+  /** De la pantalla: al cambiar el mes el botón pasa de sitio, y lo que se dijo no se pierde. */
+  envio: ReturnType<typeof useEnvio>;
 }) {
-  const envio = useEnvio(rol);
   const mio = cierre.conformes[rol];
   if (mio.estado === 'VIGENTE') return null;
   function aceptar() {

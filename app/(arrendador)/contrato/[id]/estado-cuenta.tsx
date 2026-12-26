@@ -14,7 +14,7 @@ import { Fachada, LeyendaVentanas } from '@/componentes/v6/Escena';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { DosCampos } from '@/componentes/v6/Formulario';
-import { ventanasDeMeses } from '@/componentes/v6/pagos/meses';
+import { comoSeVe, ventanasDeMeses } from '@/componentes/v6/pagos/meses';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { rutaMes } from '@/componentes/v6/servicios/ConArriendo';
 import { Tira } from '@/componentes/v6/Tira';
@@ -123,6 +123,7 @@ export default function EstadoCuenta() {
   const { ventanas, ocultos, nombreDe, siguientes } = ventanasDeMeses(data.periodos, {
     todos,
     hasta: detalle?.fecha_fin ?? null,
+    verDe: (p) => comoSeVe(p, data.acuerdo_vigente),
   });
   const nombre = detalle ? primerNombre(detalle.inquilino.nombre) : null;
   return (

@@ -103,6 +103,10 @@ export const listarPagosDeContrato = (contratoId: string, estado: FiltroPagos) =
     `/pagos?contratoId=${encodeURIComponent(contratoId)}&estado=${estado}`,
   );
 
+/** Todos los de un contrato, en cualquier estado: una sola petición. */
+export const listarTodosLosPagosDeContrato = (contratoId: string) =>
+  api.get<PagoRespuesta[]>(`/pagos?contratoId=${encodeURIComponent(contratoId)}`);
+
 /** Sus pagos, del más reciente al más antiguo (orden del servidor). Sin filtro, todos los estados. */
 export const listarPagos = (estado?: FiltroPagos) =>
   api.get<PagoRespuesta[]>(estado ? `/pagos?estado=${estado}` : '/pagos');

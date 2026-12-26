@@ -11,6 +11,7 @@ import type { AlDia, ServicioAlDia } from '../../../api/servicios';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useCierre } from '../../../consultas/historia';
 import { useAlDia } from '../../../consultas/servicios';
+import { useEnvio } from '../../../consultas/useEnvio';
 import { arreglosDelCierre, desacuerdosDelCierre, esCierre } from '../../../historia/textos';
 import { mesYAnio, nombreDelMes } from '../../../panel/presentacion';
 import { aPagarDe, estaEnAcuerdo } from '../../../pagos/cuenta';
@@ -98,6 +99,7 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
   const volver = useVolver(pagos);
   const [refrescando, setRefrescando] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(false);
+  const envioDelCierre = useEnvio(rol);
 
   // Un mes que ya terminó se lee de su cierre: es lo mismo que se acepta. Si el servidor no lo tiene, del mes en curso.
   const termino = mes < hoy.slice(0, 7);
@@ -192,6 +194,7 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
       cierre={cierre}
       consulta={consultaCierre}
       principal={accion === null}
+      envio={envioDelCierre}
     />
   ) : null;
   const arreglos = cierre ? arreglosDelCierre(cierre) : null;
@@ -255,7 +258,11 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
             ))
           : null}
         {delArriendo.sinRecibo ? (
-          <Apoyo>Todavía no encontramos el recibo de este mes.</Apoyo>
+          <Apoyo>
+            {delArriendo.sinRecibo === 'CON_CUOTAS'
+              ? 'Se pagó con las cuotas de un acuerdo: cada cuota tiene su recibo.'
+              : 'Todavía no encontramos el recibo de este mes.'}
+          </Apoyo>
         ) : null}
       </Grupo>
       {delArriendo.falla ? (

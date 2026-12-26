@@ -14,9 +14,14 @@ import {
 } from '../../../api/mantenimiento';
 import { useEstadoCuenta } from '../../../consultas/contratos';
 import { useEstadoCuentaInquilino } from '../../../consultas/inquilino';
+import { useMisPagos, usePagosDeContrato } from '../../../consultas/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { textoBaseLegal } from '../../../decidir/textos';
-import { cuentaDeDescuentos, cuentaSinDescuentos } from '../../../mantenimiento/descuentos';
+import {
+  cuentaDeDescuentos,
+  cuentaSinDescuentos,
+  descuentosQuitables,
+} from '../../../mantenimiento/descuentos';
 import {
   cobroPropio,
   type DetalleArreglo,
@@ -33,7 +38,9 @@ import { Boton } from '../Boton';
 import { CabeceraCifra, CabeceraTitulo } from '../Cabeceras';
 import { PieDecision } from '../contratos/PieDecision';
 import { CuentaPorMeses } from '../CuentaPorMeses';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { EstadoVacio } from '../EstadoVacio';
+import { Esqueleto } from '../Esqueleto';
 import { diaYMes } from '../inquilino/formato';
 import { AvisoV6, Fila, Pasos } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
@@ -68,14 +75,18 @@ export function CobroDeArreglo(props: Props) {
   return <Cobro {...props} cobro={cobro} onVolver={volver} />;
 }
 
-function useCuenta(
-  rol: RolArreglo,
-  contratoId: string | null | undefined,
-): EstadoCuenta | undefined {
+function useCuenta(rol: RolArreglo, contratoId: string | null | undefined) {
   const id = contratoId ?? '';
   const suya = useEstadoCuenta(id, rol === 'arrendador' && Boolean(contratoId));
   const mia = useEstadoCuentaInquilino(id, rol === 'inquilino' && Boolean(contratoId));
-  return rol === 'arrendador' ? suya.data : mia.data;
+  return rol === 'arrendador' ? suya : mia;
+}
+
+/** Los pagos sin responder: un efectivo por confirmar no se ve en la cuenta. */
+function useSinResponder(rol: RolArreglo, contratoId: string) {
+  const suyos = usePagosDeContrato(contratoId, 'PENDIENTE', rol === 'arrendador');
+  const mios = useMisPagos(contratoId, rol === 'inquilino');
+  return rol === 'arrendador' ? suyos : mios;
 }
 
 function Cobro({
@@ -89,7 +100,8 @@ function Cobro({
   const router = useRouter();
   const envio = useEnvio(rol);
   const [entiendo, setEntiendo] = useState(false);
-  const cuenta = useCuenta(rol, arreglo.contrato_id);
+  const consultaCuenta = useCuenta(rol, arreglo.contrato_id);
+  const cuenta = consultaCuenta.data;
   const valor = centavosAPesosTexto(cobro.valor_centavos);
   const mio = cobroPropio(cobro, rol);
   const descuento = cobro.sentido === 'SE_LE_DESCUENTA';
@@ -163,7 +175,7 @@ function Cobro({
         <AvisoV6
           dibujo="monedas"
           titulo={`${conMayuscula(otra)} pide que ya no se descuente lo que falta`}
-          texto="Lo de los meses que ya se pagaron o se vencieron queda igual. Si no aceptas, todo sigue como está."
+          texto="Lo de los meses vencidos o que ya tienen un pago queda igual. Si no aceptas, todo sigue como está."
         />
       ) : (cobro.estado === 'PROPUESTO' && mio) || quitar ? (
         <QuienPaga arreglo={arreglo} rol={rol} otra={otra} />
@@ -207,7 +219,12 @@ function Cobro({
       ) : null}
       <Norma ids={arreglo.base_legal} />
       {pideQuitarLaOtra ? (
-        <SiSeQuita cobro={cobro} rol={rol} cuenta={cuenta} />
+        <SiSeQuita
+          cobro={cobro}
+          rol={rol}
+          contratoId={arreglo.contrato_id ?? ''}
+          consultaCuenta={consultaCuenta}
+        />
       ) : descuento ? (
         <Descuentos cobro={cobro} rol={rol} cuenta={cuenta} />
       ) : (
@@ -247,7 +264,9 @@ function fraseDe(cobro: CobroArreglo, rol: RolArreglo, otra: string, mio: boolea
 
 function explicacionDe(cobro: CobroArreglo, rol: RolArreglo): string {
   if (cobro.estado === 'NO_ACEPTADO') return 'No hubo acuerdo: no se cobra ni se descuenta';
-  if (cobro.estado === 'RETIRADO') return 'La propuesta se retiró';
+  // Se había aceptado y los dos quitaron todo antes de que se descontara algo.
+  if (cobro.estado === 'RETIRADO')
+    return seQuitoLoQueFaltaba(cobro) ? 'Ya no se descuenta del arriendo' : 'La propuesta se retiró';
   if (cobro.sentido === 'LO_PAGA_EL_INQUILINO') {
     if (cobro.estado !== 'ACEPTADO') return 'Del arreglo';
     return cobro.pendiente_centavos > 0
@@ -333,14 +352,33 @@ function Parte({
 function SiSeQuita({
   cobro,
   rol,
-  cuenta,
+  contratoId,
+  consultaCuenta,
 }: {
   cobro: CobroArreglo;
   rol: RolArreglo;
-  cuenta: EstadoCuenta | undefined;
+  contratoId: string;
+  consultaCuenta: ReturnType<typeof useCuenta>;
 }) {
-  const { renglones, conArriendoDeHoy } = cuentaSinDescuentos(porDescontar(cobro), cuenta, rol);
-  if (renglones.length === 0) return null;
+  const sinResponder = useSinResponder(rol, contratoId);
+  const cuenta = consultaCuenta.data;
+  if (!cuenta || !sinResponder.data) {
+    const falla = [consultaCuenta, sinResponder].find((c) => c.isLoadingError);
+    return falla ? (
+      <ErrorConReintento
+        que="los meses que cambian"
+        error={falla.error}
+        onReintentar={() => void falla.refetch()}
+      />
+    ) : (
+      <Esqueleto filas={2} />
+    );
+  }
+  const quitables = descuentosQuitables(porDescontar(cobro), cuenta, sinResponder.data);
+  if (quitables.length === 0) {
+    return <Cuerpo>Ya no queda ningún mes por cambiar.</Cuerpo>;
+  }
+  const { renglones, conArriendoDeHoy } = cuentaSinDescuentos(quitables, cuenta, rol);
   return (
     <Grupo testID="si-se-quita">
       <Seccion>Si aceptas, ya no se descuenta</Seccion>
