@@ -254,7 +254,7 @@ export const MENSAJES_ERROR: Record<string, string> = {
   SIN_CUOTA_POR_PAGAR:
     'Esa cuota ya se pagó o su acuerdo ya no está vigente. Mira cómo quedó.',
   ACUERDO_VIGENTE:
-    'El saldo de antes se está pagando en un acuerdo. Primero termínenlo o cámbienlo.',
+    'El saldo de antes se está pagando en un acuerdo. Para corregirlo, primero hay que terminar el acuerdo.',
   SUPERA_LA_CUOTA: 'Es más de lo que falta de la cuota. Escribe lo que falta o menos.',
 
   // Arreglos
@@ -271,7 +271,8 @@ export const MENSAJES_ERROR: Record<string, string> = {
   ARREGLO_RESUELTO: 'El arreglo ya quedó listo: la visita ya no se cambia.',
   YA_HAY_UN_COBRO: 'Este arreglo ya tiene una propuesta sobre quién lo paga. Mírala primero.',
   DESCUENTO_MUY_LARGO: 'Con ese valor se demoraría demasiados meses. Revisa si está bien escrito.',
-  NADA_POR_QUITAR: 'Lo descontado es de un mes que ya se pagó o ya se venció: no se puede quitar.',
+  NADA_POR_QUITAR:
+    'Lo que falta por descontar es de meses vencidos o que ya tienen un pago: no se puede quitar.',
   SEGUIMIENTO_INCOMPLETO: 'Escribe algo o pon una foto.',
   DEMASIADOS_SEGUIMIENTOS: 'Este arreglo ya tiene muchas notas y fotos. No caben más.',
   FALTA_LA_FACTURA: 'Pon la foto o el PDF de la factura.',

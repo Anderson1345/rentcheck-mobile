@@ -131,11 +131,12 @@ export class Telefono {
   valorDe = (etiqueta: string) => campoDe(this.arbol, etiqueta)?.props.value as string | undefined;
   respuestaDe = (pregunta: string) => respuestaDe(this.arbol, pregunta);
 
-  /** Un botón o fila por lo que dice, o por su testID. */
+  /** Un botón, una fila o una opción por lo que dice, o por su testID. */
   async tocar(que: string) {
     const nodo = this.porId(que);
     if (nodo) await act(async () => void (nodo.props.onPress ?? nodo.props.onElegir)());
     else if (this.hayTocable(que)) await pulsar(this.arbol, que);
+    else if (this.opcion(que)) await act(async () => void this.opcion(que)?.props.onPress());
     else throw new Error(`No se puede tocar «${que}» en: ${this.dice()}`);
     await this.calma();
   }
@@ -152,6 +153,16 @@ export class Telefono {
     this.arbol.root.findAll(
       (n) => n.props.testID === testID && typeof (n.props.onPress ?? n.props.onElegir) === 'function',
     )[0];
+  /** Un círculo, una casilla, un interruptor o una opción de una barra, por su etiqueta o por lo que dice. */
+  opcion = (que: string): ReactTestInstance | undefined => {
+    const todas = this.arbol.root.findAll(
+      (n) => /^(radio|checkbox|switch|tab)$/.test(n.props.accessibilityRole) && typeof n.props.onPress === 'function',
+    );
+    return (
+      todas.find((n) => n.props.accessibilityLabel === que) ??
+      todas.find((n) => n.findAll((h) => h.props.children === que).length > 0)
+    );
+  };
   private hayTocable = (que: string) =>
     this.hayBoton(que) ||
     this.arbol.root.findAll(
