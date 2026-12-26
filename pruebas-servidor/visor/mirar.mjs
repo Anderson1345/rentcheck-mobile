@@ -3,6 +3,7 @@
 // El escenario: { "arrendador": { "sesion": {…}, "rutas": ["/panel", …] }, "inquilino": {…}, "anonimo": {…} }
 // Deja una imagen por ruta y dice qué pidió, qué salió por la consola y qué textos se cortan o se salen.
 // Para tocar cosas: import { abrirVisor } from './mirar.mjs' y se usa la página de Playwright.
+import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
