@@ -1,12 +1,11 @@
 // «Mi arriendo»: quien vive ahí lleva sus anotaciones, invita a quien le arrienda y, si dice que sí, nace el contrato.
-import { establecerProveedorToken } from '../../src/api/cliente';
 import { listarContratos, obtenerEstadoCuenta } from '../../src/api/contratos';
 import { abrirInvitacion, tomarInvitacion } from '../../src/api/invitaciones';
 import { anotarPagoPropio, crearMiArriendo, invitar, listarMisArriendos, obtenerMiArriendo } from '../../src/api/miArriendo';
 import { compartidos, elegir } from '../archivos';
 import { arrendador, clave, enDias, inquilino, mesHace, type Persona } from '../personas';
 import { red } from '../red';
-import { anotar, anotarTexto, contestar, estaMarcada, marcar, mensajes, paginaPublica, ponerFecha, ver } from './comun';
+import { anotar, anotarTexto, contestar, estaMarcada, marcar, mensajes, mientras, paginaPublica, ponerFecha, ver } from './comun';
 
 let i: Persona;
 let a: Persona;
@@ -182,10 +181,10 @@ it('quien vive ahí mira lo que le proponen; si cambia, lo vuelve a mirar', asyn
 /** Quien arrienda la toma otra vez con otros datos, desde su cuenta, mientras la otra pantalla sigue abierta. */
 async function corregirSinCerrar(cambios: Partial<Parameters<typeof tomarInvitacion>[1]>, recibidos = 2) {
   const codigo = url.split('/i/')[1];
-  establecerProveedorToken(() => a.controlador.obtenerToken());
-  const abierta = await abrirInvitacion(codigo);
-  const p = abierta.para_llenar;
-  await tomarInvitacion(abierta.id, {
+  await mientras(i, a, async () => {
+    const abierta = await abrirInvitacion(codigo);
+    const p = abierta.para_llenar;
+    await tomarInvitacion(abierta.id, {
       codigo,
       lugar_nuevo: { nombre: p.lugar_nombre, direccion: 'Calle 8 # 9-10', ciudad: 'Ibagué', tipo: 'APARTAMENTO' },
       inquilino_nuevo: { nombre: p.inquilino_nombre, telefono: '3155555555' },
@@ -197,7 +196,7 @@ async function corregirSinCerrar(cambios: Partial<Parameters<typeof tomarInvitac
       pagos_recibidos: abierta.pagos.slice(0, recibidos).map((x) => x.id),
       ...cambios,
     });
-  establecerProveedorToken(() => i.controlador.obtenerToken());
+  });
 }
 
 it('si cambia mientras la mira, la app muestra lo nuevo y suelta la casilla; al decir que sí, nace el contrato', async () => {
@@ -305,7 +304,7 @@ describe('otras salidas', () => {
   it('«No es» no crea nada, y se puede invitar otra vez', async () => {
     const { quien, suyo, url: enlace } = await conInvitacion([1]);
     const otra = await arrendador('Rosa Vera');
-    await tomar(otra, enlace, ['recibi-todos'].slice(1));
+    await tomar(otra, enlace, []);
     await otra.tocar('enviar-invitacion');
     await quien.abrir(`/mi-arriendo/${suyo}/quien-arrienda`, { deCero: true });
     await quien.tocar('no-es');

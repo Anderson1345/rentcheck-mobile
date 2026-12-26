@@ -205,7 +205,7 @@ function QueVe({ pagos, fotos, danos }: { pagos: number; fotos: boolean; danos: 
       <Seccion>Lo que puede ver</Seccion>
       <Cuerpo>
         {[
-          `${pagos} ${plural(pagos, 'pago', 'pagos')}`,
+          pagos === 0 ? 'Los pagos que anotes' : `${pagos} ${plural(pagos, 'pago', 'pagos')}`,
           fotos ? 'las fotos del lugar' : null,
           danos ? 'los arreglos' : null,
         ]

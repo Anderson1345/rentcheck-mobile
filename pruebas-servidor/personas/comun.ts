@@ -4,6 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Alert, Share, type AlertButton } from 'react-native';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
+import { establecerProveedorToken } from '../../src/api/cliente';
 import { direccionLocal } from '../direccion';
 import type { Href } from '../navegador';
 import type { Persona } from '../personas';
@@ -26,12 +27,12 @@ export const mensajes: string[] = [];
 beforeEach(() => {
   preguntas.length = 0;
   mensajes.length = 0;
-  jest.spyOn(Alert, 'alert').mockImplementation((titulo, mensaje = '', botones = []) => {
-    preguntas.push({ titulo, mensaje, botones });
+  jest.spyOn(Alert, 'alert').mockImplementation((titulo, mensaje, botones) => {
+    preguntas.push({ titulo: titulo ?? '', mensaje: mensaje ?? '', botones: botones ?? [] });
   });
   jest.spyOn(Share, 'share').mockImplementation(async (c) => {
     mensajes.push(String('message' in c ? c.message : c.url));
-    return { action: 'sharedAction' };
+    return { action: 'sharedAction', activityType: undefined };
   });
 });
 
@@ -88,6 +89,16 @@ export async function ponerFecha(quien: Persona, etiqueta: string, dia: string) 
   }
   await act(async () => void calendario.props.onChange({ type: 'set' }, fecha));
   await quien.calma();
+}
+
+/** Alguien hace algo con su cuenta mientras `mira` sigue con su pantalla abierta: así se provocan los «cambió». */
+export async function mientras<T>(mira: Persona, otra: Persona, haz: () => Promise<T>): Promise<T> {
+  establecerProveedorToken(() => otra.controlador.obtenerToken());
+  try {
+    return await haz();
+  } finally {
+    establecerProveedorToken(() => mira.controlador.obtenerToken());
+  }
 }
 
 /** Corre las tareas de cada día en el servidor de esta máquina: avisos, vencimientos, mora y ajuste. */
