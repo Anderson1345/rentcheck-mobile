@@ -125,7 +125,11 @@ export const routerDePrueba = {
   // Como al llegar a la pantalla: corre una vez.
   useFocusEffect: (alLlegar: () => void | (() => void)) => useEffect(alLlegar, [alLlegar]),
   useIsFocused: () => true,
-  usePreventRemove: (activo: boolean) => void (actual.preguntaAlSalir = activo),
+  /** Como en la app: devuelve cómo quitar la protección (después de crear, por ejemplo). */
+  usePreventRemove: (activo: boolean) => {
+    actual.preguntaAlSalir = activo;
+    return () => void (actual.preguntaAlSalir = false);
+  },
   useNavigation: () => ({ addListener: () => () => undefined, dispatch: () => undefined, setOptions: () => undefined }),
   usePathname: () => actual.camino,
   useSegments: () => [],
