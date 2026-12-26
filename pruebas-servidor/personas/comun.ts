@@ -5,6 +5,7 @@ import { Alert, Share, TextInput, type AlertButton } from 'react-native';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
 import { establecerProveedorToken } from '../../src/api/cliente';
+import { conexionDeLaApp } from '../../src/api/conexion';
 import { crearUnidad } from '../../src/api/inmuebles';
 import { direccionLocal } from '../direccion';
 import type { Href } from '../navegador';
@@ -168,6 +169,30 @@ export const propias = (quien: Persona) =>
   quien.peticiones
     .map((p) => `${p.metodo} ${p.ruta}`)
     .filter((l) => !/\/legal\/politica\/version|GET \/(arrendadores|inquilino)\/perfil$|nube-|:499\d/.test(l));
+
+/** Vuelve el servidor (o la señal) y la app pregunta ya, como con «Probar otra vez», sin esperar los 5 segundos. */
+export async function vuelveLaSenal(quien: Persona) {
+  red.normal();
+  await act(async () => conexionDeLaApp.insistir());
+  await quien.calma();
+}
+
+declare const deNode: { fetch: typeof fetch };
+/**
+ * El servidor cuenta los intentos por dirección, y la red de prueba la va cambiando: esto la deja fija mientras dura `haz`,
+ * como quien insiste desde el mismo celular.
+ */
+export async function desdeUnSoloSitio(haz: () => Promise<void>) {
+  const { fetch: antes } = deNode;
+  const sitio = `11.${[1, 2, 3].map(() => Math.floor(Math.random() * 255)).join('.')}`;
+  deNode.fetch = ((url: string, init: RequestInit = {}) =>
+    antes(url, { ...init, headers: { ...(init.headers as object), 'X-Forwarded-For': sitio } })) as typeof fetch;
+  try {
+    await haz();
+  } finally {
+    deNode.fetch = antes;
+  }
+}
 
 let anteriores: string[] = [];
 /** Con VER=archivo, deja escrito lo que se lee y lo que pidió la pantalla abierta. */

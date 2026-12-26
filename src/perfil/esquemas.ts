@@ -60,11 +60,17 @@ export function camposCambiadosPerfil(
   return cambios;
 }
 
-/** Perfil del inquilino: solo nombre y teléfono (la cédula y el correo no se editan aquí). */
-export function esquemaPerfilInquilino() {
+/**
+ * Perfil del inquilino: solo nombre y teléfono (la cédula y el correo no se editan aquí). Quien creó su cuenta sin código no
+ * tiene celular: puede cambiar su nombre sin ponerlo.
+ */
+export function esquemaPerfilInquilino(telefonoOriginal?: string) {
   return z.object({
     nombre: z.string().trim().min(1, 'Escribe tu nombre.'),
-    telefono: z.string().trim().min(1, 'Escribe tu teléfono.'),
+    telefono: z
+      .string()
+      .trim()
+      .refine((valor) => valor !== '' || telefonoOriginal === '', 'Escribe tu teléfono.'),
   });
 }
 

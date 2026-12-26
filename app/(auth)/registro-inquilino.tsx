@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
 
-import { registrarInquilino, requiereVerificacion } from '@/api/auth';
+import { iniciarSesionInquilino, registrarInquilino, requiereVerificacion } from '@/api/auth';
 import { esCodigo, mensajeDeError, mensajeDeErrorRegistro } from '@/api/errores';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -17,6 +17,7 @@ import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
+import { useCrearCuenta } from '@/sesion/crearCuenta';
 import { type DatosRegistroInquilino, esquemaRegistroInquilino } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 
@@ -39,18 +40,20 @@ export default function RegistroInquilino() {
   });
 
   const politica = usePoliticaAlCrear();
+  const crearCuenta = useCrearCuenta();
 
   const alEnviar = useEnvioExclusivo(async () => {
     const lista = politica.revisar();
     await handleSubmit(async (datos) => {
-      if (!lista || politica.version === null) return;
+      const { version } = politica;
+      if (!lista || version === null) return;
       setErrorServidor(null);
       try {
-        const respuesta = await registrarInquilino({
-          ...datos,
-          acepta_politica: true,
-          politica_version: politica.version,
-        });
+        const respuesta = await crearCuenta(
+          () => registrarInquilino({ ...datos, acepta_politica: true, politica_version: version }),
+          () => iniciarSesionInquilino(datos.correo, datos.contrasena),
+          datos.correo,
+        );
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: no se inicia sesión.
           guardarCorreoEnCurso(respuesta.correo);

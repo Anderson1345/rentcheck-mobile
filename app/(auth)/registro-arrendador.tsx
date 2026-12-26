@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
 
-import { registrarArrendador, requiereVerificacion } from '@/api/auth';
+import { iniciarSesionArrendador, registrarArrendador, requiereVerificacion } from '@/api/auth';
 import { esCodigo, mensajeDeError, mensajeDeErrorRegistro } from '@/api/errores';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { AceptarPolitica, usePoliticaAlCrear } from '@/componentes/v6/acceso/AceptarPolitica';
@@ -12,6 +12,7 @@ import { useEnvioExclusivo } from '@/componentes/v6/acceso/useEnvioExclusivo';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
+import { useCrearCuenta } from '@/sesion/crearCuenta';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 
@@ -32,6 +33,7 @@ export default function RegistroArrendador() {
   });
 
   const politica = usePoliticaAlCrear();
+  const crearCuenta = useCrearCuenta();
 
   const alEnviar = useEnvioExclusivo(async () => {
     const lista = politica.revisar();
@@ -39,7 +41,11 @@ export default function RegistroArrendador() {
       if (!lista) return;
       setErrorServidor(null);
       try {
-        const respuesta = await registrarArrendador({ ...datos, ...politica.paraEnviar });
+        const respuesta = await crearCuenta(
+          () => registrarArrendador({ ...datos, ...politica.paraEnviar }),
+          () => iniciarSesionArrendador(datos.correo, datos.contrasena),
+          datos.correo,
+        );
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: no se inicia sesión.
           guardarCorreoEnCurso(respuesta.correo);

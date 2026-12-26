@@ -6,6 +6,7 @@ import type { TextInputInstance } from 'react-native';
 
 import {
   completarRegistroInquilino,
+  iniciarSesionInquilino,
   requiereVerificacion,
   type RespuestaValidarCodigo,
   validarCodigoAcceso,
@@ -16,6 +17,7 @@ import { primerNombre } from '@/pagos/presentacion';
 import { formatearCodigoEscrito, normalizarCodigo, validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente } from '@/sesion/codigoPendiente';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
+import { useCrearCuenta } from '@/sesion/crearCuenta';
 import { type DatosActivacionForm, esquemaActivacion } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
 
@@ -255,6 +257,7 @@ function PasoCuenta({
   });
 
   const politica = usePoliticaAlCrear();
+  const crearCuenta = useCrearCuenta();
 
   const alEnviar = useEnvioExclusivo(async () => {
     const lista = politica.revisar();
@@ -262,12 +265,17 @@ function PasoCuenta({
       if (!lista) return;
       setErrorServidor(null);
       try {
-        const respuesta = await completarRegistroInquilino({
-          codigo,
-          correo: valores.correo,
-          contrasena: valores.contrasena,
-          ...politica.paraEnviar,
-        });
+        const respuesta = await crearCuenta(
+          () =>
+            completarRegistroInquilino({
+              codigo,
+              correo: valores.correo,
+              contrasena: valores.contrasena,
+              ...politica.paraEnviar,
+            }),
+          () => iniciarSesionInquilino(valores.correo, valores.contrasena),
+          valores.correo,
+        );
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: primero hay que verificar el correo.
           guardarCorreoEnCurso(respuesta.correo);

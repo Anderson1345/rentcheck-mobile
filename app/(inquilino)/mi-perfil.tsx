@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
 
@@ -66,8 +66,6 @@ export default function MiPerfilInquilino() {
   return <FormularioPerfil key={perfil.id} perfil={perfil} />;
 }
 
-const esquema = esquemaPerfilInquilino();
-
 function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
   const actualizar = useActualizarPerfilInquilino();
   const [guardado, setGuardado] = useState(false);
@@ -82,6 +80,8 @@ function FormularioPerfil({ perfil }: { perfil: PerfilInquilino }) {
     nombre: perfil.nombre,
     telefono: perfil.telefono ?? '',
   };
+
+  const esquema = useMemo(() => esquemaPerfilInquilino(original.telefono), [original.telefono]);
 
   const {
     control,
