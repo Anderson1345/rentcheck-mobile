@@ -95,12 +95,13 @@ export function usePagosDeContrato(contratoId: string, estado: FiltroPagos, habi
 }
 
 /** Todos los de un contrato con una sola petición, para una pantalla que muestra varios estados a la vez. */
-export function useTodosLosPagosDeContrato(contratoId: string) {
+export function useTodosLosPagosDeContrato(contratoId: string, habilitada = true) {
   return useQuery({
     queryKey: clavesPagos.deContrato(contratoId, null),
     queryFn: () => listarTodosLosPagosDeContrato(contratoId),
     staleTime: 30_000,
     select: (pagos) => pagos.filter((p) => p.contrato_id === contratoId),
+    enabled: habilitada,
   });
 }
 

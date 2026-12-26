@@ -23,6 +23,17 @@ export const rutaPagarAparte = (
     ? h('/me-pago', { contratoId, ...que })
     : h('/mi-contrato/[id]/abonar', { id: contratoId, ...que });
 
+/**
+ * Lo mismo que dice el código, cuando depende de quién lo lee: un pago por revisar lo responde quien arrienda, y quien
+ * vive ahí solo puede esperar. `null`: el texto de siempre.
+ */
+export const textoSegunQuien = (error: unknown, rol: RolDePago): string | null =>
+  esCodigo(error, 'PAGO_POR_REVISAR')
+    ? rol === 'arrendador'
+      ? 'Hay un pago por revisar de algo de esto. Respóndelo primero.'
+      : 'Hay un pago por revisar de algo de esto. Cuando lo respondan, inténtalo otra vez.'
+    : null;
+
 export function destinoDeError(
   error: unknown,
   rol: RolDePago,

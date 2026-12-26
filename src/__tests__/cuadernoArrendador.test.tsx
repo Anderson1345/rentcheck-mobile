@@ -1,6 +1,7 @@
 // Los pagos de una persona (antes «Cuaderno de pagos»): cada mes del contrato es una ventana y tocarla abre ese mes,
 // que dice cómo va y abre su recibo (PAGADO), su comprobante (EN_REVISION), lo que falta (PARCIAL) o la fecha límite.
-// Los recibos y los pagos se piden solo cuando ese mes los necesita, ya filtrados por contrato (G-13).
+// Los pagos se piden solo cuando ese mes los necesita, una vez y ya filtrados por contrato (G-13): el recibo es el de
+// cada pago aprobado.
 import { act } from 'react-test-renderer';
 
 import EstadoCuentaPantalla from '../../app/(arrendador)/contrato/[id]/estado-cuenta';
@@ -82,13 +83,8 @@ const pagoDe = (
   ...extra,
 });
 
-/** Una fila de GET /contratos/:id/recibos. */
-const aprobado = (id: string, mes: string, monto = 100_000_000) => ({
-  pago_id: id,
-  periodo: `2026-${mes}-01T00:00:00.000Z`,
-  monto_centavos: monto,
-  recibo: null,
-});
+const aprobado = (id: string, mes: string, monto = 100_000_000) =>
+  pagoDe(id, mes, 'APROBADO', { monto_centavos: monto });
 
 const datos: {
   detalle: unknown;
@@ -120,9 +116,8 @@ beforeEach(() => {
   mockGet.mockImplementation(async (ruta: string) => {
     if (ruta === '/contratos/c1') return datos.detalle;
     if (ruta === '/contratos/c1/estado-cuenta') return datos.cuenta;
-    if (ruta === '/contratos/c1/recibos') return datos.aprobados;
     if (ruta === '/pagos?contratoId=c1&estado=PENDIENTE') return datos.pendientes;
-    if (ruta === '/pagos?contratoId=c1&estado=APROBADO') return [];
+    if (ruta === '/pagos?contratoId=c1') return [...datos.pendientes, ...datos.aprobados];
     // Los servicios del mes tienen sus propias pruebas (ea1cMes): aquí, un servidor que no los tiene.
     if (/al-dia\?mes=|\/cierre$/.test(ruta))
       throw new ErrorApi({ status: 404, codigo: null, mensaje: 'Cannot GET' });
@@ -260,11 +255,12 @@ describe('pagos de una persona: el edificio de sus meses', () => {
 });
 
 describe('pagos de una persona: al tocar un mes', () => {
-  it('no pide recibos hasta que se abre un mes pagado', async () => {
+  it('no pide todos los pagos hasta que se abre un mes, y ahí una sola vez', async () => {
     const { raiz } = await montar();
-    expect(mockGet.mock.calls.some(([u]) => /recibo/.test(String(u)))).toBe(false);
+    expect(llamadasA('/pagos?contratoId=c1')).toBe(0);
     await abrir(raiz, '11');
-    expect(llamadasA('/contratos/c1/recibos')).toBe(1);
+    expect(llamadasA('/pagos?contratoId=c1')).toBe(1);
+    expect(mockGet.mock.calls.some(([u]) => /recibo/.test(String(u)))).toBe(false);
   });
 
   it('PAGADO: el valor, y tocarlo abre el recibo del pago de ese mes', async () => {

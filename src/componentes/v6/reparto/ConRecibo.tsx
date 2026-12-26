@@ -50,21 +50,21 @@ export function ConRecibo({
   const volver = useVolver(propia ? '/pagos-arrendador' : rutaCompartido(id, null, acompanan(params)));
   const reparto = useReparto(id);
   const contratos = useContratos();
-  const lista = useFacturasDeInmueble(inmuebleId, mes);
-  useRefrescarAlEnfocar(reparto);
-
   // Un 404 manda sobre lo guardado: ya no hay reparto o nunca lo hubo.
   const sinReparto =
     reparto.error instanceof ErrorApi &&
     reparto.error.status === 404 &&
     !esRutaDesconocida(reparto.error);
+  // Ya repartido trae su factura: la lista solo hace falta si no.
+  const lista = useFacturasDeInmueble(inmuebleId, mes, sinReparto);
+  useRefrescarAlEnfocar(reparto);
   const actual = sinReparto || !reparto.data?.partes ? null : reparto.data;
   const deLaLista = Array.isArray(lista.data) ? lista.data.find((f) => f.id === id) : undefined;
   const factura = actual?.factura ?? (sinReparto ? deLaLista : undefined);
 
   if (factura) {
     const refrescar = async () => {
-      const [r, l] = await Promise.all([reparto.refetch(), inmuebleId ? lista.refetch() : null]);
+      const [r, l] = await Promise.all([reparto.refetch(), inmuebleId && sinReparto ? lista.refetch() : null]);
       return {
         factura: r.data?.factura ?? l?.data?.find((f) => f.id === id) ?? null,
         reparto: r.data ?? null,

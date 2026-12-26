@@ -21,12 +21,12 @@ export const clavesReparto = {
   misReglas: (contratoId: string) => ['inquilino', 'contrato', contratoId, 'reglas'] as const,
 };
 
-export function useReglas(inmuebleId: string) {
+export function useReglas(inmuebleId: string, habilitada = true) {
   return useQuery({
     queryKey: clavesReparto.reglas(inmuebleId),
     queryFn: () => listarReglas(inmuebleId),
     staleTime: FRESCO_MS,
-    enabled: inmuebleId !== '',
+    enabled: habilitada && inmuebleId !== '',
   });
 }
 

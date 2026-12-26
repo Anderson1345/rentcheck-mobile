@@ -12,7 +12,6 @@ import {
   listarPazYSalvo,
   listarPazYSalvoInquilino,
   listarRecibos,
-  listarRecibosDeContrato,
   obtenerRecibo,
   obtenerVistaPreviaPazYSalvo,
   obtenerReciboInquilino,
@@ -27,8 +26,6 @@ import { STALE_TIME_CONTRATOS_MS, STALE_TIME_DOCUMENTOS_MS } from './contratos';
 export const clavesRecibos = {
   /** Arrendador: cuelgan de "contratos" (aprobar o rechazar un pago ya los invalida). */
   recibo: (pagoId: string) => ['contratos', 'recibos', 'pago', pagoId] as const,
-  recibosDeContrato: (contratoId: string) =>
-    ['contratos', 'recibos', 'contrato', contratoId] as const,
   pazYSalvo: (contratoId: string) => ['contratos', 'paz-y-salvo', contratoId] as const,
   /** Inquilino: cuelgan de "inquilino", con el id del contrato. */
   recibosInquilino: (contratoId: string) =>
@@ -44,16 +41,6 @@ export function useRecibo(pagoId: string, habilitada: boolean) {
   return useQuery({
     queryKey: clavesRecibos.recibo(pagoId),
     queryFn: async () => sinUrlRecibo(await obtenerRecibo(pagoId)),
-    staleTime: STALE_TIME_DOCUMENTOS_MS,
-    enabled: habilitada,
-  });
-}
-
-/** Los pagos aprobados de un contrato con su recibo, en una sola petición (arrendador, G-13). */
-export function useRecibosDeContrato(contratoId: string, habilitada = true) {
-  return useQuery({
-    queryKey: clavesRecibos.recibosDeContrato(contratoId),
-    queryFn: async () => (await listarRecibosDeContrato(contratoId)).map(sinUrlPagoConRecibo),
     staleTime: STALE_TIME_DOCUMENTOS_MS,
     enabled: habilitada,
   });

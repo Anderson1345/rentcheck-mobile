@@ -56,12 +56,16 @@ export function useServiciosDeUnidades(inmuebleId: string, unidadIds: readonly s
   });
 }
 
-export function useFacturasDeInmueble(inmuebleId: string, mes: string | null = null) {
+export function useFacturasDeInmueble(
+  inmuebleId: string,
+  mes: string | null = null,
+  habilitada = true,
+) {
   return useQuery({
     queryKey: clavesServicios.facturasDeInmueble(inmuebleId, mes),
     queryFn: () => listarFacturasDeInmueble(inmuebleId, mes ?? undefined),
     staleTime: FRESCO_MS,
-    enabled: inmuebleId !== '',
+    enabled: habilitada && inmuebleId !== '',
   });
 }
 

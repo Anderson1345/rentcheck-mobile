@@ -309,7 +309,17 @@ function Armar({
           <Esqueleto filas={2} />
         )
       ) : consulta.isError ? (
-        <Aviso mensaje={mensajeDeErrorEnvio(consulta.error, true)} />
+        <>
+          <ErrorDeEnvio
+            envio={{ error: mensajeDeErrorEnvio(consulta.error, true), falla: consulta.error }}
+            rol={rol}
+            contratoId={contratoId}
+          />
+          {/* Lo que ese pago cubre se puede dejar para después. */}
+          {esCodigo(consulta.error, 'PAGO_POR_REVISAR') ? (
+            <Apoyo>También puedes quitar eso de lo que cubre el acuerdo.</Apoyo>
+          ) : null}
+        </>
       ) : null}
 
       {aMano ? (
