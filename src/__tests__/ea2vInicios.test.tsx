@@ -1,0 +1,111 @@
+// EA2-V, los dos inicios y los pagos anotados: lo que falló contra el servidor de verdad.
+import { act } from 'react-test-renderer';
+
+import Panel from '../../app/(arrendador)/(pestanas)/panel';
+import PagosAnotados from '../../app/(inquilino)/mi-contrato/[id]/pagos-anotados';
+import { ErrorTimeout } from '../api/cliente';
+import type { ContratoInquilinoResumen } from '../api/inquilino';
+import { pendientesDe } from '../inquilino/pendientes';
+import { caminos } from '../pruebas/caminos';
+import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
+import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
+import { servidor } from '../pruebas/servidor';
+
+jest.mock('expo-router', () => jest.requireActual('../pruebas/navegacion').routerFalso);
+jest.mock('../api/cliente', () => ({
+  ...jest.requireActual('../api/cliente'),
+  api: jest.requireActual('../pruebas/servidor').servidor.api,
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('../componentes/v6/vibrar', () => ({ vibrarExito: jest.fn(), vibrarAdvertencia: jest.fn() }));
+jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
+
+const ANOTADOS = '/mi-contrato/[id]/pagos-anotados';
+const { abrir, tocar, textos, cerrar, nodo, espera } = caminos({
+  '/panel': ['arrendador', Panel],
+  [ANOTADOS]: ['inquilino', PagosAnotados],
+});
+
+beforeEach(() => {
+  fijarReloj();
+  servidor.reiniciar();
+  for (const [ruta, respuesta] of Object.entries(RUTAS_DE_EJEMPLO)) servidor.cuando(ruta, respuesta);
+});
+afterEach(async () => {
+  await cerrar();
+  restaurarReloj();
+});
+
+it('dice cuántos pagos le anotaron de verdad, no los cinco que manda el servidor', () => {
+  const elementos = [1, 2, 3, 4, 5].map((n) => ({
+    pago_id: `p${n}`,
+    mes: `2026-0${n}`,
+    monto_centavos: 100_000_000,
+    medio: 'EFECTIVO' as const,
+    concepto: 'CANON' as const,
+    anotado_en: '2026-09-01T15:00:00.000Z',
+  }));
+  const contrato = {
+    id: 'c1',
+    pendientes: { pagos_anotados_sin_responder: { cantidad: 7, elementos } },
+  } as unknown as ContratoInquilinoResumen;
+  expect(pendientesDe(contrato, 'Marta').map((p) => p.titulo)).toEqual(['Marta anotó 7 pagos tuyos']);
+});
+
+describe('varios pagos anotados', () => {
+  const [base] = (RUTAS_DE_EJEMPLO['GET /pagos/mios?contratoId=c1'] ?? []) as object[];
+  const anotado = (id: string, extra: object = {}) => ({
+    ...base,
+    id,
+    contrato_id: 'c1',
+    concepto: 'CANON',
+    estado: 'APROBADO',
+    situacion: 'CONFIRMADO',
+    quien_anoto: 'ARRENDADOR',
+    respuesta_inquilino: null,
+    monto_centavos: 100_000_000,
+    periodo: '2026-08-01T00:00:00.000Z',
+    fecha_reportada: '2026-08-05T00:00:00.000Z',
+    medio: 'EFECTIVO',
+    desacuerdo: null,
+    ...extra,
+  });
+  const quitar = (raiz: Awaited<ReturnType<typeof abrir>>, id: string) =>
+    act(async () => nodo(raiz, `pago-${id}`, 'onCambiar').props.onCambiar(false));
+
+  it('sin ninguno marcado no dice «Están bien esos 0»', async () => {
+    servidor.cuando('GET /pagos/mios?contratoId=c1', [anotado('x1'), anotado('x2')]);
+    const raiz = await abrir({ pathname: ANOTADOS, params: { id: 'c1' } });
+    await quitar(raiz, 'x1');
+    await quitar(raiz, 'x2');
+    expect(textos(raiz)).toContain('Marca los que están bien');
+    expect(textos(raiz)).not.toContain('esos 0');
+  });
+
+  it('si la respuesta se perdió pero quedaron confirmados, lo dice', async () => {
+    servidor
+      .cuando('GET /pagos/mios?contratoId=c1', [anotado('x1'), anotado('x2')])
+      .cuando('POST /inquilino/contratos/c1/pagos/responder-varios', () => {
+        servidor.cuando('GET /pagos/mios?contratoId=c1', [
+          anotado('x1', { respuesta_inquilino: 'CONFIRMO' }),
+          anotado('x2'),
+        ]);
+        return new ErrorTimeout();
+      });
+    const raiz = await abrir({ pathname: ANOTADOS, params: { id: 'c1' } });
+    await quitar(raiz, 'x2');
+    await tocar(raiz, 'estan-bien');
+    await espera();
+    expect(textos(raiz)).toContain('1 pago quedó confirmado');
+    expect(textos(raiz)).not.toContain('No sabemos si quedó guardado');
+  });
+});
+
+it('el Inicio de quien arrienda no pide los inmuebles si ya tiene unidades', async () => {
+  await abrir('/panel');
+  expect(servidor.hechas('GET /arrendadores/panel')).toHaveLength(1);
+  expect(servidor.hechas('GET /inmuebles')).toHaveLength(0);
+});

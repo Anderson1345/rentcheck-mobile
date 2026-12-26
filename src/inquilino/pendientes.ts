@@ -93,6 +93,8 @@ export function pendientesDe(
       };
     },
   );
+  // El servidor manda hasta cinco, con cuántos son de verdad.
+  const cuantosAnotados = Math.max(anotados.length, pendientes?.pagos_anotados_sin_responder?.cantidad ?? 0);
   const desacuerdos = (pendientes?.desacuerdos_abiertos?.elementos ?? []).map(
     (d): PendienteInquilino => ({
       clave: d.desacuerdo_id,
@@ -116,7 +118,7 @@ export function pendientesDe(
   const arriendo = { rol: 'inquilino', contratoId: contrato.id } as const;
 
   return [
-    ...(anotados.length > 1 ? [variosAnotados(anotados.length)] : anotados),
+    ...(cuantosAnotados > 1 ? [variosAnotados(cuantosAnotados)] : anotados),
     ...desacuerdos,
     ...cuotas(),
     ...(pendientes?.acuerdos_por_responder?.elementos ?? []).map((a) => {
@@ -208,7 +210,7 @@ export function pendientesDe(
     if (vencidas.length === 0) return [];
     const primera = vencidas.reduce((a, b) => (b.numero < a.numero ? b : a));
     const falta = centavosAPesosTexto(primera.falta_centavos);
-    const n = vencidas.length;
+    const n = Math.max(vencidas.length, pendientes?.cuotas_vencidas?.cantidad ?? 0);
     const titulo =
       n === 1 ? `La cuota ${primera.numero} está vencida` : `Tienes ${n} cuotas vencidas`;
     const detalle =

@@ -91,7 +91,9 @@ export function momentoDe(
   }
   const p = panel.pendientes;
   const quien = (contratoId: string, lugar: string) => {
-    const nombre = contratos.find((c) => c.id === contratoId)?.inquilino.nombre;
+    const nombre =
+      contratos.find((c) => c.id === contratoId)?.inquilino.nombre ??
+      panel.morosos.find((m) => m.contrato_id === contratoId)?.inquilino?.nombre;
     return nombre ? primerNombre(nombre) : lugar;
   };
   const con = (titulo: string, bajada?: string, cambio: Partial<Momento['boton']> = {}): Momento => ({
@@ -122,7 +124,8 @@ export function momentoDe(
       if (!uno) return con(`En ${p.desacuerdos_abiertos?.cantidad ?? 0} pagos no coinciden`, 'Hay dos versiones de cada uno');
       return con(
         uno.pago_id ? 'Hay dos versiones de un pago' : 'Hay dos versiones del saldo de antes',
-        `${quien(uno.contrato_id, uno.unidad)} y tú no coinciden`,
+        // Sin su nombre a la mano, dónde es: un lugar no opina.
+        ((nombre) => (nombre ? `${nombre} y tú no coinciden` : uno.unidad))(quien(uno.contrato_id, '')),
       );
     }
     case 'reclamos': {

@@ -40,7 +40,16 @@ export function PagosAnotados({ arriendo }: { arriendo: Arriendo }) {
   useRefrescarAlEnfocar(consulta);
   const envio = useEnvio('inquilino');
   const [quitados, setQuitados] = useState<ReadonlySet<string>>(new Set());
-  const [quedo, setQuedo] = useState<{ bien: number; fallas: string[] } | null>(null);
+  const [respondidos, setQuedo] = useState<{ bien: number; fallas: string[] } | null>(null);
+  const [enviados, setEnviados] = useState<readonly string[]>([]);
+  // La respuesta se perdió, pero en la lista ya salen confirmados: quedó hecho.
+  const siQuedaron =
+    envio.error !== null &&
+    enviados.length > 0 &&
+    enviados.every(
+      (id) => consulta.data?.find((p) => p.id === id)?.respuesta_inquilino === 'CONFIRMO',
+    );
+  const quedo = respondidos ?? (siQuedaron ? { bien: enviados.length, fallas: [] } : null);
 
   if (quedo) {
     return (
@@ -80,26 +89,22 @@ export function PagosAnotados({ arriendo }: { arriendo: Arriendo }) {
       return nuevos;
     });
 
-  const confirmar = () =>
-    void envio.enviar(
-      () =>
-        confirmarPagos(
-          contratoId,
-          marcados.map((p) => p.id),
-        ),
-      {
-        alExito: (respuestas) => {
-          const fallas = respuestas
-            .filter((r) => !r.confirmado)
-            .map((r) => {
-              const pago = marcados.find((p) => p.id === r.pago_id);
-              const porque = (r.codigo && MENSAJES_ERROR[r.codigo]) || MENSAJE_GENERICO;
-              return `${pago ? nombreDe(pago) : 'Un pago'}: ${porque}`;
-            });
-          setQuedo({ bien: respuestas.length - fallas.length, fallas });
-        },
+  function confirmar() {
+    const ids = marcados.map((p) => p.id);
+    setEnviados(ids);
+    void envio.enviar(() => confirmarPagos(contratoId, ids), {
+      alExito: (respuestas) => {
+        const fallas = respuestas
+          .filter((r) => !r.confirmado)
+          .map((r) => {
+            const pago = marcados.find((p) => p.id === r.pago_id);
+            const porque = (r.codigo && MENSAJES_ERROR[r.codigo]) || MENSAJE_GENERICO;
+            return `${pago ? nombreDe(pago) : 'Un pago'}: ${porque}`;
+          });
+        setQuedo({ bien: respuestas.length - fallas.length, fallas });
       },
-    );
+    });
+  }
 
   const todos = pagos !== undefined && marcados.length === pagos.length;
   return (
@@ -121,9 +126,11 @@ export function PagosAnotados({ arriendo }: { arriendo: Arriendo }) {
               titulo={
                 todos
                   ? 'Están bien todos'
-                  : marcados.length === 1
-                    ? 'Está bien ese'
-                    : `Están bien esos ${marcados.length}`
+                  : marcados.length === 0
+                    ? 'Marca los que están bien'
+                    : marcados.length === 1
+                      ? 'Está bien ese'
+                      : `Están bien esos ${marcados.length}`
               }
               cargando={envio.enviando}
               tituloCargando="Enviando…"

@@ -27,8 +27,10 @@ export default function PanelArrendador() {
   const router = useRouter();
   const { usuario } = useSesion();
   const consulta = usePanelArrendador();
-  const inmuebles = useInmuebles();
   const { data: panel } = consulta;
+  const sinUnidades = panel !== undefined && panel.ocupacion.unidades === 0;
+  // Solo a quien apenas empieza le hacen falta: para saber si ya tiene un inmueble al que agregarle su unidad.
+  const inmuebles = useInmuebles(sinUnidades);
   const cola = useCola(panel);
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(inmuebles);
@@ -37,7 +39,7 @@ export default function PanelArrendador() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([consulta.refetch(), inmuebles.refetch()]);
+      await Promise.all([consulta.refetch(), sinUnidades ? inmuebles.refetch() : null]);
     } finally {
       setRefrescando(false);
     }
@@ -48,7 +50,6 @@ export default function PanelArrendador() {
     raiz: nombre ? `Hola, ${nombre}` : 'Hola',
     derecha: <CampanaAlertas rol="arrendador" />,
   };
-  const sinUnidades = panel !== undefined && panel.ocupacion.unidades === 0;
   const empieza = sinUnidades && !inmuebles.isPending;
   const lista = panel !== undefined && (!sinUnidades || empieza);
 
