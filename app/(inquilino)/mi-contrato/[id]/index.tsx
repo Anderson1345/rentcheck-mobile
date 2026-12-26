@@ -15,6 +15,7 @@ import { dibujoDeUnidad, type TipoUnidad } from '@/componentes/v6/lugares';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Puertas } from '@/componentes/v6/Puertas';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { useActas } from '@/consultas/entrega';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useContratoInquilino, useRefrescarSiNoEncontrado } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
@@ -112,6 +113,8 @@ export default function MiContrato() {
 function LoQueTiene({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
   const router = useRouter();
   const permite = accionesInquilino(c);
+  // Una devolución enviada también se responde ahí, aunque no haya fotos de cuando se entregó.
+  const conActa = (useActas('inquilino', c.contratoId).data ?? []).length > 0;
   const abrir = (pantalla: string) =>
     router.push({
       pathname: `/mi-contrato/[id]/${pantalla}`,
@@ -126,7 +129,7 @@ function LoQueTiene({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
           dibujo: 'contrato',
           onPress: () => abrir('leer'),
         },
-        c.fotos_entrega.length + (c.fotos_devolucion?.length ?? 0) > 0 && {
+        (c.fotos_entrega.length > 0 || conActa) && {
           clave: 'fotos',
           titulo: 'Fotos de entrega',
           dibujo: 'camara',

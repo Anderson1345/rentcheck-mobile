@@ -45,7 +45,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B1 cerrada: 211 suites, 4584 pruebas, tsc y lint en 0. Rutas nuevas: `/inmueble/[id]/unidad/[unidadId]/historia` y `/mi-contrato/[id]/pagos-anotados`.
 - B2 cerrada: 212 suites, 4626 pruebas, tsc y lint en 0. Rutas nuevas: `/mantenimiento/nuevo` y `/mantenimiento/[id]/{datos,agregar,como-quedo,proponer,cobro}`.
 - B3 cerrada: 212 suites, 4633 pruebas, tsc y lint en 0. Rutas nuevas: `/solicitud/[id]/{agregar,sigue,descuento,cobro}`, `/contrato/[id]/otros-cobros` y `/mi-contrato/[id]/otros-cobros`.
-- B4 cerrada: tsc y lint en 0, suite completa en verde. Rutas nuevas: `/contrato/[id]/{entrega,acta,comparar}` y `/mi-contrato/[id]/{acta,comparar}`.
+- B4 cerrada en el segundo commit: el primero (15e9bcf) subió con 1 prueba en rojo por un descuido mío (la puerta de «Fotos de entrega» de quien vive ahí); se corrigió enseguida. Rutas nuevas: `/contrato/[id]/{entrega,acta,comparar}` y `/mi-contrato/[id]/{acta,comparar}`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
