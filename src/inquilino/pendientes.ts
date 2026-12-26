@@ -2,6 +2,7 @@
 // la lista de contratos; un servidor viejo no lo manda y no hay nada que mostrar.
 import type { Href } from 'expo-router';
 
+import type { ResumenActa } from '../api/entrega';
 import type { ContratoInquilinoResumen } from '../api/inquilino';
 import type { MiArriendoResumen } from '../api/miArriendo';
 import { rutaAcuerdo } from '../componentes/v6/acuerdos/rutas';
@@ -67,6 +68,8 @@ export function pendientesDe(
   quien: string | null,
   /** Lo que lleva por su cuenta: una invitación tomada también espera su respuesta. */
   propios: readonly MiArriendoResumen[] = [],
+  /** Las versiones de la entrega, si ya se saben: solo la última se puede responder. */
+  actas?: readonly ResumenActa[],
 ): PendienteInquilino[] {
   const { pendientes } = contrato;
   const h = (pathname: string, params: Record<string, string> = {}) =>
@@ -152,7 +155,7 @@ export function pendientesDe(
         { escena: 'decidir', titulo, bajada: detalle, boton: 'Mirarlo' },
       );
     }),
-    ...(pendientes?.entregas_por_responder?.elementos ?? []).map((e) => {
+    ...entregas().map((e) => {
       const titulo = `${Quien} te mandó las fotos de la ${nombreDeActa(e.momento).toLowerCase()}`;
       const detalle = 'Mira las fotos y di si estás de acuerdo';
       return deuna(
@@ -203,6 +206,16 @@ export function pendientesDe(
         );
       }),
   ];
+
+  /** El servidor sigue contando las versiones viejas que nadie respondió, aunque ya haya otra. */
+  function entregas() {
+    const todas = pendientes?.entregas_por_responder?.elementos ?? [];
+    return todas.filter((e) =>
+      actas
+        ? actas.some((a) => a.id === e.acta_id && a.es_la_ultima)
+        : !todas.some((x) => x.momento === e.momento && x.version > e.version),
+    );
+  }
 
   /** La más vieja es la que se paga primero: con varias, una sola franja que lleva a esa. */
   function cuotas(): PendienteInquilino[] {

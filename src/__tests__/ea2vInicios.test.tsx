@@ -4,6 +4,7 @@ import { act } from 'react-test-renderer';
 import Panel from '../../app/(arrendador)/(pestanas)/panel';
 import PagosAnotados from '../../app/(inquilino)/mi-contrato/[id]/pagos-anotados';
 import { ErrorTimeout } from '../api/cliente';
+import type { ResumenActa } from '../api/entrega';
 import type { ContratoInquilinoResumen } from '../api/inquilino';
 import { pendientesDe } from '../inquilino/pendientes';
 import { caminos } from '../pruebas/caminos';
@@ -53,6 +54,33 @@ it('dice cuántos pagos le anotaron de verdad, no los cinco que manda el servido
     pendientes: { pagos_anotados_sin_responder: { cantidad: 7, elementos } },
   } as unknown as ContratoInquilinoResumen;
   expect(pendientesDe(contrato, 'Marta').map((p) => p.titulo)).toEqual(['Marta anotó 7 pagos tuyos']);
+});
+
+describe('entregas por responder: el servidor también cuenta las versiones viejas', () => {
+  const entrega = (acta_id: string, version: number) => ({
+    acta_id,
+    momento: 'ENTREGA' as const,
+    version,
+    enviada_en: '2026-09-01T15:00:00.000Z',
+  });
+  const contrato = (...elementos: ReturnType<typeof entrega>[]) =>
+    ({
+      id: 'c1',
+      pendientes: { entregas_por_responder: { cantidad: elementos.length, elementos } },
+    }) as unknown as ContratoInquilinoResumen;
+  const claves = (...datos: Parameters<typeof pendientesDe>) => pendientesDe(...datos).map((p) => p.clave);
+
+  it('de dos versiones solo sale la última', () => {
+    expect(claves(contrato(entrega('v1', 1), entrega('v2', 2)), 'Marta')).toEqual(['v2']);
+  });
+  it('si ya respondió la última, la vieja no pide nada', () => {
+    const actas = [
+      { id: 'v1', es_la_ultima: false },
+      { id: 'v2', es_la_ultima: true },
+    ] as ResumenActa[];
+    expect(claves(contrato(entrega('v1', 1)), 'Marta', [], actas)).toEqual([]);
+    expect(claves(contrato(entrega('v2', 2)), 'Marta', [], actas)).toEqual(['v2']);
+  });
 });
 
 describe('varios pagos anotados', () => {
