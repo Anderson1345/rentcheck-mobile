@@ -1,15 +1,17 @@
 // EA2-V, el contrato: lo que falló contra el servidor de verdad.
-import { act } from 'react-test-renderer';
+import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import Cambiar from '../../app/(arrendador)/contrato/[id]/cambiar';
+import Corregir from '../../app/(arrendador)/contrato/[id]/corregir';
 import Contrato from '../../app/(arrendador)/contrato/[id]/index';
 import MiContrato from '../../app/(inquilino)/mi-contrato/[id]/index';
 import Terminacion from '../../app/(arrendador)/contrato/[id]/terminacion';
 import Irme from '../../app/(inquilino)/mi-contrato/[id]/irme';
-import { ErrorApi } from '../api/cliente';
+import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { vaHasta } from '../contratos/presentacion';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
+import { cambiar, escribirEn, pulsar } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
 
@@ -25,9 +27,10 @@ jest.mock(
 jest.mock('../componentes/v6/vibrar', () => ({ vibrarExito: jest.fn(), vibrarAdvertencia: jest.fn() }));
 jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 
-const { abrir, textos, cerrar, tocar, nodo } = caminos({
+const { abrir, textos, cerrar, tocar, nodo, espera } = caminos({
   '/contrato/[id]': ['arrendador', Contrato],
   '/contrato/[id]/cambiar': ['arrendador', Cambiar],
+  '/contrato/[id]/corregir': ['arrendador', Corregir],
   '/contrato/[id]/terminacion': ['arrendador', Terminacion],
   '/mi-contrato/[id]': ['inquilino', MiContrato],
   '/mi-contrato/[id]/irme': ['inquilino', Irme],
@@ -116,5 +119,41 @@ describe('la solicitud de terminar cambió mientras la miraban', () => {
     const raiz = await aceptar(terminacion, 'TERMINACION_YA_CONFIRMADA');
     expect(textos(raiz)).toContain('Ya estaba aceptada | El contrato termina el 15 de noviembre de 2026');
     expect(nodo(raiz, 'boton-decision', 'onPress')).toBeUndefined();
+  });
+});
+
+describe('corregir con mala señal', () => {
+  const ruta = 'GET /contratos/c1';
+  async function corregir() {
+    servidor.cuando(ruta, {
+      ...(RUTAS_DE_EJEMPLO[ruta] as object),
+      vinculado: false,
+      estado: 'ACTIVO',
+      terminacion_anticipada: { ...terminacion, estado: 'NINGUNA' },
+    });
+    const raiz = await abrir({ pathname: '/contrato/[id]/corregir', params: { id: 'c1' } });
+    await cambiar(raiz, 'Cada mes');
+    await escribirEn(raiz, 'Cada mes', '2600000');
+    return raiz;
+  }
+  const guardar = async (raiz: ReactTestRenderer) => {
+    await pulsar(raiz, 'Guardar');
+    await espera();
+  };
+  it('el primero quedó sin que llegara la respuesta: el segundo no dice que falló el PDF', async () => {
+    servidor.cuando('PATCH /contratos/c1', new ErrorSinConexion());
+    const raiz = await corregir();
+    await guardar(raiz);
+    expect(textos(raiz)).toContain('No sabemos si se aplicó');
+    servidor.cuando('PATCH /contratos/c1', { documento: null });
+    await guardar(raiz);
+    expect(textos(raiz)).toContain('Quedó corregido.');
+    expect(textos(raiz)).not.toContain('el PDF no se pudo generar');
+  });
+  it('sin nada perdido, un PDF que falta sí se dice', async () => {
+    servidor.cuando('PATCH /contratos/c1', { documento: null });
+    const raiz = await corregir();
+    await guardar(raiz);
+    expect(textos(raiz)).toContain('La corrección se aplicó, pero el PDF no se pudo generar.');
   });
 });

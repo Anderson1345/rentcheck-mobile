@@ -100,8 +100,8 @@ export function CorregirDatos({ contrato }: { contrato: ContratoDetalle }) {
     const nuevo = quedoPersona ? envioPersona.resultado?.codigo_acceso : undefined;
     const nombre = persona.nombre.trim();
     const partes = [
-      quedoPersona ? { titulo: 'La persona', respuesta: envioPersona.resultado } : null,
-      quedoArriendo ? { titulo: 'El arriendo', respuesta: envioArriendo.resultado } : null,
+      quedoPersona ? { titulo: 'La persona', respuesta: envioPersona.resultado, trasDuda: envioPersona.trasDuda } : null,
+      quedoArriendo ? { titulo: 'El arriendo', respuesta: envioArriendo.resultado, trasDuda: envioArriendo.trasDuda } : null,
     ].filter((p) => p !== null);
     return (
       <ResultadoAccion
@@ -116,7 +116,7 @@ export function CorregirDatos({ contrato }: { contrato: ContratoDetalle }) {
           ) : undefined
         }
       >
-        {partes.map(({ titulo, respuesta }) =>
+        {partes.map(({ titulo, respuesta, trasDuda }) =>
           respuesta ? (
             <Grupo key={titulo}>
               {partes.length > 1 ? <Seccion>{titulo}</Seccion> : null}
@@ -124,6 +124,7 @@ export function CorregirDatos({ contrato }: { contrato: ContratoDetalle }) {
                 contratoId={contrato.id}
                 respuesta={respuesta}
                 sinDocumento={existia}
+                trasDuda={trasDuda}
               />
             </Grupo>
           ) : null,

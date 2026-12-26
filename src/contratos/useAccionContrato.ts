@@ -199,6 +199,8 @@ export function useEnvioReintentable<R = unknown>(contratoId: string) {
   const [error, setError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<R | null>(null);
   const [recargable, setRecargable] = useState(false);
+  /** Un intento de antes se quedó sin respuesta: lo que responda el siguiente puede no contar lo que ya hizo aquel. */
+  const [trasDuda, setTrasDuda] = useState(false);
   const enCurso = useRef(false);
 
   /** `atender` recibe el fallo primero; si devuelve true (p. ej. pide una confirmación), no hay mensaje. */
@@ -217,6 +219,7 @@ export function useEnvioReintentable<R = unknown>(contratoId: string) {
       setFase('inactivo');
       if (atender?.(falla)) return;
       if (pudoLlegar(falla)) {
+        setTrasDuda(true);
         setError('No sabemos si se aplicó. Puedes reintentar: no se duplica nada.');
       } else {
         setError(mensajeDeErrorAccion(falla));
@@ -235,6 +238,7 @@ export function useEnvioReintentable<R = unknown>(contratoId: string) {
     error,
     resultado,
     recargable,
+    trasDuda,
     enviar,
     recargar: () => cliente.invalidateQueries({ queryKey: clavesContratos.todos }),
   };

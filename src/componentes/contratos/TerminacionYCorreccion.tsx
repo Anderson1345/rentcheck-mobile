@@ -94,11 +94,14 @@ export function ResultadoCorreccion({
   contratoId,
   respuesta,
   sinDocumento = false,
+  trasDuda = false,
 }: {
   contratoId: string;
   respuesta: RespuestaCorreccion;
   /** Un arriendo que ya existía no tiene documento que volver a hacer. */
   sinDocumento?: boolean;
+  /** Un intento de antes se quedó sin respuesta: el PDF pudo salir con ese, y este ya no tuvo qué cambiar. */
+  trasDuda?: boolean;
 }) {
   if (sinDocumento) {
     return <Aviso tono="exito" mensaje="Quedó corregido. El acuerdo que tienen sigue igual." />;
@@ -114,11 +117,15 @@ export function ResultadoCorreccion({
   return (
     <Grupo>
       <Aviso
-        tono="advertencia"
-        mensaje="La corrección se aplicó, pero el PDF no se pudo generar."
+        tono={trasDuda ? 'exito' : 'advertencia'}
+        mensaje={
+          trasDuda ? 'Quedó corregido.' : 'La corrección se aplicó, pero el PDF no se pudo generar.'
+        }
       />
       <Apoyo>
-        Puedes generarlo ahora o más tarde desde los documentos del contrato.
+        {trasDuda
+          ? 'Como falló la señal, no sabemos si salió el PDF nuevo. Puedes pedirlo: si ya está, no se repite.'
+          : 'Puedes generarlo ahora o más tarde desde los documentos del contrato.'}
       </Apoyo>
       <BotonRegenerar
         contratoId={contratoId}
