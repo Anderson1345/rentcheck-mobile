@@ -70,6 +70,8 @@ export default function LayoutArrendador() {
         <Stack.Screen name="cobrar" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/nuevo" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/existente" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/ya-vive" options={{ headerShown: false }} />
+        <Stack.Screen name="contratos-terminados" options={{ headerShown: false }} />
         <Stack.Screen name="pago/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="pago/[id]/recibo" options={{ headerShown: false }} />
         <Stack.Screen name="pago/[id]/anular" options={{ headerShown: false }} />
@@ -91,6 +93,9 @@ export default function LayoutArrendador() {
         <Stack.Screen name="contrato/[id]/terminacion" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/corregir" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/corregir-inquilino" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/papeles" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/cambiar" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/como-termina" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/inventario" options={{ headerShown: false }} />
         <Stack.Screen
           name="contrato/[id]/creado"

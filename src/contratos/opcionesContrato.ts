@@ -19,73 +19,62 @@ export type ClaveOpcion =
 export interface OpcionContrato {
   clave: ClaveOpcion;
   titulo: string;
-  explicacion: string;
   /** Con efecto legal (va en el grupo «Terminar»). */
   legal: boolean;
-  /** `aviso`: junto al aviso de la terminación en curso; `hoja`: en «Cambiar o terminar». */
-  donde: 'aviso' | 'hoja';
+  /** `aviso`: junto al aviso de la terminación en curso; lo demás, en «Cambiar o terminar». */
+  donde: 'aviso' | 'cambiar';
 }
 
 const OPCIONES: Record<ClaveOpcion, Omit<OpcionContrato, 'clave'>> = {
   incremento: {
     titulo: 'Subir el arriendo',
-    explicacion: 'Una vez al año, con el IPC del año anterior.',
     legal: false,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   prorroga: {
     titulo: 'Alargar el contrato',
-    explicacion: 'Más meses, mismo valor.',
     legal: false,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   darAviso: {
     titulo: 'No renovar',
-    explicacion: 'Avisas que termina en su fecha.',
     legal: true,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   cancelarAviso: {
     titulo: 'Cancelar aviso',
-    explicacion: 'Sin aviso, el contrato se renueva solo al terminar.',
     legal: true,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   solicitarTerminacion: {
     titulo: 'Terminar de común acuerdo',
-    explicacion: 'Antes de la fecha final. Los dos deben aceptar.',
     legal: true,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   confirmarTerminacion: {
     titulo: 'Revisar la solicitud',
-    explicacion: 'La otra parte pidió terminar.',
     legal: true,
     donde: 'aviso',
   },
   cancelarTerminacion: {
     titulo: 'Cancelar mi solicitud',
-    explicacion: 'Retira tu solicitud de terminación; el contrato sigue.',
     legal: true,
-    donde: 'aviso',
+    donde: 'cambiar',
   },
   corregir: {
     titulo: 'Corregir el contrato',
-    explicacion: 'Antes de que use su código.',
     legal: false,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   corregirInquilino: {
     titulo: 'Corregir los datos de la persona',
-    explicacion: 'Nombre, cédula y celular.',
     legal: false,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
   cancelarProgramado: {
     titulo: 'Cancelar contrato',
-    explicacion: 'Todavía no ha empezado.',
     legal: true,
-    donde: 'hoja',
+    donde: 'cambiar',
   },
 };
 

@@ -301,6 +301,23 @@ describe('tope legal en el paso 3', () => {
   });
 });
 
+describe('las respuestas del paso 4 al retomar', () => {
+  it('lo ya guardado sale respondido, con «Cambiar», y al cambiarlo se cierra', async () => {
+    guardar(3, lleno());
+    const raiz = await abrir();
+    expect(paso(raiz)).toBe('Paso 4 de 8');
+    await tocar(raiz, 'Paga cada mes El día 5. Cambiar');
+    await tocar(raiz, 'Día 10');
+    expect(porEtiqueta(raiz, 'Paga cada mes El día 10. Cambiar')).toBeDefined();
+  });
+
+  it('el día que falta queda abierto', async () => {
+    guardar(3, lleno({ diaPago: '' }));
+    const raiz = await abrir();
+    expect(porEtiqueta(raiz, 'Día 10')).toBeDefined();
+  });
+});
+
 describe('un borrador guardado con seis pasos', () => {
   it('el que iba en «Revisar» abre en el contrato completo y crea exactamente lo mismo', async () => {
     guardar(

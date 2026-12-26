@@ -13,6 +13,8 @@ interface Props {
   titular: string;
   /** Qué es lo que se copia, sobre la llave. */
   ceja?: string;
+  /** Otra acción dentro de la tarjeta («Usar otra cuenta»). */
+  accion?: { titulo: string; onPress: () => void };
   /** false: solo se muestra (la tarjeta de Cuenta). */
   conCopiar?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -24,6 +26,7 @@ export function TarjetaLlave({
   llave,
   titular,
   ceja = 'Llave Bre-B',
+  accion,
   conCopiar = true,
   style,
   testID = 'tarjeta-llave',
@@ -63,6 +66,16 @@ export function TarjetaLlave({
           <Text style={estilos.textoCopiar}>{copiada ? 'Llave copiada' : 'Copiar la llave'}</Text>
         </Pressable>
       ) : null}
+      {accion ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={accion.titulo}
+          onPress={accion.onPress}
+          style={({ pressed }) => [estilos.accion, pressed && estilos.presionada]}
+        >
+          <Text style={estilos.textoAccion}>{accion.titulo}</Text>
+        </Pressable>
+      ) : null}
       {resultado && !resultado.bien ? (
         <Text accessibilityRole="alert" style={estilos.titular}>
           No pudimos copiar la llave.
@@ -91,6 +104,18 @@ const estilos = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: v6.colores.ambar,
   },
+  accion: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 56,
+    marginTop: 12,
+    paddingHorizontal: 18,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: v6.colores.apoyo,
+  },
+  presionada: { opacity: 0.6 },
+  textoAccion: { ...tipografiaV6.boton, textAlign: 'center', color: v6.colores.sobreTinta },
   copiada: { backgroundColor: v6.colores.fondo },
   textoCopiar: { ...tipografiaV6.boton, color: v6.colores.tinta },
 });

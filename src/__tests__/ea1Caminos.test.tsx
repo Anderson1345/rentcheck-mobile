@@ -5,6 +5,7 @@ import { act, type ReactTestRenderer } from 'react-test-renderer';
 import CierreArrendador from '../../app/(arrendador)/contrato/[id]/cierre';
 import MesArrendador from '../../app/(arrendador)/contrato/[id]/mes/[periodo]';
 import Contrato from '../../app/(arrendador)/contrato/[id]/index';
+import PagosDelContrato from '../../app/(arrendador)/contrato/[id]/estado-cuenta';
 import SaldoArrendador from '../../app/(arrendador)/contrato/[id]/saldo';
 import ServicioArrendador from '../../app/(arrendador)/contrato/[id]/servicio';
 import Existente from '../../app/(arrendador)/contrato/existente';
@@ -77,6 +78,7 @@ const sesionDe = (rol: Rol): DatosSesion => ({
 const PANTALLAS: Record<string, [Rol, React.ComponentType]> = {
   '/contrato/existente': ['arrendador', Existente],
   '/contrato/[id]': ['arrendador', Contrato],
+  '/contrato/[id]/estado-cuenta': ['arrendador', PagosDelContrato],
   '/contrato/[id]/saldo': ['arrendador', SaldoArrendador],
   '/contrato/[id]/servicio': ['arrendador', ServicioArrendador],
   '/contrato/[id]/cierre': ['arrendador', CierreArrendador],
@@ -350,7 +352,7 @@ it('un arriendo que ya existe, hasta su primer pago', async () => {
   await tocar(raiz, 'dia-5');
   await act(async () =>
     raiz.root
-      .find((n) => n.props.etiqueta === '¿Desde cuándo está ahí?' && 'hoy' in n.props)
+      .find((n) => n.props.etiqueta === 'Vive ahí desde' && 'hoy' in n.props)
       .props.onCambio('2023-03-15'),
   );
   await tocar(raiz, 'acuerdo-DE_PALABRA');
@@ -363,6 +365,8 @@ it('un arriendo que ya existe, hasta su primer pago', async () => {
 
   raiz = await seguir();
   expect(textos(raiz)).toContain('Contrato de Gloria');
+  // El saldo de antes está con sus pagos.
+  raiz = await abrir({ pathname: '/contrato/[id]/estado-cuenta', params: { id: 'c9' } });
   await tocar(raiz, 'saldo-de-antes');
   raiz = await seguir();
   expect(textos(raiz)).toContain('$400.000');

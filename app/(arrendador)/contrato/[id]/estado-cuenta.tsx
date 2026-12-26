@@ -21,6 +21,7 @@ import { Tira } from '@/componentes/v6/Tira';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePagosDeContrato } from '@/consultas/pagos';
+import { esCerrado } from '@/contratos/lectura';
 import { yaExistia } from '@/existente/reglas';
 import { deudaDelContrato, enumerar, mesDelPeriodo, primerNombre } from '@/pagos/presentacion';
 import { deLoQueCubre } from '@/pagos/situacion';
@@ -61,13 +62,20 @@ export default function EstadoCuenta() {
   };
   const anotar = () =>
     router.push({ pathname: '/me-pago', params: { contratoId: id } } as unknown as Href);
-  const saldo = (
-    <TiraSaldo
-      saldo={data?.saldo_anterior}
-      onPress={() =>
-        router.push({ pathname: '/contrato/[id]/saldo', params: { id } } as unknown as Href)
-      }
-    />
+  const abrirSaldo = () =>
+    router.push({ pathname: '/contrato/[id]/saldo', params: { id } } as unknown as Href);
+  // Solo quien arrienda, y mientras la otra persona no ha entrado, puede decir que le debían algo de antes.
+  const puedeAnotarSaldo =
+    data?.saldo_anterior === null &&
+    detalle !== undefined &&
+    yaExistia(detalle) &&
+    !detalle.vinculado &&
+    Boolean(detalle.cuentas_desde) &&
+    !esCerrado(detalle);
+  const saldo = puedeAnotarSaldo ? (
+    <Enlace testID="cuentas-desde" titulo="¿Te debía algo de antes?" onPress={abrirSaldo} />
+  ) : (
+    <TiraSaldo saldo={data?.saldo_anterior} onPress={abrirSaldo} />
   );
   if (noEncontrado || data === undefined || data.periodos.length === 0) {
     return (

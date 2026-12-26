@@ -62,7 +62,7 @@ describe('opcionesContrato', () => {
     expect(con(false, true)).not.toContain('darAviso');
   });
 
-  it('terminación solicitada: confirmar y cancelar solo con su permiso, y van en el aviso', () => {
+  it('terminación solicitada: confirmar va en el aviso y cancelar en «Cambiar o terminar», solo con su permiso', () => {
     const con = (extra: Partial<ResumenTerminacionContrato>) =>
       opcionesContrato(
         contrato({ terminacion_anticipada: terminacion({ estado: 'SOLICITADA', ...extra }) }),
@@ -74,8 +74,9 @@ describe('opcionesContrato', () => {
 
     const confirma = con({ puede_confirmar: true }).filter((o) => o.donde === 'aviso');
     expect(confirma.map((o) => o.clave)).toEqual(['confirmarTerminacion']);
-    const cancela = con({ puede_cancelar: true }).filter((o) => o.donde === 'aviso');
-    expect(cancela.map((o) => o.clave)).toEqual(['cancelarTerminacion']);
+    const cancela = con({ puede_cancelar: true });
+    expect(cancela.find((o) => o.clave === 'cancelarTerminacion')?.donde).toBe('cambiar');
+    expect(cancela.some((o) => o.donde === 'aviso')).toBe(false);
   });
 
   it('corregir: solo sin vincular y programado o activo', () => {

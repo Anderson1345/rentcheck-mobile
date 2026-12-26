@@ -11,11 +11,13 @@ interface Props {
   indicacion: string;
   accessibilityLabel?: string;
   onEnviar?: () => void;
+  /** Se abrió para escribir. */
+  autoFocus?: boolean;
   testID?: string;
 }
 
 /** Campo de píldora con lupa. */
-export function CampoBuscar({ valor, onCambiar, indicacion, accessibilityLabel, onEnviar, testID }: Props) {
+export function CampoBuscar({ valor, onCambiar, indicacion, accessibilityLabel, onEnviar, autoFocus, testID }: Props) {
   const [escribiendo, setEscribiendo] = useState(false);
   return (
     <View style={[estilos.campo, escribiendo && estilos.activo]}>
@@ -24,6 +26,7 @@ export function CampoBuscar({ valor, onCambiar, indicacion, accessibilityLabel, 
         testID={testID}
         accessibilityLabel={accessibilityLabel ?? indicacion}
         value={valor}
+        autoFocus={autoFocus}
         onChangeText={onCambiar}
         onFocus={() => setEscribiendo(true)}
         onBlur={() => setEscribiendo(false)}

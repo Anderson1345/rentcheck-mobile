@@ -4,49 +4,33 @@ import { textoAcuerdo, yaExistia } from '../existente/reglas';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { diaDeNegocio, diasEntre, formatearFechaLarga } from '../utilidades/fechas';
 import { formatearPorcentaje } from './acciones';
-import { avanceContrato, esCerrado } from './lectura';
+import { avanceContrato } from './lectura';
 import { esPlantillaVivienda, type TipoPlantilla } from './plantilla';
 
 /** «junio de 2027». */
 export const mesYAnio = (fecha: string) =>
   formatearFechaLarga(fecha).split(' de ').slice(1).join(' de ');
 
-/** El renglón de la lista: la unidad y lo único que hace falta saber. */
+/** El renglón de un contrato terminado: la unidad, cómo terminó y si quedó debiendo. */
 export function detalleDeContrato(
-  c: Pick<
-    ContratoResumen,
-    'estado' | 'estado_pago' | 'vinculado' | 'unidad' | 'fecha_inicio' | 'fecha_fin'
-  >,
-): { texto: string; tono?: 'rojo' | 'azul' } {
-  const unidad = c.unidad.nombre;
-  const debe = c.estado_pago === 'EN_MORA';
-  if (esCerrado(c)) {
-    const fin =
-      c.estado === 'CANCELADO'
-        ? 'Cancelado'
-        : c.estado === 'TERMINADO_ANTICIPADAMENTE'
-          ? 'Terminó antes'
-          : `Terminó en ${mesYAnio(c.fecha_fin)}`;
-    return debe
-      ? { texto: `${unidad}. ${fin}, con saldo vencido`, tono: 'rojo' }
-      : { texto: `${unidad}. ${fin}` };
-  }
-  const sinEntrar = c.vinculado ? '' : '. Aún no ha entrado';
-  if (debe) return { texto: `${unidad}. Tiene saldo vencido${sinEntrar}`, tono: 'rojo' };
-  const cuando =
-    c.estado === 'PROGRAMADO'
-      ? `desde ${mesYAnio(c.fecha_inicio)}`
-      : `hasta ${mesYAnio(c.fecha_fin)}`;
-  return sinEntrar
-    ? { texto: `${unidad}, ${cuando}${sinEntrar}`, tono: 'azul' }
-    : { texto: `${unidad}, ${cuando}` };
+  c: Pick<ContratoResumen, 'estado' | 'estado_pago' | 'unidad' | 'fecha_fin'>,
+): { texto: string; tono?: 'rojo' } {
+  const fin =
+    c.estado === 'CANCELADO'
+      ? 'Cancelado'
+      : c.estado === 'TERMINADO_ANTICIPADAMENTE'
+        ? 'Terminó antes'
+        : `Terminó en ${mesYAnio(c.fecha_fin)}`;
+  const texto = `${c.unidad.nombre}. ${fin}`;
+  return c.estado_pago === 'EN_MORA'
+    ? { texto: `${texto}, con saldo vencido`, tono: 'rojo' }
+    : { texto };
 }
 
-/** «6 activos y 1 por empezar». */
-export function resumenDeContratos(activos: number, porEmpezar: number): string {
-  const a = activos === 1 ? '1 activo' : `${activos} activos`;
-  if (porEmpezar === 0) return activos === 0 ? 'Ninguno activo' : a;
-  return activos === 0 ? `${porEmpezar} por empezar` : `${a} y ${porEmpezar} por empezar`;
+/** «El de Marta quedó a medias»; sin nombre todavía, «Tienes uno a medias». */
+export function quedoAMedias(nombre: string | undefined): string {
+  const primero = nombre?.trim().split(/\s+/)[0];
+  return primero ? `El de ${primero} quedó a medias` : 'Tienes uno a medias';
 }
 
 /** Meses completos entre dos días calendario. */
@@ -94,7 +78,10 @@ export type DatosDeLaHoja = Pick<
   'canon_centavos' | 'dia_pago' | 'forma_pago' | 'fecha_inicio' | 'fecha_fin' | 'incrementos_ipc'
 > &
   Partial<
-    Pick<ContratoDetalle, 'tipo_plantilla' | 'datos_fiador_o_poliza' | 'condicionesParticularesTexto'>
+    Pick<
+      ContratoDetalle,
+      'tipo_plantilla' | 'datos_fiador_o_poliza' | 'condicionesParticularesTexto'
+    >
   > & {
     unidad: { nombre?: string };
     inquilino: Partial<ContratoDetalle['inquilino']> & { nombre: string };
@@ -140,9 +127,7 @@ export function clausulasDelContrato(
       nombre: 'Arriendo',
       texto: `${centavosAPesosTexto(c.canon_centavos)} cada mes${c.dia_pago === undefined ? '' : `, a más tardar el día ${c.dia_pago}`}.`,
     },
-    deposito === null
-      ? null
-      : { nombre: 'Depósito', texto: `${centavosAPesosTexto(deposito)}.` },
+    deposito === null ? null : { nombre: 'Depósito', texto: `${centavosAPesosTexto(deposito)}.` },
     c.forma_pago || c.datos_recaudo
       ? {
           nombre: 'Cómo se paga',

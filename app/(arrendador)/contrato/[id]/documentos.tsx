@@ -67,7 +67,7 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
       cabecera={
         <CabeceraMomento
           tema="ambarSuave"
-          titulo={existia ? 'El acuerdo' : 'El contrato'}
+          titulo={existia ? 'Los datos' : 'El contrato'}
           bajada={
             existia
               ? 'Registrado, sin contrato de RentCheck'

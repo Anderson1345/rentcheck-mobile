@@ -37,17 +37,22 @@ const PANTALLAS = [
   '(arrendador)/avisos-celular',
   '(arrendador)/contrato/[id]/al-dia',
   '(arrendador)/contrato/[id]/anular-recibo',
+  '(arrendador)/contrato/[id]/cambiar',
   '(arrendador)/contrato/[id]/cierre',
+  '(arrendador)/contrato/[id]/como-termina',
   '(arrendador)/contrato/[id]/decidir',
   '(arrendador)/contrato/[id]/historia',
   '(arrendador)/contrato/[id]/hoja-empresa',
   '(arrendador)/contrato/[id]/mes/[periodo]',
   '(arrendador)/contrato/[id]/pago-recibo',
+  '(arrendador)/contrato/[id]/papeles',
   '(arrendador)/contrato/[id]/paz-completo',
   '(arrendador)/contrato/[id]/saldo',
   '(arrendador)/contrato/[id]/servicio',
   '(arrendador)/contrato/[id]/subir-recibo',
   '(arrendador)/contrato/existente',
+  '(arrendador)/contrato/ya-vive',
+  '(arrendador)/contratos-terminados',
   '(arrendador)/de-quien',
   '(arrendador)/enlaces',
   '(arrendador)/inmueble/[id]/compartido',
@@ -92,6 +97,7 @@ const PANTALLAS = [
 ];
 /** No carga nada al abrir, o lo suyo se ve sin esperar. */
 const SIN_CARGA = [
+  '(arrendador)/contrato/ya-vive',
   '(arrendador)/que-hacer/[momento]',
   '(arrendador)/inmueble/[id]/repartir',
 ];

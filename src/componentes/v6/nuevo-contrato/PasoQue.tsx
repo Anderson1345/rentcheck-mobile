@@ -3,7 +3,6 @@ import { claveFotoUnidad } from '../../../consultas/inmuebles';
 import type { OcupacionUnidad } from '../../../contratos/ocupacion';
 import { mesYAnio } from '../../../contratos/presentacion';
 import { claveCachePortada } from '../../../inmuebles/claveImagen';
-import { ETIQUETA_TIPO_UNIDAD } from '../../../inmuebles/etiquetas';
 import { compararFechas } from '../../../utilidades/fechas';
 import { EstadoVacio } from '../EstadoVacio';
 import { Fila } from '../Listas';
@@ -80,13 +79,20 @@ export function PasoQue({
           {grupo.filas.map(({ inmueble, unidad, orden }) => {
             const info = ocupacion[unidad.id];
             const foto = unidad.foto_principal_url;
-            const donde = `${inmueble.direccion}, ${ETIQUETA_TIPO_UNIDAD[unidad.tipo].toLowerCase()}`;
+            // La dirección se dice de la ocupada solo si otra se llama igual.
+            const repetida = unidades.filter((f) => f.unidad.nombre === unidad.nombre).length > 1;
             return (
               <Fila
                 key={unidad.id}
                 testID="unidad-asistente"
                 titulo={unidad.nombre}
-                detalle={info ? `${donde}. ${cuandoEstaOcupada(info)}` : donde}
+                detalle={
+                  info
+                    ? [repetida ? inmueble.direccion : null, cuandoEstaOcupada(info)]
+                        .filter(Boolean)
+                        .join('. ')
+                    : inmueble.direccion
+                }
                 elegida={unidad.id === unidadId ? true : undefined}
                 onPress={() => onElegirUnidad(inmueble, unidad)}
                 imagen={

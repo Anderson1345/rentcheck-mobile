@@ -1,10 +1,11 @@
-// Contratos v6: la línea de cada fila de la lista, y en el contrato: sin depósito en vivienda,
-// «Confirmar» y «Cancelar» solo con su permiso, y la hoja «Cambiar o terminar».
+// Contratos v6: las personas de la lista, y en el contrato: sin depósito en vivienda,
+// «Confirmar» y «Cancelar» solo con su permiso, y «Cambiar o terminar».
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import { act } from 'react-test-renderer';
 
 import Lista from '../../../../../app/(arrendador)/(pestanas)/contratos-arrendador';
+import Cambiar from '../../../../../app/(arrendador)/contrato/[id]/cambiar';
 import Documentos from '../../../../../app/(arrendador)/contrato/[id]/documentos';
 import Detalle from '../../../../../app/(arrendador)/contrato/[id]/index';
 import type {
@@ -24,7 +25,12 @@ const mockPost = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    push: mockPush,
+    replace: mockReplace,
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => ({ id: 'c1' }),
   useFocusEffect: () => undefined,
 }));
@@ -127,7 +133,7 @@ describe('Lista de contratos', () => {
       ...extra,
     });
 
-  it('una línea por contrato: unidad y hasta cuándo; solo la mora va en rojo', async () => {
+  it('una cara por contrato vigente; solo dice algo quien no ha entrado', async () => {
     lista = [
       fila('a', { estado_pago: 'AL_DIA' }, 'Ana Gil'),
       fila('b', { estado_pago: 'EN_MORA' }, 'Beto Ruiz'),
@@ -140,13 +146,16 @@ describe('Lista de contratos', () => {
         raiz.root.findAll((n) => typeof n.type === 'string' && n.props.children === texto)[0].props
           .style,
       ).color;
-    expect(textosDe(raiz)).toContain('4 activos');
-    expect(color('Apto 302. Tiene saldo vencido')).toBe(v6.colores.rojo);
-    expect(color('Apto 302, hasta diciembre de 2026')).toBe(v6.colores.apoyo);
-    expect(textosDe(raiz)).toContain('Apto 302, hasta diciembre de 2026. Aún no ha entrado');
-    const lector = porTestID(raiz, 'fila-contrato').map((n) => n.props.accessibilityLabel);
-    expect(lector).toHaveLength(4);
-    for (const texto of lector) expect(texto).toContain('$2.500.000 al mes');
+    expect(color('No ha entrado')).toBe(v6.colores.azul);
+    const lector = ['a', 'b', 'c', 'd'].map(
+      (id) => porTestID(raiz, `cara-${id}`)[0].props.accessibilityLabel,
+    );
+    expect(lector).toEqual([
+      'Ana Gil, Apto 302',
+      'Beto Ruiz, Apto 302',
+      'Carla Díaz, Apto 302',
+      'Dora Paz, Apto 302, No ha entrado',
+    ]);
     expect(mockGet.mock.calls.map((c) => c[0])).not.toContain('/contratos/a/estado-cuenta');
   });
 });
@@ -173,7 +182,9 @@ describe('Documento del contrato', () => {
     ];
     detalle = conTerminacion({});
     let { raiz } = await montar(<Detalle />);
-    expect(textosDe(raiz).join('|')).toContain('Terminación anticipada solicitada por el inquilino');
+    expect(textosDe(raiz).join('|')).toContain(
+      'Terminación anticipada solicitada por el inquilino',
+    );
     expect(textosDe(raiz).join('|')).toContain('Me mudo');
     expect(hay(raiz)).toEqual([false, false]);
 
@@ -189,16 +200,23 @@ describe('Documento del contrato', () => {
 
     detalle = conTerminacion({ puede_cancelar: true });
     ({ raiz } = await montar(<Detalle />));
+    expect(hay(raiz)).toEqual([false, false]);
+    ({ raiz } = await montar(<Cambiar />));
     expect(hay(raiz)).toEqual([false, true]);
   });
 
-  it('«Cambiar o terminar» abre la hoja; cancelar un programado pide la casilla', async () => {
+  it('«Cambiar o terminar» abre su página; cancelar un programado pide la casilla', async () => {
     detalle = { ...DETALLE, estado: 'PROGRAMADO' };
     mockPost.mockResolvedValue({});
-    const { raiz } = await montar(<Detalle />);
-    expect(hayBoton(raiz, 'Cancelar contrato')).toBe(false);
-    await pulsar(raiz, 'Cambiar o terminar');
-    await pulsar(raiz, 'Cancelar contrato');
+    const detalleRaiz = (await montar(<Detalle />)).raiz;
+    expect(hayBoton(detalleRaiz, 'Cancelar el contrato')).toBe(false);
+    await pulsar(detalleRaiz, 'Cambiar o terminar');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/cambiar',
+      params: { id: 'c1' },
+    });
+    const { raiz } = await montar(<Cambiar />);
+    await pulsar(raiz, 'Cancelar el contrato');
     expect(textosDe(raiz).join('|')).toContain(
       'El contrato quedará Cancelado, no se borra nada, el código de acceso dejará de servir',
     );

@@ -206,7 +206,7 @@ export const ACCIONES: readonly AccionArrendador[] = [
     dibujo: 'calendario_x',
     palabras: 'sacar inquilino acabar desocupar cancelar se va no renovar entregar',
     necesita: 'arriendo',
-    ruta: deContrato(''),
+    ruta: deContrato('/como-termina'),
   },
   {
     clave: 'fotos',

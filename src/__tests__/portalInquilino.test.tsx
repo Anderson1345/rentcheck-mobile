@@ -16,6 +16,7 @@ import ComoPagar from '../../app/(inquilino)/como-pagar';
 import EstadoCuentaInquilino from '../../app/(inquilino)/mi-contrato/[id]/estado-cuenta';
 import UnMes from '../../app/(inquilino)/mi-contrato/[id]/mes/[periodo]';
 import FotosDeEntrega from '../../app/(inquilino)/mi-contrato/[id]/fotos';
+import Irme from '../../app/(inquilino)/mi-contrato/[id]/irme';
 import LeerContrato from '../../app/(inquilino)/mi-contrato/[id]/leer';
 import MisContratos from '../../app/(inquilino)/mis-contratos';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
@@ -872,15 +873,20 @@ describe('Mi contrato', () => {
 
   it('cuánto paga, cuánto falta, desde y hasta cuándo, y con quién', async () => {
     const { raiz } = await montar(<MiContrato />);
-    const t = todo(raiz);
-    expect(t).toContain('Apto 302, Calle 45 # 12-30');
-    expect(t).toContain('Pagas al mes | $1.500.000 | A más tardar el 5');
-    expect(t).toContain('Tu arrendador | Marta Ríos');
+    expect(todo(raiz)).toContain('Tu contrato | Hasta diciembre de 2026');
+    // Cuánto, qué día, dónde y con quién se leen en «Leer o enviar».
+    const { t: hoja } = await enLaHoja();
+    expect(hoja).toContain('Apto 302, Calle 45 # 12-30');
+    expect(hoja).toContain('$1.500.000 cada mes, a más tardar el día 5.');
+    expect(hoja).toContain('Marta Ríos');
+    // Cuánto falta, en «Me quiero ir».
+    const irme = (await montar(<Irme />)).raiz;
+    const t = todo(irme);
     expect(t).toContain('1 de enero de 2026');
     expect(t).toContain('31 de diciembre de 2026');
     expect(t).toContain('Faltan 2 meses');
     expect(t).toContain('En los últimos 3 meses Marta puede alargarlo.');
-    const barra = raiz.root.find(
+    const barra = irme.root.find(
       (n) => typeof n.type === 'string' && n.props.testID === 'plazo-contrato',
     );
     expect(barra.props.accessibilityValue.now).toBe(75);
@@ -892,7 +898,7 @@ describe('Mi contrato', () => {
   });
 
   it.each([
-    ['PROGRAMADO', 'El 1 de enero de 2026'],
+    ['PROGRAMADO', 'Desde enero de 2026'],
     ['VENCIDO', 'Tu contrato terminó'],
     ['TERMINADO_ANTICIPADAMENTE', 'Tu contrato terminó antes'],
   ] as const)('%s: dice «%s» en lugar de lo que falta', async (estado, texto) => {
@@ -902,12 +908,13 @@ describe('Mi contrato', () => {
     expect(todo(raiz)).not.toContain('Faltan');
   });
 
-  it('desde el contrato: leerlo, las fotos y el paz y salvo', async () => {
+  it('desde el contrato: leerlo, las fotos, el paz y salvo y cómo irse', async () => {
     const { raiz } = await montar(<MiContrato />);
     for (const [fila, pantalla] of [
-      ['Leer o enviar el contrato', 'leer'],
-      ['Fotos de cuando recibiste', 'fotos'],
+      ['Leer o enviar', 'leer'],
+      ['Fotos de entrega', 'fotos'],
       ['Paz y salvo', 'paz-y-salvo'],
+      ['Me quiero ir', 'irme'],
     ]) {
       await pulsar(raiz, fila);
       expect(mockPush).toHaveBeenLastCalledWith({
@@ -917,11 +924,11 @@ describe('Mi contrato', () => {
     }
   });
 
-  it('sin fotos de entrega no hay fila; con el contrato terminado siguen los documentos', async () => {
+  it('sin fotos de entrega no hay puerta; con el contrato terminado siguen los documentos', async () => {
     montarContrato('c1', { detalle: { ...DETALLE, estado: 'VENCIDO', fotos_entrega: [] } });
     const { raiz } = await montar(<MiContrato />);
-    expect(hayBoton(raiz, 'Fotos de cuando recibiste')).toBe(false);
-    expect(hayBoton(raiz, 'Leer o enviar el contrato')).toBe(true);
+    expect(hayBoton(raiz, 'Fotos de entrega')).toBe(false);
+    expect(hayBoton(raiz, 'Leer o enviar')).toBe(true);
     expect(hayBoton(raiz, 'Paz y salvo')).toBe(true);
     expect(todo(raiz)).not.toMatch(/\| Pagar /);
   });
@@ -948,11 +955,9 @@ describe('Mi contrato', () => {
     expect(todo(raiz)).not.toContain('Dónde se paga');
   });
 
-  it('con datos de recaudo: dónde se paga y copiarlos', async () => {
-    const { raiz } = await montar(<MiContrato />);
-    expect(todo(raiz)).toContain('Dónde se paga');
-    await pulsar(raiz, 'Copiar los datos');
-    expect(mockCopiar).toHaveBeenCalledWith('Bancolombia ahorros 123-456');
+  // Copiarlos está en «¿Cómo pago?» (miPanelInquilino).
+  it('con datos de recaudo: la hoja dice dónde se paga', async () => {
+    expect((await enLaHoja()).t).toContain('Bancolombia ahorros 123-456');
   });
 
   it('las subidas del arriendo, con su porcentaje', async () => {
@@ -1067,10 +1072,11 @@ describe('Mi contrato', () => {
   it('un enlace viejo con seccion=documentos sigue abriendo el contrato, con sus documentos', async () => {
     mockParams = { id: 'c1', seccion: 'documentos' };
     const { raiz } = await montar(<MiContrato />);
-    expect(ordenDe(raiz, ['cifras-contrato', 'documentos-contrato'])).toEqual([
-      'cifras-contrato',
-      'documentos-contrato',
-    ]);
+    await pulsar(raiz, 'Leer o enviar');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/mi-contrato/[id]/leer',
+      params: { id: 'c1' },
+    });
   });
 
   it('404: "No encontramos este contrato", refresca la lista y "Volver"', async () => {
@@ -1089,7 +1095,7 @@ describe('Mi contrato', () => {
     expect(todo(raiz)).toMatch(/No pudimos traer/);
     montarContrato('c1', { detalle: DETALLE });
     await pulsar(raiz, 'Probar otra vez');
-    expect(todo(raiz)).toContain('A más tardar el 5');
+    expect(todo(raiz)).toContain('Hasta diciembre de 2026');
   });
 
   it('cada contrato pide solo lo suyo: c2 no muestra el recaudo de c1', async () => {
@@ -1266,7 +1272,8 @@ describe('contrato seleccionado: Provider', () => {
   });
 });
 
-describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
+// Con el contrato activo, llamar a quien arrienda está en el Inicio (inicio.test y miPanelInquilino).
+describe('P1-A1: Mi contrato muestra al arrendador (B-89) si todavía no empieza', () => {
   beforeEach(() => {
     mockParams = { id: 'c1' };
     fijarReloj();
@@ -1278,11 +1285,12 @@ describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
     montarContrato('c1', {
       detalle: {
         ...DETALLE,
+        estado: 'PROGRAMADO',
         arrendador: { nombre: 'Marta Ríos', telefono: '3001112233', llave_breb: null },
       },
     });
     const { raiz } = await montar(<MiContrato />);
-    expect(todo(raiz)).toContain('Tu arrendador');
+    expect(todo(raiz)).toContain('Quien te arrienda');
     expect(todo(raiz)).toContain('Marta Ríos');
     await pulsar(raiz, 'Llamar');
     expect(abrir).toHaveBeenCalledTimes(1);
@@ -1294,6 +1302,7 @@ describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
     montarContrato('c1', {
       detalle: {
         ...DETALLE,
+        estado: 'PROGRAMADO',
         arrendador: { nombre: 'Marta Ríos', telefono: '+57 300 111-2233', llave_breb: null },
       },
     });
@@ -1306,6 +1315,7 @@ describe('P1-A1: Mi contrato muestra al arrendador (B-89)', () => {
     montarContrato('c1', {
       detalle: {
         ...DETALLE,
+        estado: 'PROGRAMADO',
         arrendador: { nombre: 'Marta Ríos', telefono: '', llave_breb: null },
       },
     });

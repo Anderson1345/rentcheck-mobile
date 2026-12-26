@@ -1,42 +1,49 @@
+import { View } from 'react-native';
+
 import type { ContratoResumen } from '../../../api/contratos';
-import type { UnidadInmueble } from '../../../api/inmuebles';
-import { claveFotoUnidad } from '../../../consultas/inmuebles';
+import type { Inmueble } from '../../../api/inmuebles';
 import { detalleDeContrato } from '../../../contratos/presentacion';
-import { claveCachePortada } from '../../../inmuebles/claveImagen';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Fila } from '../Listas';
 import { Lugar } from '../Lugar';
-import { dibujoDeUnidad } from '../lugares';
-import type { RenovarFoto } from '../useFotoConRelevo';
+import { caraDeContrato } from './caraDeContrato';
 
 interface Props {
-  contrato: ContratoResumen;
-  /** La unidad completa, si ya se conoce: su foto y su puesto en el inmueble. */
-  unidad?: { datos: UnidadInmueble; orden: number };
-  renovar?: RenovarFoto;
-  onPress: () => void;
+  contratos: readonly ContratoResumen[];
+  /** Los inmuebles que ya se tienen, para la foto de cada unidad. */
+  casas: readonly Inmueble[];
+  /** Vuelve a pedir la foto de una unidad (su dirección se vence). */
+  renovar: (unidadId: string) => Promise<string | null>;
+  onElegir: (contratoId: string) => void;
 }
 
-/** Un contrato de la lista: quién, dónde y hasta cuándo. No pide el estado de cuenta. */
-export function FilaContrato({ contrato: c, unidad, renovar, onPress }: Props) {
-  const { texto, tono } = detalleDeContrato(c);
-  const foto = unidad?.datos.foto_principal_url;
+/** Los contratos en filas: quién, dónde y cómo terminó. No pide el estado de cuenta. */
+export function FilasDeContratos({ contratos, casas, renovar, onElegir }: Props) {
   return (
-    <Fila
-      testID="fila-contrato"
-      titulo={c.inquilino.nombre}
-      detalle={texto}
-      tono={tono}
-      accessibilityLabel={`${c.inquilino.nombre}, ${texto}, ${centavosAPesosTexto(c.canon_centavos)} al mes`}
-      onPress={onPress}
-      imagen={
-        <Lugar
-          uri={foto}
-          dibujo={dibujoDeUnidad(c.unidad.tipo, unidad?.orden)}
-          claveCache={foto ? claveCachePortada(claveFotoUnidad(c.unidad_id), foto) : undefined}
-          renovar={renovar}
-        />
-      }
-    />
+    <View testID="filas-contratos">
+      {contratos.map((c) => {
+        const { texto, tono } = detalleDeContrato(c);
+        const { uri, dibujo, claveCache } = caraDeContrato(c, casas);
+        return (
+          <Fila
+            key={c.id}
+            testID="fila-contrato"
+            titulo={c.inquilino.nombre}
+            detalle={texto}
+            tono={tono}
+            accessibilityLabel={`${c.inquilino.nombre}, ${texto}, ${centavosAPesosTexto(c.canon_centavos)} al mes`}
+            onPress={() => onElegir(c.id)}
+            imagen={
+              <Lugar
+                uri={uri}
+                dibujo={dibujo}
+                claveCache={claveCache}
+                renovar={() => renovar(c.unidad_id)}
+              />
+            }
+          />
+        );
+      })}
+    </View>
   );
 }

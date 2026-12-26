@@ -17,10 +17,12 @@ import { formatearFechaLarga } from '../utilidades/fechas';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
 import {
+  cambiar,
   campoDe,
   escribirEn,
   hayBoton,
   renderizarPantalla,
+  respuestaDe,
   textosDe,
 } from '../pruebas/pantallas';
 
@@ -242,10 +244,12 @@ const elegirFecha = async (raiz: Raiz, etiqueta: string, fecha: Date) => {
 
 /** «Empieza → Otra fecha» y el selector de siempre. */
 const elegirInicio = async (raiz: Raiz, fecha: Date) => {
+  if (respuestaDe(raiz, 'Empieza')) await cambiar(raiz, 'Empieza');
   await act(async () => porEtiqueta(raiz, 'Empieza: otra fecha').props.onPress());
   await elegirFecha(raiz, 'Fecha de inicio', fecha);
 };
 const elegirFin = async (raiz: Raiz, fecha: Date) => {
+  if (respuestaDe(raiz, 'Dura')) await cambiar(raiz, 'Dura');
   await act(async () => porEtiqueta(raiz, 'Dura: otra fecha').props.onPress());
   await elegirFecha(raiz, 'Fecha de fin', fecha);
 };
@@ -279,9 +283,13 @@ async function llenarInquilinoNuevo(raiz: Raiz) {
 }
 const llenarArriendo = (raiz: Raiz, canon = '2500000') =>
   escribirEn(raiz, 'Arriendo mensual en pesos', canon);
-const llenarDia = (raiz: Raiz) => act(async () => porEtiqueta(raiz, 'Día 5').props.onPress());
+const llenarDia = async (raiz: Raiz) => {
+  if (respuestaDe(raiz, 'Paga cada mes')) await cambiar(raiz, 'Paga cada mes');
+  await act(async () => porEtiqueta(raiz, 'Día 5').props.onPress());
+};
 /** «Otro» abre el campo para escribir cualquier día. */
 const escribirDia = async (raiz: Raiz, dia: string) => {
+  if (respuestaDe(raiz, 'Paga cada mes')) await cambiar(raiz, 'Paga cada mes');
   if (!campoDe(raiz, 'Día de pago (1 a 31)')) {
     await act(async () => porEtiqueta(raiz, 'Otro día').props.onPress());
   }
@@ -422,6 +430,9 @@ describe('Asistente (R4-D): progreso y barra fija', () => {
     expect(campoDe(raiz, 'Celular')?.props.value).toBe('3001234567');
     await pulsar(raiz, 'Siguiente');
     await pulsar(raiz, 'Siguiente');
+    // Queda puesta y a la vista; con «Cambiar» se abre donde se escribió.
+    expect(respuestaDe(raiz, 'Paga cada mes')).toBe('El día 7');
+    await cambiar(raiz, 'Paga cada mes');
     expect(campoDe(raiz, 'Día de pago (1 a 31)')?.props.value).toBe('7');
   });
 });
@@ -438,13 +449,12 @@ describe('Asistente: paso 1 Unidad', () => {
     expect(textosDe(otro.raiz)).toContain('Aún no tienes unidades para arrendar');
   });
 
-  it('las unidades en filas con foto o dibujo, nombre, dirección y tipo', async () => {
+  it('las unidades en filas con foto o dibujo, nombre y dirección', async () => {
     const { raiz } = await montar();
     expect(titulo(raiz)).toBe('Paso 1 de 8, Qué');
     const textos = textosDe(raiz);
     expect(textos).toContain('Está libre');
-    expect(textos).toContain('Calle 45 # 12-30, apartamento');
-    expect(textos).toContain('Calle 45 # 12-30, local');
+    expect(textos).toContain('Calle 45 # 12-30');
     // Cada unidad con su miniatura (la foto si la tiene, o el icono).
     expect(
       raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'unidad-asistente'),
@@ -484,7 +494,7 @@ describe('Asistente: paso 1 Unidad', () => {
       },
     ];
     const { raiz } = await montar({ inmuebleId: 'i1' });
-    expect(textosDe(raiz)).toContain('Calle 45 # 12-30, local. Hasta septiembre de 2027');
+    expect(textosDe(raiz)).toContain('Hasta septiembre de 2027');
     // Las que ya tienen contrato van aparte.
     expect(textosDe(raiz)).toContain('Ya tienen contrato, el nuevo empieza después');
     // Se puede seguir y el inicio ya viene en la fecha sugerida.
@@ -637,7 +647,9 @@ describe('Asistente: pasos 2 a 8', () => {
     expect(textosDe(raiz)).toContain(
       'El contrato quedará por empezar hasta el 15 de marzo de 2030.',
     );
+    await cambiar(raiz, 'Dura');
     await pulsar(raiz, '24 meses');
+    expect(respuestaDe(raiz, 'Dura')).toBe('24 meses');
     await deFechasARevisar(raiz);
     expect(textosDe(raiz).join('|')).toContain('Hasta ese día queda por empezar');
     await pulsar(raiz, 'Crear contrato');

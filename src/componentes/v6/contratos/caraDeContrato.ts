@@ -2,6 +2,8 @@
 import type { ContratoResumen } from '../../../api/contratos';
 import type { Inmueble } from '../../../api/inmuebles';
 import type { DatosCara } from '../Caras';
+import { claveFotoUnidad } from '../../../consultas/inmuebles';
+import { claveCachePortada } from '../../../inmuebles/claveImagen';
 import { dibujoDeUnidad } from '../lugares';
 
 /** Dónde vive, entre los inmuebles que ya se tienen. */
@@ -16,10 +18,12 @@ export function caraDeContrato(
   casas: readonly Inmueble[],
 ): Omit<DatosCara, 'onPress'> {
   const { casa, orden } = casaDeContrato(c, casas);
+  const foto = casa?.unidades?.[orden]?.foto_principal_url;
   return {
     clave: c.id,
     nombre: c.inquilino.nombre,
-    uri: casa?.unidades?.[orden]?.foto_principal_url,
+    uri: foto,
+    claveCache: foto ? claveCachePortada(claveFotoUnidad(c.unidad.id), foto) : undefined,
     dibujo: dibujoDeUnidad(c.unidad.tipo, orden),
     accessibilityLabel: `${c.inquilino.nombre}, ${c.unidad.nombre}`,
   };

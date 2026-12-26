@@ -8,7 +8,7 @@ import {
   detalleDeContrato,
   mesYAnio,
   plazoDeContrato,
-  resumenDeContratos,
+  quedoAMedias,
   textoFalta,
 } from '../presentacion';
 
@@ -27,16 +27,6 @@ const fila = (extra: Parameters<typeof contratoListaEjemplo>[0]) =>
 
 describe('detalleDeContrato', () => {
   it.each([
-    ['al día', {}, 'Apto 302, hasta diciembre de 2026', undefined],
-    ['sin entrar', { vinculado: false }, 'Apto 302, hasta diciembre de 2026. Aún no ha entrado', 'azul'],
-    ['debe', { estado_pago: 'EN_MORA' }, 'Apto 302. Tiene saldo vencido', 'rojo'],
-    [
-      'debe y sin entrar',
-      { estado_pago: 'EN_MORA', vinculado: false },
-      'Apto 302. Tiene saldo vencido. Aún no ha entrado',
-      'rojo',
-    ],
-    ['por empezar', { estado: 'PROGRAMADO' }, 'Apto 302, desde enero de 2026', undefined],
     ['terminado', { estado: 'VENCIDO' }, 'Apto 302. Terminó en diciembre de 2026', undefined],
     [
       'terminado con deuda',
@@ -52,11 +42,10 @@ describe('detalleDeContrato', () => {
 });
 
 describe('resúmenes', () => {
-  it('cuántos hay', () => {
-    expect(resumenDeContratos(1, 0)).toBe('1 activo');
-    expect(resumenDeContratos(6, 1)).toBe('6 activos y 1 por empezar');
-    expect(resumenDeContratos(0, 2)).toBe('2 por empezar');
-    expect(resumenDeContratos(0, 0)).toBe('Ninguno activo');
+  it('de quién es el que quedó a medias', () => {
+    expect(quedoAMedias('Marta Ríos')).toBe('El de Marta quedó a medias');
+    expect(quedoAMedias('  ')).toBe('Tienes uno a medias');
+    expect(quedoAMedias(undefined)).toBe('Tienes uno a medias');
   });
 
   it('mes y año del día calendario, sin correrse por la zona horaria', () => {

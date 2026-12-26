@@ -369,7 +369,7 @@ describe('barra inferior del arrendador (layouts reales)', () => {
     expect(m.pestana('Pagos').props).toMatchObject({ accessibilityState: { selected: true } });
   });
 
-  it('Contratos ya no es "Próximamente": lista (vacía aquí), botón «Hacer un contrato nuevo» y pestaña activa', async () => {
+  it('Contratos ya no es "Próximamente": lista (vacía aquí), botón «Nuevo contrato» y pestaña activa', async () => {
     const m = await montar(ARRENDADOR(), ['(arrendador)', '(pestanas)', 'contratos-arrendador']);
     expect(m.textos()).toContain('Aún no tienes contratos');
     expect(m.textos().join('|')).not.toContain('Próximamente');
@@ -380,10 +380,9 @@ describe('barra inferior del arrendador (layouts reales)', () => {
           n.props.accessibilityRole === 'button' &&
           n.findAll((h) => h.props.children === titulo).length > 0,
       );
-    await m.rt.act(async () => boton('Hacer un contrato nuevo').props.onPress());
+    await m.rt.act(async () => boton('Nuevo contrato').props.onPress());
     // Primero pregunta si ya vive alguien ahí.
-    await m.rt.act(async () => boton('No, hacer un contrato nuevo').props.onPress());
-    expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
+    expect(mockPush).toHaveBeenCalledWith('/contrato/ya-vive');
   });
 
   it('Más: "Mi perfil" abre el perfil y "Cerrar sesión" cierra la sesión', async () => {

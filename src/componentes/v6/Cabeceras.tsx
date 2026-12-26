@@ -10,6 +10,7 @@ import { type TemaV6, tipografiaV6, v6 } from '../../tema';
 import { Pildora } from './Acciones';
 import { Dibujo } from './Dibujo';
 import type { NombreDibujo } from './dibujos';
+import { Lugar } from './Lugar';
 import { Monto } from './Textos';
 import { useEspacioJusto } from './useEspacioJusto';
 import { type RenovarFoto, useFotoConRelevo } from './useFotoConRelevo';
@@ -109,6 +110,8 @@ interface PropsMomento extends PropsBarra {
   destacado?: string | null;
   /** Nunca con una cifra en la misma franja. */
   dibujo?: NombreDibujo;
+  /** En el puesto del dibujo: la foto del lugar. */
+  foto?: ReactNode;
   children?: ReactNode;
   /** Escena de ventanas: sin esquinas redondas y pegada a lo que sigue. */
   recta?: boolean;
@@ -122,6 +125,7 @@ export function CabeceraMomento({
   bajada,
   destacado,
   dibujo,
+  foto,
   children,
   recta = false,
   testID,
@@ -136,7 +140,7 @@ export function CabeceraMomento({
     >
       <Barra {...barra} sobreColor />
       {titulo ? (
-        <View style={[estilos.conDibujo, dibujo && estilos.altoDibujo]}>
+        <View style={[estilos.conDibujo, dibujo || foto ? estilos.altoDibujo : null]}>
           <View style={estilos.textos}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={estilos.titulo}>
               {titulo}
@@ -144,7 +148,9 @@ export function CabeceraMomento({
             {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}
             {destacado ? <Text style={[estilos.bajada, estilos.destacado]}>{destacado}</Text> : null}
           </View>
-          {dibujo ? (
+          {foto ? (
+            foto
+          ) : dibujo ? (
             <Dibujo
               nombre={dibujo}
               tamano={justo ? 96 : 154}
@@ -167,6 +173,8 @@ interface PropsLugar extends Omit<PropsMomento, 'recta' | 'titulo' | 'dibujo'> {
   claveCache?: string | null;
   /** Lo que muestra la foto, para el lector de pantalla. */
   descripcion?: string;
+  /** La foto va pequeña, al lado del título (el contrato de una persona). */
+  chica?: boolean;
 }
 
 /** Un inmueble o una unidad: con foto, de lado a lado y la franja encima; sin foto, su dibujo en la franja. */
@@ -176,6 +184,7 @@ export function CabeceraLugar({
   renovar,
   claveCache,
   descripcion,
+  chica = false,
   titulo,
   bajada,
   tema,
@@ -185,7 +194,8 @@ export function CabeceraLugar({
 }: PropsLugar) {
   const paddingTop = useArriba();
   const { mostrada, alFallar } = useFotoConRelevo(uri, renovar);
-  if (!mostrada) {
+  const justo = useEspacioJusto();
+  if (!mostrada || chica) {
     return (
       <CabeceraMomento
         testID={testID}
@@ -193,6 +203,18 @@ export function CabeceraLugar({
         titulo={titulo}
         bajada={bajada}
         dibujo={dibujo}
+        foto={
+          uri && chica ? (
+            <Lugar
+              testID="cabecera"
+              uri={uri}
+              dibujo={dibujo}
+              renovar={renovar}
+              claveCache={claveCache}
+              tamano={justo ? 72 : 118}
+            />
+          ) : undefined
+        }
         {...barra}
       >
         {children}

@@ -5,7 +5,7 @@ import { act } from 'react-test-renderer';
 import { contratoListaEjemplo } from '../../../../pruebas/datosContratos';
 import { renderizarPantalla, textosDe } from '../../../../pruebas/pantallas';
 import { Opciones } from '../../Opciones';
-import { FilaContrato } from '../FilaContrato';
+import { FilasDeContratos } from '../FilaContrato';
 import { HojaContrato } from '../HojaContrato';
 import { Plazo } from '../Plazo';
 import { vibrarExito } from '../../vibrar';
@@ -53,23 +53,27 @@ it('HojaContrato: título, una cláusula por dato y quiénes firman', async () =
   expect(textosDe(raiz)).toEqual(expect.arrayContaining(['$2.550.000 cada mes.', 'Marta Ríos']));
 });
 
-it('FilaContrato: con un nombre largo dice todo, incluido el arriendo, y se toca una vez', async () => {
+it('FilasDeContratos: con un nombre largo dice todo, incluido el arriendo, y se toca una vez', async () => {
   const onPress = jest.fn();
   const nombre = 'María de los Ángeles Fernández de Castro Villamizar';
   const raiz = await montar(
-    <FilaContrato
-      contrato={contratoListaEjemplo({
+    <FilasDeContratos
+      casas={[]}
+      renovar={async () => null}
+      contratos={[
+        contratoListaEjemplo({
         vinculado: true,
-        estado: 'ACTIVO',
+        estado: 'VENCIDO',
         estado_pago: 'EN_MORA',
         inquilino: { id: 'q1', nombre },
-      })}
-      onPress={onPress}
+        }),
+      ]}
+      onElegir={onPress}
     />,
   );
   const fila = raiz.root.findAll((n) => n.props.testID === 'fila-contrato' && n.props.onPress)[0];
   expect(fila.props.accessibilityLabel).toContain(nombre);
-  expect(fila.props.accessibilityLabel).toContain('Tiene saldo vencido');
+  expect(fila.props.accessibilityLabel).toContain('con saldo vencido');
   expect(fila.props.accessibilityLabel).toMatch(/\$[\d.]+ al mes$/);
   await act(async () => fila.props.onPress());
   expect(onPress).toHaveBeenCalledTimes(1);

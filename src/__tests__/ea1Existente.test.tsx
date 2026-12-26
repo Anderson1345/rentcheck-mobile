@@ -3,8 +3,9 @@ import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import Contratos from '../../app/(arrendador)/(pestanas)/contratos-arrendador';
 import Existente from '../../app/(arrendador)/contrato/existente';
+import YaVive from '../../app/(arrendador)/contrato/ya-vive';
 import DetalleContrato from '../../app/(arrendador)/contrato/[id]/index';
-import CorregirInquilino from '../../app/(arrendador)/contrato/[id]/corregir-inquilino';
+import Corregir from '../../app/(arrendador)/contrato/[id]/corregir';
 import Documentos from '../../app/(arrendador)/contrato/[id]/documentos';
 import EstadoCuenta from '../../app/(arrendador)/contrato/[id]/estado-cuenta';
 import SaldoArrendador from '../../app/(arrendador)/contrato/[id]/saldo';
@@ -30,7 +31,7 @@ import { contratoListaEjemplo } from '../pruebas/datosContratos';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { desacuerdoEjemplo, pagoEjemplo } from '../pruebas/datosPagos';
 import { navegacion } from '../pruebas/navegacion';
-import { campoDe, escribirEn, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import { cambiar, campoDe, escribirEn, hayBoton, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
 import type { DatosSesion } from '../sesion/tipos';
@@ -142,7 +143,7 @@ async function llenarPrimero(raiz: ReactTestRenderer) {
 async function llenarSegundo(raiz: ReactTestRenderer) {
   await ponerDinero(raiz, 'Arriendo mensual', 85_000_000);
   await tocar(raiz, 'dia-5');
-  await ponerFecha(raiz, '¿Desde cuándo está ahí?', '2023-03-15');
+  await ponerFecha(raiz, 'Vive ahí desde', '2023-03-15');
   await tocar(raiz, 'acuerdo-DE_PALABRA');
 }
 
@@ -326,7 +327,9 @@ describe('registrar un arriendo que ya existe', () => {
   it('Contratos pregunta primero si ya vive alguien ahí', async () => {
     const { raiz } = await montar(<Contratos />);
     await tocar(raiz, 'nuevo-contrato');
-    await tocar(raiz, 'ya-vive');
+    expect(navegacion.push).toHaveBeenCalledWith('/contrato/ya-vive');
+    const pregunta = await montar(<YaVive />);
+    await tocar(pregunta.raiz, 'ya-vive');
     expect(navegacion.push).toHaveBeenCalledWith('/contrato/existente');
   });
 });
@@ -402,19 +405,46 @@ describe('su contrato y el saldo de antes, para quien arrienda', () => {
   it('dice que no tiene contrato de RentCheck, ofrece la cédula y lleva al saldo', async () => {
     const { raiz } = await montar(<DetalleContrato />);
     expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining(['Registrado, sin contrato de RentCheck', 'Agregar la cédula', 'Faltan $400.000']),
+      expect.arrayContaining(['Los datos', 'Falta su cédula', 'Envíale su código']),
     );
-    await tocar(raiz, 'saldo-de-antes');
+    await tocar(raiz, 'agregar-cedula');
+    expect(navegacion.push).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/corregir',
+      params: { id: 'c1' },
+    });
+    const datos = await montar(<Documentos />);
+    expect(textosDe(datos.raiz)).toEqual(
+      expect.arrayContaining(['Los datos', 'Registrado, sin contrato de RentCheck']),
+    );
+    // Lo que debía de antes se lee con sus pagos.
+    const cuenta = await montar(<EstadoCuenta />);
+    expect(textosDe(cuenta.raiz)).toContain('Faltan $400.000');
+    await tocar(cuenta.raiz, 'saldo-de-antes');
     expect(navegacion.push).toHaveBeenCalledWith({
       pathname: '/contrato/[id]/saldo',
       params: { id: 'c1' },
     });
   });
 
+  it('sin saldo anotado y sin haber entrado, en sus pagos se puede decir que debía de antes', async () => {
+    const CUENTA = 'GET /contratos/c1/estado-cuenta';
+    servidor.cuando(CUENTA, { estadoPago: 'al_dia', periodos: [], saldo_anterior: null });
+    const { raiz } = await montar(<EstadoCuenta />);
+    expect(textosDe(raiz)).toContain('¿Te debía algo de antes?');
+    await tocar(raiz, 'cuentas-desde');
+    expect(navegacion.push).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/saldo',
+      params: { id: 'c1' },
+    });
+    servidor.cuando('GET /contratos/c1', existente({ vinculado: true }));
+    const dentro = await montar(<EstadoCuenta />);
+    expect(existe(dentro.raiz, 'cuentas-desde')).toBe(false);
+  });
+
   it('un contrato de RentCheck sigue como siempre', async () => {
     servidor.cuando('GET /contratos/c1', existente({ origen: undefined }));
     const { raiz } = await montar(<DetalleContrato />);
-    expect(textosDe(raiz)).toContain('Leer o enviar el contrato');
+    expect(textosDe(raiz)).toContain('Leer o enviar');
     expect(existe(raiz, 'agregar-cedula')).toBe(false);
   });
 
@@ -434,7 +464,9 @@ describe('su contrato y el saldo de antes, para quien arrienda', () => {
 
   it('corregir a la persona no exige la cédula que nunca tuvo', async () => {
     servidor.cuando('PATCH /contratos/c1/inquilino', { documento: null, codigo_acceso: null });
-    const { raiz } = await montar(<CorregirInquilino />);
+    const { raiz } = await montar(<Corregir />);
+    expect(textosDe(raiz)).toContain('Cédula');
+    await cambiar(raiz, 'Celular');
     await escribirEn(raiz, 'Celular', '3009998877');
     await pulsar(raiz, 'Guardar');
     await espera();

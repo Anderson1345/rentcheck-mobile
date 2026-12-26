@@ -800,6 +800,8 @@ export default function NuevoContrato() {
         ) : null}
         {paso === PASO_NUEVO.FECHAS ? (
           <PasoFechas
+            // Al retomar, el paso se ve un instante antes que lo guardado: con lo guardado empieza de nuevo.
+            key={isDirty ? 'con-datos' : 'sin-datos'}
             valores={valores}
             errores={erroresPlanos}
             hoy={hoy}

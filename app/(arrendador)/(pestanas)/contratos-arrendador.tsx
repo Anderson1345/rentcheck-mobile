@@ -1,21 +1,23 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import type { ContratoResumen } from '@/api/contratos';
-import { CampoTexto } from '@/componentes/CampoTexto';
-import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { Boton } from '@/componentes/v6/Boton';
+import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { CampoBuscar } from '@/componentes/v6/CampoBuscar';
+import { Caras } from '@/componentes/v6/Caras';
+import { caraDeContrato } from '@/componentes/v6/contratos/caraDeContrato';
+import { FilasDeContratos } from '@/componentes/v6/contratos/FilaContrato';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useBorradorContrato } from '@/componentes/v6/nuevo-contrato/useBorradorContrato';
-import { Enlace } from '@/componentes/v6/Acciones';
-import { Boton } from '@/componentes/v6/Boton';
-import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { FilaContrato } from '@/componentes/v6/contratos/FilaContrato';
-import { HojaInferior } from '@/componentes/v6/HojaInferior';
-import { Fila } from '@/componentes/v6/Listas';
-import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { Tira } from '@/componentes/v6/Tira';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
@@ -26,8 +28,9 @@ import {
   filtrarContratos,
   type FiltroContratos,
 } from '@/contratos/lectura';
-import { resumenDeContratos } from '@/contratos/presentacion';
+import { quedoAMedias } from '@/contratos/presentacion';
 import { useBorradorExistente } from '@/existente/useBorradorExistente';
+import { mesDelPeriodo } from '@/pagos/presentacion';
 
 /** Los enlaces que traen ?filtro= muestran solo ese grupo. */
 const SOLO: Record<FiltroContratos, { titulo: string; vacio: string }> = {
@@ -41,16 +44,21 @@ const SOLO: Record<FiltroContratos, { titulo: string; vacio: string }> = {
   FINALIZADOS: { titulo: 'Terminados', vacio: 'No hay contratos terminados.' },
 };
 
-/** Con más terminados que estos, el resto espera detrás de un enlace. */
-const TERMINADOS_A_LA_VISTA = 5;
+/** Debajo del nombre, solo lo que falta para que empiece o para que entre. */
+const loQueFalta = (c: ContratoResumen) =>
+  c.estado === 'PROGRAMADO'
+    ? `Desde ${mesDelPeriodo(c.fecha_inicio)}`
+    : c.vinculado
+      ? undefined
+      : 'No ha entrado';
 
-// Contratos (v6, pantalla 37): uno nuevo o el que quedó a medias, buscar, y todos por grupos: activos, por empezar
-// y terminados. No pide el estado de cuenta de cada uno.
+// Contratos: uno nuevo o el que quedó a medias, y las personas con contrato. Buscar encuentra también los terminados,
+// que tienen su página. No pide el estado de cuenta de cada uno.
 export default function ContratosArrendador() {
   const router = useRouter();
   const consulta = useContratos();
   const { data, isPending, error, refetch } = consulta;
-  // Solo para la foto de cada unidad; sin ella la fila lleva su dibujo.
+  // Solo para la foto de cada unidad; sin ella va su dibujo.
   const inmuebles = useInmuebles();
   const { filtro: filtroRuta } = useLocalSearchParams<{ filtro?: string }>();
   // Un filtro que llega por la ruta manda hasta que la persona pide ver todos.
@@ -59,13 +67,12 @@ export default function ContratosArrendador() {
     filtroRuta && filtroRuta in SOLO && filtroRuta !== quitado
       ? (filtroRuta as FiltroContratos)
       : null;
+  const [buscando, setBuscando] = useState(false);
   const [busqueda, setBusqueda] = useState('');
-  const [todosLosTerminados, setTodosLosTerminados] = useState(false);
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(consulta);
   const { borrador } = useBorradorContrato();
   const { borrador: existente } = useBorradorExistente();
-  const [preguntando, setPreguntando] = useState(false);
 
   async function arrastrar() {
     setRefrescando(true);
@@ -76,36 +83,43 @@ export default function ContratosArrendador() {
     }
   }
 
-  const unidadDe = (id: string | null | undefined) => {
-    for (const i of inmuebles.data ?? []) {
-      const orden = i.unidades?.findIndex((u) => u.id === id) ?? -1;
-      if (orden >= 0) return { datos: i.unidades![orden], orden };
-    }
-    return undefined;
-  };
-  const filas = (lista: ContratoResumen[]) =>
-    lista.map((c) => (
-      <FilaContrato
-        key={c.id}
-        contrato={c}
-        unidad={unidadDe(c.unidad_id)}
-        renovar={async () =>
-          (await inmuebles.refetch()).data
-            ?.flatMap((i) => i.unidades ?? [])
-            .find((u) => u.id === c.unidad_id)?.foto_principal_url ?? null
-        }
-        onPress={() => router.push({ pathname: '/contrato/[id]', params: { id: c.id } })}
-      />
-    ));
-
   const contratos = data ?? [];
-  const encontrados = buscarContratos(contratos, busqueda);
-  const activos = encontrados.filter(esActivo);
-  const porEmpezar = encontrados.filter((c) => c.estado === 'PROGRAMADO');
-  const terminados = encontrados.filter(esCerrado);
+  const casas = inmuebles.data ?? [];
   const buscado = busqueda.trim();
-  const recortar = !todosLosTerminados && !buscado && terminados.length > TERMINADOS_A_LA_VISTA;
-  const unidadDelBorrador = unidadDe(borrador?.datos.unidadId)?.datos.nombre;
+  const abrir = (id: string) => router.push({ pathname: '/contrato/[id]', params: { id } });
+  const renovar = async (unidadId: string) =>
+    (await inmuebles.refetch()).data
+      ?.flatMap((i) => i.unidades ?? [])
+      .find((u) => u.id === unidadId)?.foto_principal_url ?? null;
+
+  function mostrar(lista: readonly ContratoResumen[]) {
+    const vigentes = lista.filter((c) => !esCerrado(c));
+    const cerrados = lista.filter(esCerrado);
+    return (
+      <>
+        {vigentes.length > 0 ? (
+          <Caras
+            testID="personas"
+            caras={vigentes.map((c) => {
+              const cara = caraDeContrato(c, casas);
+              const dato = loQueFalta(c);
+              return {
+                ...cara,
+                dato,
+                tono: 'azul' as const,
+                accessibilityLabel: [cara.accessibilityLabel, dato].filter(Boolean).join(', '),
+                renovar: () => renovar(c.unidad_id),
+                onPress: () => abrir(c.id),
+              };
+            })}
+          />
+        ) : null}
+        {cerrados.length > 0 ? (
+          <FilasDeContratos contratos={cerrados} casas={casas} renovar={renovar} onElegir={abrir} />
+        ) : null}
+      </>
+    );
+  }
 
   let lista = null;
   if (data === undefined) {
@@ -123,65 +137,72 @@ export default function ContratosArrendador() {
       />
     );
   } else {
-    const deUnGrupo = solo ? filtrarContratos(encontrados, solo) : null;
+    // Los que están por empezar van después de los que ya rigen.
+    const vigentes = [
+      ...contratos.filter(esActivo),
+      ...contratos.filter((c) => c.estado === 'PROGRAMADO'),
+    ];
+    const deUnGrupo = buscarContratos(solo ? filtrarContratos(contratos, solo) : contratos, busqueda);
+    const aLaVista = solo || buscado ? deUnGrupo : vigentes;
+    const titulo = solo
+      ? SOLO[solo].titulo
+      : buscado
+        ? 'Lo que encontramos'
+        : vigentes.some(esActivo) || vigentes.length === 0
+          ? 'Activos'
+          : 'Por empezar';
     lista = (
       <>
-        <CampoTexto
-          etiqueta="Buscar"
-          placeholder="Persona o unidad"
-          valor={busqueda}
-          onCambio={setBusqueda}
-          keyboardType="default"
-          returnKeyType="search"
-        />
-        {solo && deUnGrupo ? (
-          <Grupo testID="solo-un-grupo">
-            <Seccion>{SOLO[solo].titulo}</Seccion>
-            {deUnGrupo.length > 0 ? (
-              filas(deUnGrupo)
-            ) : (
-              <Cuerpo>{buscado ? `Nada coincide con «${buscado}».` : SOLO[solo].vacio}</Cuerpo>
+        <View testID="lista-contratos" style={estilos.lista}>
+          <View style={estilos.titulo}>
+            <Seccion style={estilos.crece}>{titulo}</Seccion>
+            {buscando ? null : (
+              <Pildora
+                testID="buscar-contrato"
+                titulo="Buscar"
+                icono="lupa"
+                onPress={() => setBuscando(true)}
+              />
             )}
-            <Enlace
-              alInicio
-              titulo="Ver todos los contratos"
-              onPress={() => setQuitado(filtroRuta)}
+          </View>
+          {buscando ? (
+            <CampoBuscar
+              autoFocus
+              indicacion="Persona o unidad"
+              accessibilityLabel="Buscar"
+              valor={busqueda}
+              onCambiar={setBusqueda}
             />
-          </Grupo>
-        ) : encontrados.length === 0 ? (
-          <Cuerpo>{`Nada coincide con «${buscado}».`}</Cuerpo>
-        ) : (
-          <>
-            {activos.length > 0 ? (
-              <Grupo testID="contratos-activos">
-                <Seccion>Activos</Seccion>
-                {filas(activos)}
-              </Grupo>
-            ) : null}
-            {porEmpezar.length > 0 ? (
-              <Grupo testID="contratos-por-empezar">
-                <Seccion>Por empezar</Seccion>
-                {filas(porEmpezar)}
-              </Grupo>
-            ) : null}
-            {terminados.length > 0 ? (
-              <Grupo testID="contratos-terminados">
-                <Seccion>Terminados</Seccion>
-                {filas(recortar ? terminados.slice(0, TERMINADOS_A_LA_VISTA) : terminados)}
-                {recortar ? (
-                  <Enlace
-                    alInicio
-                    titulo={`Ver los ${terminados.length} terminados`}
-                    onPress={() => setTodosLosTerminados(true)}
-                  />
-                ) : null}
-              </Grupo>
-            ) : null}
-          </>
-        )}
+          ) : null}
+          {aLaVista.length > 0 ? (
+            mostrar(aLaVista)
+          ) : (
+            <Cuerpo>
+              {buscado ? `Nada coincide con «${buscado}».` : SOLO[solo ?? 'ACTIVOS'].vacio}
+            </Cuerpo>
+          )}
+        </View>
+        {solo ? (
+          <Enlace titulo="Ver todos los contratos" onPress={() => setQuitado(filtroRuta)} />
+        ) : contratos.some(esCerrado) && !buscado ? (
+          <Enlace
+            testID="ver-terminados"
+            titulo="Ver los terminados"
+            onPress={() => router.push('/contratos-terminados' as unknown as Href)}
+          />
+        ) : null}
       </>
     );
   }
+
+  const deBorrador = borrador
+    ? borrador.datos.modoInquilino === 'existente'
+      ? contratos.find((c) => c.inquilino.id === borrador.datos.inquilinoId)?.inquilino.nombre
+      : borrador.datos.nombre
+    : undefined;
+  const deExistente = existente?.datos.inquilinoId
+    ? contratos.find((c) => c.inquilino.id === existente.datos.inquilinoId)?.inquilino.nombre
+    : existente?.datos.nombre;
 
   return (
     <Pantalla
@@ -189,88 +210,55 @@ export default function ContratosArrendador() {
       refrescando={refrescando}
       onRefrescar={() => void arrastrar()}
       cabecera={
-        <CabeceraTitulo
-          titulo="Contratos"
-          bajada={
-            contratos.length > 0
-              ? resumenDeContratos(
-                  contratos.filter(esActivo).length,
-                  contratos.filter((c) => c.estado === 'PROGRAMADO').length,
-                )
-              : undefined
-          }
-        />
+        <CabeceraMomento tema="ambarSuave" titulo="Contratos" dibujo="contrato">
+          <Boton
+            testID="nuevo-contrato"
+            titulo="Nuevo contrato"
+            icono="mas"
+            onPress={() => router.push('/contrato/ya-vive' as unknown as Href)}
+          />
+        </CabeceraMomento>
       }
     >
-      <Grupo>
-        <Boton
-          testID="nuevo-contrato"
-          titulo="Hacer un contrato nuevo"
-          icono="mas"
-          onPress={() => setPreguntando(true)}
-        />
-        {borrador ? (
-          <Fila
-            testID="fila-borrador"
-            dibujo="lapiz"
-            titulo="Tienes uno a medias"
-            detalle={[
-              unidadDelBorrador ? `Para ${unidadDelBorrador}, vas` : 'Vas',
-              `en el paso ${borrador.paso + 1}`,
-            ].join(' ')}
-            tono="azul"
-            onPress={() => router.push({ pathname: '/contrato/nuevo', params: { continuar: '1' } })}
-          />
-        ) : null}
-        {existente ? (
-          <Fila
-            testID="fila-existente"
-            dibujo="llave"
-            titulo="Tienes un arriendo a medias"
-            detalle={`Ya vive alguien ahí. Vas en el paso ${existente.paso + 1} de 3`}
-            tono="azul"
-            onPress={() =>
-              router.push({
-                pathname: '/contrato/existente',
-                params: { continuar: '1' },
-              } as unknown as Href)
-            }
-          />
-        ) : null}
-      </Grupo>
-      <HojaInferior
-        visible={preguntando}
-        onCerrar={() => setPreguntando(false)}
-        accessibilityLabel="¿Ya vive alguien ahí?"
-        testID="hoja-ya-vive"
-      >
-        <Grupo>
-          <Seccion>¿Ya vive alguien ahí?</Seccion>
-          <Apoyo>Si ya vive, no tienes que hacer otro contrato.</Apoyo>
-          <Fila
-            testID="ya-vive"
-            dibujo="llave"
-            titulo="Sí, ya le arriendo a alguien"
-            detalle="Lo registras en 3 pasos"
-            onPress={() => {
-              setPreguntando(false);
-              router.push('/contrato/existente' as unknown as Href);
-            }}
-          />
-          <Fila
-            testID="no-vive-nadie"
-            dibujo="contrato"
-            titulo="No, hacer un contrato nuevo"
-            detalle="Sale listo para firmar"
-            onPress={() => {
-              setPreguntando(false);
-              router.push('/contrato/nuevo');
-            }}
-          />
-        </Grupo>
-      </HojaInferior>
+      {borrador || existente ? (
+        <View>
+          {borrador ? (
+            <Tira
+              testID="fila-borrador"
+              fondo="azulSuave"
+              dibujo="lapiz"
+              titulo={quedoAMedias(deBorrador)}
+              dato={`Seguir en el paso ${borrador.paso + 1}`}
+              tono="azul"
+              onPress={() => router.push({ pathname: '/contrato/nuevo', params: { continuar: '1' } })}
+            />
+          ) : null}
+          {existente ? (
+            <Tira
+              testID="fila-existente"
+              fondo="azulSuave"
+              dibujo="llave"
+              titulo={quedoAMedias(deExistente)}
+              dato={`Ya vive ahí. Seguir en el paso ${existente.paso + 1}`}
+              tono="azul"
+              onPress={() =>
+                router.push({
+                  pathname: '/contrato/existente',
+                  params: { continuar: '1' },
+                } as unknown as Href)
+              }
+            />
+          ) : null}
+        </View>
+      ) : null}
       <AvisoSinConexion hayDatos={data !== undefined} />
       {lista}
     </Pantalla>
   );
 }
+
+const estilos = StyleSheet.create({
+  lista: { gap: 18 },
+  titulo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  crece: { flex: 1 },
+});

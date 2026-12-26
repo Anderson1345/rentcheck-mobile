@@ -6,6 +6,7 @@ import { EnCursoInquilino } from '@/componentes/inquilino/AccionesInquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { Plazo } from '@/componentes/v6/contratos/Plazo';
 import { nombreOArrendador } from '@/componentes/v6/inquilino/formato';
 import { Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
@@ -14,7 +15,7 @@ import { useIaActiva } from '@/consultas/capacidades';
 import { useDetalleInquilino } from '@/consultas/inquilino';
 import { accionesInquilino } from '@/contratos/acciones';
 import { conMayuscula, primerNombre } from '@/pagos/presentacion';
-import { formatearFechaLarga } from '@/utilidades/fechas';
+import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
 // «Me quiero ir» (v6, pantalla 80): avisar que no se renueva o pedir irse antes. Solo sale lo que el servidor permite
 // hoy (puede_dar) y, si ya hay algo en curso, cómo va.
@@ -55,6 +56,14 @@ function Opciones({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
       }
     >
       <EnCursoInquilino contrato={c} />
+      {c.estado === 'ACTIVO' ? (
+        <Plazo
+          inicio={c.fecha_inicio}
+          fin={c.fecha_fin}
+          hoy={hoyBogota()}
+          quienAlarga={arrendador}
+        />
+      ) : null}
       {darAviso || solicitarTerminacion ? (
         <Grupo testID="opciones-irme">
           {darAviso ? (

@@ -35,8 +35,12 @@ const PANTALLAS = readdirSync(`${__dirname}/../../app`, { recursive: true })
   .map((ruta) => ruta.replace(/\.tsx$/, ''))
   .sort();
 
-/** El chat no carga nada al abrir: se puede escribir, y lo que espera es la respuesta. */
-const NADA_QUE_CARGAR = ['(arrendador)/asistente-arrendador', '(inquilino)/asistente'];
+/** El chat no carga nada al abrir: se puede escribir, y lo que espera es la respuesta. La otra solo lleva a Corregir. */
+const NADA_QUE_CARGAR = [
+  '(arrendador)/asistente-arrendador',
+  '(inquilino)/asistente',
+  '(arrendador)/contrato/[id]/corregir-inquilino',
+];
 
 const PARAMS = {
   id: 'c1',

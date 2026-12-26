@@ -8,7 +8,6 @@ import { act } from 'react-test-renderer';
 
 import AvisoPantalla from '../../app/(arrendador)/contrato/[id]/aviso';
 import Corregir from '../../app/(arrendador)/contrato/[id]/corregir';
-import CorregirInquilino from '../../app/(arrendador)/contrato/[id]/corregir-inquilino';
 import EstadoCuentaPantalla from '../../app/(arrendador)/contrato/[id]/estado-cuenta';
 import Incremento from '../../app/(arrendador)/contrato/[id]/incremento';
 import Prorroga from '../../app/(arrendador)/contrato/[id]/prorroga';
@@ -22,10 +21,12 @@ import type {
 } from '../api/contratos';
 import {
   botonDe,
+  cambiar,
   campoDe,
   escribirEn,
   hayBoton,
   renderizarPantalla,
+  respuestaDe,
   textosDe,
 } from '../pruebas/pantallas';
 import { fijarReloj, HOY_PRUEBAS, restaurarReloj } from '../pruebas/reloj';
@@ -338,12 +339,6 @@ const PANTALLAS: {
     accion: 'Guardar',
     noPermitido: { ...BASE, vinculado: true },
   },
-  {
-    nombre: 'Corregir inquilino',
-    elemento: () => <CorregirInquilino />,
-    accion: 'Guardar',
-    noPermitido: { ...BASE, estado: 'TERMINADO_ANTICIPADAMENTE' },
-  },
 ];
 
 describe.each(PANTALLAS)('$nombre: estados de la pantalla (R4-E)', (p) => {
@@ -517,38 +512,33 @@ describe('Corregir contrato (R4-E)', () => {
       )
       .map((n) => n.props.children);
     expect(encabezados).toEqual(
-      expect.arrayContaining(['El arriendo', 'Fechas', 'Respaldo y reglas']),
+      expect.arrayContaining(['La persona', 'El arriendo', 'Respaldo y reglas']),
     );
-    expect(campoDe(raiz, 'Depósito (opcional)')).toBeUndefined();
+    expect(respuestaDe(raiz, 'Depósito')).toBeUndefined();
     raiz.unmount();
 
     datos.detalle = { ...BASE, tipo_plantilla: 'LOCAL_COMERCIAL' };
     const otra = await montar(<Corregir />);
-    expect(campoDe(otra.raiz, 'Depósito (opcional)')).toBeDefined();
+    expect(respuestaDe(otra.raiz, 'Depósito')).toBe('No tiene');
   });
 
   it('envía solo lo que cambió', async () => {
     mockPatch.mockResolvedValue({ contrato: BASE, documento: { version: 2 } });
     const { raiz } = await montar(<Corregir />);
-    await escribirEn(raiz, 'Forma de pago', 'Efectivo');
+    await cambiar(raiz, 'Cómo paga');
+    await escribirEn(raiz, 'Cómo paga', 'Efectivo');
     await pulsar(raiz, 'Guardar');
     expect(mockPatch).toHaveBeenCalledTimes(1);
     expect(mockPatch).toHaveBeenCalledWith('/contratos/c1', { forma_pago: 'Efectivo' });
   });
 });
 
-describe('Corregir inquilino (R4-E)', () => {
-  it('avisa a la vista que cambiar la cédula invalida el código anterior', async () => {
-    const { raiz } = await montar(<CorregirInquilino />);
+describe('Corregir los datos de la persona (R4-E)', () => {
+  it('al cambiar la cédula avisa a la vista que invalida el código anterior', async () => {
+    const { raiz } = await montar(<Corregir />);
+    await cambiar(raiz, 'Cédula');
     expect(textosDe(raiz)).toContain(
       'Si la cambias, se crea un código nuevo y el anterior deja de servir.',
     );
-  });
-
-  it('sin cambios: no llama al servidor', async () => {
-    const { raiz } = await montar(<CorregirInquilino />);
-    await pulsar(raiz, 'Guardar');
-    expect(mockPatch).not.toHaveBeenCalled();
-    expect(textosDe(raiz)).toContain('No hiciste ningún cambio.');
   });
 });

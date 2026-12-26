@@ -5,6 +5,8 @@ import { act } from 'react-test-renderer';
 
 import Aviso from '../../app/(arrendador)/contrato/[id]/aviso';
 import EstadoCuentaPantalla from '../../app/(arrendador)/contrato/[id]/estado-cuenta';
+import Cambiar from '../../app/(arrendador)/contrato/[id]/cambiar';
+import ComoTermina from '../../app/(arrendador)/contrato/[id]/como-termina';
 import Detalle from '../../app/(arrendador)/contrato/[id]/index';
 import Incremento from '../../app/(arrendador)/contrato/[id]/incremento';
 import Prorroga from '../../app/(arrendador)/contrato/[id]/prorroga';
@@ -135,16 +137,6 @@ const dosToques = async (raiz: Raiz, titulo: string) => {
 };
 const apagado = (raiz: Raiz, titulo: string) =>
   botonDe(raiz, titulo).props.accessibilityState.disabled as boolean;
-/** Abre «Cambiar o terminar» si la pantalla la ofrece y todavía está cerrada. */
-const abrirHoja = async (raiz: Raiz) => {
-  const abierta = raiz.root.findAll((n) => n.props.testID === 'hoja-cambiar').length > 1;
-  if (!abierta && hayBoton(raiz, 'Cambiar o terminar')) await pulsar(raiz, 'Cambiar o terminar');
-};
-/** Toca una fila de la hoja. */
-const opcion = async (raiz: Raiz, titulo: string) => {
-  await abrirHoja(raiz);
-  await pulsar(raiz, titulo);
-};
 const confirmar = async (alerta: jest.SpyInstance, indice = 0) => {
   await act(async () => alerta.mock.calls[indice][2][1].onPress());
   await esperar();
@@ -252,9 +244,9 @@ describe('Estado de cuenta', () => {
       'noviembre: Por revisar',
       'diciembre: Aún no toca',
     ]) {
-      expect(
-        raiz.root.findAll((n) => n.props.accessibilityLabel === mes).length,
-      ).toBeGreaterThan(0);
+      expect(raiz.root.findAll((n) => n.props.accessibilityLabel === mes).length).toBeGreaterThan(
+        0,
+      );
     }
     // Lo que falta de cada uno, en la pantalla de ese mes (sus pruebas están en cuadernoArrendador y ea1cMes).
     await abrirMes(raiz, 'septiembre');
@@ -281,34 +273,45 @@ describe('Estado de cuenta', () => {
   });
 });
 
-describe('Detalle: sección Acciones según estado y booleanos del aviso', () => {
-  const botones = async (detalle: ContratoDetalle) => {
+describe('Cambiar o terminar: según estado y booleanos del aviso', () => {
+  const montar = async (detalle: ContratoDetalle, pantalla = <Cambiar />) => {
     datos.detalle = detalle;
-    const { raiz } = await renderizarPantalla(<Detalle />);
+    const { raiz } = await renderizarPantalla(pantalla);
     await esperar();
-    await abrirHoja(raiz);
     return raiz;
   };
+  const botones = (detalle: ContratoDetalle) => montar(detalle);
   const TITULOS = [
     'Subir el arriendo',
-    'Alargar el contrato',
+    'Alargarlo',
+    'Terminarlo',
     'No renovar',
-    'Cancelar aviso',
+    'De común acuerdo',
+    'Cancelar el aviso de no renovar',
     'Pagos y recibos',
   ];
   const visibles = (raiz: Raiz) => TITULOS.filter((t) => hayBoton(raiz, t));
+  /** Todo lo que se ofrece: el contrato, Cambiar o terminar y «¿Cómo termina?». */
+  const ofrecidos = async (detalle: ContratoDetalle) => {
+    const hay: string[] = [];
+    for (const pantalla of [<Detalle key="d" />, <Cambiar key="c" />, <ComoTermina key="t" />]) {
+      hay.push(...visibles(await montar(detalle, pantalla)));
+    }
+    return TITULOS.filter((t) => hay.includes(t));
+  };
 
-  it('ACTIVO con puede_dar: incremento, prórroga, aviso y pagos', async () => {
-    expect(visibles(await botones(BASE))).toEqual([
+  it('ACTIVO con puede_dar: incremento, prórroga, aviso y terminación', async () => {
+    expect(await ofrecidos(BASE)).toEqual([
       'Subir el arriendo',
-      'Alargar el contrato',
+      'Alargarlo',
+      'Terminarlo',
       'No renovar',
-      'Pagos y recibos',
+      'De común acuerdo',
     ]);
   });
 
-  it('ACTIVO con aviso propio vigente: "Cancelar aviso" en lugar de dar', async () => {
-    const raiz = await botones({
+  it('ACTIVO con aviso propio vigente: «Cancelar el aviso» en lugar de dar', async () => {
+    const hay = await ofrecidos({
       ...BASE,
       aviso_no_renovacion: {
         ...BASE.aviso_no_renovacion!,
@@ -317,12 +320,12 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
         puede_cancelar: true,
       },
     });
-    expect(visibles(raiz)).toContain('Cancelar aviso');
-    expect(visibles(raiz)).not.toContain('No renovar');
+    expect(hay).toContain('Cancelar el aviso de no renovar');
+    expect(hay).not.toContain('No renovar');
   });
 
   it('aviso del inquilino (puede_cancelar=false): solo informativo', async () => {
-    const raiz = await botones({
+    const detalle: ContratoDetalle = {
       ...BASE,
       aviso_no_renovacion: {
         estado: 'DADO',
@@ -332,50 +335,58 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
         puede_dar: false,
         puede_cancelar: false,
       },
-    });
-    expect(visibles(raiz)).not.toContain('Cancelar aviso');
-    expect(visibles(raiz)).not.toContain('No renovar');
-    expect(textosDe(raiz).join('|')).toContain('Aviso de no renovación dado por el inquilino');
+    };
+    const hay = await ofrecidos(detalle);
+    expect(hay).not.toContain('Cancelar el aviso de no renovar');
+    expect(hay).not.toContain('No renovar');
+    expect(textosDe(await montar(detalle, <Detalle />)).join('|')).toContain(
+      'Aviso de no renovación dado por el inquilino',
+    );
   });
 
-  it('PROGRAMADO: cancelar programado (en la hoja) y ver pagos', async () => {
-    const raiz = await botones({ ...BASE, estado: 'PROGRAMADO' });
-    expect(visibles(raiz)).toEqual(['Pagos y recibos']);
-    expect(hayBoton(raiz, 'Cancelar contrato')).toBe(true);
+  it('PROGRAMADO: solo corregirlo o cancelarlo', async () => {
+    const programado: ContratoDetalle = { ...BASE, estado: 'PROGRAMADO' };
+    expect(await ofrecidos(programado)).toEqual([]);
+    expect(hayBoton(await botones(programado), 'Cancelar el contrato')).toBe(true);
   });
 
   it.each(['VENCIDO', 'TERMINADO_ANTICIPADAMENTE', 'CANCELADO'] as const)(
     '%s: solo pagos',
     async (estado) => {
-      expect(visibles(await botones({ ...BASE, estado }))).toEqual(['Pagos y recibos']);
+      expect(await ofrecidos({ ...BASE, estado })).toEqual(['Pagos y recibos']);
     },
   );
 
   it('los botones llevan a su pantalla', async () => {
-    const raiz = await botones(BASE);
-    await pulsar(raiz, 'Pagos y recibos');
+    await pulsar(await montar({ ...BASE, estado: 'VENCIDO' }, <Detalle />), 'Pagos y recibos');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/estado-cuenta',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'Subir el arriendo');
+    const raiz = await botones(BASE);
+    await pulsar(raiz, 'Subir el arriendo');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/incremento',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'Alargar el contrato');
+    await pulsar(raiz, 'Alargarlo');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/prorroga',
       params: { id: 'c1' },
     });
-    await opcion(raiz, 'No renovar');
+    await pulsar(raiz, 'Terminarlo');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/como-termina',
+      params: { id: 'c1' },
+    });
+    await pulsar(await montar(BASE, <ComoTermina />), 'No renovar');
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/contrato/[id]/aviso',
       params: { id: 'c1' },
     });
   });
 
-  describe('cancelar aviso (desde el detalle)', () => {
+  describe('cancelar aviso', () => {
     const conAviso: ContratoDetalle = {
       ...BASE,
       aviso_no_renovacion: {
@@ -391,7 +402,7 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       let terminar!: (v: unknown) => void;
       mockPost.mockReturnValue(new Promise((r) => (terminar = r)));
       const raiz = await botones(conAviso);
-      await opcion(raiz, 'Cancelar aviso');
+      await pulsar(raiz, 'Cancelar el aviso de no renovar');
       expect(alerta.mock.calls[0][0]).toBe('Cancelar aviso');
       expect(mockPost).not.toHaveBeenCalled();
 
@@ -407,15 +418,14 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       expect(mockGet.mock.calls.filter((c) => c[0] === '/contratos/c1').length).toBeGreaterThan(
         antes,
       );
-      await abrirHoja(raiz);
-      expect(hayBoton(raiz, 'Cancelar aviso')).toBe(false);
+      expect(hayBoton(raiz, 'Cancelar el aviso de no renovar')).toBe(false);
     });
 
     it('error del servidor: mensaje en español', async () => {
       const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
       mockPost.mockRejectedValue(api(403, 'NO_PUEDE_CANCELAR_AVISO_AJENO'));
       const raiz = await botones(conAviso);
-      await opcion(raiz, 'Cancelar aviso');
+      await pulsar(raiz, 'Cancelar el aviso de no renovar');
       await confirmar(alerta);
       expect(textosDe(raiz)).toContain(
         'Solo quien dio el aviso de no renovación puede cancelarlo.',
@@ -427,18 +437,17 @@ describe('Detalle: sección Acciones según estado y booleanos del aviso', () =>
       mockPost.mockRejectedValue(new ErrorTimeout());
       const raiz = await botones(conAviso);
       datos.detalle = BASE; // el servidor sí lo canceló
-      await opcion(raiz, 'Cancelar aviso');
+      await pulsar(raiz, 'Cancelar el aviso de no renovar');
       await confirmar(alerta);
       expect(mockPost).toHaveBeenCalledTimes(1);
-      await abrirHoja(raiz);
-      expect(hayBoton(raiz, 'Cancelar aviso')).toBe(false);
+      expect(hayBoton(raiz, 'Cancelar el aviso de no renovar')).toBe(false);
       expect(textosDe(raiz)).toContain('Aviso cancelado.');
     });
   });
 
   describe('cancelar contrato programado', () => {
     const programado: ContratoDetalle = { ...BASE, estado: 'PROGRAMADO' };
-    const abrirConfirmacion = (raiz: Raiz) => opcion(raiz, 'Cancelar contrato');
+    const abrirConfirmacion = (raiz: Raiz) => pulsar(raiz, 'Cancelar el contrato');
     const cancelarContrato = async (raiz: Raiz) => {
       await abrirConfirmacion(raiz);
       await marcar(raiz);
@@ -515,17 +524,23 @@ describe('Incremento anual', () => {
   it('opción por defecto, avisos fijos y, en vivienda, el tope del IPC', async () => {
     const { raiz } = await montar();
     const textos = textosDe(raiz);
-    expect(porEtiqueta(raiz, 'IPC del año anterior').props.accessibilityState).toEqual({ checked: true });
+    expect(porEtiqueta(raiz, 'IPC del año anterior').props.accessibilityState).toEqual({
+      checked: true,
+    });
     expect(textos).toContain(
       'Si ya pagó por adelantado meses que vienen, esos quedarán debiendo la diferencia.',
     );
-    expect(textos).toContain('En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.');
+    expect(textos).toContain(
+      'En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.',
+    );
     expect(campoDe(raiz, 'Porcentaje')).toBeUndefined();
   });
 
   it('en local comercial no aparece el tope del IPC', async () => {
     const { raiz } = await montar({ ...BASE, tipo_plantilla: 'LOCAL_COMERCIAL' });
-    expect(textosDe(raiz)).not.toContain('En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.');
+    expect(textosDe(raiz)).not.toContain(
+      'En vivienda no puede subir más que el IPC del año anterior. La app lo calcula.',
+    );
   });
 
   it('por defecto: resumen y casilla, llamada sin cuerpo y resultado canon anterior → nuevo', async () => {

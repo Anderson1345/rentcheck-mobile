@@ -10,7 +10,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 | C3 | Inicio y «Busca o pregunta algo» | Hecha | `ea1c-c3` |
 | C4 | Inmuebles y el lugar | Hecha | `ea1c-c4` |
 | C5 | Pagos y el mes | Hecha | `ea1c-c5` |
-| C6 | Contratos y papeles | Pendiente | `ea1c-c6` |
+| C6 | Contratos y papeles | Hecha | `ea1c-c6` |
 | C7 | Arreglos, servicios, Cuenta y lo demás | Pendiente | `ea1c-c7` |
 | C8 | Que cualquiera la pueda usar | Pendiente | `ea1c-c8` |
 | C9 | Cierre e inventario | Pendiente | `ea1c-c9` |
@@ -54,6 +54,15 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C5 · Al enviar un comprobante siguen las tres formas de hoy: tomar foto, elegir foto y PDF.
 - C5 · «Enlaces que enviaste» pasó de Pagos a Cuenta; en C7 queda en «Quién ve lo tuyo».
 - C5 · La cifra grande de anotar o pagar en efectivo crece hasta 1,25: con más, «10.300.000» se partía en dos renglones.
+- C6 · Los contratos por empezar van con los activos, al final y con «Desde enero». Buscar encuentra también los terminados.
+- C6 · El saldo vencido no se dice en la lista de Contratos (está en Pagos y en la unidad); sí en Terminados.
+- C6 · El contacto de un contrato vigente está en su unidad; en el contrato sale solo si terminó debiendo.
+- C6 · «¿Te debía algo de antes?», de un arriendo registrado, quedó en los pagos de esa persona. «Cancelar mi solicitud de
+  terminar» pasó a «Cambiar o terminar». `corregir-inquilino` lleva a `corregir`, que tiene la persona y el arriendo juntos.
+- C6 · Corregir conserva «Cómo paga», que la captura no muestra: el servidor lo guarda aparte de a dónde se paga.
+- C6 · Si al corregir se guarda una parte y la otra falla, «Guardar» repite solo la que falta.
+- C6 · El paso 2 de un arriendo registrado conserva «Va hasta» y «La última subida fue», que la captura no muestra.
+- C6 · Quien vive ahí copia los datos de pago en «¿Cómo pago?» y los lee en su contrato.
 - Duda · En «¿Qué vas a agregar?» no hay una opción para quien tiene un solo apartamento.
 
 ## Pruebas que cambiaron
@@ -74,3 +83,8 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C5 · `ea1PagosArrendador`, `ea1PagosInquilino`, `reportar` y `revisionComprobanteIa`: las respuestas puestas, con «Cambiar».
   `cuadernoArrendador`: el canon, el día de pago y las fechas ya no van en los pagos; se prueban en Leer o enviar (C6).
 - C5 · `ea1cCaida`: Mis pagos baja de 6 a 5 peticiones (los recibos se piden al abrir el mes).
+- C6 · `contratosLectura`, `accionesContrato`, `accionesContratoRediseno`, `terminacionCorreccion`, `opcionesContrato`,
+  `asistenteContrato`, `navegacionArrendador`, `ea1Caminos` y `portalInquilino`: lo que estaba en el contrato y en su hoja se prueba en
+  Papeles, Cambiar o terminar, ¿Cómo termina?, Leer o enviar y Terminados. «Corregir inquilino» ya no es otra pantalla.
+- C6 · `ea1Existente` y `contratoOchoPasos`: respuestas puestas. `piezasContrato`, `listaYDocumento` y `presentacion`: piezas nuevas.
+- C6 · Nuevas: una parte del corregir falla y la otra queda; el paso 4 retomado sale respondido.

@@ -5,6 +5,11 @@ import { Alert, Linking, RefreshControl, ScrollView, Share, StyleSheet } from 'r
 import { act } from 'react-test-renderer';
 
 import ContratosTab from '../../app/(arrendador)/(pestanas)/contratos-arrendador';
+import Cambiar from '../../app/(arrendador)/contrato/[id]/cambiar';
+import ComoTermina from '../../app/(arrendador)/contrato/[id]/como-termina';
+import Papeles from '../../app/(arrendador)/contrato/[id]/papeles';
+import YaVive from '../../app/(arrendador)/contrato/ya-vive';
+import Terminados from '../../app/(arrendador)/contratos-terminados';
 import Acceso from '../../app/(arrendador)/contrato/[id]/acceso';
 import Documentos from '../../app/(arrendador)/contrato/[id]/documentos';
 import Detalle from '../../app/(arrendador)/contrato/[id]/index';
@@ -160,11 +165,6 @@ const pulsar = async (raiz: Raiz, titulo: string) => {
   await esperar();
 };
 const qr = (raiz: Raiz) => raiz.root.findAll((n) => n.props.testID === 'codigo-qr')[0];
-/** Abre «Cambiar o terminar» si la pantalla la ofrece y todavía está cerrada. */
-const abrirHoja = async (raiz: Raiz) => {
-  const abierta = raiz.root.findAll((n) => n.props.testID === 'hoja-cambiar').length > 1;
-  if (!abierta && hayBoton(raiz, 'Cambiar o terminar')) await pulsar(raiz, 'Cambiar o terminar');
-};
 
 beforeEach(() => {
   jest.restoreAllMocks();
@@ -207,24 +207,25 @@ beforeEach(() => {
 });
 
 describe('Pestaña Contratos (R2-B)', () => {
-  const montar = async () => {
-    const r = await renderizarPantalla(<ContratosTab />);
+  const montar = async (pantalla = <ContratosTab />) => {
+    const r = await renderizarPantalla(pantalla);
     await esperar();
     return r;
   };
+  /** Una persona con contrato vigente (su cara) o un contrato terminado (su fila). */
+  const esContrato = (testID: unknown) => /^(cara-|fila-contrato$)/.test(String(testID ?? ''));
   /** Los nombres de un grupo de la lista, en orden. */
   const enGrupo = (raiz: Raiz, testID: string) =>
     raiz.root
       .findAll((n) => typeof n.type === 'string' && n.props.testID === testID)
-      .flatMap((g) =>
-        g.findAll((n) => typeof n.type === 'string' && n.props.testID === 'fila-contrato'),
-      )
+      .flatMap((g) => g.findAll((n) => typeof n.type === 'string' && esContrato(n.props.testID)))
       .map((n) => String(n.props.accessibilityLabel).split(',')[0]);
   const visibles = (raiz: Raiz) =>
     raiz.root
-      .findAll((n) => typeof n.type === 'string' && n.props.testID === 'fila-contrato')
+      .findAll((n) => typeof n.type === 'string' && esContrato(n.props.testID))
       .map((n) => String(n.props.accessibilityLabel).split(',')[0]);
   const buscar = async (raiz: Raiz, texto: string) => {
+    if (hayBoton(raiz, 'Buscar')) await pulsar(raiz, 'Buscar');
     await act(async () =>
       raiz.root
         .find((n) => n.props.accessibilityLabel === 'Buscar' && !!n.props.onChangeText)
@@ -234,8 +235,9 @@ describe('Pestaña Contratos (R2-B)', () => {
   const fila = (raiz: Raiz, nombre: string) =>
     raiz.root.find(
       (n) =>
-        n.props.testID === 'fila-contrato' &&
+        esContrato(n.props.testID) &&
         typeof n.type !== 'string' &&
+        !!n.props.onPress &&
         n.findAll((h) => h.props.children === nombre).length > 0,
     );
   const textosDeFila = (raiz: Raiz, nombre: string) =>
@@ -281,12 +283,22 @@ describe('Pestaña Contratos (R2-B)', () => {
     }),
   ];
 
-  it('sin contratos: mensaje propio y botón «Hacer un contrato nuevo»', async () => {
+  const VIGENTES = 4;
+
+  it('sin contratos: mensaje propio y botón «Nuevo contrato»', async () => {
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
-    await pulsar(raiz, 'Hacer un contrato nuevo');
-    await pulsar(raiz, 'No, hacer un contrato nuevo');
-    expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
+    await pulsar(raiz, 'Nuevo contrato');
+    expect(mockPush).toHaveBeenCalledWith('/contrato/ya-vive');
+  });
+
+  it('«¿Ya vive alguien ahí?»: uno nuevo, o el arriendo que ya existe', async () => {
+    const { raiz } = await montar(<YaVive />);
+    expect(textosDe(raiz)).toContain('¿Ya vive alguien ahí?');
+    await pulsar(raiz, 'No, voy a hacer el contrato');
+    expect(mockPush).toHaveBeenLastCalledWith('/contrato/nuevo');
+    await pulsar(raiz, 'Sí, ya le arriendo a alguien');
+    expect(mockPush).toHaveBeenLastCalledWith('/contrato/existente');
   });
 
   it('cargando: esqueleto', async () => {
@@ -307,79 +319,73 @@ describe('Pestaña Contratos (R2-B)', () => {
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
   });
 
-  it('cabecera: cuántos hay activos y por empezar, y hacer uno nuevo', async () => {
+  it('cada persona: su nombre; el lector dice además su unidad; abre el contrato', async () => {
     datos.lista = LISTA;
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('3 activos y 1 por empezar');
-    await pulsar(raiz, 'Hacer un contrato nuevo');
-    await pulsar(raiz, 'No, hacer un contrato nuevo');
-    expect(mockPush).toHaveBeenCalledWith('/contrato/nuevo');
-  });
-
-  it('fila: inquilino, unidad y hasta cuándo; el canon lo dice el lector; abre el detalle', async () => {
-    datos.lista = LISTA;
-    const { raiz } = await montar();
-    expect(textosDeFila(raiz, 'José Peña')).toContain('Apto 302, hasta septiembre de 2027');
-    expect(fila(raiz, 'José Peña').props.accessibilityLabel).toContain('$2.500.000 al mes');
-    expect(textosDeFila(raiz, 'Laura Mejía')).toContain('Local 5. Tiene saldo vencido');
+    expect(textosDeFila(raiz, 'José Peña')).toEqual(['José Peña']);
+    expect(fila(raiz, 'José Peña').props.accessibilityLabel).toBe('José Peña, Apto 302');
     await act(async () => fila(raiz, 'Laura Mejía').props.onPress());
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'm' } });
     // La lista no pide el estado de cuenta de cada contrato.
     expect(mockGet.mock.calls.filter((c) => String(c[0]).includes('estado-cuenta'))).toEqual([]);
   });
 
-  it('solo la mora va en rojo; los demás, en texto sobrio', async () => {
+  it('terminados: solo la mora va en rojo; el canon lo dice el lector; abre el contrato', async () => {
     datos.lista = LISTA;
-    const { raiz } = await montar();
+    const { raiz } = await montar(<Terminados />);
     const colorDetalle = (nombre: string, detalle: string) =>
       StyleSheet.flatten(
         fila(raiz, nombre).findAll(
           (n) => typeof n.type === 'string' && n.props.children === detalle,
         )[0].props.style,
       ).color;
-    expect(colorDetalle('Laura Mejía', 'Local 5. Tiene saldo vencido')).toBe(v6.colores.rojo);
-    expect(colorDetalle('José Peña', 'Apto 302, hasta septiembre de 2027')).toBe(
-      v6.colores.apoyo,
-    );
-    expect(textosDeFila(raiz, 'Paula Herrera')).toContain(
-      'Apto 601, desde octubre de 2026. Aún no ha entrado',
+    expect(
+      colorDetalle('Marta Ríos', 'Apto 101. Terminó en septiembre de 2027, con saldo vencido'),
+    ).toBe(v6.colores.rojo);
+    expect(colorDetalle('Comercial Norte', 'Bodega. Cancelado')).toBe(v6.colores.apoyo);
+    expect(fila(raiz, 'Marta Ríos').props.accessibilityLabel).toContain('$2.500.000 al mes');
+    await act(async () => fila(raiz, 'Marta Ríos').props.onPress());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/contrato/[id]', params: { id: 'v' } });
+  });
+
+  it('quien no ha entrado y quien está por empezar lo dicen, también al lector', async () => {
+    datos.lista = LISTA;
+    const { raiz } = await montar();
+    expect(textosDeFila(raiz, 'Andrés Velásquez')).toContain('No ha entrado');
+    expect(textosDeFila(raiz, 'Paula Herrera')).toContain('Desde octubre');
+    expect(fila(raiz, 'Paula Herrera').props.accessibilityLabel).toBe(
+      'Paula Herrera, Apto 601, Desde octubre',
     );
   });
 
-  it('quien no ha entrado y los terminados traen su texto de estado', async () => {
+  it('las personas con contrato, al final las que están por empezar; los terminados, en su página', async () => {
     datos.lista = LISTA;
     const { raiz } = await montar();
-    expect(textosDeFila(raiz, 'Andrés Velásquez')).toContain(
-      'Casa Laureles, hasta septiembre de 2027. Aún no ha entrado',
-    );
-    expect(textosDeFila(raiz, 'Marta Ríos')).toContain(
-      'Apto 101. Terminó en septiembre de 2027, con saldo vencido',
-    );
-    expect(textosDeFila(raiz, 'Comercial Norte')).toContain('Bodega. Cancelado');
-  });
-
-  it('por grupos, sin pestañas: activos, por empezar y terminados', async () => {
-    datos.lista = LISTA;
-    const { raiz } = await montar();
-    expect(enGrupo(raiz, 'contratos-activos')).toEqual([
+    expect(enGrupo(raiz, 'personas')).toEqual([
       'José Peña',
       'Laura Mejía',
       'Andrés Velásquez',
+      'Paula Herrera',
     ]);
-    expect(enGrupo(raiz, 'contratos-por-empezar')).toEqual(['Paula Herrera']);
-    expect(enGrupo(raiz, 'contratos-terminados')).toEqual(['Marta Ríos', 'Comercial Norte']);
+    expect(enGrupo(raiz, 'filas-contratos')).toEqual([]);
+    await pulsar(raiz, 'Ver los terminados');
+    expect(mockPush).toHaveBeenLastCalledWith('/contratos-terminados');
+    const otra = await montar(<Terminados />);
+    expect(visibles(otra.raiz)).toEqual(['Marta Ríos', 'Comercial Norte']);
   });
 
-  it('un grupo vacío no aparece', async () => {
+  it('si nadie ha empezado, el título lo dice; sin terminados no hay cómo verlos', async () => {
     datos.lista = [resumen({ id: 'p', estado: 'PROGRAMADO', estado_pago: 'PENDIENTE' })];
     const { raiz } = await montar();
     const textos = textosDe(raiz);
     expect(textos).toContain('Por empezar');
     expect(textos).not.toContain('Activos');
-    expect(textos).not.toContain('Terminados');
+    expect(textos).not.toContain('Ver los terminados');
+    const vacia = await montar(<Terminados />);
+    expect(textosDe(vacia.raiz)).toContain('No hay contratos terminados');
   });
 
-  it('con muchos terminados se ven los primeros y el resto con un toque', async () => {
+  it('se ven todos los terminados, sin otro toque', async () => {
     datos.lista = Array.from({ length: 7 }, (_, i) =>
       resumen({
         id: `v${i}`,
@@ -387,9 +393,7 @@ describe('Pestaña Contratos (R2-B)', () => {
         inquilino: { id: `q${i}`, nombre: `Persona ${i}` },
       }),
     );
-    const { raiz } = await montar();
-    expect(visibles(raiz)).toHaveLength(5);
-    await pulsar(raiz, 'Ver los 7 terminados');
+    const { raiz } = await montar(<Terminados />);
     expect(visibles(raiz)).toHaveLength(7);
   });
 
@@ -400,6 +404,9 @@ describe('Pestaña Contratos (R2-B)', () => {
     expect(visibles(raiz)).toEqual(['José Peña']);
     await buscar(raiz, 'LOCAL');
     expect(visibles(raiz)).toEqual(['Laura Mejía']);
+    // También encuentra los terminados.
+    await buscar(raiz, 'marta');
+    expect(visibles(raiz)).toEqual(['Marta Ríos']);
     await buscar(raiz, 'zzz');
     expect(visibles(raiz)).toEqual([]);
     expect(textosDe(raiz).join(' ')).toContain('Nada coincide con «zzz»');
@@ -411,21 +418,25 @@ describe('Pestaña Contratos (R2-B)', () => {
     ['SIN_VINCULAR', 'Aún no han entrado', ['Andrés Velásquez']],
     ['PROGRAMADOS', 'Por empezar', ['Paula Herrera']],
     ['FINALIZADOS', 'Terminados', ['Marta Ríos', 'Comercial Norte']],
-  ])('con ?filtro=%s muestra solo esos, y «Ver todos» los devuelve', async (filtro, titulo, quienes) => {
-    datos.lista = LISTA;
-    mockParams = { filtro };
-    const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain(titulo);
-    expect(visibles(raiz)).toEqual(quienes);
-    await pulsar(raiz, 'Ver todos los contratos');
-    expect(visibles(raiz)).toHaveLength(LISTA.length);
-  });
+  ])(
+    'con ?filtro=%s muestra solo esos, y «Ver todos» los devuelve',
+    async (filtro, titulo, quienes) => {
+      datos.lista = LISTA;
+      mockParams = { filtro };
+      const { raiz } = await montar();
+      expect(textosDe(raiz)).toContain(titulo);
+      expect(visibles(raiz)).toEqual(quienes);
+      await pulsar(raiz, 'Ver todos los contratos');
+      expect(visibles(raiz)).toHaveLength(VIGENTES);
+      expect(hayBoton(raiz, 'Ver los terminados')).toBe(true);
+    },
+  );
 
   it('un ?filtro desconocido se ignora', async () => {
     datos.lista = LISTA;
     mockParams = { filtro: 'NO_EXISTE' };
     const { raiz } = await montar();
-    expect(visibles(raiz)).toHaveLength(LISTA.length);
+    expect(visibles(raiz)).toHaveLength(VIGENTES);
   });
 
   it('ningún contrato en el grupo del enlace: mensaje distinto de "no tienes contratos"', async () => {
@@ -451,50 +462,62 @@ describe('Pestaña Contratos (R2-B)', () => {
 describe('Detalle del contrato (R2-B)', () => {
   beforeEach(() => fijarReloj());
   afterEach(() => restaurarReloj());
-  const montar = async () => {
-    const r = await renderizarPantalla(<Detalle />);
+  const montar = async (pantalla = <Detalle />) => {
+    const r = await renderizarPantalla(pantalla);
     await esperar();
     return r;
   };
-  it('activo: de quién, cuánto paga, hasta qué día y el avance del plazo', async () => {
+
+  // Cuánto paga, qué día y las fechas se leen en «Leer o enviar» (pruebas de Documentos, más abajo).
+  it('activo: de quién y hasta cuándo; la barra del plazo está en Cambiar o terminar', async () => {
     const { raiz } = await montar();
-    const textos = textosDe(raiz);
-    expect(textos).toEqual(
+    expect(textosDe(raiz)).toEqual(
       expect.arrayContaining([
         'Contrato de Camilo',
-        'Apto 302',
-        'Camilo paga al mes',
-        '$2.500.000',
-        'A más tardar el 5',
+        'Hasta septiembre de 2027',
+        'Camilo todavía no ha entrado',
+      ]),
+    );
+    expect(raiz.root.findAll((n) => n.props.testID === 'plazo-contrato')).toHaveLength(0);
+    const cambiar = await montar(<Cambiar />);
+    expect(textosDe(cambiar.raiz)).toEqual(
+      expect.arrayContaining([
+        'Contrato de Camilo, Apto 302',
         // Hoy (simulado) es 02/10/2026 y termina el 30/09/2027.
         'Faltan 11 meses',
         '1 de octubre de 2026',
         '30 de septiembre de 2027',
-        'Camilo aún no lo ha usado',
       ]),
     );
-    expect(raiz.root.findAll((n) => n.props.testID === 'marca-hoy').length).toBeGreaterThan(0);
+    expect(cambiar.raiz.root.findAll((n) => n.props.testID === 'marca-hoy').length).toBeGreaterThan(
+      0,
+    );
   });
 
-  it('cuando debe, «Pagos y recibos» lo dice en rojo; por empezar no tiene plazo corriendo', async () => {
+  it('uno terminado que quedó debiendo lo dice en «Pagos y recibos»; del de hoy lo dice la unidad', async () => {
     datos.cuenta = {
       estadoPago: 'en_mora',
       periodos: [periodo('2026-08-01', 'PARCIAL'), periodo('2026-09-01', 'VENCIDO')],
     };
+    datos.detalle = { ...DETALLE, estado: 'VENCIDO' };
     let { raiz } = await montar();
     expect(textosDe(raiz)).toContain('Debe 2 meses');
-    datos.cuenta = { estadoPago: 'al_dia', periodos: [] };
-    datos.detalle = { ...DETALLE, estado: 'PROGRAMADO', estado_pago: 'PENDIENTE' };
+    datos.detalle = DETALLE;
+    mockGet.mockClear();
     ({ raiz } = await montar());
-    expect(textosDe(raiz)).toEqual(
-      expect.arrayContaining([
-        'Apto 302. Aún no ha empezado',
-        'Pagará al mes',
-        'El 1 de octubre de 2026',
-        'El 30 de septiembre de 2027',
-      ]),
+    expect(textosDe(raiz).join('|')).not.toMatch(/Debe \d/);
+    expect(mockGet).not.toHaveBeenCalledWith('/contratos/c1/estado-cuenta');
+  });
+
+  it('por empezar: desde cuándo, y sin plazo corriendo', async () => {
+    datos.detalle = { ...DETALLE, estado: 'PROGRAMADO', estado_pago: 'PENDIENTE' };
+    const { raiz } = await montar();
+    expect(textosDe(raiz)).toContain('Desde octubre de 2026');
+    const cambiar = await montar(<Cambiar />);
+    expect(textosDe(cambiar.raiz)).toEqual(
+      expect.arrayContaining(['El 1 de octubre de 2026', 'El 30 de septiembre de 2027']),
     );
-    expect(raiz.root.findAll((n) => n.props.testID === 'plazo-contrato')).toHaveLength(0);
+    expect(cambiar.raiz.root.findAll((n) => n.props.testID === 'plazo-contrato')).toHaveLength(0);
   });
 
   it.each([
@@ -505,10 +528,19 @@ describe('Detalle del contrato (R2-B)', () => {
     datos.detalle = { ...DETALLE, estado, vinculado: true };
     const { raiz } = await montar();
     expect(textosDe(raiz)).toEqual(expect.arrayContaining([titulo, 'Camilo Pardo, Apto 302']));
-    expect(hayBoton(raiz, 'Leer o enviar el contrato')).toBe(true);
+    expect(hayBoton(raiz, 'Leer o enviar')).toBe(true);
     expect(hayBoton(raiz, 'Pagos y recibos')).toBe(true);
-    expect(hayBoton(raiz, 'Paz y salvo')).toBe(estado !== 'CANCELADO');
+    expect(hayBoton(raiz, 'Papeles')).toBe(true);
     expect(hayBoton(raiz, 'Cambiar o terminar')).toBe(false);
+    await pulsar(raiz, 'Historia del arriendo');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/historia',
+      params: { id: 'c1' },
+    });
+    const papeles = await montar(<Papeles />);
+    expect(hayBoton(papeles.raiz, 'Paz y salvo')).toBe(estado !== 'CANCELADO');
+    const cambiar = await montar(<Cambiar />);
+    expect(hayBoton(cambiar.raiz, 'Subir el arriendo')).toBe(false);
   });
 
   it('«Volver» vuelve', async () => {
@@ -517,47 +549,57 @@ describe('Detalle del contrato (R2-B)', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('si ya entró, lo dice; "Llamar" (tel:) solo con teléfono', async () => {
-    const abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  // Llamar y escribir a quien vive ahí está en su unidad (ea1cLugar y unidadArrendador) y en Pagos de esa persona.
+  it('mientras no entra, su código está arriba; si ya entró, no', async () => {
     const { raiz } = await montar();
-    await pulsar(raiz, 'Llamar');
-    expect(abrir).toHaveBeenCalledWith('tel:3001234567');
-
+    await act(async () =>
+      raiz.root.find((n) => n.props.testID === 'sin-entrar' && !!n.props.onPress).props.onPress(),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/contrato/[id]/acceso',
+      params: { id: 'c1' },
+    });
     datos.detalle = {
       ...DETALLE,
-      vinculado: true,
-      inquilino: { id: 'q1', nombre: 'Camilo Pardo', cedula: '1020304050' },
+      codigo_acceso: { codigo: 'RC-AB3D-9KPX', expira_en: '2026-10-01T12:00:00.000Z' },
     };
-    const sin = await montar();
-    expect(hayBoton(sin.raiz, 'Llamar')).toBe(false);
-    expect(textosDe(sin.raiz)).toContain('Camilo ya lo usó');
+    const vencido = await montar();
+    expect(textosDe(vencido.raiz)).toEqual(
+      expect.arrayContaining(['Hazle otro código', 'El de Camilo se venció']),
+    );
+    datos.detalle = { ...DETALLE, vinculado: true };
+    const dentro = await montar();
+    expect(textosDe(dentro.raiz).join('|')).not.toMatch(/código|no ha entrado/);
   });
 
-  it('accesos: pagos, contrato, código, fotos y paz y salvo llevan a su pantalla', async () => {
+  it('cuatro puertas, siempre en el mismo orden, y cada una lleva a su pantalla', async () => {
     const { raiz } = await montar();
     for (const [etiqueta, pathname] of [
-      ['Pagos y recibos', '/contrato/[id]/estado-cuenta'],
-      ['Leer o enviar el contrato', '/contrato/[id]/documentos'],
-      ['Código para entrar', '/contrato/[id]/acceso'],
+      ['Leer o enviar', '/contrato/[id]/documentos'],
+      ['Cambiar o terminar', '/contrato/[id]/cambiar'],
       ['Fotos de entrega', '/contrato/[id]/inventario'],
-      ['Paz y salvo', '/contrato/[id]/paz-y-salvo'],
+      ['Papeles', '/contrato/[id]/papeles'],
     ] as const) {
       await act(async () => botonDe(raiz, etiqueta).props.onPress());
       expect(mockPush).toHaveBeenLastCalledWith({ pathname, params: { id: 'c1' } });
     }
   });
 
-  it('al día: dice cuál es el próximo pago (del estado de cuenta); si no carga, no inventa nada', async () => {
-    datos.cuenta = {
-      estadoPago: 'al_dia',
-      periodos: [periodo('2026-10-01', 'PAGADO'), periodo('2026-11-01', 'PENDIENTE')],
-    };
-    const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('El próximo es el 5 de noviembre de 2026');
-    datos.cuenta = null;
-    const otro = await montar();
-    expect(textosDe(otro.raiz)).toContain('Contrato de Camilo');
-    expect(textosDe(otro.raiz).join('|')).not.toMatch(/El próximo es|Debe \d/);
+  it('Papeles: paz y salvo, la hoja para la empresa (solo vivienda) y el código', async () => {
+    const { raiz } = await montar(<Papeles />);
+    expect(textosDe(raiz)).toContain('Del contrato de Camilo');
+    for (const [etiqueta, pathname] of [
+      ['Paz y salvo', '/contrato/[id]/paz-y-salvo'],
+      ['Hoja para la empresa', '/contrato/[id]/hoja-empresa'],
+      ['Su código para entrar', '/contrato/[id]/acceso'],
+    ] as const) {
+      await act(async () => botonDe(raiz, etiqueta).props.onPress());
+      expect(mockPush).toHaveBeenLastCalledWith({ pathname, params: { id: 'c1' } });
+    }
+    datos.detalle = { ...DETALLE, tipo_plantilla: 'LOCAL_COMERCIAL' };
+    const local = await montar(<Papeles />);
+    expect(hayBoton(local.raiz, 'Paz y salvo')).toBe(true);
+    expect(hayBoton(local.raiz, 'Hoja para la empresa')).toBe(false);
   });
 
   it('aviso de no renovación y terminación anticipada: solo información, sin acciones de aviso ni de terminación', async () => {
@@ -578,37 +620,30 @@ describe('Detalle del contrato (R2-B)', () => {
       },
     };
     const { raiz } = await montar();
-    await abrirHoja(raiz);
+    const cambiar = (await montar(<Cambiar />)).raiz;
+    const formas = (await montar(<ComoTermina />)).raiz;
     const todo = textosDe(raiz).join('|');
     expect(todo).toContain('Aviso de no renovación dado por el inquilino el 01/12/2026');
     expect(todo).toContain('Me mudo');
     expect(todo).toContain('Terminación anticipada solicitada por el arrendador');
     expect(todo).toContain('31/01/2027');
     for (const accion of [
-      'Cancelar aviso',
+      'Cancelar el aviso de no renovar',
+      'Terminarlo',
       'No renovar',
       'Aceptar',
-      'Terminar de común acuerdo',
+      'De común acuerdo',
     ]) {
-      expect(hayBoton(raiz, accion)).toBe(false);
+      expect([raiz, cambiar, formas].some((r) => hayBoton(r, accion))).toBe(false);
     }
   });
 
-  describe('Cambiar o terminar: filas según la disponibilidad existente', () => {
-    const FILAS = [
-      'Subir el arriendo',
-      'Alargar el contrato',
-      'No renovar',
-      'Cancelar aviso',
-      'Terminar de común acuerdo',
-      'Corregir el contrato',
-      'Corregir los datos de la persona',
-    ];
-    const filas = async (detalle: ContratoDetalle) => {
+  describe('Cambiar o terminar: puertas según la disponibilidad existente', () => {
+    const PUERTAS = ['Subir el arriendo', 'Alargarlo', 'Corregir un dato', 'Terminarlo'];
+    const puertas = async (detalle: ContratoDetalle) => {
       datos.detalle = detalle;
-      const { raiz } = await montar();
-      await abrirHoja(raiz);
-      return FILAS.filter((t) => hayBoton(raiz, t));
+      const { raiz } = await montar(<Cambiar />);
+      return PUERTAS.filter((t) => hayBoton(raiz, t));
     };
     const conAviso = (extra: Partial<ContratoDetalle>): ContratoDetalle => ({
       ...DETALLE,
@@ -623,62 +658,57 @@ describe('Detalle del contrato (R2-B)', () => {
       ...extra,
     });
 
-    it('activo vinculado: incremento, prórroga, aviso y terminación (sin corregir)', async () => {
-      expect(await filas(conAviso({ vinculado: true, codigo_acceso: null }))).toEqual([
+    it('activo vinculado: incremento, prórroga y terminarlo (sin corregir)', async () => {
+      expect(await puertas(conAviso({ vinculado: true, codigo_acceso: null }))).toEqual([
         'Subir el arriendo',
-        'Alargar el contrato',
-        'No renovar',
-        'Terminar de común acuerdo',
+        'Alargarlo',
+        'Terminarlo',
       ]);
     });
 
-    it('activo sin vincular: además, corregir datos y datos del inquilino', async () => {
-      expect(await filas(conAviso({}))).toEqual([
-        'Subir el arriendo',
-        'Alargar el contrato',
-        'No renovar',
-        'Terminar de común acuerdo',
-        'Corregir el contrato',
-        'Corregir los datos de la persona',
-      ]);
+    it('activo sin vincular: además, corregir un dato', async () => {
+      expect(await puertas(conAviso({}))).toEqual(PUERTAS);
+    });
+
+    it('«¿Cómo termina?»: de común acuerdo o no renovar, cada una con su explicación', async () => {
+      datos.detalle = conAviso({});
+      const { raiz } = await montar(<ComoTermina />);
+      expect(textosDe(raiz)).toEqual(
+        expect.arrayContaining([
+          'Los dos aceptan la fecha',
+          'Va hasta septiembre de 2027 y termina',
+        ]),
+      );
+      await pulsar(raiz, 'De común acuerdo');
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/contrato/[id]/terminacion',
+        params: { id: 'c1' },
+      });
+      await pulsar(raiz, 'No renovar');
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/contrato/[id]/aviso',
+        params: { id: 'c1' },
+      });
+      datos.detalle = conAviso({ estado: 'VENCIDO' });
+      const cerrado = await montar(<ComoTermina />);
+      expect(hayBoton(cerrado.raiz, 'De común acuerdo')).toBe(false);
     });
 
     it('programado: corregir, y cancelar el contrato programado con la casilla', async () => {
       datos.detalle = { ...DETALLE, estado: 'PROGRAMADO' };
-      const { raiz } = await montar();
-      await abrirHoja(raiz);
-      expect(FILAS.filter((t) => hayBoton(raiz, t))).toEqual([
-        'Corregir el contrato',
-        'Corregir los datos de la persona',
-      ]);
-      // Un toque en la fila no cancela: hace falta marcar la casilla.
-      await pulsar(raiz, 'Cancelar contrato');
+      const { raiz } = await montar(<Cambiar />);
+      expect(PUERTAS.filter((t) => hayBoton(raiz, t))).toEqual(['Corregir un dato']);
+      // Un toque no cancela: hace falta marcar la casilla.
+      await pulsar(raiz, 'Cancelar el contrato');
       expect(botonDe(raiz, 'Cancelar este contrato').props.accessibilityState.disabled).toBe(true);
       await pulsar(raiz, 'Cancelar este contrato');
       expect(mockPost).not.toHaveBeenCalled();
     });
 
-    it('cerrado: ninguna fila (y sin las secciones)', async () => {
-      expect(await filas({ ...DETALLE, estado: 'VENCIDO' })).toEqual([]);
+    it('cerrado: ninguna puerta', async () => {
+      expect(await puertas({ ...DETALLE, estado: 'VENCIDO' })).toEqual([]);
       const { raiz } = await montar();
       expect(hayBoton(raiz, 'Cambiar o terminar')).toBe(false);
-      const textos = textosDe(raiz);
-      expect(textos).not.toContain('Seguir con cambios');
-      expect(textos.join('|')).not.toContain('efecto legal');
-    });
-
-    it('cada fila explica la acción en una línea', async () => {
-      datos.detalle = conAviso({});
-      const { raiz } = await montar();
-      await abrirHoja(raiz);
-      const textos = textosDe(raiz);
-      expect(textos).toContain('Seguir con cambios');
-      expect(textos).toContain('Terminar');
-      expect(textos).toContain(
-        'Terminar tiene efecto legal. Antes de confirmar te mostramos qué va a pasar.',
-      );
-      expect(textos).toContain('Una vez al año, con el IPC del año anterior.');
-      expect(textos).toContain('Antes de que use su código.');
     });
   });
 
@@ -999,30 +1029,18 @@ describe('Llamar y escribir desde el contrato', () => {
     await esperar();
     return r;
   };
-  let abrir: jest.SpyInstance;
 
   beforeEach(() => {
     fijarReloj(); // viernes 2 de octubre de 2026, 12:00 en Bogotá
     (SecureStore as unknown as { __datos: Map<string, string> }).__datos.clear();
     reiniciarRegistroEnMemoria();
     // Linking.openURL ya es un doble de jest-expo: se vacía para no arrastrar llamadas de otras pruebas.
-    abrir = jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(undefined);
+    jest.spyOn(Linking, 'openURL').mockReset().mockResolvedValue(undefined);
   });
   afterEach(() => restaurarReloj());
 
   // El mensaje, el horario, «una vez al día» y el número válido se prueban en cobrarArrendador y recordatorioCobro:
-  // desde el contrato solo se llega a Cobrar.
-  it('si debe, «Escribir» lleva a Cobrar y no abre WhatsApp por su cuenta', async () => {
-    datos.cuenta = {
-      estadoPago: 'en_mora',
-      periodos: [periodo('2026-08-01', 'PARCIAL'), periodo('2026-09-01', 'VENCIDO')],
-    };
-    const { raiz } = await montar();
-    await pulsar(raiz, 'Escribir');
-    expect(mockPush).toHaveBeenLastCalledWith(rutaCobrar('c1'));
-    expect(abrir).not.toHaveBeenCalled();
-  });
-
+  // desde el contrato solo se llega a Cobrar. El de hoy se cobra desde su unidad y desde Pagos: aquí, solo uno terminado.
   it('un contrato terminado con deuda también se puede cobrar', async () => {
     datos.detalle = { ...DETALLE, estado: 'VENCIDO' };
     datos.cuenta = { estadoPago: 'en_mora', periodos: [periodo('2026-09-01', 'VENCIDO')] };
@@ -1032,20 +1050,24 @@ describe('Llamar y escribir desde el contrato', () => {
   });
 
   it.each([
-    ['al día', [periodo('2026-09-01', 'PAGADO'), periodo('2026-10-01', 'PENDIENTE')]],
-    ['con un pago en revisión', [periodo('2026-09-01', 'EN_REVISION')]],
-    ['si el estado de cuenta no carga', null],
-  ])('%s: «Escribir» abre WhatsApp sin ningún mensaje de cobro', async (_, periodos) => {
-    datos.cuenta = periodos ? { estadoPago: 'al_dia', periodos } : null;
+    ['vigente que debe', 'ACTIVO', [periodo('2026-09-01', 'VENCIDO')]],
+    ['terminado y al día', 'VENCIDO', [periodo('2026-09-01', 'PAGADO')]],
+    ['terminado, con un pago en revisión', 'VENCIDO', [periodo('2026-09-01', 'EN_REVISION')]],
+    ['terminado, si el estado de cuenta no carga', 'VENCIDO', null],
+  ] as const)('%s: aquí no se ofrece cobrarle', async (_, estado, periodos) => {
+    datos.detalle = { ...DETALLE, estado };
+    datos.cuenta = periodos ? { estadoPago: 'al_dia', periodos: [...periodos] } : null;
     const { raiz } = await montar();
-    await pulsar(raiz, 'Escribir');
-    expect(abrir).toHaveBeenCalledTimes(1);
-    expect(abrir).toHaveBeenCalledWith('https://wa.me/573001234567');
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(hayBoton(raiz, 'Escribir')).toBe(false);
+    expect(hayBoton(raiz, 'Pagos y recibos')).toBe(estado !== 'ACTIVO');
   });
 
   it('sin teléfono válido no se ofrece escribir ni llamar', async () => {
-    datos.detalle = { ...DETALLE, inquilino: { ...DETALLE.inquilino, telefono: '' } };
+    datos.detalle = {
+      ...DETALLE,
+      estado: 'VENCIDO',
+      inquilino: { ...DETALLE.inquilino, telefono: '' },
+    };
     datos.cuenta = { estadoPago: 'en_mora', periodos: [periodo('2026-09-01', 'VENCIDO')] };
     const { raiz } = await montar();
     expect(hayBoton(raiz, 'Escribir')).toBe(false);
@@ -1087,11 +1109,11 @@ describe('Pestaña Contratos: borrador (RD5-5)', () => {
 
   afterEach(() => llavero.clear());
 
-  it('fila «Tienes uno a medias», con la unidad y el paso, arriba de la lista; retoma sin preguntar', async () => {
+  it('tira «Tienes uno a medias», con el paso, arriba de la lista; retoma sin preguntar', async () => {
     guardarBorradorEnLlavero(2);
     datos.lista = [resumen({ id: 'a', vinculado: true })];
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Para Apto 302, vas en el paso 3');
+    expect(textosDe(raiz)).toContain('Seguir en el paso 3');
     await pulsar(raiz, 'Tienes uno a medias');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/contrato/nuevo',
@@ -1102,7 +1124,7 @@ describe('Pestaña Contratos: borrador (RD5-5)', () => {
   it('también sin ningún contrato; sin borrador no hay fila', async () => {
     guardarBorradorEnLlavero(0);
     const { raiz } = await montar();
-    expect(textosDe(raiz)).toContain('Para Apto 302, vas en el paso 1');
+    expect(textosDe(raiz)).toContain('Seguir en el paso 1');
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
     llavero.clear();
     const otro = await montar();

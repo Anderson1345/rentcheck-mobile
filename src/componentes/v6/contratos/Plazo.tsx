@@ -110,7 +110,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     columnGap: 12,
   },
-  derecha: { alignItems: 'flex-end' },
+  // Si no caben las dos en un renglón, la de abajo se queda debajo del final de la barra.
+  derecha: { flexGrow: 1, alignItems: 'flex-end' },
   fecha: { ...tipografiaV6.etiqueta, color: c.tinta },
   nota: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   muestra: { width: 24, height: 16, borderRadius: 4, overflow: 'hidden' },

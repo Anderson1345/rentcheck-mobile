@@ -121,6 +121,7 @@ export function PasoPaga({
               llave={llave}
               titular={`${nombreArrendador}, la de tu perfil`}
               conCopiar={false}
+              accion={{ titulo: 'Usar otra cuenta', onPress: () => setOtraCuenta(true) }}
             />
           ) : (
             <Dato nombre="Te pagan a" valor={valores.datosRecaudo.trim() || 'Falta decir a dónde'} />
@@ -130,11 +131,13 @@ export function PasoPaga({
               {errores.datosRecaudo}
             </Cuerpo>
           ) : null}
-          <Boton
-            variante="secundario"
-            titulo={usaLlave ? 'Usar otra cuenta' : 'Cambiar la cuenta'}
-            onPress={() => setOtraCuenta(true)}
-          />
+          {usaLlave ? null : (
+            <Boton
+              variante="secundario"
+              titulo="Cambiar la cuenta"
+              onPress={() => setOtraCuenta(true)}
+            />
+          )}
         </Grupo>
       ) : (
         <CampoTexto

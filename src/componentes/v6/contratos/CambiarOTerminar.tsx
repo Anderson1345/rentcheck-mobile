@@ -1,222 +1,208 @@
-// «Cambiar o terminar» (v6, pantalla 44): una fila que abre la hoja con lo que el servidor permite hoy
-// (opcionesContrato). Lo que tiene formulario lleva a su pantalla; cancelar el aviso se confirma con la alerta de
-// siempre; cancelar un contrato por empezar pide la casilla en la misma hoja.
-import { useRouter } from 'expo-router';
+// Cambiar o terminar un contrato: cuánto falta y las puertas de lo que el servidor permite hoy (opcionesContrato).
+// Terminarlo abre su página. Cancelar un aviso, una solicitud o un contrato por empezar va al final y se confirma; el que
+// está por empezar pide, además, la casilla.
+import { type Href, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   cancelarAvisoNoRenovacion,
   cancelarProgramado,
+  cancelarTerminacion,
   type ContratoDetalle,
 } from '../../../api/contratos';
 import {
   type ClaveOpcion,
-  type OpcionContrato,
   opcionesContrato,
   TEXTO_CANCELAR_PROGRAMADO,
 } from '../../../contratos/opcionesContrato';
 import { useAccionContrato } from '../../../contratos/useAccionContrato';
-import { enumerar } from '../../../pagos/presentacion';
+import { primerNombre } from '../../../pagos/presentacion';
+import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
-import { confirmarAccion, MensajeAccion } from '../../contratos/AccionesContrato';
-import { HojaInferior } from '../HojaInferior';
+import {
+  AccionNoDisponible,
+  confirmarAccion,
+  MensajeAccion,
+} from '../../contratos/AccionesContrato';
+import { useVolver } from '../../navegacion/useVolver';
+import { Enlace } from '../Acciones';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
-import type { NombreDibujo } from '../dibujos';
-import { AvisoV6, Fila } from '../Listas';
-import { Grupo } from '../Pantalla';
+import { CabeceraTitulo } from '../Cabeceras';
+import { HojaInferior } from '../HojaInferior';
+import { Pasos } from '../Listas';
+import { Grupo, Pantalla } from '../Pantalla';
+import { Puertas } from '../Puertas';
 import { Cuerpo, Seccion } from '../Textos';
 import { PieDecision } from './PieDecision';
+import { Plazo } from './Plazo';
 
-const RUTAS = {
-  incremento: '/contrato/[id]/incremento',
-  prorroga: '/contrato/[id]/prorroga',
-  darAviso: '/contrato/[id]/aviso',
-  solicitarTerminacion: '/contrato/[id]/terminacion',
-  corregir: '/contrato/[id]/corregir',
-  corregirInquilino: '/contrato/[id]/corregir-inquilino',
-} as const;
+const ocupado = (fase: string) => fase === 'enviando' || fase === 'verificando';
 
-const DIBUJO: Record<ClaveOpcion, NombreDibujo> = {
-  incremento: 'subir',
-  prorroga: 'calendario',
-  darAviso: 'calendario_x',
-  cancelarAviso: 'calendario_ok',
-  solicitarTerminacion: 'caja',
-  confirmarTerminacion: 'caja',
-  cancelarTerminacion: 'caja',
-  corregir: 'lapiz',
-  corregirInquilino: 'cedula',
-  cancelarProgramado: 'calendario_x',
-};
-
-/** Lo que dice la fila que abre la hoja: solo lo que de verdad se puede hoy. */
-const EN_CORTO: Partial<Record<ClaveOpcion, string>> = {
-  incremento: 'subir',
-  prorroga: 'alargar',
-  corregir: 'corregir',
-  darAviso: 'no renovar',
-  solicitarTerminacion: 'terminar',
-  cancelarAviso: 'cancelar el aviso',
-  cancelarProgramado: 'cancelar',
-};
-
-const navega = (clave: ClaveOpcion): clave is keyof typeof RUTAS => clave in RUTAS;
-
-export function CambiarOTerminar({ contrato }: { contrato: ContratoDetalle }) {
+export function CambiarOTerminar({ contrato: c }: { contrato: ContratoDetalle }) {
   const router = useRouter();
-  const [abierta, setAbierta] = useState(false);
+  const volver = useVolver({ pathname: '/contrato/[id]', params: { id: c.id } });
   const [porCancelar, setPorCancelar] = useState(false);
   const [marcada, setMarcada] = useState(false);
-  const aviso = useAccionContrato(contrato.id, 'cancelarAviso');
-  const programado = useAccionContrato(contrato.id, 'cancelarProgramado');
-  const ocupado = (fase: string) => fase === 'enviando' || fase === 'verificando';
+  const aviso = useAccionContrato(c.id, 'cancelarAviso');
+  const solicitud = useAccionContrato(c.id, 'cancelarTerminacion');
+  const programado = useAccionContrato(c.id, 'cancelarProgramado');
 
-  // Cancelado el programado, se vuelve a la lista con el estado ya actualizado.
+  // Cancelado el que estaba por empezar, se vuelve a la lista con el estado ya actualizado.
   useEffect(() => {
     if (programado.fase === 'exito') router.replace('/contratos-arrendador');
   }, [programado.fase, router]);
 
-  const opciones = opcionesContrato(contrato).filter((o) => o.donde === 'hoja');
-  const cambios = opciones.filter((o) => !o.legal);
-  const legales = opciones.filter((o) => o.legal);
-  const enCorto = opciones.flatMap((o) => EN_CORTO[o.clave] ?? []);
-  const resumen = enumerar(enCorto.slice(0, 3));
+  const claves = opcionesContrato(c)
+    .filter((o) => o.donde === 'cambiar')
+    .map((o) => o.clave);
+  const permite = (clave: ClaveOpcion) => claves.includes(clave);
+  const enCurso = [aviso, solicitud, programado].some((a) => a.fase !== 'inactivo' || a.error);
+  if (claves.length === 0 && !enCurso) return <AccionNoDisponible />;
+
+  const abrir = (pantalla: string) =>
+    router.push({
+      pathname: `/contrato/[id]/${pantalla}`,
+      params: { id: c.id },
+    } as unknown as Href);
 
   function cerrar() {
-    setAbierta(false);
     setPorCancelar(false);
     setMarcada(false);
   }
 
-  function elegir(clave: ClaveOpcion) {
-    if (clave === 'cancelarProgramado') {
-      setPorCancelar(true);
-      return;
-    }
-    cerrar();
-    if (navega(clave)) {
-      router.push({ pathname: RUTAS[clave], params: { id: contrato.id } });
-    } else if (clave === 'cancelarAviso' && !ocupado(aviso.fase)) {
-      confirmarAccion(
-        'Cancelar aviso',
-        'El contrato seguirá su curso: sin aviso, se prorroga automáticamente por el mismo término.',
-        'Cancelar aviso',
-        () => void aviso.iniciar(() => cancelarAvisoNoRenovacion(contrato.id)),
-      );
-    }
-  }
-
   return (
-    <>
-      {opciones.length > 0 ? (
-        <Fila
-          dibujo="calendario"
+    <Pantalla
+      cabecera={
+        <CabeceraTitulo
           titulo="Cambiar o terminar"
-          detalle={resumen.charAt(0).toUpperCase() + resumen.slice(1)}
-          onPress={() => setAbierta(true)}
+          bajada={`Contrato de ${primerNombre(c.inquilino.nombre)}, ${c.unidad.nombre}`}
+          onVolver={volver}
+        />
+      }
+    >
+      <AvisoSinConexion hayDatos />
+      {c.estado === 'PROGRAMADO' ? (
+        <Pasos
+          pasos={[
+            {
+              dibujo: 'calendario',
+              cuando: 'Empieza',
+              que: `El ${formatearFechaLarga(c.fecha_inicio)}`,
+            },
+            { dibujo: 'bandera', cuando: 'Termina', que: `El ${formatearFechaLarga(c.fecha_fin)}` },
+          ]}
+        />
+      ) : (
+        <Plazo inicio={c.fecha_inicio} fin={c.fecha_fin} hoy={hoyBogota()} />
+      )}
+      <Puertas
+        puertas={[
+          permite('incremento') && {
+            clave: 'incremento',
+            titulo: 'Subir el arriendo',
+            dibujo: 'grafica',
+            onPress: () => abrir('incremento'),
+          },
+          permite('prorroga') && {
+            clave: 'prorroga',
+            titulo: 'Alargarlo',
+            dibujo: 'calendario',
+            onPress: () => abrir('prorroga'),
+          },
+          permite('corregir') && {
+            clave: 'corregir',
+            titulo: 'Corregir un dato',
+            dibujo: 'lapiz',
+            onPress: () => abrir('corregir'),
+          },
+          (permite('solicitarTerminacion') || permite('darAviso')) && {
+            clave: 'terminar',
+            titulo: 'Terminarlo',
+            dibujo: 'caja',
+            onPress: () => abrir('como-termina'),
+          },
+        ]}
+      />
+      {permite('cancelarAviso') ? (
+        <Enlace
+          testID="cancelar-aviso"
+          titulo="Cancelar el aviso de no renovar"
+          deshabilitado={ocupado(aviso.fase)}
+          onPress={() =>
+            confirmarAccion(
+              'Cancelar aviso',
+              'El contrato seguirá su curso: sin aviso, se prorroga automáticamente por el mismo término.',
+              'Cancelar aviso',
+              () => void aviso.iniciar(() => cancelarAvisoNoRenovacion(c.id)),
+            )
+          }
         />
       ) : null}
-      {[aviso, programado].map((accion, indice) => (
-        <MensajeAccion
-          key={indice}
-          fase={accion.fase}
-          error={accion.error}
-          onVerificar={() => void accion.verificar()}
-          recargable={accion.recargable}
-          onRecargar={() => void accion.recargar()}
+      {permite('cancelarTerminacion') ? (
+        <Enlace
+          testID="cancelar-terminacion"
+          titulo="Cancelar mi solicitud de terminar"
+          deshabilitado={ocupado(solicitud.fase)}
+          onPress={() =>
+            confirmarAccion(
+              'Cancelar solicitud',
+              'La solicitud de terminación se cancelará y el contrato seguirá su curso.',
+              'Cancelar solicitud',
+              () => void solicitud.iniciar(() => cancelarTerminacion(c.id)),
+            )
+          }
         />
-      ))}
-      {aviso.fase === 'exito' ? <Aviso tono="exito" mensaje="Aviso cancelado." /> : null}
+      ) : null}
+      {permite('cancelarProgramado') ? (
+        <Enlace
+          testID="cancelar-programado"
+          titulo="Cancelar el contrato"
+          deshabilitado={ocupado(programado.fase)}
+          onPress={() => setPorCancelar(true)}
+        />
+      ) : null}
+      {enCurso ? (
+        <View accessibilityLiveRegion="polite">
+          {[aviso, solicitud, programado].map((accion, indice) => (
+            <MensajeAccion
+              key={indice}
+              fase={accion.fase}
+              error={accion.error}
+              onVerificar={() => void accion.verificar()}
+              recargable={accion.recargable}
+              onRecargar={() => void accion.recargar()}
+            />
+          ))}
+          {aviso.fase === 'exito' ? <Aviso tono="exito" mensaje="Aviso cancelado." /> : null}
+          {solicitud.fase === 'exito' ? <Aviso tono="exito" mensaje="Solicitud cancelada." /> : null}
+        </View>
+      ) : null}
       <HojaInferior
-        testID="hoja-cambiar"
-        visible={abierta && opciones.length > 0}
+        testID="hoja-cancelar"
+        visible={porCancelar && permite('cancelarProgramado')}
         onCerrar={cerrar}
-        accessibilityLabel="¿Qué quieres hacer?"
+        accessibilityLabel="¿Cancelar este contrato?"
       >
-        {porCancelar ? (
-          <Grupo>
-            <Seccion>¿Cancelar este contrato?</Seccion>
-            <Cuerpo>{TEXTO_CANCELAR_PROGRAMADO}</Cuerpo>
-            <PieDecision
-              titulo="Cancelar este contrato"
-              variante="rojo"
-              marcada={marcada}
-              onMarcar={setMarcada}
-              enviando={ocupado(programado.fase)}
-              onConfirmar={() => {
-                if (!marcada || ocupado(programado.fase)) return;
-                cerrar();
-                void programado.iniciar(() => cancelarProgramado(contrato.id));
-              }}
-            />
-            <Boton
-              titulo="Volver a las opciones"
-              variante="secundario"
-              onPress={() => setPorCancelar(false)}
-            />
-          </Grupo>
-        ) : (
-          <View style={estilos.grupos}>
-            {cambios.length > 0 ? (
-              <Opciones
-                testID="cambiar-contrato"
-                titulo="Seguir con cambios"
-                opciones={cambios}
-                onElegir={elegir}
-              />
-            ) : null}
-            {legales.length > 0 ? (
-              <>
-                <Opciones
-                  testID="accion-legal"
-                  titulo="Terminar"
-                  opciones={legales}
-                  onElegir={elegir}
-                />
-                <AvisoV6
-                  dibujo="escudo"
-                  texto="Terminar tiene efecto legal. Antes de confirmar te mostramos qué va a pasar."
-                />
-              </>
-            ) : null}
-          </View>
-        )}
-      </HojaInferior>
-    </>
-  );
-}
-
-function Opciones({
-  testID,
-  titulo,
-  opciones,
-  onElegir,
-}: {
-  testID: string;
-  titulo: string;
-  opciones: OpcionContrato[];
-  onElegir: (clave: ClaveOpcion) => void;
-}) {
-  return (
-    <Grupo testID={testID}>
-      <Seccion>{titulo}</Seccion>
-      <View>
-        {opciones.map((o) => (
-          <Fila
-            key={o.clave}
-            testID={`opcion-${o.clave}`}
-            dibujo={DIBUJO[o.clave]}
-            titulo={o.titulo}
-            detalle={o.explicacion}
-            onPress={() => onElegir(o.clave)}
+        <Grupo>
+          <Seccion>¿Cancelar este contrato?</Seccion>
+          <Cuerpo>{TEXTO_CANCELAR_PROGRAMADO}</Cuerpo>
+          <PieDecision
+            titulo="Cancelar este contrato"
+            variante="rojo"
+            marcada={marcada}
+            onMarcar={setMarcada}
+            enviando={ocupado(programado.fase)}
+            onConfirmar={() => {
+              if (!marcada || ocupado(programado.fase)) return;
+              cerrar();
+              void programado.iniciar(() => cancelarProgramado(c.id));
+            }}
           />
-        ))}
-      </View>
-    </Grupo>
+          <Boton titulo="Dejarlo como está" variante="secundario" onPress={cerrar} />
+        </Grupo>
+      </HojaInferior>
+    </Pantalla>
   );
 }
-
-const estilos = StyleSheet.create({
-  grupos: { gap: 24 },
-});
