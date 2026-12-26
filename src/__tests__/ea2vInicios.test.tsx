@@ -2,6 +2,7 @@
 import { act } from 'react-test-renderer';
 
 import Panel from '../../app/(arrendador)/(pestanas)/panel';
+import Unidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]';
 import PagosAnotados from '../../app/(inquilino)/mi-contrato/[id]/pagos-anotados';
 import { ErrorTimeout } from '../api/cliente';
 import type { ResumenActa } from '../api/entrega';
@@ -27,6 +28,7 @@ jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimient
 const ANOTADOS = '/mi-contrato/[id]/pagos-anotados';
 const { abrir, tocar, textos, cerrar, nodo, espera } = caminos({
   '/panel': ['arrendador', Panel],
+  '/inmueble/[id]/unidad/[unidadId]': ['arrendador', Unidad],
   [ANOTADOS]: ['inquilino', PagosAnotados],
 });
 
@@ -130,6 +132,18 @@ describe('varios pagos anotados', () => {
     expect(textos(raiz)).toContain('1 pago quedó confirmado');
     expect(textos(raiz)).not.toContain('No sabemos si quedó guardado');
   });
+});
+
+it('una unidad con contrato no pide pagos ni arreglos si el Panel dice que no hay ninguno', async () => {
+  const contrato = RUTAS_DE_EJEMPLO['GET /contratos/c1'];
+  servidor
+    .cuando('GET /inmuebles/i1', (RUTAS_DE_EJEMPLO['GET /inmuebles'] as object[])[0])
+    .cuando('GET /contratos/c1', contrato);
+  await abrir({ pathname: '/inmueble/[id]/unidad/[unidadId]', params: { id: 'i1', unidadId: 'u1' } });
+  await espera();
+  const rutas = servidor.llamadas.map((l) => l.ruta);
+  expect(rutas).toContain('/contratos/c1/estado-cuenta');
+  expect(rutas.filter((r) => /^\/pagos|solicitudes-mantenimiento/.test(r))).toEqual([]);
 });
 
 it('el Inicio de quien arrienda no pide los inmuebles si ya tiene unidades', async () => {

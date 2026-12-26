@@ -5,6 +5,7 @@ import { Alert, Share, TextInput, type AlertButton } from 'react-native';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
 import { establecerProveedorToken } from '../../src/api/cliente';
+import { crearUnidad } from '../../src/api/inmuebles';
 import { direccionLocal } from '../direccion';
 import { actual, type Href, routerDePrueba } from '../navegador';
 import type { Persona } from '../personas';
@@ -136,6 +137,21 @@ export function sql(consulta: string): string {
     })
     .toString();
 }
+/** Otra unidad residencial, con lo que el servidor exige. */
+export const unidadNueva = (a: Persona, inmuebleId: string, nombre: string) =>
+  a.pide(() =>
+    crearUnidad(inmuebleId, {
+      nombre,
+      tipo: 'APARTAMENTO',
+      canon_base_centavos: 100_000_000,
+      acepta_mascotas: false,
+      uso_permitido: 'RESIDENCIAL',
+      metros_cuadrados: 60,
+      numero_habitaciones: 2,
+      numero_banos: 1,
+      ocupantes_maximos: 4,
+    }),
+  );
 /** El IPC de los últimos dos años cerrados: sin él no hay aumento. */
 export const ponerIpc = () =>
   sql(
