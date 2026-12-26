@@ -78,7 +78,7 @@ function Carga({ contrato }: { contrato: ContratoInquilinoDetalle }) {
         {saldo.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={saldo.error} onReintentar={() => void saldo.refetch()} />
+          <ErrorConReintento que="el saldo de antes" error={saldo.error} onReintentar={() => void saldo.refetch()} />
         )}
       </Pantalla>
     );

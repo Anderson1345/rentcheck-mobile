@@ -8,7 +8,7 @@ import { act } from 'react-test-renderer';
 
 import Cobrar from '../../app/(arrendador)/cobrar';
 import { ErrorSinConexion } from '../api/cliente';
-import { MENSAJE_SIN_CONEXION } from '../api/errores';
+import { DETALLE_NO_CARGO } from '../componentes/v6/MensajeConexion';
 import type { PanelArrendador } from '../api/panel';
 import { TEXTO_FUERA_DE_HORARIO } from '../cobro/horario';
 import { reiniciarRegistroEnMemoria } from '../cobro/registro';
@@ -244,12 +244,12 @@ describe('a quién se le cobra', () => {
     expect(t).not.toContain('No tiene saldo vencido');
   });
 
-  it('error: mensaje y «Reintentar»', async () => {
+  it('error: mensaje y «Probar otra vez»', async () => {
     const { raiz } = await montar(new ErrorSinConexion());
-    expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
-    expect(hayBoton(raiz, 'Reintentar')).toBe(true);
+    expect(textosDe(raiz)).toContain(DETALLE_NO_CARGO);
+    expect(hayBoton(raiz, 'Probar otra vez')).toBe(true);
     programar(PANEL);
-    await act(async () => botonDe(raiz, 'Reintentar').props.onPress());
+    await act(async () => botonDe(raiz, 'Probar otra vez').props.onPress());
     await esperar();
     expect(textosDe(raiz)).toContain('Andrés debe $1.000.000');
   });

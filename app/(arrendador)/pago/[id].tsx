@@ -38,7 +38,7 @@ export default function PagoDetalle() {
         ) : isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="el pago" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );

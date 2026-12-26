@@ -162,14 +162,6 @@ const rechazado = (estadoPeriodo: 'VENCIDO' | 'PENDIENTE' | 'EN_REVISION' | 'PAG
     periodo_cuenta: conEstado(estadoPeriodo),
   });
 
-const periodoCuenta = (mes: string, estado: string) => ({
-  periodo: `2026-${mes}-01T00:00:00.000Z`,
-  fechaLimite: `2026-${mes}-05T00:00:00.000Z`,
-  canonVigenteCentavos: 100_000_000,
-  estado,
-  montoAprobadoCentavos: estado === 'PAGADO' ? 100_000_000 : 0,
-});
-
 const contratoLista = (id: string, nombre: string, unidad: string, estado = 'ACTIVO') => ({
   id,
   estado,
@@ -182,18 +174,15 @@ const datos: {
   pago: unknown;
   panel: PanelArrendador | Error;
   contratos: unknown;
-  cuentas: Record<string, unknown>;
-} = { lista: {}, pago: pago('p1'), panel: panelEjemplo(), contratos: [], cuentas: {} };
+} = { lista: {}, pago: pago('p1'), panel: panelEjemplo(), contratos: [] };
 
 function responder(url: string): Promise<unknown> {
   const m = /^\/pagos\?estado=(\w+)$/.exec(url);
-  const c = /^\/contratos\/([\w-]+)\/estado-cuenta$/.exec(url);
   let valor: unknown;
   if (m) valor = datos.lista[m[1]] ?? [];
   else if (url === '/pagos/p1') valor = datos.pago;
   else if (url === '/arrendadores/panel') valor = datos.panel;
   else if (url === '/contratos') valor = datos.contratos;
-  else if (c) valor = datos.cuentas[c[1]] ?? { estadoPago: 'al_dia', periodos: [] };
   else valor = new Error(`Ruta inesperada: ${url}`);
   return valor instanceof Error ? Promise.reject(valor) : Promise.resolve(valor);
 }
@@ -295,7 +284,6 @@ beforeEach(() => {
   datos.pago = pago('p1');
   datos.panel = panelEjemplo();
   datos.contratos = [];
-  datos.cuentas = {};
   alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 });
 
@@ -404,14 +392,14 @@ describe('pestaña Pagos: la cabecera y lo que toca revisar', () => {
     expect(todo(raiz)).toContain('Ya revisaste todo');
   });
 
-  it('error al cargar: aviso y «Reintentar»', async () => {
+  it('error al cargar: aviso y «Probar otra vez»', async () => {
     mockGet.mockImplementation((url: string) =>
       url === '/pagos?estado=PENDIENTE' ? Promise.reject(new ErrorSinConexion()) : responder(url),
     );
     const { raiz } = await montar(<PagosArrendador />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     mockGet.mockImplementation(responder);
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('Camilo Pardo');
   });
 
@@ -433,6 +421,11 @@ describe('pestaña Pagos: Mes a mes', () => {
           inquilino: { nombre: 'Camilo Pardo' },
           unidad: { id: 'u-c1', nombre: 'Apto 302' },
           periodos: 2,
+          periodos_detalle: ['2026-09-01', '2026-10-01'].map((periodo) => ({
+            periodo,
+            estado: 'VENCIDO',
+            saldo_centavos: 100_000_000,
+          })),
         }),
       ],
     });
@@ -442,23 +435,9 @@ describe('pestaña Pagos: Mes a mes', () => {
       contratoLista('c1', 'Camilo Pardo', 'Apto 302'),
       contratoLista('c3', 'Ex Inquilino', 'Apto 9', 'TERMINADO_ANTICIPADAMENTE'),
     ];
-    datos.cuentas = {
-      c1: {
-        estadoPago: 'en_mora',
-        periodos: [
-          periodoCuenta('07', 'PAGADO'),
-          periodoCuenta('08', 'PAGADO'),
-          periodoCuenta('09', 'VENCIDO'),
-          periodoCuenta('10', 'VENCIDO'),
-        ],
-      },
-      c2: {
-        estadoPago: 'al_dia',
-        periodos: [periodoCuenta('09', 'PAGADO'), periodoCuenta('10', 'EN_REVISION')],
-      },
-      c4: { estadoPago: 'al_dia', periodos: [periodoCuenta('10', 'PAGADO')] },
-    };
   };
+  const cuentasPedidas = () =>
+    mockGet.mock.calls.filter(([u]) => /estado-cuenta$/.test(u as string));
   const montarPagos = async () => {
     const montado = await montar(<PagosArrendador />);
     await esperar();
@@ -474,12 +453,10 @@ describe('pestaña Pagos: Mes a mes', () => {
       'Zoe Paz, Casa. Al día',
     ]);
     expect(textosDe(raiz)).not.toContain('Ex Inquilino');
-    expect(mockGet).toHaveBeenCalledWith('/contratos/c1/estado-cuenta');
-    expect(mockGet).toHaveBeenCalledWith('/contratos/c2/estado-cuenta');
-    expect(mockGet).not.toHaveBeenCalledWith('/contratos/c3/estado-cuenta');
-    // Los meses, encima de las ventanas, solo para la vista.
+    expect(cuentasPedidas()).toHaveLength(0);
+    // Los meses por atender, encima de las ventanas, solo para la vista.
     expect(porTestID(raiz, 'meses-cabecera')[0].props.accessibilityElementsHidden).toBe(true);
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['jul', 'ago', 'sep', 'oct']));
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['sep', 'oct']));
   });
 
   it('tocar a alguien abre sus pagos', async () => {
@@ -492,23 +469,22 @@ describe('pestaña Pagos: Mes a mes', () => {
     });
   });
 
-  it('muchos al día: quedan detrás de un enlace; al abrirlo pide 12 estados de cuenta y dice «y N más»', async () => {
+  it('muchos al día: quedan detrás de un enlace; al abrirlo salen 12 y dice «y N más», sin pedir nada', async () => {
     datos.lista = {};
     datos.contratos = Array.from({ length: 14 }, (_, i) =>
       contratoLista(`k${i + 1}`, `Inquilino ${i + 1}`, `Apto ${i + 1}`),
     );
-    const pedidas = () => mockGet.mock.calls.filter(([u]) => /estado-cuenta$/.test(u as string));
     const { raiz } = await montarPagos();
+    const antes = mockGet.mock.calls.length;
     expect(porTestID(raiz, 'fila-inquilino')).toHaveLength(0);
-    expect(pedidas()).toHaveLength(0);
     await pulsar(raiz, 'Ver a los que están al día (14)');
-    expect(pedidas()).toHaveLength(12);
+    expect(mockGet.mock.calls).toHaveLength(antes);
     expect(porTestID(raiz, 'fila-inquilino')).toHaveLength(12);
     await pulsar(raiz, 'y 2 más. Ver en Contratos');
     expect(mockPush).toHaveBeenCalledWith('/contratos-arrendador');
   });
 
-  it('quien debe siempre se ve, aunque sean más de los que se piden', async () => {
+  it('quien debe siempre se ve, aunque sean muchos', async () => {
     datos.lista = {};
     datos.panel = panelEjemplo({
       mora: { contratos: 60, periodos: 60, total_centavos: 6_000_000_000 },
@@ -519,9 +495,8 @@ describe('pestaña Pagos: Mes a mes', () => {
     const { raiz } = await montarPagos();
     const filas = porTestID(raiz, 'fila-inquilino');
     expect(filas).toHaveLength(50);
-    // Sin su estado de cuenta, manda lo que dice el Panel.
     expect(filas[49].props.accessibilityLabel).toBe('Persona 49, Apto 202. Debe 1 mes');
-    expect(mockGet.mock.calls.filter(([u]) => /estado-cuenta$/.test(u as string))).toHaveLength(12);
+    expect(cuentasPedidas()).toHaveLength(0);
     // Y se dice que hay más de los que trae el Panel.
     expect(todo(raiz)).toMatch(/50.*60|60.*50/);
   });
@@ -584,12 +559,12 @@ describe('pagos que no aprobaste', () => {
     expect(todo(raiz)).toContain('No hay ninguno');
   });
 
-  it('error al cargar: aviso y «Reintentar»', async () => {
+  it('error al cargar: aviso y «Probar otra vez»', async () => {
     datos.lista = { RECHAZADO: new ErrorSinConexion() };
     const { raiz } = await montar(<PagosNoAprobados />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     datos.lista = { RECHAZADO: [pago('p4', { estado: 'RECHAZADO' })] };
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(porTestID(raiz, 'fila-rechazado')).toHaveLength(1);
   });
 });
@@ -701,12 +676,12 @@ describe('Revisar el pago: qué dice y qué hay que comparar', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('sin conexión: aviso y «Reintentar»', async () => {
+  it('sin conexión: aviso y «Probar otra vez»', async () => {
     datos.pago = new ErrorSinConexion();
     const { raiz } = await montar(<DetallePago />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     datos.pago = pago('p1');
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('Camilo Pardo');
   });
 });

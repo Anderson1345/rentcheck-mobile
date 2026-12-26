@@ -87,6 +87,7 @@ export function ConRecibo({
         />
       ) : (
         <ErrorConReintento
+          que="el recibo"
           error={sinReparto ? lista.error : reparto.error}
           onReintentar={() => void (sinReparto ? lista : reparto).refetch()}
         />

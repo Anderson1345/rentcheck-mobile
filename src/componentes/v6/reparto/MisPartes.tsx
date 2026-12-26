@@ -90,7 +90,7 @@ export function MisPartes({ arriendo }: { arriendo: Arriendo }) {
         partes.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={partes.error} onReintentar={() => void partes.refetch()} />
+          <ErrorConReintento que="tus partes" error={partes.error} onReintentar={() => void partes.refetch()} />
         )
       ) : lista.length === 0 ? (
         <EstadoVacio
@@ -179,7 +179,7 @@ function ConMiParte({
       ) : consulta.isPending ? (
         <Esqueleto filas={4} />
       ) : (
-        <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        <ErrorConReintento que="tu parte" error={consulta.error} onReintentar={() => void consulta.refetch()} />
       )}
     </Pantalla>
   );

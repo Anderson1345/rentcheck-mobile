@@ -394,7 +394,7 @@ describe('Detalle de una unidad con contrato', () => {
     const { raiz } = await renderizarPantalla(<DetalleUnidad />);
     await terminarDeCargar();
     expect(textosDe(raiz)).not.toContain('Está al día');
-    expect(hayBoton(raiz, 'Reintentar')).toBe(true);
+    expect(hayBoton(raiz, 'Probar otra vez')).toBe(true);
     // Lo demás sigue a mano.
     expect(hayBoton(raiz, 'Pagos y recibos')).toBe(true);
   });

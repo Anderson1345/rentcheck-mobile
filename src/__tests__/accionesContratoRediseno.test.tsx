@@ -277,18 +277,18 @@ describe('Estado de cuenta del arrendador (R4-E)', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('error con Reintentar', async () => {
+  it('error con Probar otra vez', async () => {
     datos.cuenta = new ErrorSinConexion();
     const { raiz } = await montar(<EstadoCuentaPantalla />);
-    expect(hayBoton(raiz, 'Reintentar')).toBe(true);
+    expect(hayBoton(raiz, 'Probar otra vez')).toBe(true);
     datos.cuenta = { estadoPago: 'al_dia', periodos: [periodo('10', 'PENDIENTE')] };
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(ventanasDe(raiz)).toHaveLength(1);
   });
 });
 
 // ---------------------------------------------------------------------------------------------------
-// Estados comunes de cada pantalla de acción: 404, error con Reintentar, permitida y no permitida.
+// Estados comunes de cada pantalla de acción: 404, error de conexión, permitida y no permitida.
 const PANTALLAS: {
   nombre: string;
   elemento: () => ReactElement;
@@ -374,12 +374,12 @@ describe.each(PANTALLAS)('$nombre: estados de la pantalla (R4-E)', (p) => {
     expect(hayBoton(raiz, p.accion)).toBe(false);
   });
 
-  it('error al cargar: Reintentar y luego la pantalla', async () => {
+  it('error al cargar: Probar otra vez y luego la pantalla', async () => {
     datos.detalle = new ErrorSinConexion();
     const { raiz } = await montar(p.elemento());
     expect(hayBoton(raiz, p.accion)).toBe(false);
     datos.detalle = BASE;
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(enBarraFija(raiz, p.accion)).toBe(true);
   });
 });

@@ -173,7 +173,8 @@ describe('la regla', () => {
 
   it('por personas: la cuenta es del servidor y un cambio vale desde el mes que viene', async () => {
     const { raiz } = await montar(<Regla />);
-    await espera();
+    // Son tres consultas seguidas: con el equipo ocupado no alcanzan a llegar en una sola espera.
+    for (let i = 0; i < 25 && !textos(raiz).includes('Así quedaría'); i += 1) await espera();
     expect(textos(raiz)).toContain('Así quedaría el último recibo');
     expect(textos(raiz)).toContain('$87.320');
     // El local no reparte el agua: no entra y lleva a donde se dice.

@@ -22,6 +22,27 @@ jest.mock('react-test-renderer', () => {
   };
 });
 
+// Para casi todas las pruebas el servidor está despierto: nadie pregunta ni espera (ver src/api/conexion.ts). Las que
+// abren la app dormida lo dicen (src/pruebas/app.tsx). La fábrica corre otra vez con jest.resetModules().
+jest.mock('../api/conexion', () => {
+  const real = jest.requireActual('../api/conexion');
+  real.conexionDeLaApp.respondio(Number.POSITIVE_INFINITY);
+  return real;
+});
+
+// Ninguna prueba sale a la red: la que use `fetch` pone el suyo.
+globalThis.fetch = (async () => {
+  throw new Error('Las pruebas no salen a la red');
+}) as typeof fetch;
+
+const despertar = () => {
+  const { conexionDeLaApp } = jest.requireMock('../api/conexion') as typeof import('../api/conexion');
+  conexionDeLaApp.respondio(Number.POSITIVE_INFINITY);
+};
+beforeEach(despertar);
+
 afterEach(async () => {
   await limpiarPrueba();
+  // Si la prueba dejó a la app preguntando por el servidor, deja de preguntar.
+  despertar();
 });

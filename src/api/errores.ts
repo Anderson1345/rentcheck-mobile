@@ -1,6 +1,14 @@
 import { formatearPorcentaje } from '../contratos/acciones';
 import { formatearFechaCorta } from '../utilidades/fechas';
-import { ErrorApi, ErrorArchivo, ErrorCancelado, ErrorSinConexion, ErrorTimeout } from './cliente';
+import {
+  ErrorApi,
+  ErrorArchivo,
+  ErrorCancelado,
+  ErrorDespertando,
+  ErrorSinConexion,
+  ErrorTimeout,
+  pudoLlegar,
+} from './cliente';
 import {
   MENSAJE_ARCHIVO_GRANDE,
   MENSAJE_ARCHIVO_ILEGIBLE,
@@ -12,6 +20,12 @@ export const MENSAJE_GENERICO = 'Ocurrió un error inesperado. Inténtalo de nue
 export const MENSAJE_SIN_CONEXION =
   'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.';
 export const MENSAJE_TIMEOUT = 'El servidor tardó demasiado en responder. Inténtalo de nuevo.';
+/** Se acabó la espera (o el borde de Render contestó por el servidor). */
+export const MENSAJE_NO_CONECTO =
+  'No pudimos conectar. Mira si tienes internet y prueba otra vez.';
+/** Una escritura que nunca llegó al servidor: aquí sí se sabe. */
+export const MENSAJE_NO_SE_ENVIO =
+  'No pudimos conectar y no se envió nada. Mira si tienes internet y prueba otra vez.';
 
 /**
  * Código de la API (`error.codigo`) → mensaje en español de Colombia.
@@ -240,11 +254,10 @@ const MENSAJE_REGISTRO_NO_COMPLETADO =
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ErrorSinConexion) return MENSAJE_SIN_CONEXION;
   if (error instanceof ErrorTimeout) return MENSAJE_TIMEOUT;
+  if (error instanceof ErrorDespertando) return MENSAJE_NO_CONECTO;
   if (esRutaDesconocida(error)) return MENSAJE_AUN_NO_DISPONIBLE;
-  if (error instanceof ErrorApi) {
-    if (error.codigo !== null) return MENSAJES_ERROR[error.codigo] ?? MENSAJE_GENERICO;
-    // El límite de peticiones puede responder sin código propio.
-    if (error.status === 429) return MENSAJES_ERROR.DEMASIADAS_SOLICITUDES;
+  if (error instanceof ErrorApi && error.codigo !== null) {
+    return MENSAJES_ERROR[error.codigo] ?? MENSAJE_GENERICO;
   }
   return MENSAJE_GENERICO;
 }
@@ -288,7 +301,9 @@ export function mensajeDeErrorFoto(error: unknown): string {
   // La foto se revisa antes de subirla: no se lee o pesa más de 10 MB.
   if (error instanceof ErrorArchivo) return error.message;
   // Sin respuesta al subir: no se afirma que falte internet (a veces falla el envío del archivo).
-  if (error instanceof ErrorSinConexion) return MENSAJE_FOTO_SIN_RESPUESTA;
+  if (error instanceof ErrorSinConexion || error instanceof ErrorDespertando) {
+    return MENSAJE_FOTO_SIN_RESPUESTA;
+  }
   if (error instanceof ErrorApi) {
     if (error.status === 415) return MENSAJE_FOTO_NO_VALIDA;
     if (error.status === 413 || error.codigo === 'CARGA_DEMASIADO_GRANDE') {
@@ -329,6 +344,9 @@ export function detalleTecnico(error: unknown): string | null {
   }
   if (error instanceof ErrorSinConexion) {
     return error.causa ? `Sin respuesta · ${error.causa}` : 'Sin respuesta';
+  }
+  if (error instanceof ErrorDespertando) {
+    return error.status === null ? 'Sin respuesta' : `Servidor despertando · HTTP ${error.status}`;
   }
   if (error instanceof ErrorArchivo) {
     return error.motivo === 'grande' ? 'Archivo demasiado grande' : 'Archivo no legible';
@@ -522,9 +540,8 @@ export function mensajeDeErrorPago(error: unknown): string {
   if (error instanceof ErrorArchivo) {
     return error.motivo === 'grande' ? MENSAJE_ARCHIVO_GRANDE : MENSAJE_ARCHIVO_ILEGIBLE;
   }
-  if (error instanceof ErrorSinConexion || error instanceof ErrorTimeout) {
-    return MENSAJE_PAGO_SIN_RESPUESTA;
-  }
+  if (pudoLlegar(error)) return MENSAJE_PAGO_SIN_RESPUESTA;
+  if (error instanceof ErrorDespertando) return MENSAJE_NO_SE_ENVIO;
   if (error instanceof ErrorApi) {
     if (error.status === 415) return MENSAJE_COMPROBANTE_NO_VALIDO;
     if (error.status === 413 || error.codigo === 'CARGA_DEMASIADO_GRANDE') {
@@ -554,9 +571,8 @@ const MENSAJE_SOLICITUD_ARCHIVO_NO_VALIDO =
 export function mensajeDeErrorSolicitud(error: unknown): string {
   if (error instanceof ErrorCancelado) return 'Envío cancelado.';
   if (error instanceof ErrorArchivo) return error.message;
-  if (error instanceof ErrorSinConexion || error instanceof ErrorTimeout) {
-    return MENSAJE_SOLICITUD_SIN_RESPUESTA;
-  }
+  if (pudoLlegar(error)) return MENSAJE_SOLICITUD_SIN_RESPUESTA;
+  if (error instanceof ErrorDespertando) return MENSAJE_NO_SE_ENVIO;
   if (error instanceof ErrorApi) {
     if (error.status === 415) return MENSAJE_SOLICITUD_ARCHIVO_NO_VALIDO;
     if (error.status === 413 || error.codigo === 'CARGA_DEMASIADO_GRANDE') {
@@ -609,9 +625,8 @@ export function mensajeDeErrorEnvio(error: unknown, repetible = true): string {
   if (error instanceof ErrorArchivo) {
     return error.motivo === 'grande' ? MENSAJE_ARCHIVO_GRANDE : MENSAJE_ARCHIVO_ILEGIBLE;
   }
-  if (error instanceof ErrorSinConexion || error instanceof ErrorTimeout) {
-    return repetible ? MENSAJE_ENVIO_REPETIBLE : MENSAJE_ENVIO_INCIERTO;
-  }
+  if (pudoLlegar(error)) return repetible ? MENSAJE_ENVIO_REPETIBLE : MENSAJE_ENVIO_INCIERTO;
+  if (error instanceof ErrorDespertando) return MENSAJE_NO_SE_ENVIO;
   if (error instanceof ErrorApi) {
     if (error.status === 415) return MENSAJE_COMPROBANTE_NO_VALIDO;
     if (error.status === 413) return MENSAJE_ARCHIVO_GRANDE;

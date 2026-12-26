@@ -114,9 +114,11 @@ describe('mensajes de acceso en español', () => {
     expect(MENSAJES_ERROR.CORREO_NO_VERIFICADO).toMatch(/correo/i);
   });
 
-  it('un 429 sin código propio (límite de peticiones) también tiene mensaje propio', () => {
-    const error = new ErrorApi({ status: 429, codigo: null, mensaje: '' });
-    expect(mensajeDeError(error)).not.toBe(MENSAJE_GENERICO);
+  it('«Demasiados intentos» sale solo con el código del servidor, no por ser un 429', () => {
+    const con = (codigo: string | null) =>
+      mensajeDeError(new ErrorApi({ status: 429, codigo, mensaje: '' }));
+    expect(con('DEMASIADAS_SOLICITUDES')).toMatch(/^Demasiados intentos seguidos/);
+    expect(con(null)).toBe(MENSAJE_GENERICO);
   });
 
   it('el registro con 409 no revela si el correo existe: mensaje genérico de "no se pudo registrar"', () => {

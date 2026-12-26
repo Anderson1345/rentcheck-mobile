@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { ErrorApi } from '@/api/cliente';
+import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -54,6 +54,7 @@ export default function DetalleUnidad() {
           <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento
+            que="tu unidad"
             error={consulta.error}
             onReintentar={() => void consulta.refetch()}
           />
@@ -91,6 +92,12 @@ export default function DetalleUnidad() {
       <Pantalla cabecera={<CabeceraUnidad {...props} tema="cielo" frase={null} />}>
         {contratos.isPending ? (
           <Esqueleto filas={3} />
+        ) : esFallaDeConexion(contratos.error) ? (
+          <ErrorConReintento
+            que="el contrato de esta unidad"
+            error={contratos.error}
+            onReintentar={() => void contratos.refetch()}
+          />
         ) : (
           <EstadoVacio
             dibujo="contrato"
@@ -113,9 +120,7 @@ export default function DetalleUnidad() {
   if (programado) {
     return <UnidadPorEmpezar {...props} contrato={programado} anteriores={anteriores} />;
   }
-  const libreDesde = panel.isError
-    ? null
-    : (panel.data?.ocupacion.unidades_detalle.find((u) => u.unidad_id === unidadId)?.libre_desde ??
-      null);
+  const libreDesde =
+    panel.data?.ocupacion.unidades_detalle.find((u) => u.unidad_id === unidadId)?.libre_desde ?? null;
   return <UnidadLibre {...props} libreDesde={libreDesde} anteriores={anteriores} />;
 }

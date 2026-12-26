@@ -65,7 +65,7 @@ export function AvisosAlCelular({ rol, onVolver }: { rol: RolAvisos; onVolver: (
         consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="tus avisos al celular" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : (
         <>

@@ -112,7 +112,7 @@ export default function ContratosArrendador() {
     lista = isPending ? (
       <Esqueleto filas={4} />
     ) : (
-      <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+      <ErrorConReintento que="tus contratos" error={error} onReintentar={() => void refetch()} />
     );
   } else if (contratos.length === 0) {
     lista = (

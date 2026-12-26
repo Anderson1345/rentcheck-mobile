@@ -1,6 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useConectando } from '../../consultas/conexion';
 import { v6 } from '../../tema';
+import { useBloque } from './MarcoConexion';
+import { MensajeConexion } from './MensajeConexion';
 
 // Anchos fijos (no aleatorios) para que el esqueleto no cambie en cada render.
 const ANCHOS: readonly (readonly [`${number}%`, `${number}%`])[] = [
@@ -9,8 +12,15 @@ const ANCHOS: readonly (readonly [`${number}%`, `${number}%`])[] = [
   ['70%', '34%'],
 ];
 
-/** Mientras carga: filas quietas con la forma de una lista (imagen de 62 y dos líneas). */
+/**
+ * Mientras carga: filas quietas con la forma de una lista (imagen de 62 y dos líneas). Si el servidor está despertando,
+ * en su lugar va el mensaje de la pantalla.
+ */
 export function Esqueleto({ filas = 3 }: { filas?: number }) {
+  const ve = useBloque({ clase: 'esperando' });
+  const conectando = useConectando();
+  if (ve === null && conectando) return <MensajeConexion estado="conectando" />;
+  if (ve?.modo === 'conectando') return null;
   return (
     <View accessibilityRole="progressbar" accessibilityLabel="Cargando">
       {Array.from({ length: filas }, (_, i) => {

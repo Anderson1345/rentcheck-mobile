@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Alerta, RolAlertas } from '@/api/alertas';
+import { esFallaDeConexion } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
 import { agruparPorDia, resumenGrupo, tiempoDeAlerta } from '@/alertas/agrupacion';
 import { destinoDeAlerta } from '@/alertas/destino';
@@ -111,7 +112,7 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
     cuerpo = feed.isPending ? (
       <Esqueleto filas={4} />
     ) : (
-      <ErrorConReintento error={feed.error} onReintentar={() => void feed.refetch()} />
+      <ErrorConReintento que="tus avisos" error={feed.error} onReintentar={() => void feed.refetch()} />
     );
   } else if (alertas.length === 0 && !feed.hasNextPage) {
     cuerpo = (
@@ -161,7 +162,7 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
             </Grupo>
           ))
         )}
-        {feed.isFetchNextPageError ? <Aviso mensaje={mensajeDeError(feed.error)} /> : null}
+        {feed.isFetchNextPageError && !esFallaDeConexion(feed.error) ? <Aviso mensaje={mensajeDeError(feed.error)} /> : null}
         {feed.hasNextPage ? (
           <Boton
             titulo="Cargar más"

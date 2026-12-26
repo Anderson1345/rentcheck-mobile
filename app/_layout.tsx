@@ -9,6 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { despertarAlAbrir } from '@/api/alAbrir';
 import { establecerManejador401, establecerProveedorToken } from '@/api/cliente';
 import { GruposPorSesion } from '@/componentes/navegacion/GruposPorSesion';
 import { crearClienteDeConsultas } from '@/consultas/cliente-consultas';
@@ -35,6 +36,7 @@ const controladorSesion = crearControladorSesion({
 });
 establecerProveedorToken(() => controladorSesion.obtenerToken());
 establecerManejador401((tokenEnviado) => controladorSesion.alRecibir401(tokenEnviado));
+despertarAlAbrir();
 
 function Navegacion({ fuentesListas }: { fuentesListas: boolean }) {
   const { estado } = useSesion();

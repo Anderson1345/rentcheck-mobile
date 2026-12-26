@@ -63,7 +63,7 @@ export default function Inmuebles() {
 
   const agregar = () => router.push('/inmueble/nuevo');
   const inmuebles = data ?? [];
-  const datosPanel = panel.isError ? undefined : panel.data;
+  const datosPanel = panel.data;
   const porRevisar = new Set((pagos.data ?? []).map((p) => p.contrato.unidad.id));
   const conFiltros = datosPanel !== undefined && inmuebles.length >= MINIMO_PARA_FILTRAR;
   const filtro = conFiltros ? elegido : 'TODOS';
@@ -98,7 +98,7 @@ export default function Inmuebles() {
       {data === undefined && isPending ? (
         <Esqueleto filas={4} />
       ) : data === undefined && isError ? (
-        <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+        <ErrorConReintento que="tus inmuebles" error={error} onReintentar={() => void refetch()} />
       ) : vacia ? (
         <View style={estilos.vacio}>
           <EstadoVacio

@@ -79,13 +79,13 @@ export default function DetalleInmueble() {
             mensaje="Este inmueble no existe o no tienes acceso a él."
           />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="tu inmueble" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );
   }
 
-  const datosPanel = panel.isError ? undefined : panel.data;
+  const datosPanel = panel.data;
   const unidades = unidadesConEstado(inmueble, datosPanel).sort(porNombre);
   const porRevisar = new Set((pagos.data ?? []).map((p) => p.contrato.unidad.id));
   const activoDe = (unidadId: string) =>

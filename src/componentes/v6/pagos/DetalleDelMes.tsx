@@ -134,7 +134,7 @@ function RecibosDelMes({ periodo, contratoId }: Pick<Props, 'periodo' | 'contrat
     return aprobados.isPending ? (
       <Esqueleto filas={1} />
     ) : (
-      <ErrorConReintento error={aprobados.error} onReintentar={() => void aprobados.refetch()} />
+      <ErrorConReintento que="los recibos del mes" error={aprobados.error} onReintentar={() => void aprobados.refetch()} />
     );
   }
   const dia = diaDePeriodo(periodo.periodo);
@@ -170,7 +170,7 @@ function PorRevisarDelMes({ periodo, contratoId, conPrincipal }: Props) {
     return pendientes.isPending ? (
       <Esqueleto filas={1} />
     ) : (
-      <ErrorConReintento error={pendientes.error} onReintentar={() => void pendientes.refetch()} />
+      <ErrorConReintento que="el pago por revisar" error={pendientes.error} onReintentar={() => void pendientes.refetch()} />
     );
   }
   const porRevisar = pagosPorRevisarDelPeriodo(pendientes.data, contratoId, periodo.periodo)[0];

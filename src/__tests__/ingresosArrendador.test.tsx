@@ -7,7 +7,7 @@ import { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-
 
 import IngresosYCartera from '../../app/(arrendador)/ingresos';
 import { ErrorSinConexion } from '../api/cliente';
-import { MENSAJE_SIN_CONEXION } from '../api/errores';
+import { DETALLE_NO_CARGO } from '../componentes/v6/MensajeConexion';
 import type { PanelArrendador } from '../api/panel';
 import { crearToken } from '../pruebas/crearToken';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
@@ -475,13 +475,13 @@ describe('navegación, carga y error', () => {
     expect(textosDe(raiz)).not.toContain('3 meses');
   });
 
-  it('error: mensaje y «Reintentar», que vuelve a pedir el Panel', async () => {
+  it('error: mensaje y «Probar otra vez», que vuelve a pedir el Panel', async () => {
     programar(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<IngresosYCartera />, sesion);
     await esperar();
-    expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
+    expect(textosDe(raiz)).toContain(DETALLE_NO_CARGO);
     programar(PANEL);
-    await act(async () => botonDe(raiz, 'Reintentar').props.onPress());
+    await act(async () => botonDe(raiz, 'Probar otra vez').props.onPress());
     await esperar();
     expect(barras(raiz)).toHaveLength(12);
   });

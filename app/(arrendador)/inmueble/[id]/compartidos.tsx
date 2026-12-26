@@ -38,7 +38,7 @@ export default function RecibosCompartidos() {
         consulta.isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="los recibos que se reparten" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : (
         <Grupo>

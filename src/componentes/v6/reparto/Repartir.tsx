@@ -13,6 +13,7 @@ import { textoServicio } from '../../../servicios/textos';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Aviso } from '../../Aviso';
 import { CampoDinero } from '../../CampoDinero';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
@@ -161,6 +162,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
         </>
       }
     >
+      <AvisoSinConexion hayDatos={datos !== undefined} />
       {factura.deuda_anterior_centavos > 0 ? (
         <AvisoV6
           testID="deuda-de-antes"
@@ -186,7 +188,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
       ) : null}
       {previa.isError ? (
         <>
-          <ErrorConReintento error={previa.error} onReintentar={() => void previa.refetch()} />
+          <ErrorConReintento que="cómo queda la cuenta" error={previa.error} onReintentar={() => void previa.refetch()} />
           {sinRegla && params.inmuebleId ? (
             <Boton
               testID="decir-regla"

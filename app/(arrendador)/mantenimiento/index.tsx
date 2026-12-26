@@ -123,7 +123,7 @@ export default function MantenimientoArrendador() {
         consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="los arreglos" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : abiertos === 0 ? (
         <EstadoVacio

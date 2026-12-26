@@ -82,11 +82,9 @@ const PANTALLAS = [
   '(inquilino)/mis-avisos',
   '(inquilino)/mis-datos',
 ];
-/** No cargan nada al abrir: un formulario y la lista de lo que se puede hacer con los datos. */
+/** No carga nada al abrir: es un formulario. */
 const SIN_CARGA = [
   '(arrendador)/inmueble/[id]/repartir',
-  '(arrendador)/tus-datos',
-  '(inquilino)/mis-datos',
 ];
 
 const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
@@ -133,7 +131,7 @@ it.each(PANTALLAS)('%s', async (ruta) => {
     },
   );
   await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
-  expect({ ruta, reintentar: hayBoton(raiz, 'Reintentar'), textos: textosDe(raiz) }).toMatchObject({
+  expect({ ruta, reintentar: hayBoton(raiz, 'Probar otra vez'), textos: textosDe(raiz) }).toMatchObject({
     ruta,
     reintentar: !SIN_CARGA.includes(ruta),
   });

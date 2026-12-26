@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { aplicarIncremento } from '@/api/contratos';
-import { ErrorApi } from '@/api/cliente';
+import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
 import { mensajeDeErrorAccion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { CampoTexto } from '@/componentes/CampoTexto';
@@ -15,6 +15,8 @@ import {
 import { HojaTope } from '@/componentes/v6/nuevo-contrato/Hojas';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraCifra } from '@/componentes/v6/Cabeceras';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { PieDecision } from '@/componentes/v6/contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { AvisoV6, Pasos } from '@/componentes/v6/Listas';
@@ -181,6 +183,7 @@ export default function IncrementoContrato() {
               )
             }
           >
+            <AvisoSinConexion hayDatos />
             <Grupo>
               <Seccion>¿Cuánto quieres subir?</Seccion>
               <Opciones
@@ -218,7 +221,15 @@ export default function IncrementoContrato() {
                   ayuda="Hasta 2 decimales, mayor que 0 y máximo 100."
                 />
               ) : null}
-              {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
+              {esFallaDeConexion(errorVista) ? (
+                <ErrorConReintento
+                  que="cuánto pagaría"
+                  error={errorVista}
+                  onReintentar={() => void vista.refetch()}
+                />
+              ) : errorVista ? (
+                <Aviso mensaje={mensajeDeErrorAccion(errorVista)} />
+              ) : null}
             </Grupo>
 
             {previa ? (

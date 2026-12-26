@@ -233,82 +233,19 @@ export function siguienteEnCola(
   return { n: null, m: cola.length, siguiente: cola[lugar] ?? null, indice: null };
 }
 
-// ---- Cuaderno de pagos ----
-
-export interface TitularCuaderno {
-  texto: string;
-  /** `mora` pinta el texto en rojo: solo hay deuda vencida. */
-  tono: 'normal' | 'mora';
-  mesesAdeudados: number;
-}
-
-/**
- * La frase que resume el cuaderno, solo con los estados del estado de cuenta: «Debe 2 meses» (vencidos y
- * parciales vencidos), «Diciembre en revisión» o «Al día hasta noviembre» (el último mes pagado).
- */
-export function titularCuaderno(periodos: readonly PeriodoCuenta[]): TitularCuaderno {
-  if (periodos.length === 0)
-    return { texto: 'Sin períodos todavía', tono: 'normal', mesesAdeudados: 0 };
-  const ordenados = [...periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
-  const adeudados = ordenados.filter(
-    (p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL',
-  ).length;
-  if (adeudados > 0) {
-    return {
-      texto: textoDebe(adeudados),
-      tono: 'mora',
-      mesesAdeudados: adeudados,
-    };
-  }
-  const enRevision = ordenados.filter((p) => p.estado === 'EN_REVISION');
-  if (enRevision.length > 0) {
-    const texto =
-      enRevision.length === 1
-        ? `${conMayuscula(mesDelPeriodo(enRevision[0].periodo))} en revisión`
-        : `${enRevision.length} meses en revisión`;
-    return { texto, tono: 'normal', mesesAdeudados: 0 };
-  }
-  const pagados = ordenados.filter((p) => p.estado === 'PAGADO');
-  const ultimo = pagados[pagados.length - 1];
-  return {
-    texto: ultimo ? `Al día hasta ${mesDelPeriodo(ultimo.periodo)}` : 'Aún sin pagos',
-    tono: 'normal',
-    mesesAdeudados: 0,
-  };
-}
+// ---- Mes a mes ----
 
 export interface EstadoDePiso {
   texto: string;
-  /** `rojo`: debe; `azul`: hay algo por revisar; null: al día o sin pagos todavía. */
+  /** `rojo`: debe; `azul`: hay algo por revisar; null: al día. */
   tono: 'rojo' | 'azul' | null;
 }
 
-/** La etiqueta de una persona en «Mes a mes»: primero lo que debe, luego lo que hay por revisar. */
-export function estadoDePiso(periodos: readonly PeriodoCuenta[]): EstadoDePiso {
-  const titular = titularCuaderno(periodos);
-  if (titular.mesesAdeudados > 0) return { texto: titular.texto, tono: 'rojo' };
-  if (periodos.some((p) => p.estado === 'EN_REVISION')) return { texto: 'Por revisar', tono: 'azul' };
-  return {
-    texto: periodos.some((p) => p.estado === 'PAGADO') ? 'Al día' : 'Aún sin pagos',
-    tono: null,
-  };
-}
-
-/** Lo que debe según el Panel, cuando no se pidió su estado de cuenta: «Debe 2 meses». */
+/** Lo que debe según el Panel: «Debe 2 meses». */
 export const textoDebe = (meses: number) => `Debe ${meses} ${meses === 1 ? 'mes' : 'meses'}`;
 
 /** "2026-12-01" → "dic". */
 export const mesCorto = (periodo: string) => mesDelPeriodo(periodo).slice(0, 3);
-
-/** Los N meses más recientes entre varios contratos ("AAAA-MM-DD", de menor a mayor): las columnas de Por inquilino. */
-export function mesesRecientes(
-  listas: readonly (readonly PeriodoCuenta[])[],
-  cuantos = 6,
-): string[] {
-  const meses = new Set<string>();
-  for (const lista of listas) for (const p of lista) meses.add(diaDePeriodo(p.periodo));
-  return [...meses].sort().slice(-cuantos);
-}
 
 /** Los pagos por revisar (PENDIENTE) de un contrato y período. */
 export function pagosPorRevisarDelPeriodo(

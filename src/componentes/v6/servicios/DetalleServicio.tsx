@@ -69,7 +69,7 @@ export function DetalleServicio({ arriendo }: { arriendo: Arriendo }) {
         ) : consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="el servicio" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

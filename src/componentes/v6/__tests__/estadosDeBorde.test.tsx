@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
-import { PantallaConectando } from '../PantallaConectando';
 import { AvisoEmergencia, TEXTO_EMERGENCIA } from '../AvisoEmergencia';
 import { BarraSinConexion } from '../BarraSinConexion';
 import { EstadoVacio } from '../EstadoVacio';
@@ -70,48 +69,5 @@ describe('BarraSinConexion', () => {
   it('acepta el mensaje de quien la usa', () => {
     const raiz = montar(<BarraSinConexion mensaje="Sin conexión. Reintenta en un momento." />);
     expect(textos(raiz)).toEqual(['Sin conexión. Reintenta en un momento.']);
-  });
-});
-
-describe('PantallaConectando', () => {
-  const progreso = (raiz: ReactTestRenderer) =>
-    raiz.root.find((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'progressbar');
-
-  it('fachada de ventanas y «Despertando el servidor. Puede tardar hasta un minuto»', async () => {
-    const raiz = montar(<PantallaConectando />);
-    await act(async () => undefined);
-    expect(textos(raiz)).toEqual([
-      'Conectando con el servidor…',
-      'Despertando el servidor. Puede tardar hasta un minuto',
-    ]);
-    expect(progreso(raiz).props.accessibilityLabel).toBe('Conectando con el servidor…');
-    expect(nativo(raiz, 'fachada-conectando')).toHaveLength(1);
-  });
-
-  it('mantiene la misma API: titulo, detalle y style', () => {
-    const raiz = montar(
-      <PantallaConectando titulo="Un momento" detalle="Ya casi" style={{ marginTop: 3 }} />,
-    );
-    expect(textos(raiz)).toEqual(['Un momento', 'Ya casi']);
-    expect(progreso(raiz).props.accessibilityLabel).toBe('Un momento');
-    expect([progreso(raiz).props.style].flat()).toContainEqual({ marginTop: 3 });
-  });
-
-  it('las ventanas se encienden una a una con animación nativa', async () => {
-    const animar = jest.spyOn(Animated, 'timing');
-    montar(<PantallaConectando />);
-    await act(async () => undefined);
-    const retardos = animar.mock.calls.map((c) => c[1].delay ?? 0);
-    expect(retardos.length).toBeGreaterThan(5);
-    expect(new Set(retardos).size).toBe(retardos.length);
-    expect(animar.mock.calls.every((c) => c[1].useNativeDriver === true)).toBe(true);
-  });
-
-  it('con «reducir movimiento» aparecen encendidas, sin animar', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const animar = jest.spyOn(Animated, 'timing');
-    montar(<PantallaConectando />);
-    await act(async () => undefined);
-    expect(animar).not.toHaveBeenCalled();
   });
 });

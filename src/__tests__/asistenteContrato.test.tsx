@@ -1502,9 +1502,9 @@ describe('Contrato creado (v6)', () => {
     mockGet.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await montarCreado();
     expect(textosDe(raiz)).toContain(
-      'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
+      'Tus datos están guardados. Mira si tienes internet y prueba otra vez.',
     );
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(textosDe(raiz)).toContain('RC-AB3D-9KPX');
   });
 

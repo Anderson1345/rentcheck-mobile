@@ -82,7 +82,6 @@ describe('Diagnóstico y Galería v6 fuera de desarrollo (A1)', () => {
     it('la ruta /diagnostico (o rentcheck://diagnostico) lleva a la entrada y no consulta el servidor', async () => {
       const raiz = await montar(<Diagnostico />);
       expect(redireccionDe(raiz)).toEqual(['/']);
-      expect(textosDe(raiz)).not.toContain('Conectando con el servidor…');
       expect(mockGet).not.toHaveBeenCalled();
     });
 
@@ -101,7 +100,8 @@ describe('Diagnóstico y Galería v6 fuera de desarrollo (A1)', () => {
     it('Diagnóstico abre y consulta el servidor', async () => {
       const raiz = await montar(<Diagnostico />);
       expect(redireccionDe(raiz)).toEqual([]);
-      expect(textosDe(raiz)).toContain('Conectando con el servidor…');
+      expect(textosDe(raiz)).toContain('Diagnóstico');
+      expect(mockGet).toHaveBeenCalled();
     });
 
     it('Galería v6 abre', async () => {

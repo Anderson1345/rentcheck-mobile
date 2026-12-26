@@ -297,13 +297,13 @@ describe('Pestaña Contratos (R2-B)', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('error: mensaje y Reintentar', async () => {
+  it('error: mensaje y Probar otra vez', async () => {
     mockGet.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain(
-      'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
+      'Tus datos están guardados. Mira si tienes internet y prueba otra vez.',
     );
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(textosDe(raiz)).toContain('Aún no tienes contratos');
   });
 
@@ -695,12 +695,12 @@ describe('Detalle del contrato (R2-B)', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('otro error: mensaje y Reintentar', async () => {
+  it('sin conexión: mensaje y Probar otra vez', async () => {
     mockGet.mockImplementationOnce(async () => {
       throw new ErrorSinConexion();
     });
     const { raiz } = await montar();
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(textosDe(raiz)).toContain('Contrato de Camilo');
   });
 });

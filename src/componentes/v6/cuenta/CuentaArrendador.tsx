@@ -49,7 +49,7 @@ export function CuentaArrendador() {
       {!perfil && consulta.isPending ? (
         <Esqueleto filas={2} />
       ) : !perfil && consulta.isError ? (
-        <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        <ErrorConReintento que="tu cuenta" error={consulta.error} onReintentar={() => void consulta.refetch()} />
       ) : null}
 
       <View testID="grupo-cuenta">

@@ -75,7 +75,7 @@ export function HistoriaDelArriendo({ arriendo }: { arriendo: Arriendo }) {
         consulta.isPending ? (
           <Esqueleto filas={5} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="la historia del arriendo" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : entradas.length === 0 ? (
         <EstadoVacio
@@ -102,6 +102,7 @@ export function HistoriaDelArriendo({ arriendo }: { arriendo: Arriendo }) {
           })}
           {consulta.isFetchNextPageError ? (
             <ErrorConReintento
+              que="lo más viejo de la historia"
               error={consulta.error}
               onReintentar={() => void consulta.fetchNextPage()}
             />

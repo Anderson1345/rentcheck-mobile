@@ -163,11 +163,11 @@ describe('Mi perfil', () => {
     expect(mockPatch).not.toHaveBeenCalled();
   });
 
-  it('error al cargar: mensaje y Reintentar', async () => {
+  it('error al cargar: mensaje y Probar otra vez', async () => {
     mockGet.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Perfil />);
-    expect(hayBoton(raiz, 'Reintentar')).toBe(true);
-    await pulsar(raiz, 'Reintentar');
+    expect(hayBoton(raiz, 'Probar otra vez')).toBe(true);
+    await pulsar(raiz, 'Probar otra vez');
     await esperar();
     expect(campoDe(raiz, 'Nombre completo')).toBeDefined();
   });

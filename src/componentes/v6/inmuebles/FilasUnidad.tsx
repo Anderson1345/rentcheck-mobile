@@ -1,6 +1,7 @@
 // Las filas que se repiten en una unidad: sus arreglos, y el inmueble cuando es de una sola unidad.
 import { type Href, useRouter } from 'expo-router';
 
+import { esFallaDeConexion } from '../../../api/cliente';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useSolicitudes } from '../../../consultas/mantenimiento';
 import { textoArreglosAbiertos } from '../../../mantenimiento/presentacion';
@@ -19,7 +20,11 @@ export function FilaArreglos({ unidadId }: { unidadId: string }) {
         testID="arreglos-unidad"
         dibujo="herramientas"
         titulo="Arreglos"
-        detalle="No cargaron. Toca para reintentar."
+        detalle={
+          esFallaDeConexion(consulta.error)
+            ? 'Falta por cargar.'
+            : 'No cargaron. Toca para reintentar.'
+        }
         accessibilityLabel="Reintentar arreglos"
         onPress={() => void consulta.refetch()}
       />

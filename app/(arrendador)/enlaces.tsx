@@ -93,7 +93,7 @@ export default function EnlacesQueEnviaste() {
         isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="los enlaces que enviaste" error={error} onReintentar={() => void refetch()} />
         )
       ) : data.length === 0 ? (
         <EstadoVacio

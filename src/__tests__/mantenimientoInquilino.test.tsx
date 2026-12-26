@@ -551,12 +551,12 @@ describe('detalle de la solicitud', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('error al cargar: mensaje y "Reintentar"', async () => {
+  it('error al cargar: mensaje y "Probar otra vez"', async () => {
     datos.detalle = [new ErrorSinConexion()];
     const { raiz } = await montar(<DetalleSolicitudInquilino />);
-    expect(todo(raiz)).toContain('No hay conexión a internet');
+    expect(todo(raiz)).toContain('No pudimos traer');
     datos.detalle = [solicitud('s1')];
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
   });
 });

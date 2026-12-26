@@ -476,7 +476,7 @@ function ElQueYaHay({ id }: { id: string }) {
     return isPending ? (
       <Esqueleto filas={1} />
     ) : (
-      <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+      <ErrorConReintento que="el pago que ya hay" error={error} onReintentar={() => void refetch()} />
     );
   }
   return (

@@ -174,7 +174,7 @@ describe('Inventario: pantalla', () => {
     expect(mockGet.mock.calls.length).toBe(antes + 1);
   });
 
-  it('error al cargar la lista: mensaje y Reintentar', async () => {
+  it('error al cargar la lista: mensaje y Probar otra vez', async () => {
     let falla = true;
     mockGet.mockImplementation(async (ruta: string) => {
       if (falla && ruta.includes('fotos-inventario')) {
@@ -185,9 +185,9 @@ describe('Inventario: pantalla', () => {
     });
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain(
-      'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
+      'No pudimos traer las fotos guardadas. Mira si tienes internet y prueba otra vez.',
     );
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(hayBoton(raiz, 'Terminar')).toBe(true);
   });
 

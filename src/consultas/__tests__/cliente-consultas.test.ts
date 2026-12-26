@@ -1,4 +1,4 @@
-import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../../api/cliente';
+import { ErrorApi, ErrorDespertando, ErrorSinConexion, ErrorTimeout } from '../../api/cliente';
 import { QueryObserver } from '@tanstack/react-query';
 
 import { crearClienteDeConsultas, debeReintentar } from '../cliente-consultas';
@@ -16,10 +16,13 @@ describe('debeReintentar', () => {
     expect(debeReintentar(0, new ErrorTimeout())).toBe(false);
   });
 
-  it('reintenta fallos de red y 5xx, pero con tope', () => {
-    expect(debeReintentar(0, new ErrorSinConexion())).toBe(true);
+  it('los fallos de conexión no se reintentan aquí: ya esperó por ellos el cliente de la API', () => {
+    expect(debeReintentar(0, new ErrorSinConexion())).toBe(false);
+    expect(debeReintentar(0, new ErrorDespertando({ status: 503, pudoLlegar: false }))).toBe(false);
+  });
+
+  it('reintenta un 5xx del servidor, pero con tope', () => {
     expect(debeReintentar(1, errorApi(503))).toBe(true);
-    expect(debeReintentar(2, new ErrorSinConexion())).toBe(false);
     expect(debeReintentar(2, errorApi(500))).toBe(false);
   });
 });

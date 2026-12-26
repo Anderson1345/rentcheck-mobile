@@ -47,7 +47,7 @@ export function DetalleDelMes({ contratoId, periodo, pagos, recibos, puedeEnviar
     router.push({ pathname: '/enviado/[id]', params: { id, contratoId } } as unknown as Href);
   const sinPagos =
     pagos.data === undefined && !pagos.isPending ? (
-      <ErrorConReintento error={pagos.error} onReintentar={() => void pagos.refetch()} />
+      <ErrorConReintento que="tus pagos del mes" error={pagos.error} onReintentar={() => void pagos.refetch()} />
     ) : null;
 
   const enDesacuerdo = pagoEnDesacuerdo(delMes);
@@ -190,7 +190,7 @@ function RecibosDelMes({
     return recibos.isPending ? (
       <Esqueleto filas={1} />
     ) : (
-      <ErrorConReintento error={recibos.error} onReintentar={() => void recibos.refetch()} />
+      <ErrorConReintento que="tus recibos" error={recibos.error} onReintentar={() => void recibos.refetch()} />
     );
   }
   const delMes = recibos.data.filter((r) => diaDePeriodo(r.periodo) === dia && !esSaldoAnterior(r));

@@ -1,11 +1,13 @@
 import {
   crearClienteApi,
   ErrorApi,
+  ErrorDespertando,
   ErrorSinConexion,
   ErrorTimeout,
   TIMEOUT_PETICION_MS,
   TIMEOUT_PRIMERA_PETICION_MS,
 } from '../cliente';
+import { crearConexion } from '../conexion';
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;
 
@@ -31,11 +33,22 @@ function fetchColgado(): FetchMock {
 const BASE = 'https://api.prueba.test';
 
 function crear(fetchImpl: FetchMock, extra: Partial<Parameters<typeof crearClienteApi>[0]> = {}) {
-  return crearClienteApi({ baseUrl: BASE, fetchImpl, ...extra });
+  return crearClienteApi({ baseUrl: BASE, fetchImpl, conexion: despierta(), ...extra });
 }
+
+/** Cada prueba con la suya: lo que falla en una no deja esperando a la siguiente. */
+function despierta() {
+  const conexion = crearConexion();
+  conexion.respondio();
+  conexiones.push(conexion);
+  return conexion;
+}
+const conexiones: ReturnType<typeof crearConexion>[] = [];
 
 describe('cliente de API', () => {
   afterEach(() => {
+    // La que quedó preguntando deja de preguntar.
+    conexiones.splice(0).forEach((c) => c.respondio());
     jest.useRealTimers();
   });
 
@@ -155,19 +168,17 @@ describe('cliente de API', () => {
       expect(error.mensaje).toBe('Algo falló');
     });
 
-    it('error sin código (cuerpo que no es JSON, como un 502 del proxy)', async () => {
+    it('un 502 con HTML es del borde, no del servidor: ErrorDespertando', async () => {
       const fetchImpl: FetchMock = jest
         .fn()
         .mockResolvedValue(respuesta(502, undefined, '<html>Bad gateway</html>'));
 
-      const error = (await crear(fetchImpl)
-        .get('/x')
-        .catch((e: unknown) => e)) as ErrorApi;
+      const error = await crear(fetchImpl)
+        .post('/x', {})
+        .catch((e: unknown) => e);
 
-      expect(error).toBeInstanceOf(ErrorApi);
-      expect(error.status).toBe(502);
-      expect(error.codigo).toBeNull();
-      expect(error.mensaje).toBe('');
+      expect(error).toBeInstanceOf(ErrorDespertando);
+      expect(error).toMatchObject({ status: 502, pudoLlegar: true });
     });
 
     it('no reintenta un 401 (el reintento llega en E2)', async () => {
@@ -193,7 +204,8 @@ describe('cliente de API', () => {
         .fn()
         .mockRejectedValue(new TypeError('Network request failed'));
 
-      await expect(crear(fetchImpl).get('/x')).rejects.toBeInstanceOf(ErrorSinConexion);
+      // Una escritura no se repite sola. Lo que espera una lectura está en ea1cCliente.test.ts.
+      await expect(crear(fetchImpl).post('/x', {})).rejects.toBeInstanceOf(ErrorSinConexion);
     });
   });
 
@@ -203,26 +215,28 @@ describe('cliente de API', () => {
       expect(TIMEOUT_PETICION_MS).toBe(20_000);
     });
 
-    it('la primera petición espera 60 s y luego es ErrorTimeout', async () => {
+    /** Cuántas peticiones siguen vivas (sin que se les acabe el tiempo). */
+    const vivas = (f: FetchMock) => f.mock.calls.filter(([, init]) => !init?.signal?.aborted).length;
+
+    it('sin saber si está despierto, cada pregunta espera 60 s; a los 2 minutos se deja de insistir', async () => {
       jest.useFakeTimers();
       const fetchImpl = fetchColgado();
-      const cliente = crear(fetchImpl);
-
-      const resultado = cliente.get('/x').then(
-        () => 'resuelta',
-        (e: unknown) => e,
-      );
+      let fin: unknown = 'pendiente';
+      crear(fetchImpl, { conexion: crearConexion() })
+        .get('/x')
+        .catch((e: unknown) => {
+          fin = e;
+        });
 
       await jest.advanceTimersByTimeAsync(59_999);
-      let pendiente = true;
-      void resultado.then(() => {
-        pendiente = false;
-      });
-      await Promise.resolve();
-      expect(pendiente).toBe(true);
-
+      expect([fetchImpl.mock.calls.length, vivas(fetchImpl)]).toEqual([1, 1]);
       await jest.advanceTimersByTimeAsync(1);
-      await expect(resultado).resolves.toBeInstanceOf(ErrorTimeout);
+      expect(vivas(fetchImpl)).toBe(0);
+      // Tras la pausa vuelve a preguntar, también con 60 s.
+      await jest.advanceTimersByTimeAsync(5_000 + 54_999);
+      expect([fetchImpl.mock.calls.length, vivas(fetchImpl), fin]).toEqual([2, 1, 'pendiente']);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(fin).toBeInstanceOf(ErrorDespertando);
     });
 
     it('tras una respuesta, la siguiente petición espera solo 20 s', async () => {
@@ -235,7 +249,7 @@ describe('cliente de API', () => {
 
       await cliente.get('/primera');
 
-      const segunda = cliente.get('/segunda').then(
+      const segunda = cliente.post('/segunda', {}).then(
         () => 'resuelta',
         (e: unknown) => e,
       );
@@ -255,13 +269,13 @@ describe('cliente de API', () => {
       jest.useFakeTimers();
       const fetchImpl: FetchMock = jest
         .fn()
-        .mockResolvedValueOnce(respuesta(404, { codigo: 'NO_ENCONTRADO', mensaje: 'x' }))
+        .mockResolvedValueOnce(respuesta(404, { statusCode: 404, codigo: 'NO_ENCONTRADO', mensaje: 'x' }))
         .mockImplementation(fetchColgado());
       const cliente = crear(fetchImpl);
 
       await cliente.get('/nada').catch(() => undefined);
 
-      const segunda = cliente.get('/otra').then(
+      const segunda = cliente.post('/otra', {}).then(
         () => 'resuelta',
         (e: unknown) => e,
       );
@@ -269,57 +283,23 @@ describe('cliente de API', () => {
       await expect(segunda).resolves.toBeInstanceOf(ErrorTimeout);
     });
 
-    it('si el primer intento agota el tiempo, el siguiente sigue siendo "primera" (60 s)', async () => {
+    it('tras más de 10 minutos sin respuestas vuelve a preguntar, con 60 s (Render durmió)', async () => {
       jest.useFakeTimers();
-      const fetchImpl = fetchColgado();
-      const cliente = crear(fetchImpl);
-
-      const primera = cliente.get('/x').catch((e: unknown) => e);
-      await jest.advanceTimersByTimeAsync(60_000);
-      await expect(primera).resolves.toBeInstanceOf(ErrorTimeout);
-
-      const segunda = cliente.get('/x').then(
-        () => 'resuelta',
-        (e: unknown) => e,
-      );
-      await jest.advanceTimersByTimeAsync(20_000);
-      let pendiente = true;
-      void segunda.then(() => {
-        pendiente = false;
-      });
-      await Promise.resolve();
-      expect(pendiente).toBe(true);
-
-      await jest.advanceTimersByTimeAsync(40_000);
-      await expect(segunda).resolves.toBeInstanceOf(ErrorTimeout);
-    });
-
-    it('tras más de 10 minutos sin respuestas vuelve a esperar 60 s (Render durmió)', async () => {
-      jest.useFakeTimers();
-      let ahora = 1_000_000;
       const fetchImpl: FetchMock = jest
         .fn()
         .mockResolvedValueOnce(respuesta(200, {}))
         .mockImplementation(fetchColgado());
-      const cliente = crear(fetchImpl, { ahora: () => ahora });
+      const cliente = crear(fetchImpl);
 
       await cliente.get('/primera');
-      ahora += 10 * 60_000 + 1;
-
-      const siguiente = cliente.get('/despues').then(
-        () => 'resuelta',
-        (e: unknown) => e,
-      );
-      await jest.advanceTimersByTimeAsync(20_000);
-      let pendiente = true;
-      void siguiente.then(() => {
-        pendiente = false;
-      });
-      await Promise.resolve();
-      expect(pendiente).toBe(true);
-
-      await jest.advanceTimersByTimeAsync(40_000);
-      await expect(siguiente).resolves.toBeInstanceOf(ErrorTimeout);
+      await jest.advanceTimersByTimeAsync(10 * 60_000 + 1);
+      cliente.get('/despues').catch(() => undefined);
+      await jest.advanceTimersByTimeAsync(59_999);
+      expect(fetchImpl.mock.calls[1][0]).toBe(`${BASE}/legal/politica/version`);
+      expect(vivas(fetchImpl)).toBe(2);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(vivas(fetchImpl)).toBe(1);
+      await jest.advanceTimersByTimeAsync(60_000);
     });
   });
 

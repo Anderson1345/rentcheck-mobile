@@ -1,7 +1,7 @@
 // Revisión del comprobante con IA (RP20-B): textos y reglas de presentación. La app no decide nada:
 // el semáforo y la comparación vienen del servidor; aquí solo se traducen a español claro.
 
-import { ErrorApi, ErrorArchivo, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
+import { ErrorApi, ErrorArchivo, esFallaDeConexion } from '../api/cliente';
 import {
   type CoincidenciaLectura,
   type RespuestaLecturaComprobante,
@@ -47,7 +47,7 @@ export function mensajeDeErrorLectura(error: unknown): string {
       ? `${error.message} Puedes reportar el pago normalmente.`
       : error.message;
   }
-  if (error instanceof ErrorSinConexion || error instanceof ErrorTimeout) {
+  if (esFallaDeConexion(error)) {
     return MENSAJE_IA_NO_DISPONIBLE;
   }
   if (error instanceof ErrorApi) {

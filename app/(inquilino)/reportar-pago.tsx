@@ -86,7 +86,7 @@ export default function ReportarPago() {
         ) : lista.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+          <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
         )}
       </Pantalla>
     );
@@ -139,7 +139,7 @@ function Formulario({
       cuenta.isPending ? (
         <Esqueleto filas={3} />
       ) : (
-        <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
+        <ErrorConReintento que="los meses por pagar" error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
       ),
     );
   }

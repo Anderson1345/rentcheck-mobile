@@ -116,7 +116,7 @@ export function PazCompleto({ contrato: c }: { contrato: ContratoDetalle }) {
         consulta.isPending ? (
           <Esqueleto filas={5} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="el paz y salvo" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : (
         <>

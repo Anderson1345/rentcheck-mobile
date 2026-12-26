@@ -69,7 +69,7 @@ export default function MiContrato() {
         ) : isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="tu contrato" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );

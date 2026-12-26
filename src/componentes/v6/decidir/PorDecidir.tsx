@@ -27,7 +27,7 @@ export function ErrorPorDecidir({ consulta }: { consulta: ReturnType<typeof useP
   return noLoTiene(consulta.error) ? (
     <EstadoVacio dibujo="calendario" titulo={MENSAJE_AUN_NO_DISPONIBLE} />
   ) : (
-    <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+    <ErrorConReintento que="los contratos por decidir" error={consulta.error} onReintentar={() => void consulta.refetch()} />
   );
 }
 

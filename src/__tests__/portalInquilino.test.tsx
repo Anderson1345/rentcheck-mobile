@@ -381,12 +381,12 @@ describe('Mi panel: contrato seleccionado y selector', () => {
     for (const [url] of mockGet.mock.calls) expect(String(url)).not.toContain('/mi-');
   });
 
-  it('error al cargar la lista: aviso y "Reintentar"', async () => {
+  it('error al cargar la lista: aviso y "Probar otra vez"', async () => {
     respuestas.lista = new ErrorSinConexion();
     const { raiz } = await montar(<MiPanel />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     respuestas.lista = [resumen('c1')];
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     await esperarHasta(() => todo(raiz).includes('Apto 302'));
     expect(todo(raiz)).toContain('Apto 302, hasta diciembre de 2026');
     // Con un solo contrato no hay entre cuáles cambiar.
@@ -671,12 +671,12 @@ describe('aislamiento y sin conexión', () => {
     expect(todo(raiz)).toContain('Debes octubre');
   });
 
-  it('el panel sin conexión: aviso y "Reintentar" (lectura: se puede repetir)', async () => {
+  it('el panel sin conexión: aviso y "Probar otra vez" (lectura: se puede repetir)', async () => {
     montarContrato('c1', { panel: new ErrorSinConexion(), detalle: DETALLE });
     const { raiz } = await montar(<MiPanel />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     montarContrato('c1', { panel: PANEL_ACTIVO, detalle: DETALLE, 'estado-cuenta': CUENTA });
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('Debes octubre');
   });
 });
@@ -1065,12 +1065,12 @@ describe('Mi contrato', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('sin conexión: aviso y "Reintentar"', async () => {
+  it('sin conexión: aviso y "Probar otra vez"', async () => {
     montarContrato('c1', { detalle: new ErrorSinConexion() });
     const { raiz } = await montar(<MiContrato />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     montarContrato('c1', { detalle: DETALLE });
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('A más tardar el 5');
   });
 
@@ -1161,12 +1161,12 @@ describe('Estado de cuenta del inquilino, en Mis pagos', () => {
     expect(llamadasA('/inquilino/contratos')).toBeGreaterThanOrEqual(1);
   });
 
-  it('sin conexión: aviso y "Reintentar"', async () => {
+  it('sin conexión: aviso y "Probar otra vez"', async () => {
     montarContrato('c1', { panel: PANEL_ACTIVO, 'estado-cuenta': new ErrorSinConexion() });
     const { raiz } = await montar(<PagosInquilino />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     montarContrato('c1', { panel: PANEL_ACTIVO, 'estado-cuenta': CUENTA });
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('Debes octubre');
   });
 });

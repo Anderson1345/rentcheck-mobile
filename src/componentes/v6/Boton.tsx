@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useConectando } from '../../consultas/conexion';
 import { tipografiaV6, v6 } from '../../tema';
 import { useReducirMovimiento } from './useReducirMovimiento';
 import { Icono } from './Icono';
@@ -70,7 +71,9 @@ export function Boton({
   const [avance] = useState(() => new Animated.Value(0));
   const [presionado, setPresionado] = useState(false);
   const inactivo = cargando || deshabilitado;
-  const texto = cargando ? (tituloCargando ?? titulo) : titulo;
+  // Lo que se envió todavía no sale: espera a que el servidor despierte.
+  const conectando = useConectando();
+  const texto = !cargando ? titulo : conectando ? 'Conectando…' : (tituloCargando ?? titulo);
   const a = ASPECTO[variante];
   const lado = compacto ? 42 : v6.medidas.perilla;
   const colorTexto = presionado ? a.activo : a.texto;

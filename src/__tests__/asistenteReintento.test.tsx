@@ -239,8 +239,8 @@ describe('Asistente: otros errores NO ofrecen Reintentar', () => {
     expect(todo(raiz).some((t) => t.startsWith('Reintentar'))).toBe(false);
   });
 
-  it('429 sin código (límite por minuto): "Demasiados intentos seguidos" y sin botón', async () => {
-    mockEnviar.mockRejectedValueOnce(new ErrorApi({ status: 429, codigo: null, mensaje: 'x' }));
+  it('429 con DEMASIADAS_SOLICITUDES (límite por minuto): "Demasiados intentos seguidos" y sin botón', async () => {
+    mockEnviar.mockRejectedValueOnce(new ErrorApi({ status: 429, codigo: 'DEMASIADAS_SOLICITUDES', mensaje: 'x' }));
     const raiz = await montar();
     await mandar(raiz, 'hola');
     expect(todo(raiz).some((t) => t.startsWith('Demasiados intentos seguidos'))).toBe(true);

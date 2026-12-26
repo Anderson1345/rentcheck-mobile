@@ -55,7 +55,7 @@ export function CierreDelMes({ arriendo }: { arriendo: Arriendo }) {
         ) : consulta.isPending ? (
           <Esqueleto filas={5} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="el resumen del mes" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

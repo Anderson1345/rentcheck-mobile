@@ -2,8 +2,10 @@ import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { esFallaDeConexion } from '../../../api/cliente';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useFotosInventario } from '../../../consultas/inventario';
+import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
 import { ImagenAmpliable } from '../../VisorImagen';
 import { Enlace } from '../Acciones';
@@ -22,7 +24,13 @@ export function FotosEntrega({ contratoId }: { contratoId: string }) {
       <Seccion>Fotos de cuando se entregó</Seccion>
       {consulta.isPending ? (
         <Esqueleto filas={1} />
-      ) : consulta.isError ? (
+      ) : consulta.data === undefined && esFallaDeConexion(consulta.error) ? (
+        <ErrorConReintento
+          que="las fotos de entrega"
+          error={consulta.error}
+          onReintentar={() => void consulta.refetch()}
+        />
+      ) : consulta.data === undefined ? (
         <Enlace alInicio titulo="Reintentar inventario" onPress={() => void consulta.refetch()} />
       ) : fotos?.length ? (
         <View style={estilos.fotos}>

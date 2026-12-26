@@ -145,7 +145,7 @@ const hayEsperado = (raiz: ReactTestRenderer, esperado: Esperado) =>
 
 describe.each<[string, () => ReactElement, boolean, Esperado]>([
   ['Bienvenida', () => <Bienvenida />, false, { texto: 'Las cuentas del arriendo, claras para los dos' }],
-  ['Diagnóstico', () => <Diagnostico />, false, { texto: 'Conectando con el servidor…' }],
+  ['Diagnóstico', () => <Diagnostico />, false, { texto: 'En este teléfono' }],
   ['Login del arrendador', () => <LoginArrendador />, false, { texto: 'Entrar' }],
   ['Registro del arrendador', () => <RegistroArrendador />, false, { etiqueta: 'Celular' }],
   [

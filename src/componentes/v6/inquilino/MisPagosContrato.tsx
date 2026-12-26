@@ -64,6 +64,8 @@ interface PropsMarco extends Props {
   titulo?: string;
   bajada?: string;
   edificio?: ReactNode;
+  /** false mientras no haya nada que mostrar: la conexión se cuenta en el centro. */
+  hayDatos?: boolean;
   children: ReactNode;
 }
 
@@ -74,6 +76,7 @@ function Marco({
   titulo,
   bajada,
   edificio,
+  hayDatos = true,
   children,
 }: PropsMarco) {
   return (
@@ -93,7 +96,7 @@ function Marco({
         </CabeceraMomento>
       }
     >
-      <AvisoSinConexion hayDatos />
+      <AvisoSinConexion hayDatos={hayDatos} />
       <ContratoALaVista contrato={contrato} />
       {children}
     </Pantalla>
@@ -138,7 +141,7 @@ function Meses(props: Props) {
   // Un 404 manda sobre cualquier dato en caché: el contrato ya no es del inquilino.
   if (noEncontrado || cuenta.data === undefined) {
     return (
-      <Marco {...props}>
+      <Marco {...props} hayDatos={noEncontrado}>
         {noEncontrado ? (
           <ContratoNoEncontrado
             textoBoton="Ver mis contratos"
@@ -147,7 +150,7 @@ function Meses(props: Props) {
         ) : cuenta.isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
+          <ErrorConReintento que="tus pagos" error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
         )}
       </Marco>
     );

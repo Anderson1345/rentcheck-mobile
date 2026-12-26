@@ -20,6 +20,7 @@ import { deLoQueCubre, esEfectivo } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Esqueleto } from '../Esqueleto';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Enlace } from '../Acciones';
@@ -74,13 +75,14 @@ export function UnidadOcupada({ contrato, siguiente, ...unidad }: Props) {
         <CabeceraUnidad {...unidad} tema={tema} frase={fraseDeQuien(unidad.unidad, nombre)} />
       }
     >
+      <AvisoSinConexion hayDatos />
       <View testID="estado-unidad">
         {cuenta.data ? (
           <ComoVa cuenta={cuenta.data} porRevisar={porRevisar} contrato={contrato} />
         ) : cuenta.isPending ? (
           <Esqueleto filas={2} />
         ) : (
-          <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
+          <ErrorConReintento que="cómo va el pago" error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
         )}
       </View>
 

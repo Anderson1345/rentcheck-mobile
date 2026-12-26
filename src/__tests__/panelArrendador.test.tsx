@@ -8,7 +8,7 @@ import { act, type ReactTestRenderer } from 'react-test-renderer';
 import PanelArrendadorPantalla from '../../app/(arrendador)/(pestanas)/panel';
 import LayoutPestanas from '../../app/(arrendador)/(pestanas)/_layout';
 import { ErrorSinConexion } from '../api/cliente';
-import { MENSAJE_SIN_CONEXION } from '../api/errores';
+import { DETALLE_NO_CARGO } from '../componentes/v6/MensajeConexion';
 import type { PanelArrendador } from '../api/panel';
 import { crearToken } from '../pruebas/crearToken';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -604,14 +604,14 @@ describe('carga, error y refresco', () => {
     expect(textos.join(' ')).not.toContain('$');
   });
 
-  it('error: mensaje y "Reintentar", que vuelve a pedir el Panel y lo muestra', async () => {
+  it('error: mensaje y "Probar otra vez", que vuelve a pedir el Panel y lo muestra', async () => {
     programar(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<PanelArrendadorPantalla />, sesion);
     await esperar();
-    expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
+    expect(textosDe(raiz)).toContain(DETALLE_NO_CARGO);
     programar(PANEL_COMPLETO);
     await act(async () => {
-      botonDe(raiz, 'Reintentar').props.onPress();
+      botonDe(raiz, 'Probar otra vez').props.onPress();
     });
     await esperar();
     expect(textosDe(raiz)).toContain('Hoy te toca');

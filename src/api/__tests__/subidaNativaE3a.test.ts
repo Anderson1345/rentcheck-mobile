@@ -286,7 +286,8 @@ describe('causa del fallo (sanearCausa) en las peticiones normales', () => {
       baseUrl: 'https://api.test',
       fetchImpl: jest.fn().mockRejectedValue(new TypeError('Network request failed')),
     });
-    const error = await cliente.get('/x').catch((e: unknown) => e);
+    // Una escritura no se repite sola: el error original llega enseguida.
+    const error = await cliente.post('/x', {}).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorSinConexion);
     expect((error as ErrorSinConexion).causa).toBe('TypeError: Network request failed');
   });

@@ -104,6 +104,7 @@ export default function ServicioCompartido() {
       {suyas === undefined || recibos === undefined ? (
         reglas.isError || facturas.isError ? (
           <ErrorConReintento
+            que="los recibos que se reparten"
             error={reglas.error ?? facturas.error}
             onReintentar={() => void Promise.all([reglas.refetch(), facturas.refetch()])}
           />

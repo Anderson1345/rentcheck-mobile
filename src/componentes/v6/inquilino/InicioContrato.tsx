@@ -127,7 +127,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       cabecera={<FranjaDelMes saludo={saludo} franja={franja} />}
     >
       {arriba}
-      <AvisoSinConexion hayDatos />
+      <AvisoSinConexion hayDatos={datos !== undefined} />
       {cuerpo}
     </Pantalla>
   );
@@ -157,7 +157,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
         {panel.isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={panel.error} onReintentar={reintentar} />
+          <ErrorConReintento que="tu contrato" error={panel.error} onReintentar={reintentar} />
         )}
       </>,
     );
@@ -374,7 +374,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     return conMes(
       null,
       cuenta.data === undefined && !cuenta.isPending ? (
-        <ErrorConReintento error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
+        <ErrorConReintento que="cómo va tu mes" error={cuenta.error} onReintentar={() => void cuenta.refetch()} />
       ) : (
         <Esqueleto filas={2} />
       ),

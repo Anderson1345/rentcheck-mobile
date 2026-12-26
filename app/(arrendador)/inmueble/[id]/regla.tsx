@@ -72,6 +72,7 @@ export default function Regla() {
     >
       {fallo ? (
         <ErrorConReintento
+          que="cómo se reparte"
           error={fallo.error}
           onReintentar={() =>
             void Promise.all(consultas.filter((c) => c.isError).map((c) => c.refetch()))

@@ -66,7 +66,7 @@ export default function MisContratos() {
         lista.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+          <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
         )
       ) : contratos.length === 0 ? (
         <EstadoVacio

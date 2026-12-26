@@ -54,7 +54,7 @@ export default function ArreglosTerminados() {
         consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="los arreglos terminados" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : terminados.length === 0 ? (
         <EstadoVacio

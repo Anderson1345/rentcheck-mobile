@@ -42,7 +42,7 @@ export function PorRevisar({ consulta }: { consulta: ReturnType<typeof usePagos>
     cuerpo = consulta.isPending ? (
       <Esqueleto filas={2} />
     ) : (
-      <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+      <ErrorConReintento que="los pagos por revisar" error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );
   } else if (consulta.data.length === 0) {
     cuerpo = (

@@ -70,6 +70,7 @@ function Quien({ onVolver, onElegir }: { onVolver: () => void; onElegir: (id: st
           <Esqueleto filas={4} />
         ) : (
           <ErrorConReintento
+            que="tus contratos"
             error={contratos.error}
             onReintentar={() => void contratos.refetch()}
           />
@@ -108,6 +109,7 @@ function Anotar({
     return marco(
       falla ? (
         <ErrorConReintento
+          que="lo que debe"
           error={falla}
           onReintentar={() => void Promise.all([contrato.refetch(), cuenta.refetch()])}
         />

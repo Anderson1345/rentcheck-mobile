@@ -44,6 +44,7 @@ export default function ArriendoExistente() {
       <Pantalla cabecera={<CabeceraTitulo titulo="¿Quién vive ahí?" onVolver={volver} />}>
         {falla ? (
           <ErrorConReintento
+            que="tus inmuebles y contratos"
             error={falla.error}
             onReintentar={() =>
               void Promise.all([inmuebles.refetch(), contratos.refetch(), inquilinos.refetch()])

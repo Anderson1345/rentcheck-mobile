@@ -58,7 +58,7 @@ export default function QuienPaga() {
       {consulta.isPending ? (
         <Esqueleto filas={3} />
       ) : (
-        <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        <ErrorConReintento que="quién paga cada cosa" error={consulta.error} onReintentar={() => void consulta.refetch()} />
       )}
     </Pantalla>
   );

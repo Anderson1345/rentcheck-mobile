@@ -418,14 +418,14 @@ describe('pestaña Pagos del inquilino', () => {
     });
   });
 
-  it('error al cargar los pagos: aviso y "Reintentar"', async () => {
+  it('error al cargar los pagos: aviso y "Probar otra vez"', async () => {
     datos.pagos = new ErrorSinConexion();
     const { raiz } = await montar(<PagosInquilino />);
     await abrirMes(raiz, '2026-10');
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     datos.pagos = [];
     const antes = llamadasA('/pagos/mios?contratoId=c1');
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(llamadasA('/pagos/mios?contratoId=c1')).toBeGreaterThan(antes);
   });
 
@@ -589,12 +589,12 @@ describe('Lo que has enviado', () => {
     expect(hayBoton(raiz, 'Pagar octubre')).toBe(true);
   });
 
-  it('error: aviso y "Reintentar"', async () => {
+  it('error: aviso y "Probar otra vez"', async () => {
     datos.pagos = new ErrorSinConexion();
     const { raiz } = await montar(<Enviados />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     datos.pagos = [pago('p1')];
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(filas(raiz)).toEqual(['p1']);
   });
 

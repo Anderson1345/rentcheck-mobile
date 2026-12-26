@@ -1,18 +1,19 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { ErrorApi, ErrorTimeout } from '../api/cliente';
+import { ErrorApi, ErrorCancelado, esFallaDeConexion } from '../api/cliente';
+import { conexionDeLaApp } from '../api/conexion';
 import { clavesPanel } from './panel';
 
 const MAX_REINTENTOS = 2;
 
 /**
  * Reintentos de las consultas: nunca ante un error 4xx (la API ya respondió y repetir
- * no lo cambia), ni ante un tiempo agotado (ya esperó hasta 60 s; el usuario decide
- * reintentar). Sí ante fallos de red y 5xx, hasta MAX_REINTENTOS veces.
+ * no lo cambia), ni ante una falla de conexión (el cliente ya esperó y volvió a enviar;
+ * después de eso decide la persona). Sí ante un 5xx del servidor, hasta MAX_REINTENTOS veces.
  */
 export function debeReintentar(intentosFallidos: number, error: unknown): boolean {
   if (error instanceof ErrorApi && error.status >= 400 && error.status < 500) return false;
-  if (error instanceof ErrorTimeout) return false;
+  if (esFallaDeConexion(error) || error instanceof ErrorCancelado) return false;
   return intentosFallidos < MAX_REINTENTOS;
 }
 
@@ -54,5 +55,23 @@ export function crearClienteDeConsultas(): QueryClient {
     }
   });
 
+  // Se había acabado la espera y el servidor volvió: lo que está a la vista y falló por eso se pide solo.
+  let huboFalla = false;
+  conexionDeLaApp.suscribir(() => {
+    const { estado } = conexionDeLaApp.leer();
+    if (estado === 'sinRespuesta') huboFalla = true;
+    if (estado !== 'despierto' || !huboFalla) return;
+    huboFalla = false;
+    void pedirLoQueFallo(cliente);
+  });
+
   return cliente;
+}
+
+/** Vuelve a pedir todo lo que está a la vista y falló por la conexión, sin repetir lo que ya va en camino. */
+export function pedirLoQueFallo(cliente: QueryClient): Promise<void> {
+  return cliente.refetchQueries(
+    { type: 'active', predicate: (consulta) => esFallaDeConexion(consulta.state.error) },
+    { cancelRefetch: false },
+  );
 }

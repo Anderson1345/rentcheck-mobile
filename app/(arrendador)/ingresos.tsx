@@ -70,7 +70,7 @@ export default function Ingresos() {
         {consulta.isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="lo que has recibido" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

@@ -33,7 +33,7 @@ export default function PagosArrendador() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      // Pagos, contratos y estados de cuenta cuelgan de la misma clave.
+      // Pagos y contratos cuelgan de la misma clave.
       await Promise.all([
         cliente.invalidateQueries({ queryKey: ['contratos'] }),
         consulta.refetch(),

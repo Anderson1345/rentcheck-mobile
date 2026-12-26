@@ -85,7 +85,7 @@ export function TodoAlDia({ arriendo }: { arriendo: Arriendo }) {
             accion={{ titulo: 'Volver a este mes', onPress: () => setMes(null) }}
           />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="cómo van las cuentas" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

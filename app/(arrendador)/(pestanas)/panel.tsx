@@ -58,7 +58,7 @@ export default function PanelArrendador() {
   let cuerpo;
   if (panel === undefined && !consulta.isPending) {
     cuerpo = (
-      <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+      <ErrorConReintento que="lo que te toca hoy" error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );
   } else if (panel === undefined || (sinUnidades && !empieza)) {
     cuerpo = <Esqueleto filas={4} />;

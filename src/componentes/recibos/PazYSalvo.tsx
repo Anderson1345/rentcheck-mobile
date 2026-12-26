@@ -89,7 +89,7 @@ export function ListaPazYSalvo({
     return isPending ? (
       <Esqueleto filas={1} />
     ) : (
-      <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+      <ErrorConReintento que="los paz y salvo" error={error} onReintentar={() => void refetch()} />
     );
   }
   if (data.length === 0) {

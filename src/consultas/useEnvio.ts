@@ -3,7 +3,7 @@
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { ErrorSinConexion, ErrorTimeout } from '../api/cliente';
+import { pudoLlegar } from '../api/cliente';
 import { mensajeDeErrorEnvio } from '../api/errores';
 import { clavesContratos } from './contratos';
 import { clavesInmuebles } from './inmuebles';
@@ -50,7 +50,7 @@ export function useEnvio(rol: 'arrendador' | 'inquilino') {
     } catch (falla) {
       if (!atender?.(falla)) setError(mensajeDeErrorEnvio(falla, repetible));
       // Sin respuesta no se sabe si quedó: lo que se ve se vuelve a pedir.
-      if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) void refrescar();
+      if (pudoLlegar(falla)) void refrescar();
     } finally {
       enCurso.current = false;
       setEnviando(false);

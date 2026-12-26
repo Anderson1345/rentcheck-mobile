@@ -273,13 +273,13 @@ describe('Estado de cuenta', () => {
     expect(textosDe(raiz)).toContain('Pagos del contrato');
   });
 
-  it('error con Reintentar', async () => {
+  it('error con Probar otra vez', async () => {
     mockGet.mockRejectedValueOnce(new ErrorSinConexion());
     const { raiz } = await montar();
     expect(textosDe(raiz)).toContain(
-      'No hay conexión a internet. Revisa tu red e inténtalo de nuevo.',
+      'Tus datos están guardados. Mira si tienes internet y prueba otra vez.',
     );
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(textosDe(raiz)).toContain('Todavía no hay meses por pagar');
   });
 });

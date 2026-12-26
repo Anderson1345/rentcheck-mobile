@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ErrorApi } from '@/api/cliente';
 import type { PeriodoCuenta } from '@/api/contratos';
 import { NoEncontradoContrato } from '@/componentes/contratos/AccionesContrato';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
@@ -97,7 +98,7 @@ export default function EstadoCuenta() {
         ) : isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void cuenta.refetch()} />
+          <ErrorConReintento que="los pagos del contrato" error={error} onReintentar={() => void cuenta.refetch()} />
         )}
       </Pantalla>
     );
@@ -153,6 +154,7 @@ export default function EstadoCuenta() {
         ) : undefined
       }
     >
+      <AvisoSinConexion hayDatos />
       <Grupo>
         <LeyendaVentanas />
         {ocultos > 0 ? (

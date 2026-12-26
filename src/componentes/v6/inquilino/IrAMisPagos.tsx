@@ -27,7 +27,7 @@ export function IrAMisPagos({ contratoId }: { contratoId: string }) {
       {lista.data !== undefined && !esSuyo ? (
         <ContratoNoEncontrado />
       ) : lista.data === undefined && !lista.isPending ? (
-        <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+        <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
       ) : (
         <Esqueleto filas={4} />
       )}

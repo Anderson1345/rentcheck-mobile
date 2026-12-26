@@ -14,6 +14,7 @@ import {
   TEXTO_YA_ABIERTO_HOY,
   useAhora,
 } from '@/componentes/v6/Recordatorio';
+import { useConectando } from '@/consultas/conexion';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
@@ -30,6 +31,7 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
+import { DETALLE_CONECTANDO, TITULO_CONECTANDO } from '../MensajeConexion';
 import { Apoyo } from '../Textos';
 import { DatoBorrador, ErrorBorrador, MarcoBorrador } from './MarcoBorrador';
 
@@ -49,6 +51,7 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
   const consulta = usePanelArrendador();
   useRefrescarAlEnfocar(consulta);
   const { data: panel } = consulta;
+  const conectando = useConectando();
   const ahora = useAhora();
   const recorrido = mensaje.recorrido ?? RECORRIDO_INICIAL;
   const { id } = mensaje;
@@ -123,7 +126,7 @@ export function BorradorCobrosChat({ mensaje, borrador, reemplazado }: Props) {
       </View>
       {panel === undefined && !reemplazado ? (
         consulta.isPending ? (
-          <Apoyo>Buscando los teléfonos…</Apoyo>
+          <Apoyo>{conectando ? `${TITULO_CONECTANDO}. ${DETALLE_CONECTANDO}` : 'Buscando los teléfonos…'}</Apoyo>
         ) : (
           <>
             <ErrorBorrador mensaje="No pudimos traer los teléfonos." />

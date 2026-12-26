@@ -6,7 +6,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '../api/cliente';
+import { ErrorApi, pudoLlegar } from '../api/cliente';
 import {
   emitirPazYSalvo,
   listarPazYSalvo,
@@ -172,7 +172,7 @@ export function useEmitirPazYSalvo(contratoId: string) {
       await cliente.invalidateQueries({ queryKey: clavesRecibos.pazYSalvo(contratoId) });
       setFase('inactivo');
     } catch (falla) {
-      if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) {
+      if (pudoLlegar(falla)) {
         await comprobar();
       } else {
         setFase('inactivo');

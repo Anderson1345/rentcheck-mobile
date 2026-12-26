@@ -43,7 +43,7 @@ export default function MiPerfil() {
             <Boton titulo="Reintentar" variante="secundario" onPress={() => void refetch()} />
           </EstadoMensaje>
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="tu perfil" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );

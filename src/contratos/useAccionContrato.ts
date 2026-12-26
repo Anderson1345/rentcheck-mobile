@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { ErrorSinConexion, ErrorTimeout } from '../api/cliente';
+import { pudoLlegar } from '../api/cliente';
 import { type ContratoDetalle, obtenerContrato } from '../api/contratos';
 import { esConflictoDeEstado, mensajeDeErrorAccion } from '../api/errores';
 import { clavesContratos } from '../consultas/contratos';
@@ -124,7 +124,7 @@ export function useAccionContrato<R = unknown, T = unknown, D extends object = C
       setDespues(cliente.getQueryData<D>(fuente.claves.detalle(contratoId)) ?? null);
       setFase('exito');
     } catch (falla) {
-      if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) {
+      if (pudoLlegar(falla)) {
         setFase('verificando');
         const aplicado = await verificarCambio();
         if (aplicado === true) setFase('exito');
@@ -216,7 +216,7 @@ export function useEnvioReintentable<R = unknown>(contratoId: string) {
     } catch (falla) {
       setFase('inactivo');
       if (atender?.(falla)) return;
-      if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) {
+      if (pudoLlegar(falla)) {
         setError('No sabemos si se aplicó. Puedes reintentar: no se duplica nada.');
       } else {
         setError(mensajeDeErrorAccion(falla));

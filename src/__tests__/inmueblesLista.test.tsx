@@ -8,7 +8,7 @@ import { act } from 'react-test-renderer';
 
 import Inmuebles from '../../app/(arrendador)/(pestanas)/inmuebles';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
-import { MENSAJE_SIN_CONEXION } from '../api/errores';
+import { DETALLE_NO_CARGO } from '../componentes/v6/MensajeConexion';
 import { inmuebleEjemplo, unidadEjemplo } from '../pruebas/datosInmuebles';
 import { panelEjemplo, unidadOcupacion } from '../pruebas/datosPanel';
 import { botonDe, hayBoton, renderizarPantalla, textosDe } from '../pruebas/pantallas';
@@ -163,15 +163,15 @@ describe('Inmuebles (lista)', () => {
     expect(mockPush).toHaveBeenCalledWith('/inmueble/nuevo');
   });
 
-  it('error: mensaje por código y "Reintentar" vuelve a pedir la lista', async () => {
+  it('error: mensaje por código y "Probar otra vez" vuelve a pedir la lista', async () => {
     mockListar.mockRejectedValueOnce(new ErrorSinConexion());
     mockListar.mockResolvedValue([inmuebleEjemplo()]);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
 
-    expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
+    expect(textosDe(raiz)).toContain(DETALLE_NO_CARGO);
     expect(textosDe(raiz)).not.toContain('Aún no tienes inmuebles');
 
-    await act(async () => botonDe(raiz, 'Reintentar').props.onPress());
+    await act(async () => botonDe(raiz, 'Probar otra vez').props.onPress());
     await act(async () => {
       await new Promise<void>((r) => setTimeout(r, 10));
     });

@@ -30,6 +30,7 @@ import { useConversacion } from '@/asistente/useConversacion';
 import { Aviso } from '@/componentes/Aviso';
 import { useReducirMovimiento } from '@/componentes/v6/useReducirMovimiento';
 import { useSolapamientoTeclado } from '@/componentes/v6/useSolapamientoTeclado';
+import { useConectando } from '@/consultas/conexion';
 import type { RolSesion } from '@/sesion/tipos';
 import { fuentes, v6 } from '@/tema';
 import { ErrorDescarga } from '@/utilidades/documentos';
@@ -42,6 +43,7 @@ import { Burbuja } from '../Burbuja';
 import { CabeceraTitulo } from '../Cabeceras';
 import { Icono } from '../Icono';
 import { Fila } from '../Listas';
+import { DETALLE_CONECTANDO, TITULO_CONECTANDO } from '../MensajeConexion';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';
 import { BorradorArregloChat } from './BorradorArregloChat';
 import { BorradorCobrosChat } from './BorradorCobrosChat';
@@ -87,6 +89,7 @@ export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
     reintentar,
     nuevaConversacion,
   } = useConversacion({ rol, rolesDeLaSesion });
+  const conectando = useConectando();
   const { bottom } = useSafeAreaInsets();
   const { ref, solapamiento, alMedir } = useSolapamientoTeclado();
   const [abriendo, setAbriendo] = useState<string | null>(null);
@@ -241,7 +244,9 @@ export function PantallaAsistente({ rol, rolesDeLaSesion }: Props) {
 
         {enviando ? (
           <Burbuja testID="escribiendo">
-            <Cuerpo accessibilityLiveRegion="polite">Revisando tus datos…</Cuerpo>
+            <Cuerpo accessibilityLiveRegion="polite">
+              {conectando ? `${TITULO_CONECTANDO}. ${DETALLE_CONECTANDO}` : 'Revisando tus datos…'}
+            </Cuerpo>
           </Burbuja>
         ) : null}
 

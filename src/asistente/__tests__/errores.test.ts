@@ -38,11 +38,11 @@ describe('mensajeDeErrorAsistente: por código antes que por estado', () => {
     );
   });
 
-  it('429 sin código o DEMASIADAS_SOLICITUDES (límite por minuto) → "Demasiados intentos seguidos…" del diccionario', () => {
+  it('429 con DEMASIADAS_SOLICITUDES (límite por minuto) → "Demasiados intentos seguidos…" del diccionario', () => {
     expect(mensajeDeErrorAsistente(api(429, 'DEMASIADAS_SOLICITUDES'))).toBe(
       MENSAJES_ERROR.DEMASIADAS_SOLICITUDES,
     );
-    expect(mensajeDeErrorAsistente(api(429, null))).toBe(MENSAJES_ERROR.DEMASIADAS_SOLICITUDES);
+    expect(mensajeDeErrorAsistente(api(429, null))).not.toBe(MENSAJES_ERROR.DEMASIADAS_SOLICITUDES);
     expect(MENSAJES_ERROR.DEMASIADAS_SOLICITUDES).toMatch(/^Demasiados intentos seguidos/);
   });
 

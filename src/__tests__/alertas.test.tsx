@@ -13,6 +13,7 @@ import AlertasInquilino from '../../app/(inquilino)/alertas';
 import { ContratoSeleccionadoProvider } from '../inquilino/ContratoSeleccionado';
 import { ErrorSinConexion } from '../api/cliente';
 import { MENSAJE_SIN_CONEXION } from '../api/errores';
+import { DETALLE_NO_CARGO } from '../componentes/v6/MensajeConexion';
 import type { Alerta, FeedAlertas } from '../api/alertas';
 import { CampanaAlertas } from '../componentes/v6/alertas/CampanaAlertas';
 import { crearToken } from '../pruebas/crearToken';
@@ -171,11 +172,11 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     expect(hayBoton(raiz, 'Cargar más')).toBe(false);
   });
 
-  it('error al cargar: mensaje y "Reintentar", que vuelve a pedir y muestra la lista', async () => {
+  it('error al cargar: mensaje y "Probar otra vez", que vuelve a pedir y muestra la lista', async () => {
     programar({ feeds: [new ErrorSinConexion(), feed([alerta('a1')])] });
     const { raiz } = await renderizarPantalla(<rol.Pantalla />, rol.sesion);
-    expect(textosDe(raiz)).toContain(MENSAJE_SIN_CONEXION);
-    await pulsar(raiz, 'Reintentar');
+    expect(textosDe(raiz)).toContain(DETALLE_NO_CARGO);
+    await pulsar(raiz, 'Probar otra vez');
     await esperar();
     expect(textosDe(raiz)).toContain('Mensaje de a1');
     expect(llamadasFeed()).toHaveLength(2);
@@ -243,7 +244,9 @@ describe.each(ROLES)('Pantalla de alertas del $nombre', (rol) => {
     await esperar();
     const textos = textosDe(raiz);
     expect(textos).toContain('Mensaje de a1');
-    expect(textos).toContain(MENSAJE_SIN_CONEXION);
+    // Lo dice la barra de arriba, una vez; la lista no trae su propio error.
+    expect(textos).toContain('Sin conexión. Ves lo último que se cargó.');
+    expect(textos).not.toContain(MENSAJE_SIN_CONEXION);
     expect(hayBoton(raiz, 'Cargar más')).toBe(true);
   });
 

@@ -50,7 +50,7 @@ export default function ServiciosDeLaUnidad() {
         consulta.isPending ? (
           <Esqueleto filas={5} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="quién paga cada cosa" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : (
         <>

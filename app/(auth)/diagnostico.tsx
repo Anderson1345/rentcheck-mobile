@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api, ErrorApi } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
-import { PantallaConectando } from '@/componentes/v6/PantallaConectando';
+import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { SoloDesarrollo } from '@/componentes/SoloDesarrollo';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { AvisoIngreso } from '@/componentes/v6/acceso/AvisoIngreso';
@@ -49,7 +49,7 @@ function PantallaDiagnostico() {
     <Pantalla cabecera={<CabeceraTitulo titulo="Diagnóstico" onVolver={volver} />}>
       <Cuerpo>{`Servidor: ${process.env.EXPO_PUBLIC_API_URL ?? '(sin configurar)'}`}</Cuerpo>
       {consulta.isFetching ? (
-        <PantallaConectando />
+        <Esqueleto filas={1} />
       ) : consulta.isError ? (
         <Grupo>
           <Seccion>No pudimos conectar</Seccion>

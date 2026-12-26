@@ -74,6 +74,7 @@ export default function RegistroInquilino() {
           <Esqueleto filas={3} />
         ) : (
           <ErrorConReintento
+            que="cómo cuidamos tus datos"
             error={politica.consulta.error}
             onReintentar={() => void politica.consulta.refetch()}
           />

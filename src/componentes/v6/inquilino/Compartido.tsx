@@ -40,7 +40,7 @@ export function SinContrato() {
     return lista.isPending ? (
       <Esqueleto filas={4} />
     ) : (
-      <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+      <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
     );
   }
   return (

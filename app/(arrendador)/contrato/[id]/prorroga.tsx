@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { esFallaDeConexion } from '@/api/cliente';
 import { prorrogar } from '@/api/contratos';
 import { mensajeDeErrorAccion } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
@@ -13,6 +14,8 @@ import {
 } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
+import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { PieDecision } from '@/componentes/v6/contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { AvisoV6, Pasos } from '@/componentes/v6/Listas';
@@ -147,6 +150,7 @@ export default function ProrrogaContrato() {
               )
             }
           >
+            <AvisoSinConexion hayDatos />
             <Grupo>
               <Seccion>¿Cuánto tiempo más?</Seccion>
               <Opciones
@@ -174,7 +178,15 @@ export default function ProrrogaContrato() {
                   ayuda="De 1 a 60 meses."
                 />
               ) : null}
-              {errorVista ? <Aviso mensaje={mensajeDeErrorAccion(errorVista)} /> : null}
+              {esFallaDeConexion(errorVista) ? (
+                <ErrorConReintento
+                  que="hasta cuándo iría"
+                  error={errorVista}
+                  onReintentar={() => void vista.refetch()}
+                />
+              ) : errorVista ? (
+                <Aviso mensaje={mensajeDeErrorAccion(errorVista)} />
+              ) : null}
             </Grupo>
 
             <View testID="vista-previa">

@@ -54,11 +54,17 @@ export function VentanaMes({ clase, alto = 64 }: { clase: ClaseVentana | null; a
 
 const ORDEN: readonly ClaseVentana[] = ['pago', 'revision', 'debe', 'futuro'];
 
-/** Qué significa cada ventana. `textos` cambia las palabras para el inquilino. */
-export function LeyendaVentanas({ textos = TEXTO_VENTANA }: { textos?: Record<ClaseVentana, string> }) {
+/** Qué significa cada ventana. `textos` cambia las palabras para el inquilino; `clases`, las que salen. */
+export function LeyendaVentanas({
+  textos = TEXTO_VENTANA,
+  clases = ORDEN,
+}: {
+  textos?: Record<ClaseVentana, string>;
+  clases?: readonly ClaseVentana[];
+}) {
   return (
     <View testID="leyenda-ventanas" style={estilos.leyenda}>
-      {ORDEN.map((clase) => (
+      {ORDEN.filter((clase) => clases.includes(clase)).map((clase) => (
         <View key={clase} style={estilos.itemLeyenda}>
           <VentanaMes clase={clase} alto={32} />
           <Text style={estilos.textoLeyenda}>{textos[clase]}</Text>

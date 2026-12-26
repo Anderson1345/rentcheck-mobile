@@ -57,7 +57,7 @@ export default function MiPerfilInquilino() {
             <Boton titulo="Reintentar" variante="secundario" onPress={() => void refetch()} />
           </Grupo>
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="tu perfil" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );

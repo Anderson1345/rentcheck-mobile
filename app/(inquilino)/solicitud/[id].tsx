@@ -69,7 +69,7 @@ export default function DetalleSolicitudInquilino() {
             detalle="Puede que ya no exista o que no tengas acceso."
           />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="el arreglo" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

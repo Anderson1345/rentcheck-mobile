@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type FieldErrors, type Resolver, useForm, useWatch } from 'react-hook-form';
 
 import { listarContratos } from '@/api/contratos';
-import { ErrorApi, ErrorSinConexion, ErrorTimeout } from '@/api/cliente';
+import { ErrorApi, pudoLlegar } from '@/api/cliente';
 import {
   detallesDeErrorContrato,
   mensajeDeErrorContrato,
@@ -21,7 +21,6 @@ import {
 import { ejemploDeContrato } from '@/asistente/sugerencias';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { EstadoMensaje } from '@/componentes/v6/EstadoMensaje';
-import { PantallaConectando } from '@/componentes/v6/PantallaConectando';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
@@ -485,7 +484,7 @@ export default function NuevoContrato() {
       );
       irAlExito(creado.id);
     } catch (falla) {
-      if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) {
+      if (pudoLlegar(falla)) {
         huboIntentoSinRespuesta.current = true;
         setError({ mensaje: 'No sabemos si el contrato se creó. Verificando…', detalles: [] });
         const resultado = await verificarSiSeCreo();
@@ -581,9 +580,9 @@ export default function NuevoContrato() {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo="Nuevo contrato" onVolver={volver} />}>
         {perfil.isPending ? (
-          <PantallaConectando />
+          <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={perfil.error} onReintentar={() => void perfil.refetch()} />
+          <ErrorConReintento que="tu perfil" error={perfil.error} onReintentar={() => void perfil.refetch()} />
         )}
       </Pantalla>
     );
@@ -612,6 +611,7 @@ export default function NuevoContrato() {
       <Pantalla cabecera={<CabeceraTitulo titulo="Nuevo contrato" onVolver={volver} />}>
         {falla ? (
           <ErrorConReintento
+            que="tus inmuebles y contratos"
             error={falla}
             onReintentar={() => {
               void inmuebles.refetch();

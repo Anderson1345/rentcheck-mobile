@@ -136,12 +136,12 @@ export default function Enviado() {
           />
         ) : lista.isPending || pagos.isPending ? (
           lista.data === undefined && !lista.isPending ? (
-            <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+            <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
           ) : (
             <Esqueleto filas={3} />
           )
         ) : (
-          <ErrorConReintento error={pagos.error} onReintentar={() => void pagos.refetch()} />
+          <ErrorConReintento que="tu pago" error={pagos.error} onReintentar={() => void pagos.refetch()} />
         )}
       </Pantalla>
     );

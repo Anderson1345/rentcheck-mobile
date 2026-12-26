@@ -67,7 +67,7 @@ export default function DatosDeLaFicha() {
         {consulta.isPending ? (
           <Esqueleto filas={4} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="los datos del lugar" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

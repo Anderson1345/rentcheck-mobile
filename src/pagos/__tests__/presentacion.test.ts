@@ -8,17 +8,14 @@ import {
   deudaDelContrato,
   diaMesCorto,
   enumerar,
-  estadoDePiso,
   fraseTrasRechazo,
   inicialDeMes,
   mesCorto,
   mesDelPeriodo,
-  mesesRecientes,
   primerNombre,
   selloDePeriodo,
   siguienteEnCola,
   textoPeriodoDeRechazado,
-  titularCuaderno,
 } from '../presentacion';
 
 const periodo = (mes: string, estado: EstadoPeriodoApi, aprobado = 0): PeriodoCuenta => ({
@@ -112,66 +109,7 @@ describe('textoPeriodoDeRechazado (pestaña Rechazados)', () => {
   });
 });
 
-describe('titularCuaderno', () => {
-  it('con mensualidades vencidas: «Debe N meses» y tono de mora', () => {
-    const t = titularCuaderno([
-      periodo('08', 'PAGADO', 100_000_000),
-      periodo('09', 'VENCIDO'),
-      periodo('10', 'VENCIDO'),
-      periodo('11', 'PENDIENTE'),
-    ]);
-    expect(t).toEqual({ texto: 'Debe 2 meses', tono: 'mora', mesesAdeudados: 2 });
-  });
-
-  it('un mes vencido: «Debe 1 mes»; un parcial vencido también cuenta como deuda', () => {
-    expect(titularCuaderno([periodo('09', 'VENCIDO')]).texto).toBe('Debe 1 mes');
-    expect(titularCuaderno([periodo('09', 'PARCIAL', 50_000_000)]).texto).toBe('Debe 1 mes');
-  });
-
-  it('sin deuda y con un mes en revisión: «Diciembre en revisión»', () => {
-    const t = titularCuaderno([periodo('11', 'PAGADO', 100_000_000), periodo('12', 'EN_REVISION')]);
-    expect(t).toEqual({ texto: 'Diciembre en revisión', tono: 'normal', mesesAdeudados: 0 });
-  });
-
-  it('varios meses en revisión se cuentan', () => {
-    expect(titularCuaderno([periodo('11', 'EN_REVISION'), periodo('12', 'EN_REVISION')]).texto).toBe(
-      '2 meses en revisión',
-    );
-  });
-
-  it('al día: hasta el último mes pagado, aunque falten meses por vencer', () => {
-    const t = titularCuaderno([
-      periodo('10', 'PAGADO', 100_000_000),
-      periodo('11', 'PAGADO', 100_000_000),
-      periodo('12', 'PENDIENTE'),
-    ]);
-    expect(t).toEqual({ texto: 'Al día hasta noviembre', tono: 'normal', mesesAdeudados: 0 });
-  });
-
-  it('no depende del orden en que llegan los períodos', () => {
-    const t = titularCuaderno([
-      periodo('11', 'PAGADO', 100_000_000),
-      periodo('10', 'PAGADO', 100_000_000),
-      periodo('12', 'PENDIENTE'),
-    ]);
-    expect(t.texto).toBe('Al día hasta noviembre');
-  });
-
-  it('sin ningún pago y sin deuda, o sin períodos, no inventa nada', () => {
-    expect(titularCuaderno([periodo('12', 'PENDIENTE')]).texto).toBe('Aún sin pagos');
-    expect(titularCuaderno([]).texto).toBe('Sin períodos todavía');
-  });
-});
-
 describe('ventanas y meses', () => {
-
-  it('mesesRecientes: los N meses más nuevos entre todos los contratos, de menor a mayor', () => {
-    const a = [periodo('06', 'PAGADO'), periodo('07', 'PAGADO'), periodo('08', 'PAGADO')];
-    const b = [periodo('08', 'PAGADO'), periodo('09', 'PENDIENTE')];
-    expect(mesesRecientes([a, b], 3)).toEqual(['2026-07-01', '2026-08-01', '2026-09-01']);
-    expect(mesesRecientes([], 6)).toEqual([]);
-  });
-
   it('inicialDeMes y mesDelPeriodo', () => {
     expect(inicialDeMes('2026-08-01')).toBe('A');
     expect(inicialDeMes('2026-12-01')).toBe('D');
@@ -252,22 +190,6 @@ describe('lo que debe un contrato (v6)', () => {
     expect(deuda.periodos.map((p) => p.periodo.slice(5, 7))).toEqual(['10', '11']);
     expect(deuda.totalCentavos).toBe(160_000_000);
     expect(deudaDelContrato([])).toEqual({ periodos: [], totalCentavos: 0 });
-  });
-
-  it('la etiqueta de cada persona: primero lo que debe, luego lo que hay por revisar', () => {
-    expect(estadoDePiso([periodo('10', 'VENCIDO'), periodo('11', 'EN_REVISION')])).toEqual({
-      texto: 'Debe 1 mes',
-      tono: 'rojo',
-    });
-    expect(estadoDePiso([periodo('10', 'PAGADO'), periodo('11', 'EN_REVISION')])).toEqual({
-      texto: 'Por revisar',
-      tono: 'azul',
-    });
-    expect(estadoDePiso([periodo('10', 'PAGADO'), periodo('11', 'PENDIENTE')])).toEqual({
-      texto: 'Al día',
-      tono: null,
-    });
-    expect(estadoDePiso([periodo('11', 'PENDIENTE')]).texto).toBe('Aún sin pagos');
   });
 
   it('enumera meses y los abrevia', () => {

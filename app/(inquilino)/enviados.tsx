@@ -93,13 +93,13 @@ export default function Enviados() {
   let cuerpo;
   if (noEncontrado) cuerpo = <ContratoNoEncontrado />;
   else if (lista.data === undefined && !lista.isPending) {
-    cuerpo = <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />;
+    cuerpo = <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />;
   } else if (datos === undefined) {
     cuerpo =
       pagos.isPending || lista.isPending ? (
         <Esqueleto filas={4} />
       ) : (
-        <ErrorConReintento error={pagos.error} onReintentar={() => void pagos.refetch()} />
+        <ErrorConReintento que="lo que has enviado" error={pagos.error} onReintentar={() => void pagos.refetch()} />
       );
   } else if (datos.length === 0) {
     cuerpo = (

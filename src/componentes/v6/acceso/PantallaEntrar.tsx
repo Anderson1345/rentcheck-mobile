@@ -22,6 +22,7 @@ import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { GrupoCampos } from '../Formulario';
 import { BarraOpciones, type OpcionBarra } from '../Opciones';
+import { ConectandoBajoElBoton } from '../MensajeConexion';
 import { Grupo, Pantalla } from '../Pantalla';
 import { AvisoIngreso } from './AvisoIngreso';
 import { useEnvioExclusivo } from './useEnvioExclusivo';
@@ -173,6 +174,7 @@ export function PantallaEntrar({ rol: rolInicial, codigoVinculo }: Props) {
           cargando={isSubmitting}
           onPress={() => void alEnviar()}
         />
+        <ConectandoBajoElBoton enviando={isSubmitting} />
         {hayRecuperacion ? <Enlace titulo="Olvidé mi contraseña" onPress={irARecuperar} /> : null}
         <Enlace titulo="Entrar con código de inquilino" onPress={() => router.push('/activar')} />
       </Grupo>

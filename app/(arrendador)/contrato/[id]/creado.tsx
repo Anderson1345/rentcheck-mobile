@@ -47,7 +47,7 @@ export default function ContratoCreado() {
         {isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="el contrato" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );

@@ -64,7 +64,7 @@ function ConRecibo({
       ) : consulta.isPending ? (
         <Esqueleto filas={3} />
       ) : (
-        <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        <ErrorConReintento que="el recibo" error={consulta.error} onReintentar={() => void consulta.refetch()} />
       )}
     </Pantalla>
   );

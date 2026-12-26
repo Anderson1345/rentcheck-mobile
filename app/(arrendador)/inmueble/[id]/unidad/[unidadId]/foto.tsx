@@ -59,7 +59,7 @@ export default function FotoDelLugar() {
         ) : consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="la foto" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

@@ -71,7 +71,7 @@ function Saldo({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
             detalle="Tu cuenta va solo por meses."
           />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="el saldo de antes" error={error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

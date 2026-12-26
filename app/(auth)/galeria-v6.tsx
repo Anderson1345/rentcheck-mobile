@@ -3,6 +3,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { HojaInferior } from '@/componentes/v6/HojaInferior';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
@@ -226,6 +227,7 @@ function Piezas() {
 
       <Grupo>
         <Seccion>Sin datos y cargando</Seccion>
+        <AvisoSinConexion hayDatos />
         <EstadoVacio titulo="Aún no hay avisos" detalle="Aquí aparecen los pagos y los arreglos." />
         <Esqueleto filas={2} />
       </Grupo>

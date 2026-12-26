@@ -12,6 +12,7 @@ import { textoServicio } from '../../../servicios/textos';
 import { Aviso } from '../../Aviso';
 import { CampoDinero } from '../../CampoDinero';
 import { CampoTexto } from '../../CampoTexto';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { ErrorConReintento } from '../ErrorConReintento';
@@ -132,6 +133,7 @@ function Formulario({
         )
       }
     >
+      <AvisoSinConexion hayDatos />
       <LoQueConto
         reclamo={reclamo}
         titulo={`Lo que dijo ${nombre}`}
@@ -193,7 +195,7 @@ function Formulario({
               />
             </Grupo>
           ) : previa.isError ? (
-            <ErrorConReintento error={previa.error} onReintentar={() => void previa.refetch()} />
+            <ErrorConReintento que="cómo queda la cuenta" error={previa.error} onReintentar={() => void previa.refetch()} />
           ) : (
             <Esqueleto filas={3} />
           )}

@@ -59,7 +59,7 @@ export default function AnularPago() {
       ) : consulta.isPending ? (
         <Esqueleto filas={4} />
       ) : (
-        <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+        <ErrorConReintento que="el pago" error={consulta.error} onReintentar={() => void consulta.refetch()} />
       ),
     );
   }

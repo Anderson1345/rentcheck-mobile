@@ -109,7 +109,7 @@ function Arreglos({
         consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="tus arreglos" error={consulta.error} onReintentar={() => void consulta.refetch()} />
         )
       ) : datos.length === 0 ? (
         <Cuerpo testID="solicitudes-vacias">

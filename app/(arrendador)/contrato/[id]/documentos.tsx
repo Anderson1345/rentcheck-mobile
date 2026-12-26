@@ -8,6 +8,7 @@ import { ordenarDocumentos } from '@/componentes/contratos/LecturaContrato';
 import { BotonRegenerar } from '@/componentes/contratos/TerminacionYCorreccion';
 import { useVerDocumento } from '@/componentes/contratos/useVerDocumento';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -91,6 +92,7 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
         ) : undefined
       }
     >
+      <AvisoSinConexion hayDatos />
       <HojaContrato
         titulo={existia ? 'Lo que anotaste' : TITULO_CONTRATO[c.tipo_plantilla]}
         clausulas={clausulasDelContrato(c, { arrendador: usuario?.nombre, direccion })}
@@ -108,6 +110,7 @@ function Documentos({ contrato: c }: { contrato: ContratoDetalle }) {
           <Esqueleto filas={1} />
         ) : (
           <ErrorConReintento
+            que="los documentos del contrato"
             error={documentos.error}
             onReintentar={() => void documentos.refetch()}
           />

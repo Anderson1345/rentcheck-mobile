@@ -1,7 +1,7 @@
 // Varias fotos a la ficha, una por una y en orden. Una que quedó sin respuesta no se repite sola: puede haberse subido.
 import { useRef, useState } from 'react';
 
-import { ErrorSinConexion, ErrorTimeout } from '../api/cliente';
+import { pudoLlegar } from '../api/cliente';
 import { mensajeDeErrorFoto } from '../api/errores';
 import { subirFotoFicha } from '../api/ficha';
 import type { ArchivoFoto } from '../api/inmuebles';
@@ -42,7 +42,7 @@ export function useSubidaDeFotos(
       await alTerminar();
       quitar(item.clave);
     } catch (falla) {
-      const incierta = falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion;
+      const incierta = pudoLlegar(falla);
       if (incierta) await alTerminar().catch(() => undefined);
       cambiar(item.clave, {
         estado: incierta ? 'incierta' : 'error',

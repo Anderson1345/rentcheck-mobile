@@ -68,6 +68,7 @@ function Recorrer({ desde }: { desde: string }) {
             <Esqueleto filas={3} />
           ) : (
             <ErrorConReintento
+              que="a quién cobrarle"
               error={consulta.error}
               onReintentar={() => void consulta.refetch()}
             />

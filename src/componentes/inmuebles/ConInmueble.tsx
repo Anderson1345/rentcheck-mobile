@@ -47,7 +47,7 @@ export function ConInmueble({
       ) : isPending ? (
         <Esqueleto filas={3} />
       ) : (
-        <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+        <ErrorConReintento que="tu inmueble" error={error} onReintentar={() => void refetch()} />
       )}
     </Pantalla>
   );

@@ -110,19 +110,19 @@ describe('el plazo de 45 s es solo de esta llamada', () => {
     expect(resultado).toBeInstanceOf(ErrorTimeout);
   });
 
-  it('el tiempo global NO cambia: otra llamada sin `tiempo` sigue usando el plazo normal de 60 s la primera vez', async () => {
+  it('el tiempo global NO cambia: otra llamada sin `tiempo` sigue usando el plazo normal de 20 s', async () => {
     const cliente = crearClienteApi({
       baseUrl: 'http://servidor.prueba',
       fetchImpl: colgado(),
       obtenerToken: () => 't',
     });
     let resultado: unknown = 'pendiente';
-    const promesa = cliente.get('/auth/capacidades').catch((e: unknown) => {
+    const promesa = cliente.post('/otra', {}).catch((e: unknown) => {
       resultado = e;
     });
-    await jest.advanceTimersByTimeAsync(45_000);
-    expect(resultado).toBe('pendiente'); // no se cortó a los 45 s
-    await jest.advanceTimersByTimeAsync(15_000);
+    await jest.advanceTimersByTimeAsync(19_999);
+    expect(resultado).toBe('pendiente');
+    await jest.advanceTimersByTimeAsync(1);
     await promesa;
     expect(resultado).toBeInstanceOf(ErrorTimeout);
   });

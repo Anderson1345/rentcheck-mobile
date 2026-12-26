@@ -72,7 +72,7 @@ export default function PagosNoAprobados() {
     cuerpo = consulta.isPending ? (
       <Esqueleto filas={3} />
     ) : (
-      <ErrorConReintento error={consulta.error} onReintentar={() => void consulta.refetch()} />
+      <ErrorConReintento que="los pagos que no aprobaste" error={consulta.error} onReintentar={() => void consulta.refetch()} />
     );
   } else if (consulta.data.length === 0 && !anulados.data?.length) {
     cuerpo = (

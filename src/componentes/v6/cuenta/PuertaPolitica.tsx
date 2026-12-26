@@ -15,6 +15,7 @@ import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { abrirVerificacion } from '../../recibos/Recibos';
 import { Enlace } from '../Acciones';
+import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { PieDecision } from '../contratos/PieDecision';
@@ -117,6 +118,7 @@ function Puerta({ rol, alAceptar }: { rol: RolSesion; alAceptar: () => void }) {
             ) : undefined
           }
         >
+          <AvisoSinConexion hayDatos />
           <AvisoV6
             dibujo="cedula"
             titulo="Qué guardamos"
@@ -148,6 +150,7 @@ function Puerta({ rol, alAceptar }: { rol: RolSesion; alAceptar: () => void }) {
             <Esqueleto filas={1} />
           ) : esRutaDesconocida(consulta.error) ? null : (
             <ErrorConReintento
+              que="la política completa"
               error={consulta.error}
               onReintentar={() => void consulta.refetch()}
             />

@@ -1,23 +1,35 @@
 // Cliente de la API de RentCheck: fetch con tiempo de espera y errores tipados.
-// Sin reintentos automáticos: un 401 fuera de /auth/* cierra la sesión (no hay refresh token hasta B0.6-B).
+// Un 401 fuera de /auth/* cierra la sesión (no hay refresh token hasta B0.6-B).
+//
+// Con el servidor dormido (ver conexion.ts) una sola petición pregunta y las demás esperan. Lo que tropieza se vuelve a
+// enviar solo si no puede duplicar nada: las lecturas siempre; las escrituras y subidas, únicamente con el 429 del
+// borde de Render, que las rechaza antes de llegar al servidor. Con 502, 503, 504, tiempo agotado o red cortada no se
+// sabe si llegaron: se dice, y decide la persona.
 
 import * as FileSystem from 'expo-file-system/legacy';
 
+import { type Conexion, conexionDeLaApp } from './conexion';
 import {
   MENSAJE_FOTO_GRANDE,
   MENSAJE_FOTO_ILEGIBLE,
   TAMANO_MAXIMO_FOTO_BYTES,
 } from './mensajesArchivo';
 
-/** Render gratis duerme: la primera petición (o la que sigue a un largo silencio) puede tardar ~60 s. */
+/** Render gratis duerme: la petición que lo despierta puede tardar ~60 s. */
 export const TIMEOUT_PRIMERA_PETICION_MS = 60_000;
 export const TIMEOUT_PETICION_MS = 20_000;
 /** Subir un archivo (foto) por una red móvil lenta puede tardar: 60 s, haya o no despertado el servidor. */
 export const TIMEOUT_SUBIDA_MS = 60_000;
 /** Un video (hasta 20 MB) por una red móvil lenta: 180 s. Solo lo pide quien sube un video. */
 export const TIMEOUT_SUBIDA_VIDEO_MS = 180_000;
-/** Render duerme el servicio tras 15 min sin tráfico; con más de 10 min sin respuesta se asume dormido. */
-export const INACTIVIDAD_SERVIDOR_DORMIDO_MS = 10 * 60_000;
+/** Peticiones a la vez; las demás hacen fila. Las subidas no cuentan. */
+export const MAXIMO_A_LA_VEZ = 6;
+/** Veces que se vuelve a enviar lo mismo si el servidor va y viene: no se le insiste a uno que se está cayendo. */
+const MAXIMO_REENVIOS = 3;
+/** Pregunta si ya despertó: es pública y no toca datos de nadie. */
+const RUTA_PARA_DESPERTAR = '/legal/politica/version';
+/** Lo que contesta el borde de Render cuando el servidor duerme, arranca o se cae. */
+const ESTADOS_DEL_BORDE: readonly number[] = [429, 502, 503, 504];
 
 class ErrorRentCheck extends Error {
   constructor(mensaje: string) {
@@ -91,6 +103,36 @@ export class ErrorSinConexion extends ErrorRentCheck {
     super('No hay conexión con el servidor.');
     this.causa = sanearCausa(causaCruda);
   }
+}
+
+/**
+ * No contestó el servidor sino el borde de Render, que lo está despertando (o se cansó de esperarlo). `status` es lo
+ * que dijo el borde; null si se acabó la espera sin que contestara nadie.
+ */
+export class ErrorDespertando extends ErrorRentCheck {
+  readonly status: number | null;
+  /** ¿Pudo haber llegado al servidor? Con el 429 del borde, o si nunca salió, no. */
+  readonly pudoLlegar: boolean;
+
+  constructor(datos: { status: number | null; pudoLlegar: boolean }) {
+    super('El servidor está despertando.');
+    this.status = datos.status;
+    this.pudoLlegar = datos.pudoLlegar;
+  }
+}
+
+/** Nadie del servidor contestó: es de conexión y nunca lo explica un bloque de la pantalla por su cuenta. */
+export function esFallaDeConexion(error: unknown): boolean {
+  return (
+    error instanceof ErrorDespertando ||
+    error instanceof ErrorTimeout ||
+    error instanceof ErrorSinConexion
+  );
+}
+
+/** No se sabe si una escritura quedó: hay que mirar antes de repetirla. */
+export function pudoLlegar(error: unknown): boolean {
+  return error instanceof ErrorDespertando ? error.pudoLlegar : esFallaDeConexion(error);
 }
 
 /**
@@ -181,8 +223,8 @@ export interface OpcionesCliente {
   baseUrl?: string;
   fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
   obtenerToken?: ProveedorToken;
-  /** Reloj en milisegundos; se inyecta en las pruebas. */
-  ahora?: () => number;
+  /** Si el servidor está despierto; por defecto, la de toda la app. */
+  conexion?: Conexion;
   /** Se llama ante un 401 de un endpoint que no es de acceso, con el token que se envió. */
   alRecibir401?: (tokenEnviado: string) => void;
   /** Cargador de archivos; por defecto el nativo de expo-file-system. Se inyecta en las pruebas. */
@@ -273,6 +315,8 @@ export interface ClienteApi {
    * un error del servidor llega como ErrorApi, igual que en las demás peticiones.
    */
   descargar(ruta: string, destino: string): Promise<string>;
+  /** Pregunta si el servidor está despierto, si no se sabe. Al abrir la app, antes de pedir nada. */
+  despertar(): Promise<void>;
 }
 
 function leerCuerpo(texto: string): unknown {
@@ -282,6 +326,14 @@ function leerCuerpo(texto: string): unknown {
   } catch {
     return texto;
   }
+}
+
+/** ¿Contestó nuestro servidor? Sus errores siempre traen `statusCode` y `codigo` (filtro global del backend). */
+function esDelServidor(status: number, cuerpo: unknown): boolean {
+  if (status >= 200 && status < 300) return true;
+  if (typeof cuerpo !== 'object' || cuerpo === null) return false;
+  const { statusCode, codigo } = cuerpo as Record<string, unknown>;
+  return typeof statusCode === 'number' && typeof codigo === 'string';
 }
 
 function aErrorApi(status: number, cuerpo: unknown): ErrorApi {
@@ -309,14 +361,17 @@ export function esRutaDeAcceso(ruta: string): boolean {
 export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
   const fetchImpl = opciones.fetchImpl ?? ((url, init) => fetch(url, init));
   const obtenerToken = opciones.obtenerToken ?? (() => proveedorToken());
-  const ahora = opciones.ahora ?? (() => Date.now());
+  const conexion = opciones.conexion ?? conexionDeLaApp;
   const subirImpl = opciones.subirImpl ?? subirNativo;
   const infoImpl = opciones.infoImpl ?? infoNativa;
   const descargarImpl =
     opciones.descargarImpl ?? ((url, destino, o) => FileSystem.downloadAsync(url, destino, o));
   const alRecibir401 =
     opciones.alRecibir401 ?? ((tokenEnviado: string) => manejador401(tokenEnviado));
-  let ultimaRespuestaEn: number | null = null;
+  /** Lo último que dijo el borde, para el detalle técnico. */
+  let ultimoDelBorde: number | null = null;
+  let enCurso = 0;
+  const fila: (() => void)[] = [];
 
   function urlBase(): string {
     const base = opciones.baseUrl ?? process.env.EXPO_PUBLIC_API_URL;
@@ -324,10 +379,110 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     return base.replace(/\/+$/, '');
   }
 
-  function tiempoDeEspera(): number {
-    const despierto =
-      ultimaRespuestaEn !== null && ahora() - ultimaRespuestaEn <= INACTIVIDAD_SERVIDOR_DORMIDO_MS;
-    return despierto ? TIMEOUT_PETICION_MS : TIMEOUT_PRIMERA_PETICION_MS;
+  /** Quién contestó: el servidor (y sigue despierto) o el borde. Lo demás se trata como siempre, sin contarlo. */
+  function atender(status: number, cuerpo: unknown): void {
+    if (esDelServidor(status, cuerpo)) conexion.respondio();
+    else if (ESTADOS_DEL_BORDE.includes(status)) {
+      ultimoDelBorde = status;
+      throw new ErrorDespertando({ status, pudoLlegar: status !== 429 });
+    }
+  }
+
+  async function preguntar(senal: AbortSignal): Promise<void> {
+    const url = `${urlBase()}${RUTA_PARA_DESPERTAR}`;
+    const control = new AbortController();
+    const cortar = () => control.abort();
+    senal.addEventListener('abort', cortar);
+    const temporizador = setTimeout(cortar, TIMEOUT_PRIMERA_PETICION_MS);
+    try {
+      const respuesta = await fetchImpl(url, {
+        method: 'GET',
+        // Una respuesta guardada no dice si el servidor despertó.
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+        signal: control.signal,
+      });
+      const cuerpo = leerCuerpo(await respuesta.text());
+      atender(respuesta.status, cuerpo);
+      if (!esDelServidor(respuesta.status, cuerpo)) throw aErrorApi(respuesta.status, cuerpo);
+    } finally {
+      clearTimeout(temporizador);
+      senal.removeEventListener('abort', cortar);
+    }
+  }
+
+  /** Espera a `promesa` o a que la persona cancele. */
+  function oCancelar<T>(promesa: Promise<T>, senal: AbortSignal | undefined): Promise<T> {
+    if (!senal) return promesa;
+    return new Promise<T>((resolver, rechazar) => {
+      const alCancelar = () => rechazar(new ErrorCancelado());
+      if (senal.aborted) return alCancelar();
+      senal.addEventListener('abort', alCancelar);
+      promesa
+        .then(resolver, rechazar)
+        .finally(() => senal.removeEventListener('abort', alCancelar));
+      return undefined;
+    });
+  }
+
+  /** Espera un lugar entre las que van a la vez. Quien lo recibe lo devuelve con `soltarTurno`. */
+  function tomarTurno(): Promise<void> {
+    if (enCurso < MAXIMO_A_LA_VEZ) {
+      enCurso += 1;
+      return Promise.resolve();
+    }
+    return new Promise((resolver) => fila.push(resolver));
+  }
+
+  function soltarTurno(): void {
+    const siguiente = fila.shift();
+    if (siguiente) siguiente();
+    else enCurso -= 1;
+  }
+
+  interface Reglas {
+    /** Una lectura se puede repetir siempre; una escritura, solo si se sabe que no llegó. */
+    lectura: boolean;
+    /** Las subidas no hacen fila. */
+    conTurno: boolean;
+    senal?: AbortSignal;
+  }
+
+  /**
+   * Toda petición pasa por aquí: espera a que el servidor esté despierto, hace fila, se envía y, si tropieza y repetirla
+   * no puede duplicar nada, vuelve a esperar. El tiempo de la petición empieza cuando sale, no mientras espera.
+   */
+  async function conServidor<T>(
+    { lectura, conTurno, senal }: Reglas,
+    enviar: (token: string | null) => Promise<T>,
+  ): Promise<T> {
+    urlBase(); // Sin dirección no hay a quién esperar: falla de una vez.
+    const tokenInicial = await obtenerToken();
+    for (let envios = 0; ; ) {
+      if (conexion.dormida() && !(await oCancelar(conexion.esperar(preguntar), senal))) {
+        throw new ErrorDespertando({ status: ultimoDelBorde, pudoLlegar: false });
+      }
+      if (conTurno) await tomarTurno();
+      try {
+        // Mientras hacía fila pudo volver a dormirse: no se gasta un envío en eso.
+        if (conexion.dormida()) continue;
+        const token = await obtenerToken();
+        // La sesión cambió mientras esperaba: esto era de otra persona.
+        if (tokenInicial !== null && token !== tokenInicial) throw new ErrorCancelado();
+        envios += 1;
+        return await enviar(token);
+      } catch (error) {
+        if (!esFallaDeConexion(error)) throw error;
+        conexion.perdida();
+        const sePuedeRepetir = lectura || !pudoLlegar(error);
+        if (!sePuedeRepetir || envios > MAXIMO_REENVIOS) {
+          // Lo que siga (mirar si quedó, por ejemplo) encuentra la pregunta ya hecha.
+          void conexion.despertar(preguntar);
+          throw error;
+        }
+      } finally {
+        if (conTurno) soltarTurno();
+      }
+    }
   }
 
   interface Contenido {
@@ -340,12 +495,27 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     encabezados?: Record<string, string>;
     /** Señal de la persona para cancelar el envío. */
     senal?: AbortSignal;
+    /** Una subida no hace fila. */
+    esSubida?: boolean;
   }
 
   async function ejecutarConEstado<T>(
     metodo: Metodo,
     ruta: string,
     envio: Contenido,
+  ): Promise<RespuestaConEstado<T>> {
+    if (envio.senal?.aborted) throw new ErrorCancelado();
+    return conServidor(
+      { lectura: metodo === 'GET', conTurno: !envio.esSubida, senal: envio.senal },
+      (token) => enviarConFetch<T>(metodo, ruta, envio, token),
+    );
+  }
+
+  async function enviarConFetch<T>(
+    metodo: Metodo,
+    ruta: string,
+    envio: Contenido,
+    token: string | null,
   ): Promise<RespuestaConEstado<T>> {
     const url = `${urlBase()}${ruta}`;
     if (envio.senal?.aborted) throw new ErrorCancelado();
@@ -355,7 +525,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     const temporizador = setTimeout(() => {
       vencido = true;
       controlador.abort();
-    }, envio.tiempo ?? tiempoDeEspera());
+    }, envio.tiempo ?? TIMEOUT_PETICION_MS);
     const alCancelar = () => {
       cancelado = true;
       controlador.abort();
@@ -363,7 +533,6 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     envio.senal?.addEventListener('abort', alCancelar);
 
     try {
-      const token = await obtenerToken();
       const encabezados: Record<string, string> = {
         ...envio.encabezados,
         Accept: 'application/json',
@@ -382,7 +551,6 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
           body: envio.cuerpo,
           signal: controlador.signal,
         });
-        ultimaRespuestaEn = ahora();
         status = respuesta.status;
         texto = await respuesta.text();
       } catch (causa) {
@@ -391,6 +559,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       }
 
       const contenido = leerCuerpo(texto);
+      atender(status, contenido);
       // Un 401 con token fuera de los endpoints de acceso es una sesión vencida o revocada.
       if (status === 401 && token && !esRutaDeAcceso(ruta)) alRecibir401(token);
       if (status < 200 || status >= 300) throw aErrorApi(status, contenido);
@@ -457,6 +626,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
         tiempo: opciones?.tiempo,
         encabezados: opciones?.encabezados,
         senal: opciones?.senal,
+        esSubida: true,
       });
     }
     if (opciones?.senal?.aborted) throw new ErrorCancelado();
@@ -471,7 +641,19 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       }
     }
 
-    const token = await obtenerToken();
+    return conServidor({ lectura: false, conTurno: false, senal: opciones?.senal }, (token) =>
+      enviarArchivo<T>(ruta, campo, archivo, extras, opciones, token),
+    );
+  }
+
+  async function enviarArchivo<T>(
+    ruta: string,
+    campo: string,
+    archivo: ArchivoSubida,
+    extras: Record<string, string> | undefined,
+    opciones: OpcionesSubida | undefined,
+    token: string | null,
+  ): Promise<T> {
     const encabezados: Record<string, string> = {
       ...opciones?.encabezados,
       Accept: 'application/json',
@@ -528,9 +710,9 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       clearTimeout(temporizador);
       if (alCancelar) opciones?.senal?.removeEventListener('abort', alCancelar);
     }
-    ultimaRespuestaEn = ahora();
 
     const contenido = leerCuerpo(respuesta.body);
+    atender(respuesta.status, contenido);
     if (respuesta.status === 401 && token && !esRutaDeAcceso(ruta)) alRecibir401(token);
     if (respuesta.status < 200 || respuesta.status >= 300) {
       throw aErrorApi(respuesta.status, contenido);
@@ -538,8 +720,11 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     return contenido as T;
   }
 
-  async function descargar(ruta: string, destino: string): Promise<string> {
-    const token = await obtenerToken();
+  function descargar(ruta: string, destino: string): Promise<string> {
+    return conServidor({ lectura: true, conTurno: true }, (token) => bajar(ruta, destino, token));
+  }
+
+  async function bajar(ruta: string, destino: string, token: string | null): Promise<string> {
     const headers: Record<string, string> = { Accept: 'application/pdf' };
     if (token) headers.Authorization = `Bearer ${token}`;
     let temporizador: ReturnType<typeof setTimeout> | undefined;
@@ -558,13 +743,17 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     } finally {
       clearTimeout(temporizador);
     }
-    ultimaRespuestaEn = ahora();
-    if (bajado.status >= 200 && bajado.status < 300) return bajado.uri;
+    if (bajado.status >= 200 && bajado.status < 300) {
+      conexion.respondio();
+      return bajado.uri;
+    }
     // El cuerpo del error quedó escrito en el archivo: se lee y se borra.
     const texto = await FileSystem.readAsStringAsync(destino).catch(() => '');
     await FileSystem.deleteAsync(destino, { idempotent: true }).catch(() => undefined);
+    const cuerpo = leerCuerpo(texto);
+    atender(bajado.status, cuerpo);
     if (bajado.status === 401 && token) alRecibir401(token);
-    throw aErrorApi(bajado.status, leerCuerpo(texto));
+    throw aErrorApi(bajado.status, cuerpo);
   }
 
   return {
@@ -579,6 +768,9 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     put: (ruta, cuerpo) => solicitar('PUT', ruta, cuerpo),
     patch: (ruta, cuerpo) => solicitar('PATCH', ruta, cuerpo),
     delete: (ruta) => solicitar('DELETE', ruta),
+    despertar: async () => {
+      if (conexion.dormida()) await conexion.despertar(preguntar);
+    },
   };
 }
 

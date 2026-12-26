@@ -899,12 +899,12 @@ describe('Mi perfil del inquilino', () => {
     expect(mockPatch).toHaveBeenCalledTimes(1);
   });
 
-  it('error al cargar: aviso y "Reintentar"', async () => {
+  it('error al cargar: aviso y "Probar otra vez"', async () => {
     datos.perfil = new ErrorSinConexion();
     const { raiz } = await montar(<MiPerfilInquilino />);
-    expect(todo(raiz)).toMatch(/No hay conexión/);
+    expect(todo(raiz)).toMatch(/No pudimos traer/);
     datos.perfil = PERFIL;
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(campoDe(raiz, 'Nombre completo')?.props.value).toBe('Camilo Pardo');
   });
 });

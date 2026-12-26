@@ -130,8 +130,8 @@ describe('vincular con código: POST /inquilino/contratos/vincular', () => {
     expect(mensajeDeErrorActivacion(e)).toContain('15 minutos');
   });
 
-  it('429 sin código (límite de 5 por minuto): pide esperar un momento', () => {
-    const e = new ErrorApi({ status: 429, codigo: null, mensaje: 'x' });
+  it('429 con DEMASIADAS_SOLICITUDES (límite de 5 por minuto): pide esperar un momento', () => {
+    const e = new ErrorApi({ status: 429, codigo: 'DEMASIADAS_SOLICITUDES', mensaje: 'x' });
     expect(mensajeDeErrorActivacion(e)).toMatch(/espera un momento/i);
   });
 

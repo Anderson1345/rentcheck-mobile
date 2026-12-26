@@ -4,7 +4,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ErrorApi } from '@/api/cliente';
+import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
 import { obtenerReciboInquilino } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
@@ -15,6 +15,7 @@ import {
   nombreArchivoRecibo,
   useDescarga,
 } from '@/componentes/recibos/Recibos';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
@@ -105,7 +106,7 @@ export default function ReciboInquilino() {
             detalle="El recibo sale cuando aprueban el pago."
           />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="el recibo" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );
@@ -169,6 +170,7 @@ export default function ReciboInquilino() {
         ) : undefined
       }
     >
+      <AvisoSinConexion hayDatos />
       <View style={estilos.papel}>
         <PapelRecibo>
           <View style={estilos.encabezado}>
@@ -217,7 +219,9 @@ export default function ReciboInquilino() {
           ) : null}
         </PapelRecibo>
       </View>
-      {!recibo && error ? (
+      {!recibo && error && esFallaDeConexion(error) ? (
+        <ErrorConReintento que="el recibo" error={error} onReintentar={() => void refetch()} />
+      ) : !recibo && error ? (
         <View style={estilos.acciones}>
           <Aviso mensaje={mensajeDeError(error)} />
           <Enlace titulo="Reintentar" onPress={() => void refetch()} />

@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { v6 } from '../../tema';
+import { ContextoMarco } from './MarcoConexion';
 import { useReducirMovimiento } from './useReducirMovimiento';
 
 interface Props {
@@ -67,7 +68,8 @@ export function HojaInferior({
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
-            {children}
+            {/* Lo que carga o falla aquí se dice aquí, no en la pantalla de atrás. */}
+            <ContextoMarco.Provider value={null}>{children}</ContextoMarco.Provider>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

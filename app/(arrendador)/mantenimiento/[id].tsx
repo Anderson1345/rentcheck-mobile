@@ -37,7 +37,7 @@ export default function MantenimientoDetalle() {
         {isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="el arreglo" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );

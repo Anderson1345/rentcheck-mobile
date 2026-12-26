@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import type { ContratoInquilinoResumen, DeudaVencidaPanel } from '@/api/inquilino';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
@@ -49,7 +50,7 @@ export default function ComoPagar() {
         ) : lista.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+          <ErrorConReintento que="tus contratos" error={lista.error} onReintentar={() => void lista.refetch()} />
         )}
       </Pantalla>
     );
@@ -92,7 +93,7 @@ function Pasos({
         ) : base?.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={base?.error} onReintentar={() => void base?.refetch()} />
+          <ErrorConReintento que="lo que te toca pagar" error={base?.error} onReintentar={() => void base?.refetch()} />
         )}
       </Pantalla>
     );
@@ -147,6 +148,7 @@ function Pasos({
         />
       }
     >
+      <AvisoSinConexion hayDatos />
       <BarraOpciones
         testID="como"
         rol="radio"
@@ -169,6 +171,7 @@ function Pasos({
                 <Esqueleto filas={2} />
               ) : (
                 <ErrorConReintento
+                  que="los datos para pagar"
                   error={detalle.error}
                   onReintentar={() => void detalle.refetch()}
                 />

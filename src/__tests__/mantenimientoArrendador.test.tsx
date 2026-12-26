@@ -571,9 +571,9 @@ describe('arreglos terminados', () => {
     expect(todo(vacio.raiz)).toContain('Todavía no hay arreglos terminados');
     datos.listas[LISTA_BASE] = new ErrorSinConexion();
     const { raiz } = await montar(<ArreglosTerminados />);
-    expect(todo(raiz)).toContain('No hay conexión a internet');
+    expect(todo(raiz)).toContain('No pudimos traer');
     datos.listas[LISTA_BASE] = [solicitud('s3', { estado: 'RESUELTO' })];
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
   });
 });
@@ -824,12 +824,12 @@ describe('detalle de la solicitud (arrendador)', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('error al cargar: mensaje y "Reintentar"', async () => {
+  it('error al cargar: mensaje y "Probar otra vez"', async () => {
     datos.detalle = [new ErrorSinConexion()];
     const { raiz } = await montar(<DetalleMantenimiento />);
-    expect(todo(raiz)).toContain('No hay conexión a internet');
+    expect(todo(raiz)).toContain('No pudimos traer');
     datos.detalle = [solicitud('s1')];
-    await pulsar(raiz, 'Reintentar');
+    await pulsar(raiz, 'Probar otra vez');
     expect(todo(raiz)).toContain('La llave del lavamanos gotea.');
   });
 });

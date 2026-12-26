@@ -64,7 +64,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
         {consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void consulta.refetch()} />
+          <ErrorConReintento que="el saldo de antes" error={error} onReintentar={() => void consulta.refetch()} />
         )}
       </Pantalla>
     );

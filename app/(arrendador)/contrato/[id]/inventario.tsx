@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { ErrorSinConexion, ErrorTimeout } from '@/api/cliente';
+import { pudoLlegar } from '@/api/cliente';
 import { detalleTecnico, mensajeDeErrorFoto } from '@/api/errores';
 import type { ArchivoFoto } from '@/api/inmuebles';
 import { type Momento, subirFotoInventario } from '@/api/inventario';
@@ -11,6 +11,7 @@ import { Aviso } from '@/componentes/Aviso';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { OpcionesFoto } from '@/componentes/inmuebles/OpcionesFoto';
 import { PortadaInmueble } from '@/componentes/inmuebles/PortadaInmueble';
+import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Enlace } from '@/componentes/v6/Acciones';
@@ -117,7 +118,7 @@ export default function InventarioContrato() {
       await subirFotoInventario(id, item.foto, item.momento, item.zona);
       actualizar(item.clave, { estado: 'subida' });
     } catch (falla) {
-      if (falla instanceof ErrorTimeout || falla instanceof ErrorSinConexion) {
+      if (pudoLlegar(falla)) {
         actualizar(item.clave, { estado: 'incierta' });
         await recargar(item.momento);
       } else {
@@ -206,6 +207,7 @@ export default function InventarioContrato() {
         )
       }
     >
+      <AvisoSinConexion hayDatos />
       <BarraOpciones
         accessibilityLabel="Momento de las fotos"
         opciones={[
@@ -293,7 +295,7 @@ export default function InventarioContrato() {
         <Seccion>Fotos guardadas</Seccion>
         {lista.isPending ? <Esqueleto filas={2} /> : null}
         {lista.isError && lista.data === undefined ? (
-          <ErrorConReintento error={lista.error} onReintentar={() => void lista.refetch()} />
+          <ErrorConReintento que="las fotos guardadas" error={lista.error} onReintentar={() => void lista.refetch()} />
         ) : null}
         {lista.data !== undefined && subidas.length === 0 ? <Cuerpo>Aún no hay fotos.</Cuerpo> : null}
         <FotosPorZona

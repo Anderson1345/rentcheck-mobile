@@ -75,7 +75,7 @@ export default function DetalleContrato() {
             detalle="Este contrato no existe o no tienes acceso a él."
           />
         ) : (
-          <ErrorConReintento error={error} onReintentar={() => void refetch()} />
+          <ErrorConReintento que="el contrato" error={error} onReintentar={() => void refetch()} />
         )}
       </Pantalla>
     );
