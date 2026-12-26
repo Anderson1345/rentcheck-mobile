@@ -1,18 +1,30 @@
 // Lo que usan los recorridos de personas y papeles: contestar una pregunta de la app, escoger una opción o una fecha,
 // lo compartido, las tareas diarias y un paseo por varias rutas.
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Alert, Share, type AlertButton } from 'react-native';
+import { Alert, Share, TextInput, type AlertButton } from 'react-native';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
 import { establecerProveedorToken } from '../../src/api/cliente';
 import { direccionLocal } from '../direccion';
-import type { Href } from '../navegador';
+import { actual, type Href, routerDePrueba } from '../navegador';
 import type { Persona } from '../personas';
 import { red } from '../red';
 
 declare const process: { env: Record<string, string | undefined> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+const hijo = require('node:child_process') as {
+  execFileSync(p: string, a: string[], o: object): { toString(): string };
+};
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('node:fs') as { appendFileSync(r: string, c: string): void };
+
+// La app recibe de vuelta cómo quitar la protección (al crear un contrato).
+Object.assign(routerDePrueba, {
+  usePreventRemove: (activo: boolean) => {
+    actual.preguntaAlSalir = activo;
+    return () => void (actual.preguntaAlSalir = false);
+  },
+});
 
 export interface Pregunta {
   titulo: string;
@@ -109,6 +121,27 @@ export async function tareasDiarias() {
   });
   if (r.status !== 200) throw new Error(`Las tareas diarias respondieron ${r.status}: ${await r.text()}`);
 }
+/**
+ * Directo a la base de pruebas de este carril, para lo que no tiene pantalla (el IPC de un año) o tardaría mucho (volumen).
+ * La cuenta es la de docs/encargos/bk3/nube/preparar.sh: solo existe en esta máquina.
+ */
+export function sql(consulta: string): string {
+  const puerto = new URL(direccionLocal()).port;
+  const carril = { 3000: 'a', 3001: 'b', 3002: 'p' }[puerto as '3000'];
+  if (!carril) throw new Error(`No sé cuál es la base del servidor ${puerto}`);
+  return hijo
+    .execFileSync('psql', ['-h', '127.0.0.1', '-U', 'nube', `rentcheck_test_${carril}`, '-qtA', '-v', 'ON_ERROR_STOP=1'], {
+      input: consulta,
+      env: { ...process.env, PGPASSWORD: 'nube' },
+    })
+    .toString();
+}
+/** El IPC de los últimos dos años cerrados: sin él no hay aumento. */
+export const ponerIpc = () =>
+  sql(
+    `insert into "ConfiguracionIpc" (id, anio, porcentaje) select gen_random_uuid(), a, 5.2 from generate_series(2023, 2030) a on conflict do nothing`,
+  );
+
 /** Una página pública del servidor, como la abre alguien sin cuenta. */
 export async function paginaPublica(url: string, cuerpo?: Record<string, string | string[]>) {
   const datos = new URLSearchParams();
@@ -128,10 +161,24 @@ export const propias = (quien: Persona) =>
     .map((p) => `${p.metodo} ${p.ruta}`)
     .filter((l) => !/\/legal\/politica\/version|GET \/(arrendadores|inquilino)\/perfil$|nube-|:499\d/.test(l));
 
+let anteriores: string[] = [];
 /** Con VER=archivo, deja escrito lo que se lee y lo que pidió la pantalla abierta. */
 export function anotar(quien: Persona, que: string) {
   const a = process.env.VER;
-  if (a) fs.appendFileSync(a, `\n## ${quien.tipo} ${que}\n${quien.dice()}\n   ${propias(quien).join('\n   ')}\n`);
+  if (!a) return;
+  const campos = raizDe(quien).findAllByType(TextInput).map((n) => `${n.props.accessibilityLabel}=${n.props.value}`);
+  const textos = quien.textos();
+  // Solo lo nuevo, si es la misma pantalla de antes.
+  const nuevos = textos.filter((t) => !anteriores.includes(t));
+  const igual = nuevos.length < textos.length * 0.6;
+  anteriores = textos;
+  const pidio = igual ? [] : propias(quien).map((l) => l.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'ID'));
+  fs.appendFileSync(
+    a,
+    `\n## ${quien.tipo[0]} ${que}\n${igual ? '+ ' : ''}${(igual ? nuevos : textos).join(' | ')}\n` +
+      (campos.length > 0 ? `   [${campos.join('; ')}]\n` : '') +
+      pidio.map((l) => `   ${l}\n`).join(''),
+  );
 }
 export function anotarTexto(que: string, texto: string) {
   const a = process.env.VER;

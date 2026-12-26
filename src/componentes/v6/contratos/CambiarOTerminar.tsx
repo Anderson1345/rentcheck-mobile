@@ -16,6 +16,7 @@ import {
   opcionesContrato,
   TEXTO_CANCELAR_PROGRAMADO,
 } from '../../../contratos/opcionesContrato';
+import { vaHasta } from '../../../contratos/presentacion';
 import { useAccionContrato } from '../../../contratos/useAccionContrato';
 import { primerNombre } from '../../../pagos/presentacion';
 import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
@@ -95,7 +96,7 @@ export function CambiarOTerminar({ contrato: c }: { contrato: ContratoDetalle })
           ]}
         />
       ) : (
-        <Plazo inicio={c.fecha_inicio} fin={c.fecha_fin} hoy={hoyBogota()} />
+        <Plazo inicio={c.fecha_inicio} fin={vaHasta(c)} hoy={hoyBogota()} />
       )}
       <Puertas
         puertas={[
