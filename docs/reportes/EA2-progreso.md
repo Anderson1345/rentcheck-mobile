@@ -51,6 +51,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B7 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/mis-arriendos`, `/mi-arriendo/nuevo`, `/mi-arriendo/[id]` y sus pantallas `editar`, `pagos`, `mes`, `pago`, `danos`, `dano`, `fotos`, `invitar` y `quien-arrienda` (esta es de B8).
 - B8 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/invitacion` y `/invitaciones`.
 - B9 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). No hay rutas nuevas. Inventario en `EA2-inventario.md`.
+- 2026-12-26 09:51 UTC · Retomo: sigue B10 (segunda vuelta).
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
