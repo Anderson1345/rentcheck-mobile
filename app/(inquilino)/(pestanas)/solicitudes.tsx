@@ -5,6 +5,7 @@ import type { SolicitudInquilino } from '@/api/mantenimiento';
 import { Aviso } from '@/componentes/Aviso';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoEmergencia } from '@/componentes/v6/AvisoEmergencia';
+import { tituloDeArreglo } from '@/mantenimiento/presentacion';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { enDosLineas, ImagenDeArreglo } from '@/componentes/v6/arreglos/FilaDeArreglo';
@@ -159,7 +160,7 @@ function FilaPedido({
   return (
     <Fila
       testID="fila-arreglo"
-      titulo={enDosLineas(s.descripcion)}
+      titulo={enDosLineas(tituloDeArreglo(s))}
       detalle={detalle}
       tono={s.estado === 'EN_PROCESO' ? 'azul' : s.estado === 'RESUELTO' ? 'verde' : 'apoyo'}
       accessibilityLabel={`${s.descripcion}, ${detalle.replace('\n', ', ')}`}

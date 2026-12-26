@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { SolicitudArrendador } from '@/api/mantenimiento';
+import { tituloDeArreglo } from '@/mantenimiento/presentacion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
@@ -97,7 +98,7 @@ export default function MantenimientoArrendador() {
             testID="primer-arreglo"
             tema="durazno"
             escena="arreglo"
-            titulo={enDosLineas(primero.descripcion)}
+            titulo={enDosLineas(tituloDeArreglo(primero))}
             urgente={primero.urgencia === 'ALTO' ? 'Urgente' : undefined}
             bajada={[quienYDonde(primero), primero.estado === 'EN_PROCESO' ? 'en camino' : null]
               .filter(Boolean)

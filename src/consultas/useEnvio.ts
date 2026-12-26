@@ -8,10 +8,11 @@ import { mensajeDeErrorEnvio } from '../api/errores';
 import { clavesContratos } from './contratos';
 import { clavesInmuebles } from './inmuebles';
 import { clavesInquilino } from './inquilino';
+import { clavesSolicitudes } from './mantenimiento';
 
 /** Todo lo que puede mostrar lo que cambió. El Panel se refresca solo (ver cliente-consultas.ts). */
 export const RAICES: Record<'arrendador' | 'inquilino', readonly QueryKey[]> = {
-  arrendador: [clavesContratos.todos, clavesInmuebles.todos],
+  arrendador: [clavesContratos.todos, clavesInmuebles.todos, clavesSolicitudes.todos],
   inquilino: [clavesInquilino.todos],
 };
 

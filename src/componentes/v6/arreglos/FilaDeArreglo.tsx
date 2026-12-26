@@ -1,6 +1,6 @@
 import type { SolicitudArrendador } from '../../../api/mantenimiento';
 import { textoHace } from '../../../inquilino/miPanel';
-import { dibujoDeArreglo, nombreDeArreglo } from '../../../mantenimiento/presentacion';
+import { dibujoDeArreglo, nombreDeArreglo, tituloDeArreglo } from '../../../mantenimiento/presentacion';
 import { primerNombre } from '../../../pagos/presentacion';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Dibujo } from '../Dibujo';
@@ -51,6 +51,7 @@ const cuandoFue = (arreglo: SolicitudArrendador) =>
 /** Lo que oye quien usa el lector de pantalla: todo lo que contaron, de quién es y desde cuándo. */
 const etiquetaDeArreglo = (arreglo: SolicitudArrendador) =>
   [
+    arreglo.titulo,
     arreglo.descripcion,
     quienYDonde(arreglo),
     cuandoFue(arreglo),
@@ -80,7 +81,7 @@ export function GrupoDeArreglos({
   testID?: string;
 }) {
   if (arreglos.length === 0) return null;
-  const nombres = arreglos.map((a) => `${nombreDeArreglo(a.descripcion)}, ${a.unidad.nombre}`);
+  const nombres = arreglos.map((a) => `${nombreDeArreglo(a)}, ${a.unidad.nombre}`);
   const enFilas = arreglos.length > MAXIMO_EN_FIGURAS || new Set(nombres).size < nombres.length;
   return (
     <Grupo testID={testID}>
@@ -97,7 +98,7 @@ export function GrupoDeArreglos({
           puertas={arreglos.map((a) => ({
             clave: a.id,
             dibujo: dibujoDeArreglo(a.descripcion),
-            titulo: nombreDeArreglo(a.descripcion),
+            titulo: nombreDeArreglo(a),
             dato: esUrgente(a) ? `Urgente, ${a.unidad.nombre}` : a.unidad.nombre,
             tono: esUrgente(a) ? 'rojo' : 'apoyo',
             accessibilityLabel: etiquetaDeArreglo(a),
@@ -122,7 +123,7 @@ export function FilaDeArreglo({
   return (
     <Fila
       testID="fila-arreglo"
-      titulo={enDosLineas(arreglo.descripcion)}
+      titulo={enDosLineas(tituloDeArreglo(arreglo))}
       accessibilityLabel={etiquetaDeArreglo(arreglo)}
       detalle={[
         quienYDonde(arreglo),
@@ -137,7 +138,7 @@ export function FilaDeArreglo({
 
 const LARGO = 60;
 
-/** El servidor no manda título: lo primero que contaron, sin partir una palabra. */
+/** El título o lo primero que contaron, sin partir una palabra. */
 export function enDosLineas(descripcion: string): string {
   const texto = descripcion.replace(/\s+/g, ' ').trim();
   if (texto.length <= LARGO) return texto;

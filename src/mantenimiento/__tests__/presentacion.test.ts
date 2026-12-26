@@ -47,6 +47,6 @@ describe('nombreDeArreglo', () => {
     ['Quedó flojo un gancho de la ropa', 'Quedó flojo un…'],
     ['Supercalifragilisticoespialidoso', 'Supercalifragilist…'],
   ])('«%s» se llama «%s»', (descripcion, nombre) => {
-    expect(nombreDeArreglo(descripcion)).toBe(nombre);
+    expect(nombreDeArreglo({ descripcion })).toBe(nombre);
   });
 });

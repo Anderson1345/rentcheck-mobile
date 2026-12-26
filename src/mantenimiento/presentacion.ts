@@ -43,13 +43,22 @@ const loQueDice = (descripcion: string) => {
 export const dibujoDeArreglo = (descripcion: string): NombreDibujo =>
   loQueDice(descripcion)?.[0] ?? 'herramientas';
 
+type ConTitulo = { descripcion: string; titulo?: string | null };
+
+/** El título que le puso quien arrienda; si no tiene, lo que contaron. */
+export const tituloDeArreglo = ({ titulo, descripcion }: ConTitulo): string =>
+  titulo?.trim() || descripcion;
+
 const NOMBRE_CORTO = 18;
 
-/** Lo que va debajo de la figura: la palabra que usaron («Citófono») o, si no se reconoce, cómo empieza lo que contaron. */
-export function nombreDeArreglo(descripcion: string): string {
-  const palabra = loQueDice(descripcion)?.[1];
+/**
+ * Lo que va debajo de la figura: su título o la palabra que usaron («Citófono») y, si no se reconoce, cómo empieza lo
+ * que contaron.
+ */
+export function nombreDeArreglo(arreglo: ConTitulo): string {
+  const palabra = arreglo.titulo?.trim() ? null : loQueDice(arreglo.descripcion)?.[1];
   if (palabra) return palabra;
-  const texto = descripcion.replace(/\s+/g, ' ').trim();
+  const texto = tituloDeArreglo(arreglo).replace(/\s+/g, ' ').trim();
   if (texto.length <= NOMBRE_CORTO) return texto;
   const corte = texto.lastIndexOf(' ', NOMBRE_CORTO);
   return `${texto.slice(0, corte > 6 ? corte : NOMBRE_CORTO).replace(/[,.;:]$/, '')}…`;

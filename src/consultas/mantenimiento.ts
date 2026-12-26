@@ -8,6 +8,7 @@ import {
   listarSolicitudes,
   obtenerMiSolicitud,
   obtenerSolicitud,
+  obtenerVistaPreviaDescuento,
   type SolicitudArrendador,
 } from '../api/mantenimiento';
 import type { AccionContrato } from '../contratos/acciones';
@@ -50,6 +51,18 @@ export function useMiSolicitud(id: string) {
     queryFn: () => obtenerMiSolicitud(id),
     staleTime: STALE_TIME_DOCUMENTOS_MS,
     refetchOnMount: 'always',
+  });
+}
+
+/** Cómo se descontaría ese valor del arriendo, mes por mes. Lo calcula el servidor. */
+export function useVistaPreviaDescuento(id: string, valorCentavos: number | null) {
+  return useQuery({
+    queryKey: [...clavesMantenimiento.detalle(id), 'descuento', valorCentavos] as const,
+    queryFn: () => obtenerVistaPreviaDescuento(id, valorCentavos ?? 0),
+    enabled: valorCentavos !== null && valorCentavos > 0,
+    staleTime: 30_000,
+    retry: false,
+    placeholderData: keepPreviousData,
   });
 }
 

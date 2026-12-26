@@ -5,6 +5,7 @@ import { type Href, useRouter } from 'expo-router';
 import type { PanelArrendador } from '../../../api/panel';
 import { useContratosEnMemoria } from '../../../consultas/contratos';
 import { useSolicitudesEnMemoria } from '../../../consultas/mantenimiento';
+import { tituloDeArreglo } from '../../../mantenimiento/presentacion';
 import { usePagos } from '../../../consultas/pagos';
 import type { Tarea } from '../../../inicio/cola';
 import { type EnMemoria, momentoDe, tareasSinLugar } from '../../../inicio/momento';
@@ -40,7 +41,7 @@ function Escena({ panel, cola, porRevisar, ...barra }: Props & PropsBarra & Pick
   const contratos = useContratosEnMemoria();
   const urgentes = useSolicitudesEnMemoria()
     ?.filter((s) => s.urgencia === 'ALTO' && s.estado !== 'RESUELTO')
-    .map((s) => `${s.descripcion}, ${s.unidad.nombre}`);
+    .map((s) => `${tituloDeArreglo(s)}, ${s.unidad.nombre}`);
   const { escena, titulo, bajada, boton } = momentoDe(cola.at(0), panel, { porRevisar, contratos, urgentes });
   return (
     <EscenaMomento testID="lo-primero" tema="ambar" escena={escena} titulo={titulo} bajada={bajada} {...barra}>

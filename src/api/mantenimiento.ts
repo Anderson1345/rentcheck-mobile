@@ -3,7 +3,7 @@
 // aquí solo se les da un nombre corto. Rutas del inquilino bajo /inquilino/solicitudes; el alias
 // obsoleto /solicitudes-mantenimiento/mias NO se usa.
 
-import { api, TIMEOUT_SUBIDA_VIDEO_MS } from './cliente';
+import { api, type ArchivoSubida, TIMEOUT_SUBIDA_VIDEO_MS } from './cliente';
 import type { ConServidorViejo } from './compatibilidad';
 import type { components } from './tipos.gen';
 import { TAMANO_MAXIMO_ADJUNTO_BYTES, type AdjuntoElegido } from '../utilidades/adjuntoSolicitud';
@@ -41,6 +41,25 @@ export type SolicitudArrendador = ConServidorViejo<
   CamposNuevosDelArreglo | 'costo_centavos' | 'lo_arreglo_nombre' | 'lo_arreglo_telefono'
 >;
 
+export type SeguimientoArreglo = components['schemas']['SeguimientoArregloDto'];
+export type TipoSeguimiento = components['schemas']['TipoSeguimientoArreglo'];
+export type CobroArreglo = components['schemas']['CobroArregloDto'];
+export type FranjaVisita = components['schemas']['FranjaVisita'];
+export type RespuestaDeLaParte = components['schemas']['RespuestaDeLaParte'];
+export type VistaPreviaDescuento = components['schemas']['VistaPreviaDescuentoDto'];
+export type CuerpoAnotarArreglo = components['schemas']['AnotarArregloDto'];
+export type CuerpoCambiarArreglo = components['schemas']['CambiarArregloDto'];
+
+/** Lo que solo trae el detalle. Con un servidor anterior no viene: la pantalla se queda en lo de siempre. */
+interface DelDetalle {
+  /** Del más viejo al más nuevo. */
+  seguimientos?: SeguimientoArreglo[];
+  cobros?: CobroArreglo[];
+  base_legal?: string[];
+}
+export type DetalleArrendador = SolicitudArrendador & DelDetalle;
+export type DetalleInquilino = SolicitudInquilino & DelDetalle;
+
 /** Las solicitudes del contrato indicado, de la más reciente a la más antigua (orden del servidor). */
 export const listarMisSolicitudes = (contratoId: string) =>
   api.get<SolicitudInquilino[]>(
@@ -49,7 +68,7 @@ export const listarMisSolicitudes = (contratoId: string) =>
 
 /** 404 si es de otro inquilino o su unidad no tiene un contrato suyo vinculado. */
 export const obtenerMiSolicitud = (id: string) =>
-  api.get<SolicitudInquilino>(`/inquilino/solicitudes/${encodeURIComponent(id)}`);
+  api.get<DetalleInquilino>(`/inquilino/solicitudes/${encodeURIComponent(id)}`);
 
 export const MENSAJE_ADJUNTO_GRANDE = 'El archivo es demasiado grande (máximo 20 MB).';
 export const MENSAJE_ADJUNTO_ILEGIBLE = 'No pudimos leer el archivo. Elígelo de nuevo.';
@@ -111,10 +130,113 @@ export function listarSolicitudes(filtros: FiltrosSolicitudes = {}) {
 
 /** 404 si la solicitud es de otro arrendador. */
 export const obtenerSolicitud = (id: string) =>
-  api.get<SolicitudArrendador>(`/solicitudes-mantenimiento/${encodeURIComponent(id)}`);
+  api.get<DetalleArrendador>(`/solicitudes-mantenimiento/${encodeURIComponent(id)}`);
 
 /** PENDIENTE → EN_PROCESO o RESUELTO; EN_PROCESO → RESUELTO. Otra cosa: 409 TRANSICION_INVALIDA. */
-export const cambiarEstadoSolicitud = (id: string, estado: 'EN_PROCESO' | 'RESUELTO') =>
+export const cambiarEstadoSolicitud = (
+  id: string,
+  estado: 'EN_PROCESO' | 'RESUELTO',
+  /** Al terminar: cuánto costó y quién lo arregló. Solo lo ve quien arrienda. */
+  datos: Pick<
+    CuerpoCambiarArreglo,
+    'costo_centavos' | 'lo_arreglo_nombre' | 'lo_arreglo_telefono'
+  > = {},
+) =>
   api.patch<SolicitudArrendador>(`/solicitudes-mantenimiento/${encodeURIComponent(id)}/estado`, {
     estado,
+    ...datos,
   });
+
+// ---- Etapa 4: visita, costo, notas y quién paga ----
+
+export type RolArreglo = 'arrendador' | 'inquilino';
+const arreglo = (rol: RolArreglo, id: string) =>
+  `${rol === 'arrendador' ? '/solicitudes-mantenimiento' : '/inquilino/solicitudes'}/${encodeURIComponent(id)}`;
+
+/** Lo que no llega queda como estaba y `null` lo quita. */
+export const cambiarArreglo = (id: string, cuerpo: CuerpoCambiarArreglo) =>
+  api.patch<DetalleArrendador>(arreglo('arrendador', id), cuerpo);
+
+/** Uno propio o que pidieron de palabra. Con `resuelta_el` entra ya terminado. */
+export const anotarArreglo = (contratoId: string, cuerpo: CuerpoAnotarArreglo, clave: string) =>
+  api.post<DetalleArrendador>(`/contratos/${encodeURIComponent(contratoId)}/arreglos`, cuerpo, {
+    encabezados: { 'Idempotency-Key': clave },
+  });
+
+/** Solo se agrega: nada se cambia ni se borra. */
+export const agregarSeguimiento = (
+  rol: RolArreglo,
+  id: string,
+  { tipo, texto, archivo }: { tipo: TipoSeguimiento; texto: string; archivo: ArchivoSubida | null },
+  clave: string,
+) =>
+  api.subirArchivo<DetalleArrendador | DetalleInquilino>(
+    `${arreglo(rol, id)}/seguimientos`,
+    'archivo',
+    archivo,
+    { tipo, ...(texto.trim() ? { texto: texto.trim() } : {}) },
+    { encabezados: { 'Idempotency-Key': clave } },
+  );
+
+/** `SIGUE_DANADO` pide texto o foto y lo vuelve a poner en camino. */
+export const responderArreglo = (
+  id: string,
+  respuesta: components['schemas']['RespuestaArreglo'],
+  texto = '',
+  foto: ArchivoSubida | null = null,
+) =>
+  api.subirArchivo<DetalleInquilino>(`${arreglo('inquilino', id)}/respuesta`, 'foto', foto, {
+    respuesta,
+    ...(texto.trim() ? { texto: texto.trim() } : {}),
+  });
+
+/** Que quien vive ahí pague una parte. No es deuda hasta que acepte. */
+export const proponerCobro = (id: string, valorCentavos: number, motivo: string) =>
+  api.post<DetalleArrendador>(`${arreglo('arrendador', id)}/cobros`, {
+    valor_centavos: valorCentavos,
+    motivo: motivo.trim(),
+  });
+
+/** Quien vive ahí lo pagó y pide que se lo descuenten del arriendo. */
+export const pedirDescuento = (
+  id: string,
+  valorCentavos: number,
+  motivo: string,
+  factura: ArchivoSubida,
+) =>
+  api.subirArchivo<DetalleInquilino>(`${arreglo('inquilino', id)}/cobros`, 'factura', factura, {
+    valor_centavos: String(valorCentavos),
+    ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
+  });
+
+/** Cómo se descontaría, mes por mes. No guarda nada. */
+export const obtenerVistaPreviaDescuento = (id: string, valorCentavos: number) =>
+  api.get<VistaPreviaDescuento>(
+    `${arreglo('inquilino', id)}/cobros/vista-previa?valor_centavos=${valorCentavos}`,
+  );
+
+const cobro = (rol: RolArreglo, id: string, cobroId: string) =>
+  `${arreglo(rol, id)}/cobros/${encodeURIComponent(cobroId)}`;
+type Detalle = DetalleArrendador | DetalleInquilino;
+
+/** Solo la otra parte: 409 RESPONDE_LA_OTRA_PARTE. */
+export const responderCobro = (
+  rol: RolArreglo,
+  id: string,
+  cobroId: string,
+  respuesta: RespuestaDeLaParte,
+) => api.post<Detalle>(`${cobro(rol, id, cobroId)}/respuesta`, { respuesta });
+
+export const retirarCobro = (rol: RolArreglo, id: string, cobroId: string) =>
+  api.post<Detalle>(`${cobro(rol, id, cobroId)}/retirar`);
+
+/** Que ya no se descuente lo que falta. Lo pide cualquiera y responde el otro. */
+export const pedirQuitarDescuento = (rol: RolArreglo, id: string, cobroId: string) =>
+  api.post<Detalle>(`${cobro(rol, id, cobroId)}/quitar-descuento`);
+
+export const responderQuitarDescuento = (
+  rol: RolArreglo,
+  id: string,
+  cobroId: string,
+  respuesta: RespuestaDeLaParte,
+) => api.post<Detalle>(`${cobro(rol, id, cobroId)}/quitar-descuento/respuesta`, { respuesta });
