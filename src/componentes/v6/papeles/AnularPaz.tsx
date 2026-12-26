@@ -253,7 +253,15 @@ export function ResponderAnulacion({ arriendo, documentoId }: Props) {
   const volver = useVolver(rutaArriendo(arriendo, 'paz-y-salvo'));
   return (
     <Carga consulta={consulta} documentoId={documentoId} onVolver={volver}>
-      {(documento) => <Responder arriendo={arriendo} documento={documento} onVolver={volver} />}
+      {(documento) => (
+        <Responder
+          arriendo={arriendo}
+          documento={documento}
+          onVolver={volver}
+          buscando={consulta.isFetching}
+          mirarOtraVez={() => void consulta.refetch()}
+        />
+      )}
     </Carga>
   );
 }
@@ -262,10 +270,15 @@ function Responder({
   arriendo,
   documento,
   onVolver,
+  buscando,
+  mirarOtraVez,
 }: {
   arriendo: Arriendo;
   documento: PazYSalvoVista;
   onVolver: () => void;
+  /** Se está pidiendo otra vez: lo que se tiene puede ser viejo. */
+  buscando: boolean;
+  mirarOtraVez: () => void;
 }) {
   const { contratoId, otra } = arriendo;
   const envio = useEnvio('inquilino');
@@ -284,11 +297,25 @@ function Responder({
       <Pantalla
         cabecera={<CabeceraTitulo titulo={TITULO} bajada={cual(documento)} onVolver={onVolver} />}
       >
-        <Cuerpo>
-          {documento.anulado
-            ? 'Este paz y salvo ya está anulado.'
-            : 'Ya no hay nada por responder. El paz y salvo sigue vigente.'}
-        </Cuerpo>
+        {buscando ? (
+          <Esqueleto filas={2} />
+        ) : (
+          <>
+            <Cuerpo>
+              {documento.anulado
+                ? 'Este paz y salvo ya está anulado.'
+                : 'Ya no hay nada por responder. El paz y salvo sigue vigente.'}
+            </Cuerpo>
+            {documento.anulado ? null : (
+              <Enlace
+                alInicio
+                testID="mirar-otra-vez"
+                titulo="Mirar otra vez"
+                onPress={mirarOtraVez}
+              />
+            )}
+          </>
+        )}
       </Pantalla>
     );
   }

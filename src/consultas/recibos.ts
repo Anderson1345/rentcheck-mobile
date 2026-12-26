@@ -85,6 +85,8 @@ export function usePazYSalvoInquilino(contratoId: string) {
     queryKey: clavesRecibos.pazYSalvoInquilino(contratoId),
     queryFn: async () => (await listarPazYSalvoInquilino(contratoId)).map(sinUrlPazYSalvo),
     staleTime: STALE_TIME_CONTRATOS_MS,
+    // Pueden acabar de pedir que se anule: lo guardado no lo sabe.
+    refetchOnMount: 'always',
   });
 }
 

@@ -32,6 +32,7 @@ import { useArchivoFirmado } from '../ArchivoFirmado';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
+import { PieDecision } from '../contratos/PieDecision';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { EstadoVacio } from '../EstadoVacio';
 import { Esqueleto } from '../Esqueleto';
@@ -232,6 +233,7 @@ export function VerCarta({ arriendo, soporteId }: { arriendo: Arriendo; soporteI
   const soporte = consulta.data?.soportes.find((s) => s.id === soporteId);
   const envio = useEnvio(rol);
   const [retirando, setRetirando] = useState(false);
+  const [entiendo, setEntiendo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | undefined>();
   const { abrir, trabajando, vista } = useArchivoFirmado({
@@ -334,17 +336,18 @@ export function VerCarta({ arriendo, soporteId }: { arriendo: Arriendo; soporteI
               setError(undefined);
             }}
             error={error}
-            ayuda={`${otra} lo va a leer. El papel no se borra: deja de contar.`}
+            ayuda={`${otra} lo va a leer y ya no podrá abrirlo. No se puede deshacer.`}
             multiline
             maxLength={MAXIMO_MOTIVO}
           />
           {envio.error ? <Aviso mensaje={envio.error} /> : null}
-          <Boton
-            testID="confirmar-retiro"
+          <PieDecision
+            marcada={entiendo}
+            onMarcar={setEntiendo}
             titulo="Retirarlo"
-            cargando={envio.enviando}
-            tituloCargando="Retirando…"
-            onPress={retirar}
+            variante="rojo"
+            enviando={envio.enviando}
+            onConfirmar={retirar}
           />
         </Grupo>
       </HojaInferior>

@@ -8,7 +8,7 @@ import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoEmergencia } from '@/componentes/v6/AvisoEmergencia';
 import { DanosPropios } from '@/componentes/v6/propio/DanosPropios';
 import { PestanaPropia } from '@/componentes/v6/propio/Pestana';
-import { faltaSuRespuesta } from '@/mantenimiento/detalle';
+import { comoEmpezo, faltaSuRespuesta } from '@/mantenimiento/detalle';
 import { tituloDeArreglo } from '@/mantenimiento/presentacion';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -174,7 +174,9 @@ function FilaPedido({
 }) {
   const urgente = s.estado !== 'RESUELTO' && s.urgencia === 'ALTO' ? 'urgente ' : '';
   const conVideo = s.adjunto_tipo === 'VIDEO' ? ', con video' : '';
-  const detalle = `${ESTADO[s.estado]}\nLo pediste ${urgente}el ${diaYMes(s.creado_en)}${conVideo}`;
+  const { pedido, cuando } = comoEmpezo(s);
+  const como = pedido ? `Lo pediste ${urgente}` : 'Lo anotaron ';
+  const detalle = `${ESTADO[s.estado]}\n${como}el ${diaYMes(cuando)}${conVideo}`;
   return (
     <Fila
       testID="fila-arreglo"

@@ -52,6 +52,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B8 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/invitacion` y `/invitaciones`.
 - B9 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). No hay rutas nuevas. Inventario en `EA2-inventario.md`.
 - 2026-12-26 09:51 UTC · Retomo: sigue B10 (segunda vuelta).
+- B10, revisión: dos lecturas independientes y la mía. Lo encontrado y corregido va en `EA2.md`. Suite: 220 suites, 4864 pruebas; tsc y lint en 0. Falta mirarla en el navegador, textos y casos difíciles.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -119,6 +120,9 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - `ea2Cola.test.tsx`: la persona con cuotas vencidas está en mora en ese ejemplo; si no lo está, la fila lleva al acuerdo (B10).
 - `ea2Acuerdos.test.tsx`: la franja «Acuerdo de pago» lleva el id del vigente (B10).
 - `ea2MiArriendo.test.tsx`: «Dejar de llevarlo» ahora lleva casilla y botón rojo, porque no se deshace (B10).
+- `inventarioContrato.test.tsx`: las fotos de entrega ahora se reducen antes de subir; la prueba lo comprueba (B10).
+- `ea2Papeles.test.tsx`: retirar un papel lleva casilla y botón rojo (B10).
+- `pagosInquilino`, `portalInquilino` y `navegacionArrendador`: el servidor de mentira responde la lista de «Mi arriendo», porque sin ella la pestaña ahora dice que no pudo cargar (B10).
 
 ## Dudas para Jesús
 - `POST /pagos` (quien vive ahí) no documenta `concepto`, `cobro_arreglo_id` ni `cuota_id` en el OpenAPI, aunque el reporte del servidor dice que van así. La app los manda igual que en `POST /contratos/{id}/pagos`. Conviene probarlo con el servidor real.

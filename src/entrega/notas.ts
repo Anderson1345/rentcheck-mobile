@@ -1,6 +1,6 @@
 // Las notas que quien vive ahí va escribiendo antes de aceptar una entrega. Se guardan solas, cifradas en
-// expo-secure-store, para que salir, girar el teléfono o abrir la cámara no las borre. De una sola persona y una sola
-// entrega. Van por foto: si llega una versión nueva, siguen las de las fotos que siguen. Nada va a logs.
+// expo-secure-store, para que salir, girar el teléfono o abrir la cámara no las borre. Cada entrega lleva las suyas,
+// con la persona que las escribió. Van por foto: si llega una versión nueva, siguen las de las fotos que siguen. Nada va a logs.
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -20,14 +20,17 @@ export interface NotaEnBorrador {
 }
 export type NotasEnBorrador = Readonly<Record<string, NotaEnBorrador>>;
 
+type Todas = Readonly<Record<string, NotasEnBorrador>>;
 const esquema = z.object({
-  version: z.literal(1),
-  de: z.string().min(1),
-  notas: z.record(z.string(), z.object({ texto: z.string(), fotoPropiaId: z.string().nullable() })),
+  version: z.literal(2),
+  todas: z.record(
+    z.string(),
+    z.record(z.string(), z.object({ texto: z.string(), fotoPropiaId: z.string().nullable() })),
+  ),
 });
 
-// Lo último escrito, por si el teléfono no deja guardar.
-let enMemoria: { de: string; notas: NotasEnBorrador } | null = null;
+// Lo último escrito, por si el teléfono no deja guardar. `null`: todavía no se ha leído.
+let enMemoria: Todas | null = null;
 // Las escrituras van en fila: la última que se pide es la que queda.
 let cola: Promise<unknown> = Promise.resolve();
 const enFila = (trabajo: () => Promise<unknown>) => {
@@ -35,29 +38,46 @@ const enFila = (trabajo: () => Promise<unknown>) => {
   return cola;
 };
 
-export async function leerNotas(de: string): Promise<NotasEnBorrador> {
-  if (enMemoria?.de === de) return enMemoria.notas;
+async function leerTodas(): Promise<Todas> {
+  if (enMemoria) return enMemoria;
+  let leidas: Todas = {};
   try {
     const contenido = await SecureStore.getItemAsync(CLAVE_NOTAS_ENTREGA);
     const leido = esquema.safeParse(contenido ? JSON.parse(contenido) : null);
-    return leido.success && leido.data.de === de ? leido.data.notas : {};
+    if (leido.success) leidas = leido.data.todas;
   } catch {
-    return {};
+    // Sin lo guardado se empieza de cero.
   }
+  // Mientras se leía pudo escribirse algo: eso manda.
+  enMemoria ??= leidas;
+  return enMemoria;
 }
 
-export function guardarNotas(de: string, notas: NotasEnBorrador): Promise<unknown> {
-  enMemoria = { de, notas };
+export const leerNotas = async (de: string): Promise<NotasEnBorrador> =>
+  (await leerTodas())[de] ?? {};
+
+const guardarTodas = (todas: Todas) => {
+  enMemoria = todas;
   return enFila(() =>
-    SecureStore.setItemAsync(CLAVE_NOTAS_ENTREGA, JSON.stringify({ version: 1, de, notas })),
+    Object.keys(todas).length === 0
+      ? SecureStore.deleteItemAsync(CLAVE_NOTAS_ENTREGA)
+      : SecureStore.setItemAsync(CLAVE_NOTAS_ENTREGA, JSON.stringify({ version: 2, todas })),
   );
+};
+
+export async function guardarNotas(de: string, notas: NotasEnBorrador): Promise<unknown> {
+  return guardarTodas({ ...(await leerTodas()), [de]: notas });
 }
 
-/** Al aceptar y al cerrar la sesión. */
-export function borrarNotas(): Promise<unknown> {
-  enMemoria = null;
-  return enFila(() => SecureStore.deleteItemAsync(CLAVE_NOTAS_ENTREGA));
+/** Al aceptar, las de esa entrega; al cerrar la sesión, todas. */
+export async function borrarNotas(de?: string): Promise<unknown> {
+  if (de === undefined) return guardarTodas({});
+  const { [de]: _suyas, ...resto } = await leerTodas();
+  return guardarTodas(resto);
 }
+
+export const deQuienSonLasNotas = (usuarioId: string, contratoId: string, momento: Momento) =>
+  `${usuarioId}|${contratoId}|${momento}`;
 
 const VACIA: NotaEnBorrador = { texto: '', fotoPropiaId: null };
 export const conAlgo = (n: NotaEnBorrador | undefined): n is NotaEnBorrador =>
@@ -65,7 +85,7 @@ export const conAlgo = (n: NotaEnBorrador | undefined): n is NotaEnBorrador =>
 
 /** `notas` es `null` mientras se leen. */
 export function useNotas(usuarioId: string, contratoId: string, momento: Momento) {
-  const de = `${usuarioId}|${contratoId}|${momento}`;
+  const de = deQuienSonLasNotas(usuarioId, contratoId, momento);
   const [notas, setNotas] = useState<NotasEnBorrador | null>(null);
   const actual = useRef<NotasEnBorrador>({});
   useEffect(() => {

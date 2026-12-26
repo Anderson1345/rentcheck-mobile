@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { type ActaEntrega, enviarActa, guardarActa, type ResumenActa } from '@/api/entrega';
+import { pudoLlegar } from '@/api/cliente';
+import { enviarActa, guardarActa, listarActas, type ResumenActa } from '@/api/entrega';
 import type { Momento } from '@/api/inventario';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -86,7 +87,10 @@ function Armar({
   const [luz, setLuz] = useState(previa?.lectura_luz ?? '');
   const [gas, setGas] = useState(previa?.lectura_gas ?? '');
   const [observacion, setObservacion] = useState(previa?.observacion ?? '');
-  const [lista, setLista] = useState<ActaEntrega | null>(null);
+  const [lista, setLista] = useState<{ id: string } | null>(null);
+  /** La última enviada al abrir: si después de un envío sin respuesta hay otra, es esa. */
+  const [antes] = useState(enviada?.id ?? null);
+  const sinRespuesta = useRef(false);
   const cuantas = fotos.data?.length;
 
   if (lista) {
@@ -130,14 +134,24 @@ function Armar({
         detalle: 'Después no se puede cambiar, pero sí enviar otra',
         tituloCargando: 'Enviando…',
         deshabilitada: cuantas === 0,
-        // Guardar los mismos datos dos veces no cambia nada: repetir es seguro.
         onPress: () =>
-          void envio.enviar(
+          void envio.enviar<{ id: string }>(
             async () => {
+              // Guardar después de haberla enviado empezaría otra versión: primero se mira si ya llegó.
+              if (sinRespuesta.current) {
+                const ya = ultimaEnviada(await listarActas('arrendador', contratoId), momento);
+                if (ya && ya.id !== antes) return ya;
+              }
               await guardar();
               return enviarActa(contratoId, momento);
             },
-            { alExito: setLista },
+            {
+              alExito: setLista,
+              atender: (falla) => {
+                sinRespuesta.current ||= pudoLlegar(falla);
+                return false;
+              },
+            },
           ),
       }}
       enviando={envio.enviando}
@@ -166,7 +180,9 @@ function Armar({
         }
         tono={cuantas === 0 ? 'rojo' : 'apoyo'}
         detalle={cuantas === 0 ? 'Sin fotos no se puede enviar' : 'Mirarlas o agregar más'}
-        onPress={() => router.push(rutaArriendo(arriendo, 'inventario', { momento }))}
+        onPress={() =>
+          router.push(rutaArriendo(arriendo, 'inventario', { momento, desde: 'entrega' }))
+        }
       />
       <Contador
         testID="juegos-de-llaves"

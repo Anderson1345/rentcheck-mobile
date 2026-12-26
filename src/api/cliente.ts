@@ -774,15 +774,25 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     if (senal?.aborted) throw new ErrorCancelado();
     const headers: Record<string, string> = { Accept: acepta };
     if (token) headers.Authorization = `Bearer ${token}`;
+    // Si se puede cancelar, también se corta al agotarse el tiempo: nada sigue bajando ni queda en el teléfono.
+    const control = senal ? new AbortController() : undefined;
+    const cortar = () => control?.abort();
+    senal?.addEventListener('abort', cortar);
     let temporizador: ReturnType<typeof setTimeout> | undefined;
     const vencimiento = new Promise<never>((_resolver, rechazar) => {
-      temporizador = setTimeout(() => rechazar(new ErrorTimeout()), tiempo);
+      temporizador = setTimeout(() => {
+        rechazar(new ErrorTimeout());
+        cortar();
+      }, tiempo);
     });
     let bajado: { status: number; uri: string };
     try {
       bajado = await Promise.race([
         oCancelar(
-          descargarImpl(`${urlBase()}${ruta}`, destino, { headers, ...(senal ? { senal } : {}) }),
+          descargarImpl(`${urlBase()}${ruta}`, destino, {
+            headers,
+            ...(control ? { senal: control.signal } : {}),
+          }),
           senal,
         ),
         vencimiento,
@@ -792,6 +802,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       throw new ErrorSinConexion(causa);
     } finally {
       clearTimeout(temporizador);
+      senal?.removeEventListener('abort', cortar);
     }
     if (bajado.status >= 200 && bajado.status < 300) {
       conexion.respondio();

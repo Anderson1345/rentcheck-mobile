@@ -1,5 +1,6 @@
 import type { SolicitudArrendador } from '../../../api/mantenimiento';
 import { textoHace } from '../../../inquilino/miPanel';
+import { comoEmpezo } from '../../../mantenimiento/detalle';
 import { dibujoDeArreglo, nombreDeArreglo, tituloDeArreglo } from '../../../mantenimiento/presentacion';
 import { primerNombre } from '../../../pagos/presentacion';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -45,7 +46,7 @@ const esUrgente = ({ estado, urgencia }: SolicitudArrendador) => estado !== 'RES
 
 const cuandoFue = (arreglo: SolicitudArrendador) =>
   arreglo.estado === 'RESUELTO'
-    ? `Lo reportó el ${formatearFechaLarga(arreglo.creado_en)}`
+    ? `${comoEmpezo(arreglo).pedido ? 'Lo reportó' : 'Lo anotaste'} el ${formatearFechaLarga(comoEmpezo(arreglo).cuando)}`
     : `${esUrgente(arreglo) ? 'Urgente, ' : ''}${textoHace(arreglo.creado_en)}`;
 
 /** Lo que oye quien usa el lector de pantalla: todo lo que contaron, de quién es y desde cuándo. */

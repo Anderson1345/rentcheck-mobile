@@ -12,6 +12,7 @@ import {
   textoDias,
   textoReabierto,
   textoVisita,
+  faltaSuRespuesta,
 } from '../../../mantenimiento/detalle';
 import { dibujoDeArreglo, tituloDeArreglo } from '../../../mantenimiento/presentacion';
 import {
@@ -185,7 +186,7 @@ export function DetalleArreglo({ arreglo, refrescar, onVolver }: Props) {
           {arreglo.estado === 'RESUELTO' ? (
             <Seccion color={v6.colores.verde}>{TEXTO_YA_RESUELTA}</Seccion>
           ) : null}
-          {completo && arreglo.estado === 'RESUELTO' && !arreglo.respuesta_inquilino ? (
+          {completo && faltaSuRespuesta(arreglo) ? (
             <Apoyo>{`${conMayuscula(otra)} todavía no ha dicho si quedó bien.`}</Apoyo>
           ) : null}
           {enContenido}

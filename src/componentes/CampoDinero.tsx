@@ -19,6 +19,10 @@ interface Props {
   grande?: boolean;
 }
 
+/** Lo más que el servidor guarda en un valor (un entero de 32 bits en centavos). */
+const MAXIMO_CENTAVOS = 2_147_483_647;
+const MUCHO = `Aquí se puede guardar hasta ${centavosAPesosTexto(Math.floor(MAXIMO_CENTAVOS / 100) * 100)}.`;
+
 /** Centavos → texto del campo sin el "$" ("1.850.000"). */
 function aTextoCampo(centavos: number | null): string {
   if (centavos === null) return '';
@@ -29,7 +33,16 @@ function aTextoCampo(centavos: number | null): string {
  * Campo de dinero: la caja de CampoTexto con «$» delante y cifras del mismo ancho. Solo admite pesos enteros; el
  * texto se convierte a centavos con utilidades/dinero.ts.
  */
-export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error, grande = false }: Props) {
+export function CampoDinero({
+  etiqueta,
+  valorCentavos,
+  onCambio,
+  ayuda,
+  error: errorPropio,
+  grande = false,
+}: Props) {
+  const mucho = valorCentavos !== null && valorCentavos > MAXIMO_CENTAVOS;
+  const error = errorPropio ?? (mucho ? MUCHO : undefined);
   const [enfocado, setEnfocado] = useState(false);
   const texto = aTextoCampo(valorCentavos);
   const { escribir } = useEsLaPregunta(etiqueta);

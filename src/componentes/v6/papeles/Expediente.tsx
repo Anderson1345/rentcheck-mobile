@@ -2,8 +2,8 @@
 // cuántos se pueden pedir todavía lo dice el servidor. Puede tardar: se avisa y se puede cancelar.
 import { useEffect, useRef, useState } from 'react';
 
-import { ErrorCancelado, TIMEOUT_EXPEDIENTE_MS } from '../../../api/cliente';
-import { mensajeDeErrorEnvio } from '../../../api/errores';
+import { ErrorCancelado, pudoLlegar, TIMEOUT_EXPEDIENTE_MS } from '../../../api/cliente';
+import { mensajeDeErrorDescarga } from '../../../api/errores';
 import {
   type FiltroExpediente,
   rutaExpediente,
@@ -140,7 +140,9 @@ export function Expediente({ arriendo }: { arriendo: Arriendo }) {
         setMensaje(
           falla instanceof ErrorDescarga
             ? 'No pudimos abrir el archivo. Inténtalo de nuevo.'
-            : mensajeDeErrorEnvio(falla),
+            : pudoLlegar(falla)
+              ? 'No alcanzó a bajar. Puede contar como uno de los de esta hora.'
+              : mensajeDeErrorDescarga(falla),
         );
       }
     } finally {

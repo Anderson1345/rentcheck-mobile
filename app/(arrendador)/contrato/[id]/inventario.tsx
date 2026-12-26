@@ -32,12 +32,15 @@ import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useFotosInventario } from '@/consultas/inventario';
 import { validarZona, type ZonaChip } from '@/contratos/zonas';
 import { primerNombre } from '@/pagos/presentacion';
+import { prepararFoto } from '@/utilidades/comprobante';
 
 type EstadoFoto = 'pendiente' | 'subiendo' | 'subida' | 'error' | 'incierta';
 
 interface FotoLocal {
   clave: number;
   foto: ArchivoFoto;
+  /** Ya reducida: al reintentar va la misma. */
+  lista?: ArchivoFoto;
   zona: string;
   /** El momento que estaba elegido al agregarla: así se sube, aunque luego se mire el otro. */
   momento: Momento;
@@ -68,7 +71,11 @@ const MENSAJE_INCIERTA = 'Puede haberse subido; revisa la lista antes de reinten
 export default function InventarioContrato() {
   const router = useRouter();
   const cliente = useQueryClient();
-  const { id, momento: parametro } = useLocalSearchParams<{ id: string; momento?: string }>();
+  const {
+    id,
+    momento: parametro,
+    desde,
+  } = useLocalSearchParams<{ id: string; momento?: string; desde?: string }>();
   const [momento, setMomento] = useState<Momento>(
     parametro === 'DEVOLUCION' ? 'DEVOLUCION' : 'ENTREGA',
   );
@@ -121,7 +128,13 @@ export default function InventarioContrato() {
     enVuelo.current.add(item.clave);
     actualizar(item.clave, { estado: 'subiendo', error: undefined });
     try {
-      await subirFotoInventario(id, item.foto, item.momento, item.zona);
+      const lista: ArchivoFoto = item.lista ?? {
+        ...item.foto,
+        uri: (await prepararFoto(item.foto)).uri,
+        type: 'image/jpeg',
+      };
+      actualizar(item.clave, { lista });
+      await subirFotoInventario(id, lista, item.momento, item.zona);
       actualizar(item.clave, { estado: 'subida' });
     } catch (falla) {
       if (pudoLlegar(falla)) {
@@ -215,7 +228,12 @@ export default function InventarioContrato() {
             <Boton
               testID="revisar-y-enviar"
               titulo="Revisar y enviar"
-              onPress={() => router.push(rutaArriendo(arriendo, 'entrega', { momento }))}
+              onPress={() =>
+                // Si se vino de armar esa misma entrega, está debajo con lo que se había escrito.
+                desde === 'entrega' && momento === parametro
+                  ? router.back()
+                  : router.push(rutaArriendo(arriendo, 'entrega', { momento }))
+              }
             />
             <Enlace titulo="Terminar" onPress={terminar} />
           </>

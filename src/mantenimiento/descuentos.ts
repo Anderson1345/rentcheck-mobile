@@ -4,6 +4,7 @@ import type { EstadoCuenta } from '../api/contratos';
 import type { RolArreglo } from '../api/mantenimiento';
 import type { RenglonDeMes } from '../componentes/v6/CuentaPorMeses';
 import { conMayuscula, mesDelPeriodo } from '../pagos/presentacion';
+import { aPagarDe, estaEnMora } from '../pagos/cuenta';
 import { diaDePeriodo } from '../pagos/reglas';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
@@ -18,6 +19,46 @@ export interface CuentaDeDescuentos {
   conArriendoDeHoy: boolean;
 }
 
+/** El del mes más nuevo que trae la cuenta: no se supone en qué orden viene. */
+const canonMasNuevo = (periodos: EstadoCuenta['periodos']): number | null =>
+  periodos.length === 0
+    ? null
+    : periodos.reduce((a, b) => (b.periodo > a.periodo ? b : a)).canonVigenteCentavos;
+
+/**
+ * Lo que se dejaría de descontar si se acepta quitarlo, y cuánto se pagaría. Lo de un mes pagado o vencido se queda
+ * (así lo dice el servidor), y no sale.
+ */
+export function cuentaSinDescuentos(
+  descuentos: readonly Descuento[],
+  cuenta: Pick<EstadoCuenta, 'periodos'> | undefined,
+  rol: RolArreglo,
+): CuentaDeDescuentos {
+  const periodos = cuenta?.periodos ?? [];
+  const canonDeHoy = canonMasNuevo(periodos);
+  const anios = new Set(descuentos.map((d) => d.periodo.slice(0, 4)));
+  let conArriendoDeHoy = false;
+  const renglones = descuentos.flatMap((d): RenglonDeMes[] => {
+    const dia = diaDePeriodo(d.periodo);
+    const mes = periodos.find((p) => diaDePeriodo(p.periodo) === dia);
+    if (mes && (mes.estado === 'PAGADO' || mes.estado === 'VENCIDO' || estaEnMora(mes))) return [];
+    if (!mes && canonDeHoy !== null) conArriendoDeHoy = true;
+    const toca = mes ? aPagarDe(mes) + d.valor_centavos : canonDeHoy;
+    const nombre = conMayuscula(mesDelPeriodo(d.periodo));
+    return [
+      {
+        clave: dia,
+        mes: anios.size > 1 ? `${nombre} de ${dia.slice(0, 4)}` : nombre,
+        valor: centavosAPesosTexto(d.valor_centavos),
+        ...(toca === null
+          ? {}
+          : { cambio: `${rol === 'arrendador' ? 'Recibirías' : 'Pagarías'} ${centavosAPesosTexto(toca)}` }),
+      },
+    ];
+  });
+  return { renglones, conArriendoDeHoy };
+}
+
 /**
  * `aceptado`: la cuenta ya trae ese descuento restado en `aPagarCentavos`. Si es una propuesta, se resta aquí para
  * mostrar cómo quedaría.
@@ -28,7 +69,7 @@ export function cuentaDeDescuentos(
   { rol, aceptado }: { rol: RolArreglo; aceptado: boolean },
 ): CuentaDeDescuentos {
   const periodos = cuenta?.periodos ?? [];
-  const canonDeHoy = periodos.at(-1)?.canonVigenteCentavos ?? null;
+  const canonDeHoy = canonMasNuevo(periodos);
   const anios = new Set(descuentos.map((d) => d.periodo.slice(0, 4)));
   let conArriendoDeHoy = false;
   const renglones = descuentos.map((d): RenglonDeMes => {

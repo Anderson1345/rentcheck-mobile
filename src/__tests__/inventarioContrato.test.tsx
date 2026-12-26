@@ -40,6 +40,15 @@ jest.mock('../api/cliente', () => ({
     subirArchivo: (...a: unknown[]) => mockSubir(...a),
   },
 }));
+// La reducción se prueba en comprobante.test; aquí la foto sale igual, para seguirla hasta el servidor.
+const mockReducir = jest.fn();
+jest.mock('../utilidades/comprobante', () => ({
+  ...jest.requireActual('../utilidades/comprobante'),
+  prepararFoto: async (foto: { uri: string }) => {
+    mockReducir(foto.uri);
+    return { ...foto };
+  },
+}));
 jest.mock('../utilidades/foto', () => ({
   ...jest.requireActual('../utilidades/foto'),
   elegirFoto: (...a: unknown[]) => mockElegir(...a),
@@ -314,6 +323,8 @@ describe('Inventario: subida', () => {
       zona: 'Sala',
     });
     expect(mockGet.mock.calls.length).toBeGreaterThan(antes);
+    // Toda foto que se sube va reducida (B9).
+    expect(mockReducir).toHaveBeenCalledWith('file:///cache/foto1.jpg');
   });
 
   it('doble toque en "Subir fotos": una sola llamada por foto y el botón se bloquea', async () => {

@@ -700,6 +700,10 @@ export const MENSAJE_ENVIO_INCIERTO =
  * Los envíos de EA1 (useEnvio). `repetible`: volver a mandarlo no crea otra cosa (lleva clave o el
  * servidor solo lo acepta una vez).
  */
+/** Bajar un archivo no guarda nada: sin respuesta, solo se repite. */
+export const mensajeDeErrorDescarga = (error: unknown): string =>
+  pudoLlegar(error) ? 'No alcanzó a bajar. Inténtalo de nuevo.' : mensajeDeErrorEnvio(error);
+
 export function mensajeDeErrorEnvio(error: unknown, repetible = true): string {
   if (error instanceof ErrorArchivo) {
     return error.motivo === 'grande' ? MENSAJE_ARCHIVO_GRANDE : MENSAJE_ARCHIVO_ILEGIBLE;

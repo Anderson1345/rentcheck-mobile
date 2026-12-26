@@ -24,10 +24,10 @@ import { VerMas } from '@/componentes/v6/VerMas';
 import { useEnvio } from '@/consultas/useEnvio';
 import { cobroVigente } from '@/mantenimiento/detalle';
 import {
+  avanceInicial,
   type ComoQuedo,
   guardarComoQuedo,
   loQueFalta,
-  type PasoDeCierre,
 } from '@/mantenimiento/guardarComoQuedo';
 import { tituloDeArreglo } from '@/mantenimiento/presentacion';
 import { conMayuscula, enumerar } from '@/pagos/presentacion';
@@ -43,6 +43,12 @@ export default function ComoQuedoElArreglo() {
   );
 }
 
+/** Lo que tiene algo o lo que se borró; lo que nunca tuvo nada no se manda. */
+const conCambio = <C extends string, V>(campo: C, valor: V | null, antes: V | null | undefined) =>
+  valor !== null || (antes ?? null) !== null
+    ? ({ [campo]: valor } as Record<C, V | null>)
+    : ({} as Partial<Record<C, V | null>>);
+
 function Formular({ arreglo, otra }: { arreglo: DetalleArrendador; otra: string }) {
   const router = useRouter();
   const envio = useEnvio('arrendador');
@@ -50,7 +56,7 @@ function Formular({ arreglo, otra }: { arreglo: DetalleArrendador; otra: string 
     foto: new BorradorIdempotente(),
     factura: new BorradorIdempotente(),
   }));
-  const [hechos] = useState(() => new Set<PasoDeCierre>());
+  const [avance] = useState(avanceInicial);
   const [foto, setFoto] = useState<Comprobante | null>(null);
   const [factura, setFactura] = useState<Comprobante | null>(null);
   const [costo, setCosto] = useState<number | null>(arreglo.costo_centavos ?? null);
@@ -91,18 +97,22 @@ function Formular({ arreglo, otra }: { arreglo: DetalleArrendador; otra: string 
     const valor = conCobro ? valorDeParte(paga, costo) : null;
     const comoQuedo: ComoQuedo = {
       datos: {
-        ...(costo !== null ? { costo_centavos: costo } : {}),
-        ...(quien.nombre.trim() ? { lo_arreglo_nombre: quien.nombre.trim() } : {}),
-        ...(quien.telefono.trim() ? { lo_arreglo_telefono: quien.telefono.trim() } : {}),
+        ...conCambio('costo_centavos', costo, arreglo.costo_centavos),
+        ...conCambio('lo_arreglo_nombre', quien.nombre.trim() || null, arreglo.lo_arreglo_nombre),
+        ...conCambio(
+          'lo_arreglo_telefono',
+          quien.telefono.trim() || null,
+          arreglo.lo_arreglo_telefono,
+        ),
       },
       foto,
       factura,
       cobro: valor ? { valor, motivo: paga.motivo } : null,
     };
-    void envio.enviar(() => guardarComoQuedo(arreglo.id, comoQuedo, hechos, claves), {
+    void envio.enviar(() => guardarComoQuedo(arreglo.id, comoQuedo, avance, claves), {
       alExito: () => setGuardado(comoQuedo),
       atender: () => {
-        if (hechos.has('TERMINAR')) setFalta(loQueFalta(comoQuedo, hechos));
+        if (avance.hechos.has('TERMINAR')) setFalta(loQueFalta(comoQuedo, avance.hechos));
         return false;
       },
     });

@@ -209,6 +209,18 @@ describe('todo en un PDF', () => {
     expect(nodo(raiz, 'cancelar-expediente', 'onPress')).toBeUndefined();
   });
 
+  it('si se agota el tiempo no habla de «guardado» y avisa que pudo contar', async () => {
+    const { ErrorTimeout } = jest.requireActual('../api/cliente');
+    servidor.cuando('GET /contratos/c1/expediente/pdf', new ErrorTimeout());
+    const raiz = await abrir(suyo('expediente'));
+    await espera();
+    await tocar(raiz, 'crear-expediente');
+    await espera();
+    expect(textos(raiz)).toContain('No alcanzó a bajar');
+    expect(textos(raiz)).toContain('Puede contar como uno de los de esta hora');
+    expect(textos(raiz)).not.toContain('quedó guardado');
+  });
+
   it('sin más por pedir en esta hora, no se puede', async () => {
     servidor.cuando(PREVIAS, { ...PREVIA, quedan_por_pedir: 0 });
     const raiz = await abrir(suyo('expediente'));
@@ -247,10 +259,16 @@ describe('cartas guardadas', () => {
     expect(nodo(raiz, 'retirar-carta', 'onPress')).toBeUndefined();
     raiz = await abrir(mio('carta', { soporteId: 'k1' }));
     await tocar(raiz, 'retirar-carta');
-    await tocar(raiz, 'confirmar-retiro');
+    expect(textos(raiz)).toContain('ya no podrá abrirlo');
+    expect(nodo(raiz, 'boton-decision', 'onPress').props).toMatchObject({
+      deshabilitado: true,
+      variante: 'rojo',
+    });
+    await cambiarSwitch(raiz, 'casilla-entiendo', true);
+    await tocar(raiz, 'boton-decision');
     expect(textos(raiz)).toContain('Cuenta por qué lo retiras.');
     await escribirEn(raiz, 'El motivo', 'Es de otro arriendo');
-    await dosToques(raiz, 'confirmar-retiro');
+    await dosToques(raiz, 'boton-decision');
     expect(cuerpos(RETIRAR)).toEqual([{ motivo: 'Es de otro arriendo' }]);
   });
 
@@ -400,6 +418,21 @@ describe('anular un paz y salvo', () => {
     expect(si.props.deshabilitado).toBe(true);
     await dosToques(raiz, 'no-acepto');
     expect(cuerpos(RESPONDER)).toEqual([{ respuesta: 'NO_ACEPTO' }]);
+  });
+
+  it('si la acaban de pedir, no se dice que no hay nada con lo que estaba guardado', async () => {
+    let soltar: (v: unknown) => void = () => undefined;
+    const LISTA = 'GET /inquilino/contratos/c1/paz-y-salvo';
+    servidor.cuando(LISTA, [doc()]);
+    const raiz = await abrir(mio('anular-paz', { documentoId: 'p1' }));
+    expect(textos(raiz)).toContain('Ya no hay nada por responder');
+    // Se vuelve a pedir al volver a mirarla: mientras llega, no se afirma nada.
+    servidor.cuando(LISTA, () => new Promise((r) => (soltar = r)));
+    await tocar(raiz, 'mirar-otra-vez');
+    expect(textos(raiz)).not.toContain('Ya no hay nada por responder');
+    await act(async () => soltar([doc({ anulacion: PEDIDA })]));
+    await espera();
+    expect(textos(raiz)).toContain('Rodrigo quiere anular tu paz y salvo');
   });
 
   it('desde un error que un paz y salvo impide se llega a pedirlo', () => {

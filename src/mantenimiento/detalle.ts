@@ -41,7 +41,7 @@ export function textoVisita(
 ): string | null {
   if (!dia) return null;
   const fecha = `${conMayuscula(diaDeLaSemana(dia))} ${diaYMes(dia)}`;
-  return franja ? `${fecha}, ${EN_LA[franja]}` : fecha;
+  return franja && EN_LA[franja] ? `${fecha}, ${EN_LA[franja]}` : fecha;
 }
 
 export const textoDias = (dias: number) =>
@@ -84,7 +84,22 @@ export function loQuePropone(cobro: CobroArreglo, rol: RolArreglo, otra: string)
     : `Que te descuente ${valor} del arriendo`;
 }
 
+/** Los dos aceptaron que ya no se descontara lo que faltaba. Los meses que quedan son los que ya pasaron. */
+export const seQuitoLoQueFaltaba = (cobro: CobroArreglo) => cobro.descuentos.some((d) => d.quitado);
+export const TEXTO_SE_QUITO = 'Se quitó lo que faltaba por descontar';
+
 // ---- Lo que ha pasado ----
+
+/** Cuándo se pidió y si fue idea de quien vive ahí. Sin el día en que lo pidió, solo se sabe cuándo se anotó. */
+export function comoEmpezo(
+  a: Pick<DetalleInquilino, 'pedida_por' | 'anotada_por' | 'pedida_el' | 'creado_en'>,
+): { pedido: boolean; cuando: string } {
+  const dePalabra = a.pedida_por === 'INQUILINO' && a.anotada_por === 'ARRENDADOR';
+  return {
+    pedido: a.pedida_por !== 'ARRENDADOR' && !(dePalabra && !a.pedida_el),
+    cuando: a.pedida_el ?? a.creado_en,
+  };
+}
 
 export interface HechoDelArreglo {
   clave: string;
@@ -109,12 +124,12 @@ function deSeguimiento(s: SeguimientoArreglo, rol: RolArreglo, otra: string): He
     NOTA: mio ? 'Escribiste una nota' : `${conMayuscula(otra)} escribió una nota`,
     FOTO: mio ? 'Agregaste una foto' : `${conMayuscula(otra)} agregó una foto`,
     FACTURA: mio ? 'Guardaste la factura' : `${conMayuscula(otra)} guardó la factura`,
-  }[s.tipo];
+  }[s.tipo] ?? (mio ? 'Agregaste algo' : `${conMayuscula(otra)} agregó algo`);
   // Quien vive ahí solo la ve si le proponen pagar: se dice donde se guarda.
   const reservada = s.tipo === 'FACTURA' && mio && rol === 'arrendador';
   return {
     clave: s.id,
-    dibujo: DIBUJO_DE[s.tipo],
+    dibujo: DIBUJO_DE[s.tipo] ?? 'cuaderno',
     cuando: s.creado_en,
     que,
     texto:
@@ -148,7 +163,7 @@ function deCobro(c: CobroArreglo, rol: RolArreglo, otra: string): HechoDelArregl
     ACEPTADO: mio ? `${conMayuscula(otra)} aceptó` : 'Aceptaste',
     NO_ACEPTADO: mio ? `${conMayuscula(otra)} no estuvo de acuerdo` : 'No estuviste de acuerdo',
     RETIRADO: 'Se retiró',
-  }[c.estado];
+  }[c.estado] ?? 'Se cerró';
   return [
     propuesta,
     { clave: `${c.id}-cierre`, dibujo: 'balanza', cuando: c.cerrado_en, que: cierre },
@@ -163,7 +178,7 @@ export function hechosDelArreglo(
 ): HechoDelArreglo[] {
   // De palabra: siempre queda dicho quién lo escribió. Sin el día en que lo pidió, solo se sabe cuándo se anotó.
   const dePalabra = arreglo.pedida_por === 'INQUILINO' && arreglo.anotada_por === 'ARRENDADOR';
-  const soloAnotado = arreglo.pedida_por === 'ARRENDADOR' || (dePalabra && !arreglo.pedida_el);
+  const soloAnotado = !comoEmpezo(arreglo).pedido;
   const quien = rol === 'inquilino' ? null : otra;
   const pidio = soloAnotado
     ? rol === 'inquilino'

@@ -10,6 +10,8 @@ import {
   cobroVigente,
   type DetalleArreglo,
   loQuePropone,
+  seQuitoLoQueFaltaba,
+  TEXTO_SE_QUITO,
 } from '../../../mantenimiento/detalle';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { EsperaRespuesta } from '../EsperaRespuesta';
@@ -80,8 +82,14 @@ export function QuienPaga({
     <Fila
       testID="cobro-aceptado"
       dibujo="monedas"
-      titulo={rol === 'arrendador' ? `Le descuentas ${valor}` : `Te descuentan ${valor}`}
-      detalle="Del arriendo"
+      titulo={
+        seQuitoLoQueFaltaba(cobro)
+          ? TEXTO_SE_QUITO
+          : rol === 'arrendador'
+            ? `Le descuentas ${valor}`
+            : `Te descuentan ${valor}`
+      }
+      detalle={seQuitoLoQueFaltaba(cobro) ? 'Lo de los meses que ya pasaron queda igual' : 'Del arriendo'}
       onPress={ver}
     />
   );

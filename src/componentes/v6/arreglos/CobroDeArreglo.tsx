@@ -16,8 +16,14 @@ import { useEstadoCuenta } from '../../../consultas/contratos';
 import { useEstadoCuentaInquilino } from '../../../consultas/inquilino';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { textoBaseLegal } from '../../../decidir/textos';
-import { cuentaDeDescuentos } from '../../../mantenimiento/descuentos';
-import { cobroPropio, type DetalleArreglo, porDescontar } from '../../../mantenimiento/detalle';
+import { cuentaDeDescuentos, cuentaSinDescuentos } from '../../../mantenimiento/descuentos';
+import {
+  cobroPropio,
+  type DetalleArreglo,
+  porDescontar,
+  seQuitoLoQueFaltaba,
+  TEXTO_SE_QUITO,
+} from '../../../mantenimiento/detalle';
 import { dibujoDeArreglo, tituloDeArreglo } from '../../../mantenimiento/presentacion';
 import { rutaPagarAparte } from '../../../pagos/errorConDestino';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -200,12 +206,17 @@ function Cobro({
         />
       ) : null}
       <Norma ids={arreglo.base_legal} />
-      {descuento ? (
+      {pideQuitarLaOtra ? (
+        <SiSeQuita cobro={cobro} rol={rol} cuenta={cuenta} />
+      ) : descuento ? (
         <Descuentos cobro={cobro} rol={rol} cuenta={cuenta} />
       ) : (
         <Parte cobro={cobro} rol={rol} porResponder={porResponder} />
       )}
-      {cobro.estado === 'ACEPTADO' && descuento && !quitar && porDescontar(cobro).length > 0 ? (
+      {cobro.estado === 'ACEPTADO' && descuento &&
+      !quitar &&
+      !seQuitoLoQueFaltaba(cobro) &&
+      porDescontar(cobro).length > 0 ? (
         <Grupo>
           {envio.error ? <Aviso mensaje={envio.error} /> : null}
           <Boton
@@ -243,7 +254,8 @@ function explicacionDe(cobro: CobroArreglo, rol: RolArreglo): string {
       ? `Faltan ${centavosAPesosTexto(cobro.pendiente_centavos)}`
       : 'Ya se pagó';
   }
-  if (cobro.estado === 'ACEPTADO') return 'Se descuenta del arriendo';
+  if (cobro.estado === 'ACEPTADO')
+    return seQuitoLoQueFaltaba(cobro) ? TEXTO_SE_QUITO : 'Se descuenta del arriendo';
   return rol === 'arrendador'
     ? 'Pide que se lo descuentes del arriendo'
     : 'Pediste que te lo descuente del arriendo';
@@ -317,6 +329,27 @@ function Parte({
   );
 }
 
+/** Antes de aceptar que no se descuente: qué meses cambian y cuánto se pagaría (R28). */
+function SiSeQuita({
+  cobro,
+  rol,
+  cuenta,
+}: {
+  cobro: CobroArreglo;
+  rol: RolArreglo;
+  cuenta: EstadoCuenta | undefined;
+}) {
+  const { renglones, conArriendoDeHoy } = cuentaSinDescuentos(porDescontar(cobro), cuenta, rol);
+  if (renglones.length === 0) return null;
+  return (
+    <Grupo testID="si-se-quita">
+      <Seccion>Si aceptas, ya no se descuenta</Seccion>
+      <CuentaPorMeses renglones={renglones} />
+      {conArriendoDeHoy ? <Apoyo>Con el arriendo de hoy.</Apoyo> : null}
+    </Grupo>
+  );
+}
+
 function Descuentos({
   cobro,
   rol,
@@ -334,7 +367,9 @@ function Descuentos({
     <Grupo>
       <Seccion>
         {aceptado
-          ? 'Lo que se descuenta'
+          ? seQuitoLoQueFaltaba(cobro)
+            ? 'Lo que sí se descontó'
+            : 'Lo que se descuenta'
           : rol === 'arrendador'
             ? 'Si aceptas, cada mes'
             : 'Si acepta, cada mes'}

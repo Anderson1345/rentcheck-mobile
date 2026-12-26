@@ -29,7 +29,9 @@ import { useMiSolicitud } from '@/consultas/mantenimiento';
 import { useEnvio } from '@/consultas/useEnvio';
 import {
   cobroVigente,
+  comoEmpezo,
   conSeguimiento,
+  faltaSuRespuesta,
   MAXIMO_SEGUIMIENTOS,
   textoDias,
   textoReabierto,
@@ -42,7 +44,15 @@ import { conMayuscula } from '@/pagos/presentacion';
 function pasosDe(s: SolicitudInquilino): PasoV6[] {
   const visita = textoVisita(s.visita_en, s.visita_franja);
   return [
-    { dibujo: 'sobre', cuando: `El ${diaYMes(s.creado_en)}`, que: 'Lo enviaste' },
+    {
+      dibujo: 'sobre',
+      cuando: `El ${diaYMes(comoEmpezo(s).cuando)}`,
+      que: !comoEmpezo(s).pedido
+        ? 'Lo anotaron'
+        : s.anotada_por === 'ARRENDADOR'
+          ? 'Lo pediste'
+          : 'Lo enviaste',
+    },
     ...(visita && s.estado !== 'RESUELTO'
       ? [{ dibujo: 'calendario', cuando: 'Van a ir', que: visita } as const]
       : []),
@@ -66,7 +76,11 @@ function datosDeCierre(s: SolicitudInquilino): PasoV6[] {
   const dias = s.dias_que_tomo ?? null;
   const veces = s.veces_reabierta ?? 0;
   return [
-    { dibujo: 'calendario', cuando: 'Se pidió', que: `El ${diaYMes(s.pedida_el ?? s.creado_en)}` },
+    {
+      dibujo: 'calendario',
+      cuando: comoEmpezo(s).pedido ? 'Se pidió' : 'Se anotó',
+      que: `El ${diaYMes(comoEmpezo(s).cuando)}`,
+    },
     ...(s.resuelta_en
       ? [
           {
@@ -157,7 +171,7 @@ export default function DetalleSolicitudInquilino() {
     router.push({ pathname: `/solicitud/[id]/${pantalla}`, params: { id } } as unknown as Href);
   const completo = conSeguimiento(solicitud);
   const listo = solicitud.estado === 'RESUELTO';
-  const porResponder = completo && listo && !solicitud.respuesta_inquilino;
+  const porResponder = completo && faltaSuRespuesta(solicitud);
   const vigente = contrato?.estado === 'ACTIVO';
   const adjunto = {
     solicitudId: solicitud.id,

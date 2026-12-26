@@ -17,6 +17,7 @@ import { useEnvio } from '../../../consultas/useEnvio';
 import {
   borrarNotas,
   conAlgo,
+  deQuienSonLasNotas,
   GENERAL,
   MAXIMO_NOTA_ENTREGA,
   notasHuerfanas,
@@ -26,12 +27,12 @@ import {
 import { cualActa, ultimaEnviada } from '../../../entrega/textos';
 import { useSesion } from '../../../sesion/SesionProvider';
 import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
-import { prepararFoto } from '../../../utilidades/comprobante';
+import { useFotoLista } from '../../../utilidades/useFotoLista';
 import { Aviso } from '../../Aviso';
 import { CampoTexto } from '../../CampoTexto';
 import { OpcionesFoto } from '../../inmuebles/OpcionesFoto';
 import { PortadaInmueble } from '../../inmuebles/PortadaInmueble';
-import { Pildora } from '../Acciones';
+import { Enlace, Pildora } from '../Acciones';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
@@ -87,7 +88,7 @@ export function ResponderActa({
     if (!notas) return;
     void envio.enviar(() => aceptarActa(contratoId, acta.id, notasParaEnviar(notas, acta)), {
       alExito: () => {
-        void borrarNotas();
+        void borrarNotas(deQuienSonLasNotas(usuario?.id ?? '', contratoId, acta.momento));
         renovar();
       },
       atender: alCambiar,
@@ -151,9 +152,15 @@ export function ResponderActa({
       ) : (
         <Fotos
           fotos={acta.fotos}
-          textoDe={(id) =>
-            conAlgo(notas[id]) ? notas[id].texto.trim() || 'Con una foto tuya' : null
-          }
+          textoDe={(id) => {
+            const nota = notas[id];
+            if (!conAlgo(nota)) return null;
+            const texto = nota.texto.trim();
+            // Una foto propia es de la versión donde se puso: en otra hay que ponerla de nuevo.
+            const sigue = acta.fotos_del_inquilino.some((f) => f.id === nota.fotoPropiaId);
+            if (nota.fotoPropiaId === null || sigue) return texto || 'Con una foto tuya';
+            return [texto, 'Vuelve a poner tu foto'].filter(Boolean).join('. ');
+          }}
           onAnotar={setAnotando}
           renovar={renovar}
         />
@@ -277,18 +284,23 @@ function Nota({
 }) {
   const envio = useEnvio('inquilino');
   const [borrador] = useState(() => new BorradorIdempotente());
+  const fotoLista = useFotoLista();
+  /** La que falta por guardar: se puede repetir sin volver a tomarla. */
+  const [ultima, setUltima] = useState<ArchivoFoto | null>(null);
 
   function subir(archivo: ArchivoFoto) {
+    setUltima(archivo);
     const antes = new Set(acta.fotos_del_inquilino.map((f) => f.id));
     void envio.enviar(
       async () => {
-        const foto = await prepararFoto(archivo);
+        const foto = await fotoLista(archivo);
         const clave = borrador.claveParaEnvio([acta.id, zona], archivo.uri);
         return agregarFotoPropia(contratoId, acta.id, zona ?? SIN_ZONA, foto, clave);
       },
       {
         alExito: (nueva) => {
           borrador.reiniciar();
+          setUltima(null);
           const suya = nueva.fotos_del_inquilino.find((f) => !antes.has(f.id));
           onCambiar({ fotoPropiaId: suya?.id ?? null });
           renovar();
@@ -310,6 +322,9 @@ function Nota({
       />
       {conFoto ? <Aviso tono="exito" mensaje="Tu foto ya quedó guardada." /> : null}
       {envio.error ? <Aviso mensaje={envio.error} /> : null}
+      {envio.error && ultima ? (
+        <Enlace alInicio titulo="Probar otra vez" onPress={() => subir(ultima)} />
+      ) : null}
       {envio.enviando ? (
         <Aviso tono="informacion" mensaje="Guardando la foto…" />
       ) : (

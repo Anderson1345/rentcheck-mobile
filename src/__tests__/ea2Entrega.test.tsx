@@ -7,7 +7,7 @@ import Armar from '../../app/(arrendador)/contrato/[id]/entrega';
 import Inventario from '../../app/(arrendador)/contrato/[id]/inventario';
 import ActaInquilino from '../../app/(inquilino)/mi-contrato/[id]/acta';
 import Fotos from '../../app/(inquilino)/mi-contrato/[id]/fotos';
-import { borrarNotas } from '../entrega/notas';
+import { borrarNotas, guardarNotas, leerNotas } from '../entrega/notas';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
 import { actaEa2, fallo, fotoDeActaEa2 } from '../pruebas/datosEa2';
@@ -315,4 +315,81 @@ it('el antes y el después van por zona; si falta un lado se dice y no se culpa 
   expect(texto).toContain('Julián anotó al recibir: «El mesón tiene una grieta»');
   expect(texto).toMatch(/Terraza \| No hay foto \| Al entregar \| Al devolver/);
   expect(texto).toContain('RentCheck no dice quién causó un daño.');
+});
+
+describe('segunda vuelta (B10)', () => {
+  const { ErrorTimeout } = jest.requireActual('../api/cliente');
+
+  it('de la entrega a las fotos y de vuelta: no se abre otra ni se pierde lo escrito', async () => {
+    let raiz = await abrir(deQuienArrienda('entrega', { momento: 'ENTREGA' }));
+    await tocar(raiz, 'fotos-de-la-entrega');
+    const destino = navegacion.push.mock.lastCall?.[0];
+    raiz = await abrir(destino);
+    await tocar(raiz, 'revisar-y-enviar');
+    expect(navegacion.back).toHaveBeenCalledTimes(1);
+    expect(navegacion.push).not.toHaveBeenCalled();
+  });
+
+  it('si el envío llegó pero no hubo respuesta, repetir muestra que quedó y no arma otra', async () => {
+    servidor.cuando(GUARDAR, actaEa2({ estado: 'EN_ARMADO' })).cuando(ENVIAR, () => {
+      servidor.cuando(SUYAS, { actas: [actaEa2()] });
+      return new ErrorTimeout();
+    });
+    const raiz = await abrir(deQuienArrienda('entrega', { momento: 'ENTREGA' }));
+    await pulsar(raiz, 'Enviar a Julián');
+    await espera();
+    await pulsar(raiz, 'Enviar a Julián');
+    await espera();
+    expect(textos(raiz)).toContain('La entrega quedó enviada');
+    expect(servidor.hechas(GUARDAR)).toHaveLength(1);
+  });
+
+  it('una foto que no se supo si subió se repite sin volver a tomarla, con su clave', async () => {
+    const FOTOS = 'POST /inquilino/contratos/c1/entrega/actas/v1/fotos';
+    servidor.cuando(FOTOS, new ErrorTimeout());
+    const raiz = await abrir(mia());
+    await tocar(raiz, 'anotar-f2');
+    await pulsar(raiz, 'Elegir de la galería');
+    await espera();
+    await pulsar(raiz, 'Probar otra vez');
+    await espera();
+    const claves = servidor.hechas(FOTOS).map((l) => l.encabezados?.['Idempotency-Key']);
+    expect(claves).toHaveLength(2);
+    expect(claves[1]).toBe(claves[0]);
+  });
+
+  it('una foto propia que quedó en la versión anterior se dice: no viaja sola', async () => {
+    let raiz = await abrir(mia());
+    const FOTOS = 'POST /inquilino/contratos/c1/entrega/actas/v1/fotos';
+    const conFoto = actaEa2({
+      fotos_del_inquilino: [{ ...fotoDeActaEa2('m1', 'Cocina'), subida_por: 'INQUILINO' }],
+    });
+    servidor.cuando(FOTOS, () => {
+      servidor.cuando('GET /inquilino/contratos/c1/entrega/actas/v1', conFoto);
+      return conFoto;
+    });
+    await tocar(raiz, 'anotar-f2');
+    await pulsar(raiz, 'Elegir de la galería');
+    await espera();
+    await tocar(raiz, 'nota-lista');
+    expect(textos(raiz)).toContain('Con una foto tuya');
+    const nueva = actaEa2({ id: 'v2', version: 2 });
+    servidor.cuando('GET /inquilino/contratos/c1/entrega/actas/v2', nueva);
+    raiz = await abrir(mia({ actaId: 'v2', cambio: '1' }));
+    await espera();
+    expect(textos(raiz)).not.toContain('Con una foto tuya');
+    expect(textos(raiz)).toContain('Vuelve a poner tu foto');
+  });
+
+  it('las notas de dos entregas no se pisan, y aceptar una no borra las otras', async () => {
+    await guardarNotas('q1|c1|ENTREGA', { f1: { texto: 'Una', fotoPropiaId: null } });
+    await guardarNotas('q1|c1|DEVOLUCION', { f9: { texto: 'Otra', fotoPropiaId: null } });
+    expect(await leerNotas('q1|c1|ENTREGA')).toMatchObject({ f1: { texto: 'Una' } });
+    await borrarNotas('q1|c1|DEVOLUCION');
+    expect(await leerNotas('q1|c1|ENTREGA')).toMatchObject({ f1: { texto: 'Una' } });
+    expect(await leerNotas('q1|c1|DEVOLUCION')).toEqual({});
+    await borrarNotas();
+    expect(await leerNotas('q1|c1|ENTREGA')).toEqual({});
+    expect(mockGuardado.size).toBe(0);
+  });
 });

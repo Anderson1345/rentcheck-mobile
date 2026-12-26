@@ -1,7 +1,7 @@
 // Un PDF que se pide con la sesión: se baja, se abre el compartir y no queda copia en el celular.
 import { useRef, useState } from 'react';
 
-import { mensajeDeErrorEnvio } from '../../api/errores';
+import { mensajeDeErrorDescarga } from '../../api/errores';
 import { descargarConSesionYCompartir, ErrorDescarga } from '../../utilidades/documentos';
 import { Aviso } from '../Aviso';
 import { Enlace } from './Acciones';
@@ -41,7 +41,7 @@ export function DescargarPdf({
       setError(
         falla instanceof ErrorDescarga
           ? 'No pudimos abrir el PDF. Inténtalo de nuevo.'
-          : mensajeDeErrorEnvio(falla),
+          : mensajeDeErrorDescarga(falla),
       );
     } finally {
       enCurso.current = false;

@@ -19,6 +19,7 @@ import MiArreglo from '../../app/(inquilino)/solicitud/[id]';
 import CobroInquilino from '../../app/(inquilino)/solicitud/[id]/cobro';
 import Descuento from '../../app/(inquilino)/solicitud/[id]/descuento';
 import Sigue from '../../app/(inquilino)/solicitud/[id]/sigue';
+import { hechosDelArreglo, textoVisita } from '../mantenimiento/detalle';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
 import {
@@ -660,5 +661,135 @@ describe('la cuenta', () => {
     expect(texto).toContain('Arriendo | $1.300.000');
     expect(texto).toContain('Descuento | Por un arreglo que ya pagó | – $300.000');
     expect(texto).toContain('A pagar | $1.000.000');
+  });
+});
+
+describe('segunda vuelta (B10)', () => {
+  const quitado = cobroEa2({
+    sentido: 'SE_LE_DESCUENTA',
+    propuesto_por: 'INQUILINO',
+    estado: 'ACEPTADO',
+    cerrado_en: '2026-08-20T16:00:00.000Z',
+    valor_centavos: 50_000_000,
+    descuentos: [
+      { periodo: '2026-09-01T00:00:00.000Z', valor_centavos: 30_000_000, quitado: false },
+      { periodo: '2026-10-01T00:00:00.000Z', valor_centavos: 20_000_000, quitado: true },
+    ],
+  });
+
+  it('si se quitó lo que faltaba, no se dice que se descuenta todo ni se ofrece quitarlo otra vez', async () => {
+    servidor
+      .cuando(SUYO, arregloEa2({ cobros: [quitado] }))
+      .cuando(MIO, arregloInquilinoEa2({ cobros: [quitado] }));
+    let raiz = await abrir(de('/cobro', { cobroId: 'k1' }));
+    expect(textos(raiz)).toContain('Se quitó lo que faltaba por descontar');
+    expect(textos(raiz)).toContain('Septiembre');
+    expect(nodo(raiz, 'pedir-quitar', 'onPress')).toBeUndefined();
+    raiz = await abrir(mia(''));
+    expect(textos(raiz)).not.toContain('Te descuentan $500.000');
+    expect(textos(raiz)).toContain('Se quitó lo que faltaba por descontar');
+  });
+
+  it('antes de aceptar que no se descuente, se ve qué meses cambian y cuánto se pagaría', async () => {
+    const pedido = {
+      ...quitado,
+      quitar_pedido_por: 'ARRENDADOR' as const,
+      descuentos: quitado.descuentos.map((d) => ({ ...d, quitado: false })),
+    };
+    servidor
+      .cuando(MIO, arregloInquilinoEa2({ cobros: [pedido] }))
+      .cuando(
+        'GET /inquilino/contratos/c1/estado-cuenta',
+        cuentaEa2({
+          periodos: [
+            mesEa2('2026-09', 'PAGADO', { descuentoCentavos: 30_000_000, aPagarCentavos: 100_000_000 }),
+            mesEa2('2026-10', 'PENDIENTE', { descuentoCentavos: 20_000_000, aPagarCentavos: 110_000_000 }),
+          ],
+        }),
+      );
+    const raiz = await abrir(mia('/cobro', { cobroId: 'k1' }));
+    expect(textos(raiz)).toContain(
+      'Si aceptas, ya no se descuenta | Octubre | Pagarías $1.300.000 | $200.000',
+    );
+  });
+
+  it('lo que se corrige después de un fallo a medias también se guarda', async () => {
+    servidor
+      .cuando(ESTADO, arregloEa2({ estado: 'RESUELTO' }))
+      .cuando(NOTAS, fallo('ERROR', undefined, 500))
+      .cuando('PATCH /solicitudes-mantenimiento/s1', arregloEa2({ estado: 'RESUELTO' }));
+    const raiz = await abrir(de('/como-quedo'));
+    await ponerFoto(raiz);
+    await escribirEn(raiz, '¿Cuánto costó? (opcional)', '180.000');
+    await pulsar(raiz, 'Guardar');
+    await escribirEn(raiz, '¿Cuánto costó? (opcional)', '200.000');
+    servidor.cuando(NOTAS, arregloEa2({ estado: 'RESUELTO' }));
+    await pulsar(raiz, 'Guardar lo que falta');
+    expect(cuerpos('PATCH /solicitudes-mantenimiento/s1')).toEqual([
+      { costo_centavos: 20_000_000 },
+    ]);
+    expect(textos(raiz)).toContain('Quedó arreglado');
+  });
+
+  it('un dato que se borra se manda borrado', async () => {
+    servidor
+      .cuando(SUYO, arregloEa2({ costo_centavos: 18_000_000 }))
+      .cuando(ESTADO, arregloEa2({ estado: 'RESUELTO' }))
+      .cuando('PATCH /solicitudes-mantenimiento/s1', arregloEa2({ estado: 'RESUELTO' }));
+    const raiz = await abrir(de('/como-quedo'));
+    await escribirEn(raiz, '¿Cuánto costó? (opcional)', '');
+    await pulsar(raiz, 'Guardar');
+    expect(cuerpos('PATCH /solicitudes-mantenimiento/s1')).toEqual([{ costo_centavos: null }]);
+  });
+
+  it('si ya había otra propuesta, no dice que la suya llegó', async () => {
+    servidor
+      .cuando(ESTADO, arregloEa2({ estado: 'RESUELTO' }))
+      .cuando(COBROS, fallo('YA_HAY_UN_COBRO'));
+    const raiz = await abrir(de('/como-quedo'));
+    await escribirEn(raiz, '¿Cuánto costó? (opcional)', '180.000');
+    await tocar(raiz, 'quien-paga-MITAD');
+    await escribirEn(raiz, '¿Por qué se lo propones?', 'El tubo se rompió.');
+    await pulsar(raiz, 'Guardar');
+    expect(textos(raiz)).not.toContain('También le llega tu propuesta');
+    expect(textos(raiz)).toContain('Falta guardar la propuesta de quién paga');
+  });
+
+  it('lo que anotó quien arrienda no dice que lo pidió la otra persona', async () => {
+    const propio = { pedida_por: 'ARRENDADOR', anotada_por: 'ARRENDADOR' } as const;
+    servidor.cuando(MIO, arregloInquilinoEa2(propio)).cuando(
+      'GET /inquilino/solicitudes?contratoId=c1',
+      [arregloInquilinoEa2(propio)],
+    );
+    let raiz = await abrir(mia(''));
+    expect(textos(raiz)).not.toContain('Lo enviaste');
+    raiz = await abrir('/solicitudes');
+    expect(textos(raiz)).toContain('Lo anotaron el 26 de septiembre');
+    expect(textos(raiz)).not.toContain('Lo pediste');
+  });
+
+  it('de un arreglo de antes, sin fecha de cierre, no se pregunta si quedó bien', async () => {
+    const viejo = { estado: 'RESUELTO', resuelta_en: null } as const;
+    servidor.cuando(MIO, arregloInquilinoEa2(viejo)).cuando(SUYO, arregloEa2(viejo));
+    let raiz = await abrir(mia(''));
+    expect(textos(raiz)).not.toContain('¿Quedó bien?');
+    raiz = await abrir(de(''));
+    expect(textos(raiz)).not.toContain('todavía no ha dicho si quedó bien');
+  });
+
+  it('un valor que el servidor no puede guardar se dice en el campo', async () => {
+    const raiz = await abrir(de('/como-quedo'));
+    await escribirEn(raiz, '¿Cuánto costó? (opcional)', '25.000.000');
+    expect(textos(raiz)).toContain('Aquí se puede guardar hasta $21.474.836.');
+  });
+
+  it('una franja, una nota o un estado que la app no conozca no dejan un hueco', () => {
+    expect(textoVisita('2026-10-29', 'NOCHE' as never)).toBe('Jueves 29 de octubre');
+    const hechos = hechosDelArreglo(
+      arregloEa2({ seguimientos: [seguimientoEa2('n1', 'AUDIO' as never)] }),
+      'arrendador',
+      'Julián',
+    );
+    expect(hechos.every((h) => Boolean(h.que) && Boolean(h.dibujo))).toBe(true);
   });
 });
