@@ -36,7 +36,8 @@ export function usePuertaArreglos(
   const hayPorMirar = useSegunPanel(({ solicitudes_abiertas: s }) => (soloUrgentes ? s.urgentes : s.total) > 0);
   const consulta = useSolicitudes({ unidadId }, hayPorMirar);
   useRefrescarAlEnfocar(consulta);
-  const abiertos = (consulta.data ?? []).filter((a) => a.unidad_id === unidadId && a.estado !== 'RESUELTO');
+  // Con cero en el Panel no se piden: los que hayan quedado guardados ya se resolvieron.
+  const abiertos = (hayPorMirar ? (consulta.data ?? []) : []).filter((a) => a.unidad_id === unidadId && a.estado !== 'RESUELTO');
   const urgente = abiertos.some((a) => a.urgencia === 'ALTO');
   return {
     hay: abiertos.length > 0,

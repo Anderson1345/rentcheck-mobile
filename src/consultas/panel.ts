@@ -25,7 +25,7 @@ export function usePanelArrendador() {
 
 /**
  * ¿Vale la pena pedir algo? Si el Panel, que la app ya tiene, dice que no hay ninguno, esa lista vendría vacía. Mientras no
- * se sabe, se espera; si el Panel falló, se pide.
+ * se sabe, se espera; si el Panel falló, se pide. Con `false`, lo que la lista tenga guardado es viejo: no se muestra.
  */
 export function useSegunPanel(hay: (pendientes: PanelArrendador['pendientes']) => boolean): boolean {
   const { data, isError } = usePanelArrendador();

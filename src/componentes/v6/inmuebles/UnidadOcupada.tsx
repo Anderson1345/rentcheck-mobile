@@ -67,7 +67,8 @@ export function UnidadOcupada({ contrato, siguiente, anteriores, ...props }: Pro
   const abrirPagos = () =>
     router.push({ pathname: '/contrato/[id]/estado-cuenta', params: { id: contrato.id } });
   const cobrar = () => router.push(rutaCobrar(contrato.id));
-  const porRevisar = pagos.data?.at(0);
+  // Con cero en el Panel no se pide: lo que haya quedado guardado ya se respondió.
+  const porRevisar = hayPorValidar ? pagos.data?.at(0) : undefined;
   const revisar = () =>
     porRevisar ? router.push({ pathname: '/pago/[id]', params: { id: porRevisar.id } }) : abrirPagos();
 

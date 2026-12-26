@@ -417,6 +417,28 @@ describe('Detalle de una unidad con contrato', () => {
     expect(hayBoton(raiz, 'Cobrar')).toBe(false);
   });
 
+  it('si el Panel ya no cuenta ninguno, no sigue mostrando el pago ni el arreglo que quedaron guardados', async () => {
+    periodos = [periodo('2030-03', 'EN_REVISION')];
+    pagos = [{ id: 'p1', contrato_id: 'c1', estado: 'PENDIENTE', periodo: '2030-03-01', monto_centavos: 1 }];
+    solicitudes = [{ id: 's1', unidad_id: 'u1', estado: 'PENDIENTE', urgencia: 'ALTO' }];
+    const { raiz, cliente } = await renderizarPantalla(<DetalleUnidad />);
+    await terminarDeCargar();
+    expect(textosDe(raiz)).toContain('Envió el pago de marzo');
+    expect(textosDe(raiz)).toContain('Urgente');
+    // Los respondió en otra pestaña: con cero en el Panel esas listas no se vuelven a pedir.
+    pagos = [];
+    solicitudes = [];
+    periodos = [periodo('2030-04', 'PENDIENTE')];
+    await act(async () => {
+      await cliente.refetchQueries({
+        predicate: ({ queryKey }) => !['pagos', 'solicitudes'].some((k) => JSON.stringify(queryKey).includes(k)),
+      });
+    });
+    await terminarDeCargar();
+    expect(textosDe(raiz)).toContain('Al día. Paga el 5 de abril');
+    expect(textosDe(raiz)).not.toContain('Urgente');
+  });
+
   it('al día: cuándo es el próximo pago', async () => {
     periodos = [periodo('2030-04', 'PENDIENTE')];
     const { raiz } = await renderizarPantalla(<DetalleUnidad />);
