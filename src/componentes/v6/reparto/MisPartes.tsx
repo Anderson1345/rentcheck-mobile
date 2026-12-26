@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
+import { esCodigo } from '../../../api/errores';
 import type { MedioPago } from '../../../api/pagos';
 import {
   marcarParteDada,
@@ -387,6 +388,12 @@ function Reclamar({
     }
     void envio.enviar(() => reclamarParte(contratoId, parte.id, motivo, texto, foto), {
       alExito: onVolver,
+      atender: (falla) => {
+        // Ya lo había enviado y la respuesta se perdió: su parte dice que falta que le respondan.
+        if (!esCodigo(falla, 'PARTE_EN_RECLAMO')) return false;
+        onVolver();
+        return true;
+      },
     });
   }
 

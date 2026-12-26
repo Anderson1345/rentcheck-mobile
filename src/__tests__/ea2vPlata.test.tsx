@@ -1,10 +1,12 @@
 // EA2-V: lo que se encontró en la plata al probar la app contra el servidor de verdad. Cada prueba falló antes de su arreglo.
+import { Alert } from 'react-native';
 import type { ReactTestRenderer } from 'react-test-renderer';
 
 import MePago from '../../app/(arrendador)/me-pago';
 import Cobrar from '../../app/(arrendador)/cobrar';
 import AcuerdoArrendador from '../../app/(arrendador)/contrato/[id]/acuerdo';
 import MesArrendador from '../../app/(arrendador)/contrato/[id]/mes/[periodo]';
+import PazYSalvo from '../../app/(arrendador)/contrato/[id]/paz-y-salvo';
 import Ingresos from '../../app/(arrendador)/ingresos';
 import CobroArrendador from '../../app/(arrendador)/mantenimiento/[id]/cobro';
 import ProponerCobro from '../../app/(arrendador)/mantenimiento/[id]/proponer';
@@ -12,9 +14,11 @@ import MiPanel from '../../app/(inquilino)/(pestanas)/mi-panel';
 import MisPagos from '../../app/(inquilino)/(pestanas)/pagos';
 import Abonar from '../../app/(inquilino)/mi-contrato/[id]/abonar';
 import MesInquilino from '../../app/(inquilino)/mi-contrato/[id]/mes/[periodo]';
+import Reclamar from '../../app/(inquilino)/mi-contrato/[id]/reclamar';
 import ReportarPago from '../../app/(inquilino)/reportar-pago';
 import CobroInquilino from '../../app/(inquilino)/solicitud/[id]/cobro';
 import { comoIguales, valorDeCuotas } from '../acuerdos/textos';
+import { destinoDeError } from '../pagos/errorConDestino';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
 import {
@@ -32,6 +36,7 @@ import {
 } from '../pruebas/datosEa2';
 import { pagoEjemplo } from '../pruebas/datosPagos';
 import { morosoEjemplo, panelEjemplo } from '../pruebas/datosPanel';
+import { miParteEjemplo } from '../pruebas/datosReparto';
 import { contratoDeServicios } from '../pruebas/datosServicios';
 import { navegacion } from '../pruebas/navegacion';
 import { escribirEn, pulsar, respuestaDe } from '../pruebas/pantallas';
@@ -70,6 +75,8 @@ const { abrir, tocar, textos, cerrar, seguir, espera } = caminos({
   '/ingresos': ['arrendador', Ingresos],
   '/contrato/[id]/acuerdo': ['arrendador', AcuerdoArrendador],
   '/contrato/[id]/mes/[periodo]': ['arrendador', MesArrendador],
+  '/contrato/[id]/paz-y-salvo': ['arrendador', PazYSalvo],
+  '/mi-contrato/[id]/reclamar': ['inquilino', Reclamar],
   '/mantenimiento/[id]/cobro': ['arrendador', CobroArrendador],
   '/mantenimiento/[id]/proponer': ['arrendador', ProponerCobro],
   '/mi-panel': ['inquilino', MiPanel],
@@ -358,6 +365,69 @@ describe('acuerdos', () => {
     const raiz = await abrir({ pathname: `${base}/[id]/mes/[periodo]`, params: { id: 'c1', periodo: '2026-09' } });
     expect(textos(raiz)).toContain('Se pagó con las cuotas de un acuerdo');
     expect(textos(raiz)).not.toContain('Todavía no encontramos el recibo');
+  });
+});
+
+describe('volver a enviar y saber a dónde ir', () => {
+  const PAZ = 'GET /contratos/c1/paz-y-salvo';
+
+  it('un reclamo que sí había llegado no dice que «hay que responderlo»: vuelve a su parte', async () => {
+    servidor
+      .cuando('GET /inquilino/contratos/c1/partes', [miParteEjemplo()])
+      .cuando(`POST /inquilino/contratos/c1/partes/${miParteEjemplo().id}/reclamo`, fallo('PARTE_EN_RECLAMO'));
+    const raiz = await abrir({ pathname: '/mi-contrato/[id]/reclamar', params: { id: 'c1', facturaId: miParteEjemplo().factura.id } });
+    await tocar(raiz, 'motivo-VALOR_NO_COINCIDE');
+    await tocar(raiz, 'enviar-reclamo');
+    expect(textos(raiz)).not.toContain('Primero hay que responderlo');
+    expect(navegacion.back).toHaveBeenCalled();
+  });
+
+  it('el resumen del mes cambió al aceptarlo: se dice aunque el botón pase de sitio', async () => {
+    const CIERRE = 'GET /contratos/c1/meses/2026-09/cierre';
+    const cierre = (falta: boolean, huella: string) => ({
+      mes: '2026-09',
+      arriendo: { estado: falta ? 'FALTA' : 'PAGADO', valor_centavos: 130_000_000, pagado_centavos: falta ? 0 : 130_000_000, vence: '2026-09-05T00:00:00.000Z', dicho_por: null, con_comprobante: false },
+      servicios: [],
+      pagos: [],
+      arreglos: [],
+      desacuerdos: [],
+      huella,
+      aviso: null,
+      conformes: { arrendador: { estado: 'SIN_RESPONDER' }, inquilino: { estado: 'SIN_RESPONDER' } },
+    });
+    cuentas({ periodos: [mesEa2('2026-09', 'VENCIDO'), mesEa2('2026-10', 'PENDIENTE')] });
+    servidor.cuando(CIERRE, cierre(true, 'h1')).cuando('POST /contratos/c1/meses/2026-09/cierre/conforme', fallo('CIERRE_CAMBIO'));
+    const raiz = await abrir({ pathname: '/contrato/[id]/mes/[periodo]', params: { id: 'c1', periodo: '2026-09' } });
+    expect(hay(raiz, 'cobrar-arriendo')).toBe(true);
+    cuentas({ periodos: [mesEa2('2026-09', 'PAGADO'), mesEa2('2026-10', 'PENDIENTE')] });
+    servidor.cuando(CIERRE, cierre(false, 'h2'));
+    await tocar(raiz, 'de-acuerdo');
+    await espera();
+    expect(hay(raiz, 'cobrar-arriendo')).toBe(false);
+    expect(textos(raiz)).toContain('El resumen cambió desde que lo viste.');
+  });
+
+  it('lo que se debe aparte tampoco deja crear el paz y salvo: no dice «está al día» y lleva a verlo', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, botones) => botones?.at(-1)?.onPress?.());
+    cuentas({ periodos: [mesEa2('2026-09', 'PAGADO')], otros_cobros: [otroCobroEa2()] });
+    servidor.cuando(PAZ, []).cuando('POST /contratos/c1/paz-y-salvo', fallo('PAZ_Y_SALVO_NO_PROCEDE', { motivo: 'OTROS_COBROS_PENDIENTES' }));
+    const raiz = await abrir({ pathname: '/contrato/[id]/paz-y-salvo', params: { id: 'c1' } });
+    expect(textos(raiz)).not.toContain('está al día');
+    await pulsar(raiz, 'Crear paz y salvo');
+    await espera();
+    await tocar(raiz, 'ir-a-resolver');
+    expect(navegacion.push).toHaveBeenLastCalledWith({ pathname: '/contrato/[id]/otros-cobros', params: { id: 'c1' } });
+  });
+
+  it.each([
+    ['PAGO_CUBIERTO_POR_PAZ_Y_SALVO', undefined, '/contrato/[id]/paz-y-salvo'],
+    ['SIN_CUOTA_POR_PAGAR', undefined, '/contrato/[id]/acuerdo'],
+    ['ACUERDO_VIGENTE', { acuerdo_id: 'a9' }, '/contrato/[id]/acuerdo'],
+  ])('%s lleva a donde se arregla', (codigo, detalles, pathname) => {
+    expect(destinoDeError(fallo(codigo, detalles), 'arrendador', 'c1')?.ruta).toEqual({
+      pathname,
+      params: { id: 'c1', ...(detalles ? { acuerdoId: detalles.acuerdo_id } : {}) },
+    });
   });
 });
 

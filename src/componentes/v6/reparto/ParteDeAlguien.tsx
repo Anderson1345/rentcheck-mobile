@@ -31,13 +31,19 @@ export const MEDIOS_PARTE: { clave: MedioPago; etiqueta: string }[] = [
   { clave: 'OTRO', etiqueta: 'Otro' },
 ];
 
-export function ParteNoEsta({ onVolver }: { onVolver: () => void }) {
+export function ParteNoEsta({
+  onVolver,
+  yaRespondido = false,
+}: {
+  onVolver: () => void;
+  yaRespondido?: boolean;
+}) {
   return (
     <Pantalla cabecera={<CabeceraTitulo titulo="Su parte" onVolver={onVolver} />}>
       <EstadoVacio
         dibujo="factura"
-        titulo="Esta parte ya no está"
-        detalle="El reparto cambió. Mira cómo quedó."
+        titulo={yaRespondido ? 'Ese reclamo ya tiene respuesta' : 'Esta parte ya no está'}
+        detalle={yaRespondido ? 'Mira cómo quedó en el recibo.' : 'El reparto cambió. Mira cómo quedó.'}
         accion={{ titulo: 'Ver el recibo', onPress: onVolver }}
       />
     </Pantalla>
