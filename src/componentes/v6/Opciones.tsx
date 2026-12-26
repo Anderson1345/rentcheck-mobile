@@ -96,7 +96,7 @@ export function BarraOpciones<C extends string>({
 }
 
 /** Con los 8 de separación, lo que ocupa cada una para que quepan justas en la fila. */
-const BASE_COLUMNA = { 2: '45%', 3: '30%', 4: '21%' } as const;
+const BASE_COLUMNA = { 1: '100%', 2: '45%', 3: '30%', 4: '21%' } as const;
 
 interface PropsOpciones<C extends string> {
   opciones: readonly {
@@ -126,13 +126,17 @@ export function Opciones<C extends string>({
 }: PropsOpciones<C>) {
   const { width, fontScale } = useWindowDimensions();
   const primera = usePrimeraOpcion();
-  const anchoParte = (width - v6.medidas.margen * 2 - 8 * (columnas - 1)) / columnas - 12;
-  const caben = cabenLasPalabras(
-    opciones.map((o) => o.etiqueta),
-    anchoParte,
-    fontScale,
-  );
-  const porFila = caben ? columnas : 2;
+  const etiquetas = opciones.map((o) => o.etiqueta);
+  /** ¿Cabe la palabra más larga con tantas por fila? Las angostas llevan menos relleno. */
+  const cabenDeA = (n: 2 | 3 | 4) =>
+    cabenLasPalabras(
+      etiquetas,
+      (width - v6.medidas.margen * 2 - 8 * (n - 1)) / n - (n > 2 ? 12 : 32),
+      fontScale,
+    );
+  // Con la letra de siempre, al menos dos por fila; con la grande, una palabra larga pide su propia fila.
+  const porFila =
+    columnas > 2 && cabenDeA(columnas) ? columnas : fontScale <= 1 || cabenDeA(2) ? 2 : 1;
   return (
     <View
       testID={testID}

@@ -108,6 +108,8 @@ export async function abrirVisor({ puerto = 3000, sesion = null, letra = 1, anch
       lineas.length = 0;
       consola.length = 0;
       await pagina.goto(`http://localhost:${puerto + 1000}${ruta}`, { waitUntil: 'load' });
+      // Sin sesión casi no se pide nada: hay que esperar a que pinte.
+      await pagina.waitForFunction(() => document.body.innerText.trim().length > 5, null, { timeout: 15_000 }).catch(() => undefined);
       await calma();
     },
     /** Textos cortados con puntos o por fuera de los 360, y botones que quedan debajo de otra cosa. */
