@@ -14,7 +14,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - [x] B6 · Papeles y expediente
 - [x] B7 · «Mi arriendo»
 - [x] B8 · Tomar una invitación
-- [ ] B9 · Unir y comprobar
+- [x] B9 · Unir y comprobar
 - [ ] B10 · Segunda vuelta
 
 ## Línea base (rama recién creada, sin cambios)
@@ -50,6 +50,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B6 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas, en los dos roles: `/{contrato,mi-contrato}/[id]/{expediente,cartas,carta,guardar-carta,anular-paz}`.
 - B7 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/mis-arriendos`, `/mi-arriendo/nuevo`, `/mi-arriendo/[id]` y sus pantallas `editar`, `pagos`, `mes`, `pago`, `danos`, `dano`, `fotos`, `invitar` y `quien-arrienda` (esta es de B8).
 - B8 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). Rutas nuevas: `/invitacion` y `/invitaciones`.
+- B9 cerrada: tsc y lint en 0, suite completa en verde (comprobada antes del commit). No hay rutas nuevas. Inventario en `EA2-inventario.md`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -95,6 +96,11 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B8, cuentas desde:** propone desde el primer mes anotado, porque un pago marcado de antes no entra. Si alguien lo cambia, se avisa antes de enviar.
 - **B8, corregir una que ya se envió:** el código no se guarda, así que después de salir hay que abrir otra vez el enlace; la lista lo dice.
 - **B8, avisos de una invitación:** el servidor no manda cuál es; llevan a la lista de cada rol.
+- **B9, orden en Inicio:** lo nuevo va después de lo que ya esperaba respuesta (pagos por revisar, desacuerdos, reclamos, partes y servicios) y antes de Cobrar, en el orden del encargo.
+- **B9, una por una:** cuotas (una por persona), acuerdos y cobros salen cada uno en «Lo que te toca», porque no hay una lista que los junte.
+- **B9, quien vive ahí:** no tiene pantalla de pendientes. Lo primero es la escena, tres más quedan a la vista y el resto se abre ahí mismo («Y 4 cosas más por responder»).
+- **B9, invitación tomada con contrato:** sale en Inicio como pide el encargo; es una petición más (de 8 a 9), después de lo del contrato.
+- **B9, «Mi arriendo» con invitación tomada:** pasa a ser la escena, y el mes queda en una franja con la misma acción.
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.
@@ -106,6 +112,9 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - `asistentePuntaAPunta.test.tsx`: «Escribir» no mandaba nada al servidor; ahora anota que se abrió WhatsApp (B6).
 - `mantenimiento/presentacion.test.ts`: `nombreDeArreglo` recibe el arreglo (con su título), no solo el texto.
 - `ea1Decidir.test.tsx`: el paz y salvo completo manda `juegos_de_llaves`.
+- `ea1cCaida.test.tsx`: Inicio de quien vive ahí pasa de 8 a 9 peticiones (la lista de «Mi arriendo», por la invitación tomada).
+- `portalInquilino.test.tsx`: la prueba de los alias viejos `/inquilino/mi-*` deja pasar `/inquilino/mi-arriendo`, que es una ruta de verdad.
+- `ea1Pantallas.test.tsx`: suma las 45 pantallas nuevas.
 
 ## Dudas para Jesús
 - `POST /pagos` (quien vive ahí) no documenta `concepto`, `cobro_arreglo_id` ni `cuota_id` en el OpenAPI, aunque el reporte del servidor dice que van así. La app los manda igual que en `POST /contratos/{id}/pagos`. Conviene probarlo con el servidor real.

@@ -24,6 +24,11 @@ Expo (SDK estable actual) + TypeScript estricto + Expo Router + TanStack Query +
 - Un envío nuevo pasa por src/consultas/useEnvio.ts: uno a la vez, conserva lo escrito y repite con la misma Idempotency-Key.
 - Enlaces privados y códigos: se muestran una vez y viven solo en memoria. Nunca en rutas, disco ni logs.
 - De un recibo que se reparte, quien vive ahí ve de los demás solo «Otra unidad» y su peso.
+- Cuánto se debe lo dice el servidor: lo que toca pagar de un mes es `aPagarCentavos` y la mora es `en_mora`, nunca el canon ni `estado`. Se lee con src/pagos/cuenta.ts.
+- Un pago de un arreglo o de una cuota no es de ningún mes (`concepto`): se dice con src/pagos/situacion.ts y se paga con `rutaPagarAparte`.
+- Nadie acepta lo que él mismo propuso: ve `EsperaRespuesta` con «Retirar». Aceptar algo que obliga muestra antes qué cambia y cuánto, con `PieDecision` y su casilla.
+- Lo que espera respuesta entra en la cola de Inicio: src/inicio/cola.ts (quien arrienda) y src/inquilino/pendientes.ts (quien vive ahí).
+- «Mi arriendo» son anotaciones de una sola persona: un mes sin anotar dice «Sin anotar», nunca que se debe. El código de una invitación vive solo en memoria.
 - Lo que un servidor viejo no manda es opcional y no tumba la pantalla; una ruta que no conoce dice MENSAJE_AUN_NO_DISPONIBLE.
 - Volver usa `useVolver(respaldo)`: se puede llegar por un aviso, sin pantalla anterior. Una pantalla nueva entra en src/__tests__/ea1Pantallas.test.tsx.
 - Aspecto y orden vigentes: docs/diseno/ea1c/. Se cambia la pieza de src/componentes/v6, no cada pantalla, y no se crean variantes.

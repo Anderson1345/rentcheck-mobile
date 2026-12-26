@@ -10,7 +10,6 @@ export type GrupoHistoria = Esquemas['GrupoHistoria'];
 export type EntradaHistoria = Esquemas['EntradaHistoriaDto'];
 export type TipoEntradaHistoria = Esquemas['TipoEntradaHistoria'];
 export type PaginaHistoria = Esquemas['PaginaHistoriaDto'];
-export type EntradaHistoriaUnidad = Esquemas['EntradaHistoriaUnidadDto'];
 export type CierreMes = Omit<
   ConServidorViejo<Esquemas['CierreMesDto'], 'descuentos' | 'cobros' | 'cuotas' | 'entregas'>,
   'servicios'

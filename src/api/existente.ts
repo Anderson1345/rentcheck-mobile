@@ -8,7 +8,6 @@ export type RegistrarExistente = Esquemas['RegistrarExistenteDto'];
 export type ArriendoExistente = Esquemas['ArriendoExistenteRespuestaDto'];
 export type AcuerdoContrato = Esquemas['AcuerdoContrato'];
 export type OrigenContrato = Esquemas['OrigenContrato'];
-export type SaldoAnterior = Esquemas['SaldoAnteriorDto'];
 export type SaldoAnteriorDetalle = Esquemas['SaldoAnteriorDetalleDto'];
 export type CorregirSaldoAnterior = Esquemas['CorregirSaldoAnteriorDto'];
 

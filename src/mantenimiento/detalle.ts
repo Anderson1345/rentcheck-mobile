@@ -64,10 +64,6 @@ export function loQueSigue(arreglo: DetalleArreglo): SeguimientoArreglo | null {
 export const cobroPropio = (cobro: CobroArreglo, rol: RolArreglo) =>
   (cobro.propuesto_por === 'ARRENDADOR') === (rol === 'arrendador');
 
-/** La propuesta sin responder. Solo puede haber una. */
-export const cobroPorResponder = (arreglo: DetalleArreglo): CobroArreglo | null =>
-  arreglo.cobros?.find((c) => c.estado === 'PROPUESTO') ?? null;
-
 /** Una propuesta sin responder o aceptada: con ella no se propone otra. */
 export const cobroVigente = (arreglo: DetalleArreglo): CobroArreglo | null =>
   arreglo.cobros?.find((c) => c.estado === 'PROPUESTO' || c.estado === 'ACEPTADO') ?? null;
