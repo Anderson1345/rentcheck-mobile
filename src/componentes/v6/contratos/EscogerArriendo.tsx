@@ -8,6 +8,7 @@ import { ErrorConReintento } from '../ErrorConReintento';
 import { EstadoVacio } from '../EstadoVacio';
 import { Esqueleto } from '../Esqueleto';
 import { Pantalla } from '../Pantalla';
+import { PorTandas } from '../PorTandas';
 import { caraDeContrato } from './caraDeContrato';
 
 /** Lo que ya empezó: lo que terminó también, por si quedó algo por anotar. */
@@ -66,7 +67,7 @@ export function EscogerArriendo({
       ) : lista.length === 0 ? (
         <EstadoVacio dibujo="contrato" titulo="No hay arriendos" detalle={vacio} />
       ) : (
-        <Caras testID={testID} caras={caras} />
+        <PorTandas filas={caras}>{(aLaVista) => <Caras testID={testID} caras={aLaVista} />}</PorTandas>
       )}
     </Pantalla>
   );

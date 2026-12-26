@@ -18,6 +18,7 @@ import { EstadoVacio } from '../EstadoVacio';
 import { AvisoV6, Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { Grupo, Pantalla } from '../Pantalla';
+import { PorTandas } from '../PorTandas';
 import { rutaDecidir } from './rutas';
 
 /** El servidor de antes toma «por-decidir» por el id de un contrato. */
@@ -79,13 +80,17 @@ export function PorDecidir() {
       ) : (
         <>
           <Grupo>
-            {contratos.map((c) => (
-              <FilaPorDecidir
-                key={c.contrato_id}
-                contrato={c}
-                onPress={() => router.push(rutaDecidir(c.contrato_id))}
-              />
-            ))}
+            <PorTandas filas={contratos}>
+              {(aLaVista) =>
+                aLaVista.map((c) => (
+                  <FilaPorDecidir
+                    key={c.contrato_id}
+                    contrato={c}
+                    onPress={() => router.push(rutaDecidir(c.contrato_id))}
+                  />
+                ))
+              }
+            </PorTandas>
           </Grupo>
           <AvisoV6
             dibujo="reloj"

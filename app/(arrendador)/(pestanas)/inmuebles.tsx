@@ -13,6 +13,7 @@ import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { TarjetaInmueble } from '@/componentes/v6/inmuebles/TarjetaInmueble';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { PorTandas } from '@/componentes/v6/PorTandas';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
@@ -140,25 +141,29 @@ export default function Inmuebles() {
             />
           ) : (
             <View testID="lista-inmuebles" style={estilos.lista}>
-              {visibles.map((inmueble) => (
-                <TarjetaInmueble
-                  key={inmueble.id}
-                  inmueble={inmueble}
-                  senal={senalDeInmueble(unidadesConEstado(inmueble, datosPanel), {
-                    panel: datosPanel,
-                    porRevisar,
-                    contratos: contratos.data,
-                  })}
-                  renovarUri={async () => {
-                    const nuevaLista = await refetch({ cancelRefetch: false });
-                    return fotoRenovada(
-                      inmueble.foto_portada_url,
-                      nuevaLista.data?.find((i) => i.id === inmueble.id)?.foto_portada_url,
-                    );
-                  }}
-                  onPress={() => router.push(destinoDe(inmueble))}
-                />
-              ))}
+              <PorTandas filas={visibles}>
+                {(aLaVista) =>
+                  aLaVista.map((inmueble) => (
+                    <TarjetaInmueble
+                      key={inmueble.id}
+                      inmueble={inmueble}
+                      senal={senalDeInmueble(unidadesConEstado(inmueble, datosPanel), {
+                        panel: datosPanel,
+                        porRevisar,
+                        contratos: contratos.data,
+                      })}
+                      renovarUri={async () => {
+                        const nuevaLista = await refetch({ cancelRefetch: false });
+                        return fotoRenovada(
+                          inmueble.foto_portada_url,
+                          nuevaLista.data?.find((i) => i.id === inmueble.id)?.foto_portada_url,
+                        );
+                      }}
+                      onPress={() => router.push(destinoDe(inmueble))}
+                    />
+                  ))
+                }
+              </PorTandas>
             </View>
           )}
         </>

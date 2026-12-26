@@ -9,6 +9,7 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { FilaDeArreglo } from '@/componentes/v6/arreglos/FilaDeArreglo';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { PorTandas } from '@/componentes/v6/PorTandas';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useSolicitudes } from '@/consultas/mantenimiento';
 import { filtrarPorEstado, filtrosAParametros, SIN_FILTROS } from '@/mantenimiento/reglas';
@@ -64,16 +65,20 @@ export default function ArreglosTerminados() {
         />
       ) : (
         <View>
-          {terminados.map((s) => (
-            <FilaDeArreglo
-              key={s.id}
-              arreglo={s}
-              renovar={() => void consulta.refetch({ cancelRefetch: false })}
-              onPress={() =>
-                router.push({ pathname: '/mantenimiento/[id]', params: { id: s.id } })
-              }
-            />
-          ))}
+          <PorTandas filas={terminados}>
+            {(aLaVista) =>
+              aLaVista.map((s) => (
+                <FilaDeArreglo
+                  key={s.id}
+                  arreglo={s}
+                  renovar={() => void consulta.refetch({ cancelRefetch: false })}
+                  onPress={() =>
+                    router.push({ pathname: '/mantenimiento/[id]', params: { id: s.id } })
+                  }
+                />
+              ))
+            }
+          </PorTandas>
         </View>
       )}
     </Pantalla>

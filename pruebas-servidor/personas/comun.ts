@@ -7,7 +7,7 @@ import { act, type ReactTestInstance } from 'react-test-renderer';
 import { establecerProveedorToken } from '../../src/api/cliente';
 import { crearUnidad } from '../../src/api/inmuebles';
 import { direccionLocal } from '../direccion';
-import { actual, type Href, routerDePrueba } from '../navegador';
+import type { Href } from '../navegador';
 import type { Persona } from '../personas';
 import { red } from '../red';
 
@@ -18,14 +18,6 @@ const hijo = require('node:child_process') as {
 };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('node:fs') as { appendFileSync(r: string, c: string): void };
-
-// La app recibe de vuelta cómo quitar la protección (al crear un contrato).
-Object.assign(routerDePrueba, {
-  usePreventRemove: (activo: boolean) => {
-    actual.preguntaAlSalir = activo;
-    return () => void (actual.preguntaAlSalir = false);
-  },
-});
 
 export interface Pregunta {
   titulo: string;

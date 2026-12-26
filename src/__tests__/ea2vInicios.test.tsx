@@ -7,9 +7,13 @@ import PagosAnotados from '../../app/(inquilino)/mi-contrato/[id]/pagos-anotados
 import { ErrorTimeout } from '../api/cliente';
 import type { ResumenActa } from '../api/entrega';
 import type { ContratoInquilinoResumen } from '../api/inquilino';
+import type { PanelArrendador } from '../api/panel';
+import { colaDeTareas } from '../inicio/cola';
+import { momentoDe } from '../inicio/momento';
 import { pendientesDe } from '../inquilino/pendientes';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
+import { panelEjemplo } from '../pruebas/datosPanel';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
 
@@ -150,4 +154,26 @@ it('el Inicio de quien arrienda no pide los inmuebles si ya tiene unidades', asy
   await abrir('/panel');
   expect(servidor.hechas('GET /arrendadores/panel')).toHaveLength(1);
   expect(servidor.hechas('GET /inmuebles')).toHaveLength(0);
+});
+
+it('un lugar no propone ni opina: sin el nombre a la mano se dice qué pasa y dónde', () => {
+  const panel = {
+    mora: { contratos: 0, periodos: 0, total_centavos: 0 },
+    morosos: [],
+    pendientes: {
+      ...panelEjemplo().pendientes,
+      acuerdos_por_responder: {
+        cantidad: 1,
+        elementos: [{ acuerdo_id: 'ac1', contrato_id: 'c1', unidad: 'Unidad principal', que: 'PROPUESTA' }],
+      },
+      reclamos_de_partes: {
+        cantidad: 1,
+        elementos: [{ reclamo_id: 'r1', factura_id: 'f1', contrato_id: 'c1', unidad: 'Unidad principal', servicio: 'AGUA', mes: '2026-09', motivo: 'VALOR' }],
+      },
+    },
+  } as unknown as PanelArrendador;
+  const [reclamo, acuerdo] = colaDeTareas(panel).map((t) => momentoDe(t, panel));
+  expect(acuerdo).toMatchObject({ titulo: 'Te proponen un acuerdo de pago', bajada: 'Unidad principal. Espera tu respuesta' });
+  expect(reclamo.titulo).toMatch(/^No están de acuerdo con su parte/);
+  expect(reclamo.bajada).toMatch(/^Unidad principal/);
 });

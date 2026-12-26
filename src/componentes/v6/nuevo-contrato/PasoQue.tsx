@@ -9,6 +9,7 @@ import { Fila } from '../Listas';
 import { Lugar } from '../Lugar';
 import { dibujoDeUnidad } from '../lugares';
 import { Grupo } from '../Pantalla';
+import { PorTandas } from '../PorTandas';
 import { Seccion } from '../Textos';
 
 interface Props {
@@ -76,36 +77,40 @@ export function PasoQue({
       {grupos.map((grupo) => (
         <Grupo key={grupo.titulo}>
           <Seccion>{grupo.titulo}</Seccion>
-          {grupo.filas.map(({ inmueble, unidad, orden }) => {
-            const info = ocupacion[unidad.id];
-            const foto = unidad.foto_principal_url;
-            // La dirección se dice de la ocupada solo si otra se llama igual.
-            const repetida = unidades.filter((f) => f.unidad.nombre === unidad.nombre).length > 1;
-            return (
-              <Fila
-                key={unidad.id}
-                testID="unidad-asistente"
-                titulo={unidad.nombre}
-                detalle={
-                  info
-                    ? [repetida ? inmueble.direccion : null, cuandoEstaOcupada(info)]
-                        .filter(Boolean)
-                        .join('. ')
-                    : inmueble.direccion
-                }
-                elegida={unidad.id === unidadId ? true : undefined}
-                onPress={() => onElegirUnidad(inmueble, unidad)}
-                imagen={
-                  <Lugar
-                    uri={foto}
-                    dibujo={dibujoDeUnidad(unidad.tipo, orden)}
-                    claveCache={foto ? claveCachePortada(claveFotoUnidad(unidad.id), foto) : undefined}
-                    renovar={() => renovar(unidad.id)}
+          <PorTandas filas={grupo.filas}>
+            {(aLaVista) =>
+              aLaVista.map(({ inmueble, unidad, orden }) => {
+                const info = ocupacion[unidad.id];
+                const foto = unidad.foto_principal_url;
+                // La dirección se dice de la ocupada solo si otra se llama igual.
+                const repetida = unidades.filter((f) => f.unidad.nombre === unidad.nombre).length > 1;
+                return (
+                  <Fila
+                    key={unidad.id}
+                    testID="unidad-asistente"
+                    titulo={unidad.nombre}
+                    detalle={
+                      info
+                        ? [repetida ? inmueble.direccion : null, cuandoEstaOcupada(info)]
+                            .filter(Boolean)
+                            .join('. ')
+                        : inmueble.direccion
+                    }
+                    elegida={unidad.id === unidadId ? true : undefined}
+                    onPress={() => onElegirUnidad(inmueble, unidad)}
+                    imagen={
+                      <Lugar
+                        uri={foto}
+                        dibujo={dibujoDeUnidad(unidad.tipo, orden)}
+                        claveCache={foto ? claveCachePortada(claveFotoUnidad(unidad.id), foto) : undefined}
+                        renovar={() => renovar(unidad.id)}
+                      />
+                    }
                   />
-                }
-              />
-            );
-          })}
+                );
+              })
+            }
+          </PorTandas>
         </Grupo>
       ))}
       {onEscribirEnUnaFrase ? (

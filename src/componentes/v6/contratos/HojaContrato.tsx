@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { Clausula } from '../../../contratos/presentacion';
 import { tipografiaV6, v6 } from '../../../tema';
@@ -24,6 +24,8 @@ interface Props {
 
 /** El contrato en papel: todos sus datos de corrido, como se leen en el documento. */
 export function HojaContrato({ titulo, clausulas, partes }: Props) {
+  // «Arrendatario» no se parte: con la letra grande, una firma debajo de la otra.
+  const anchoDeFirma = 120 * Math.max(1, useWindowDimensions().fontScale);
   return (
     <View testID="hoja-contrato" style={estilos.papel}>
       <Text accessibilityRole="header" style={estilos.titulo}>
@@ -54,7 +56,7 @@ export function HojaContrato({ titulo, clausulas, partes }: Props) {
       {partes.length > 0 ? (
         <View style={estilos.partes}>
           {partes.map((p) => (
-            <View key={p.calidad} style={estilos.parte}>
+            <View key={p.calidad} style={[estilos.parte, { flexBasis: anchoDeFirma }]}>
               <Text style={estilos.nombre}>{p.nombre}</Text>
               <Apoyo>{p.calidad}</Apoyo>
             </View>
@@ -90,7 +92,6 @@ const estilos = StyleSheet.create({
   partes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 44 },
   parte: {
     flexGrow: 1,
-    flexBasis: 120,
     paddingTop: 6,
     borderTopWidth: 2,
     borderTopColor: c.tinta,
