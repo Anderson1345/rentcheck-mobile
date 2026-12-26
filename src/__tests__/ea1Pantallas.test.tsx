@@ -71,6 +71,7 @@ const PANTALLAS = [
   '(arrendador)/por-decidir',
   '(arrendador)/que-hacer',
   '(arrendador)/que-hacer/[momento]',
+  '(arrendador)/quien-ve',
   '(arrendador)/recibo-compartido/[id]/anular',
   '(arrendador)/recibo-compartido/[id]/index',
   '(arrendador)/recibo-compartido/[id]/pago',

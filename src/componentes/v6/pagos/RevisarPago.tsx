@@ -36,6 +36,7 @@ import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
 import { CajaComprobante } from './CajaComprobante';
 import { DatosDelPago } from './DatosDelPago';
+import { VerMas } from '../VerMas';
 import { vibrarAdvertencia, vibrarExito } from '../vibrar';
 import { HojaAprobar, HojaRechazar } from './HojasPago';
 import { PagoResuelto } from './PagoResuelto';
@@ -355,7 +356,9 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
             {avisoValor}
           </>
         )}
-        <DatosDelPago pago={pago} />
+        <VerMas testID="ver-datos-pago" titulo="Ver los datos del pago" tituloAbierto="Ocultar los datos">
+          <DatosDelPago pago={pago} />
+        </VerMas>
         {siguiente ? (
           <Enlace titulo="Dejar este y ver el siguiente" onPress={() => alIrA(siguiente.id)} />
         ) : null}

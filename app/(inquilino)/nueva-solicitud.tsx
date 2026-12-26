@@ -132,7 +132,6 @@ function Formulario({
 
   const validacion = validarDescripcion(descripcion);
   const enviando = envio.fase === 'enviando';
-  const ayudaUrgencia = OPCIONES_URGENCIA.find((o) => o.valor === urgencia)?.ayuda;
   // Solo se avisa del tope: vacío no es un error mientras la persona aún escribe.
   const errorDescripcion =
     'error' in validacion && descripcion.trim() !== '' ? validacion.error : undefined;
@@ -169,7 +168,7 @@ function Formulario({
       cabecera={
         <CabeceraTitulo
           titulo={TITULO}
-          bajada={`${contrato.unidad.nombre}, ${contrato.inmueble.direccion}`}
+          bajada={contrato.unidad.nombre}
           onVolver={onVolver}
         />
       }
@@ -198,6 +197,7 @@ function Formulario({
               key={t.titulo}
               titulo={t.titulo}
               dibujo={t.dibujo}
+              centrada
               elegida={tipo === t.titulo}
               deshabilitada={enviando}
               onPress={() => setTipo(t.titulo)}
@@ -231,7 +231,6 @@ function Formulario({
             if (!enviando) setUrgencia(valor);
           }}
         />
-        {ayudaUrgencia ? <Apoyo>{ayudaUrgencia}</Apoyo> : null}
         {urgencia === 'ALTO' ? <AvisoEmergencia /> : null}
       </Grupo>
 

@@ -588,6 +588,9 @@ describe('Revisar el pago: qué dice y qué hay que comparar', () => {
     const t = todo(raiz);
     expect(mockGet).toHaveBeenCalledWith('/pagos/p1');
     expect(t).toContain('Camilo Pardo dice que pagó octubre, Apto 302');
+    // Los datos se abren ahí mismo: arriba solo va la plata, el comprobante y si el valor es el correcto.
+    expect(hayTestID(raiz, 'datos-pago')).toBe(false);
+    await pulsar(raiz, 'Ver los datos del pago');
     expect(textosEn(raiz, 'datos-pago')).toEqual(
       expect.arrayContaining(['Teléfono', '3001234567', 'Apto 302, Calle 45 # 12-30']),
     );
@@ -600,6 +603,7 @@ describe('Revisar el pago: qué dice y qué hay que comparar', () => {
     datos.pago = pago('p1', { monto_centavos: 50_000_000 });
     const { raiz } = await montar(<DetallePago />);
     expect(textosDe(raiz)).toEqual(expect.arrayContaining(['¿Te llegaron?', '$500.000']));
+    await pulsar(raiz, 'Ver los datos del pago');
     expect(textosEn(raiz, 'datos-pago')).toEqual(
       expect.arrayContaining(['Dice que pagó el', '6 de octubre de 2026']),
     );

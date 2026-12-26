@@ -12,13 +12,15 @@ interface Props extends PropsBarra {
   titulo: string;
   /** Una sola línea: quién, cuánto o hasta cuándo. */
   bajada?: string;
+  /** Va antes de la bajada, en rojo y en palabras («Urgente»). */
+  urgente?: string;
   /** Hasta dos botones. */
   children?: ReactNode;
   testID?: string;
 }
 
 /** Lo primero que hay que saber: los objetos de ese momento sobre su color, qué pasa y qué hacer. */
-export function EscenaMomento({ tema, escena, titulo, bajada, children, testID, ...barra }: Props) {
+export function EscenaMomento({ tema, escena, titulo, bajada, urgente, children, testID, ...barra }: Props) {
   const paddingTop = useArriba();
   return (
     <View testID={testID} style={[estilos.banda, { paddingTop, backgroundColor: v6.colores[tema] }]}>
@@ -34,7 +36,16 @@ export function EscenaMomento({ tema, escena, titulo, bajada, children, testID, 
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={estilos.titulo}>
           {titulo}
         </Text>
-        {bajada ? <Text style={estilos.bajada}>{bajada}</Text> : null}
+        {bajada ? (
+          urgente ? (
+            <Text style={estilos.bajada}>
+              <Text style={estilos.urgente}>{urgente}</Text>
+              {`, ${bajada}`}
+            </Text>
+          ) : (
+            <Text style={estilos.bajada}>{bajada}</Text>
+          )
+        ) : null}
       </View>
       {children ? <View style={estilos.botones}>{children}</View> : null}
     </View>
@@ -53,5 +64,6 @@ const estilos = StyleSheet.create({
   textos: { marginTop: 8, gap: 5 },
   titulo: { ...tipografiaV6.titulo, color: v6.colores.tinta },
   bajada: { ...tipografiaV6.bajada, color: v6.colores.tinta },
+  urgente: { fontFamily: tipografiaV6.fila.fontFamily, color: v6.colores.rojo },
   botones: { marginTop: 18, gap: 10 },
 });

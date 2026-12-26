@@ -105,7 +105,6 @@ function CifraPrincipal({ fila, onAbrir }: { fila: FilaPreparada; onAbrir: Props
         {fila.detalle ? <Apoyo>{fila.detalle}</Apoyo> : null}
         <Tono fila={fila} />
       </View>
-      {destino ? <Icono nombre="adelante" tamano={18} color={c.flecha} /> : null}
     </>
   );
   if (!destino) {

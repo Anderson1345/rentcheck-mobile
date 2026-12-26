@@ -153,6 +153,8 @@ interface PropsCelda {
   dibujo?: NombreDibujo;
   /** O una imagen propia (un `Lugar`), de 118 de alto. */
   imagen?: ReactNode;
+  /** El nombre al centro, debajo de la figura (de a tres). */
+  centrada?: boolean;
   /** Si se escoge entre varias; sin él, la celda es un botón que abre algo. */
   elegida?: boolean;
   onPress: () => void;
@@ -171,6 +173,7 @@ export function Celda({
   dibujo,
   imagen,
   elegida,
+  centrada = false,
   onPress,
   deshabilitada = false,
   accessibilityLabel,
@@ -206,7 +209,7 @@ export function Celda({
       >
         {imagen ?? (dibujo ? <Dibujo nombre={dibujo} tamano={112} alto={108} /> : null)}
       </View>
-      <Text style={estilos.tituloCelda}>{titulo}</Text>
+      <Text style={[estilos.tituloCelda, centrada && estilos.centrada]}>{titulo}</Text>
       {detalle ? (
         <Text
           style={[
@@ -388,6 +391,7 @@ const estilos = StyleSheet.create({
   },
   cajaAgregar: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.bordeControl },
   celdaElegida: { borderWidth: 3, borderColor: c.tinta, backgroundColor: c.ambarSuave },
+  centrada: { textAlign: 'center' },
   tituloCelda: { ...tipografiaV6.fila, fontSize: 18, lineHeight: 22, color: c.tinta },
   paso: { flexDirection: 'row', gap: 16 },
   columnaPaso: { alignItems: 'center' },

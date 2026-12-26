@@ -7,7 +7,7 @@ import { esCodigo, mensajeDeErrorEnvio } from '../../../api/errores';
 import { type AjusteReparto, confirmarReparto, type Reparto } from '../../../api/reparto';
 import { useReglas, useVistaPrevia } from '../../../consultas/reparto';
 import { useEnvio } from '../../../consultas/useEnvio';
-import { mesYAnio, plural } from '../../../panel/presentacion';
+import { mesYAnio } from '../../../panel/presentacion';
 import { ajusteDe, type BorradorReparto, borradorDe, textoMetodo } from '../../../servicios/reparto';
 import { textoServicio } from '../../../servicios/textos';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -151,7 +151,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
           ) : datos ? (
             <Boton
               testID="enviar-reparto"
-              titulo={reparto ? 'Enviar el cambio' : `Enviar a ${cuantos} ${plural(cuantos, 'persona', 'personas')}`}
+              titulo={reparto ? 'Enviar el cambio' : cuantos > 1 ? `Enviar a los ${cuantos}` : 'Enviar'}
               detalle="Cada quien ve su parte y el recibo"
               cargando={envio.enviando}
               tituloCargando="Enviando…"
@@ -222,7 +222,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
           />
         </Grupo>
       ) : edicion.sePuedeEditar ? (
-        <Enlace alInicio titulo="Cambiar algo solo en este recibo" onPress={edicion.abrir} />
+        <Enlace titulo="Cambiar algo solo en este recibo" onPress={edicion.abrir} />
       ) : null}
     </Pantalla>
   );

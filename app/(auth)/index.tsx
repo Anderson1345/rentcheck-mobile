@@ -30,10 +30,7 @@ export default function Bienvenida() {
 
   return (
     <EscenaBienvenida>
-      <TituloBienvenida
-        titulo="Las cuentas del arriendo, claras para los dos"
-        bajada="Contratos, pagos y recibos en el celular."
-      />
+      <TituloBienvenida titulo="Las cuentas del arriendo, claras para los dos" />
       {aviso === 'CUENTA_CERRADA' ? (
         <AvisoIngreso
           tono="info"
@@ -44,13 +41,11 @@ export default function Bienvenida() {
       <Boton
         testID="entrada-arrendador"
         titulo="Tengo inmuebles"
-        detalle="Quiero llevar mis arriendos"
         onPress={() => router.push('/registro-arrendador')}
       />
       <Boton
         testID="entrada-inquilino"
         titulo="Vivo en arriendo"
-        detalle="Quiero ver mis pagos y recibos"
         variante="secundario"
         onPress={() => setPreguntando(true)}
       />

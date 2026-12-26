@@ -3,17 +3,30 @@
 import type { EstadoSolicitud, UrgenciaSolicitud } from '../api/mantenimiento';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
 
-const POR_PALABRA: readonly [NombreDibujo, RegExp][] = [
-  ['calentador', /calentador|agua caliente|gas\b/],
-  ['timbre', /timbre|citofono|portero/],
-  ['bombillo', /bombill|\bluz\b|luces|electric|enchufe|toma ?corriente|interruptor|lampara/],
-  ['gota', /humedad|gotera|filtra|inunda|moho|mojad/],
-  ['grifo', /grifo|lavaplatos|lavamanos|\bllave\b.*(agua|bano|cocina|ducha|lava)|gote|fuga|tuberia|sifon|desague/],
-  ['tina', /ducha|bano|inodoro|sanitario|cisterna|tina/],
-  ['puerta', /puerta|ventana|bisagra|chapa/],
-  ['candado', /cerradura|candado|\breja\b/],
-  ['rodillo', /pintura|pintar|pared|enchape|baldosa/],
-  ['cocina', /estufa|horno|cocina|nevera|campana/],
+const POR_PALABRA: readonly [NombreDibujo, string, RegExp][] = [
+  ['calentador', 'Calentador', /calentador|agua caliente/],
+  ['calentador', 'Gas', /gas\b/],
+  ['timbre', 'Citófono', /citofono|portero/],
+  ['timbre', 'Timbre', /timbre/],
+  ['bombillo', 'Bombillo', /bombill/],
+  ['bombillo', 'Luz', /\bluz\b|luces|electric|enchufe|toma ?corriente|interruptor|lampara/],
+  ['gota', 'Humedad', /humedad|moho/],
+  ['gota', 'Gotera', /gotera|filtra|inunda|mojad/],
+  ['grifo', 'Lavaplatos', /lavaplatos/],
+  ['grifo', 'Lavamanos', /lavamanos/],
+  ['grifo', 'Agua', /grifo|\bllave\b.*(agua|bano|cocina|ducha)|gote|fuga|tuberia|sifon|desague/],
+  ['tina', 'Inodoro', /inodoro|sanitario|cisterna/],
+  ['tina', 'Ducha', /ducha|tina/],
+  ['tina', 'Baño', /bano/],
+  ['puerta', 'Ventana', /ventana/],
+  ['puerta', 'Puerta', /puerta|bisagra|chapa/],
+  ['candado', 'Cerradura', /cerradura|candado/],
+  ['candado', 'Reja', /\breja\b/],
+  ['rodillo', 'Pintura', /pintura|pintar/],
+  ['rodillo', 'Pared', /pared|enchape|baldosa/],
+  ['cocina', 'Estufa', /estufa|horno/],
+  ['cocina', 'Nevera', /nevera/],
+  ['cocina', 'Cocina', /cocina|campana/],
 ];
 
 const sinTildes = (texto: string) =>
@@ -22,9 +35,24 @@ const sinTildes = (texto: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-export function dibujoDeArreglo(descripcion: string): NombreDibujo {
+const loQueDice = (descripcion: string) => {
   const texto = sinTildes(descripcion);
-  return POR_PALABRA.find(([, patron]) => patron.test(texto))?.[0] ?? 'herramientas';
+  return POR_PALABRA.find(([, , patron]) => patron.test(texto));
+};
+
+export const dibujoDeArreglo = (descripcion: string): NombreDibujo =>
+  loQueDice(descripcion)?.[0] ?? 'herramientas';
+
+const NOMBRE_CORTO = 18;
+
+/** Lo que va debajo de la figura: la palabra que usaron («Citófono») o, si no se reconoce, cómo empieza lo que contaron. */
+export function nombreDeArreglo(descripcion: string): string {
+  const palabra = loQueDice(descripcion)?.[1];
+  if (palabra) return palabra;
+  const texto = descripcion.replace(/\s+/g, ' ').trim();
+  if (texto.length <= NOMBRE_CORTO) return texto;
+  const corte = texto.lastIndexOf(' ', NOMBRE_CORTO);
+  return `${texto.slice(0, corte > 6 ? corte : NOMBRE_CORTO).replace(/[,.;:]$/, '')}…`;
 }
 
 interface Abierto {

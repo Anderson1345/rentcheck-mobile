@@ -1,27 +1,24 @@
 import { type Href, useRouter } from 'expo-router';
-import { View } from 'react-native';
 
 import { VersionApp } from '@/componentes/VersionApp';
-import { useIaActiva } from '@/consultas/capacidades';
 import { usePerfil } from '@/consultas/perfil';
 import { useSesion } from '@/sesion/SesionProvider';
-import { Esqueleto } from '../Esqueleto';
-import { Boton } from '../Boton';
-import { CabeceraMomento } from '../Cabeceras';
-import { Fila } from '../Listas';
-import { Grupo, Pantalla } from '../Pantalla';
-import { Apoyo } from '../Textos';
+import { Enlace } from '../Acciones';
 import { AvisoSinConexion } from '../AvisoSinConexion';
+import { CabeceraMomento } from '../Cabeceras';
 import { ErrorConReintento } from '../ErrorConReintento';
+import { Esqueleto } from '../Esqueleto';
+import { Grupo, Pantalla } from '../Pantalla';
+import { Puertas } from '../Puertas';
 import { TarjetaLlave } from '../TarjetaLlave';
+import { Tira } from '../Tira';
 
-/** Cuenta (v6, pantalla 35): dónde te pagan, tu perfil y salir. Arreglos, Ingresos, Avisos y Asistente están en Inicio y Pagos. */
+/** Cuenta (EA1-C): dónde te pagan y tres puertas. Enlaces y Tus datos están en «Quién ve lo tuyo». */
 export function CuentaArrendador() {
   const router = useRouter();
   const { cerrarSesion } = useSesion();
   const consulta = usePerfil();
   const { data: perfil } = consulta;
-  const iaActiva = useIaActiva();
   const editar = () => router.push('/perfil');
 
   return (
@@ -29,78 +26,53 @@ export function CuentaArrendador() {
       enPestana
       cabecera={
         <CabeceraMomento
-          tema="ambarSuave"
+          tema="ambar"
           raiz="Cuenta"
           dibujo="cedula"
           titulo={perfil?.nombre.trim() || 'Tu cuenta'}
-          bajada="Arrendador"
         />
       }
     >
       <AvisoSinConexion hayDatos={perfil !== undefined} />
       {perfil?.llave_breb ? (
-        <Grupo>
-          <TarjetaLlave ceja="Aquí te pagan" llave={perfil.llave_breb} titular="Tu llave Bre-B" />
-          <Apoyo>
-            Tus inquilinos la ven mientras su contrato está activo o les quede algo por pagar.
-          </Apoyo>
-        </Grupo>
-      ) : null}
-      {!perfil && consulta.isPending ? (
+        <TarjetaLlave ceja="Aquí te pagan" llave={perfil.llave_breb} />
+      ) : perfil ? (
+        <Tira
+          testID="agregar-llave"
+          dibujo="llave"
+          titulo="Agrega tu llave Bre-B"
+          dato="Para que te paguen más fácil"
+          tono="azul"
+          onPress={editar}
+        />
+      ) : consulta.isPending ? (
         <Esqueleto filas={2} />
-      ) : !perfil && consulta.isError ? (
+      ) : consulta.isError ? (
         <ErrorConReintento que="tu cuenta" error={consulta.error} onReintentar={() => void consulta.refetch()} />
       ) : null}
 
-      <View testID="grupo-cuenta">
-        {perfil && !perfil.llave_breb ? (
-          <Fila
-            dibujo="llave"
-            titulo="Agrega tu llave Bre-B"
-            detalle="Para que te paguen más fácil"
-            onPress={editar}
-          />
-        ) : null}
-        <Fila
-          dibujo="lapiz"
-          titulo="Mi perfil"
-          detalle="Nombre, cédula y llave Bre-B"
-          onPress={editar}
-        />
-        <Fila
-          testID="ver-enlaces"
-          dibujo="enlace"
-          titulo="Enlaces que enviaste"
-          detalle="Recibos para ver sin cuenta"
-          onPress={() => router.push('/enlaces' as unknown as Href)}
-        />
-        <Fila
-          testID="tus-datos"
-          dibujo="candado"
-          titulo="Tus datos"
-          detalle="Descargarlos, tus sesiones y cerrar la cuenta"
-          onPress={() => router.push('/tus-datos' as Href)}
-        />
-        <Fila
-          testID="avisos-celular"
-          dibujo="campana"
-          titulo="Avisos al celular"
-          detalle="Escoge cuáles quieres"
-          onPress={() => router.push('/avisos-celular' as Href)}
-        />
-      </View>
+      <Puertas
+        testID="grupo-cuenta"
+        porFila={3}
+        puertas={[
+          { clave: 'perfil', dibujo: 'lapiz', titulo: 'Mi perfil', onPress: editar },
+          {
+            clave: 'avisos',
+            dibujo: 'campana',
+            titulo: 'Avisos',
+            onPress: () => router.push('/avisos-celular' as Href),
+          },
+          {
+            clave: 'quien-ve',
+            dibujo: 'candado',
+            titulo: 'Quién ve lo tuyo',
+            onPress: () => router.push('/quien-ve' as Href),
+          },
+        ]}
+      />
 
       <Grupo testID="grupo-sesion">
-        <Boton
-          titulo="Cerrar sesión"
-          variante="secundario"
-          onPress={() => void cerrarSesion()}
-        />
-        <Apoyo>
-          {iaActiva
-            ? 'El asistente usa IA y solo consulta; no cambia nada.'
-            : 'El asistente está desactivado.'}
-        </Apoyo>
+        <Enlace titulo="Cerrar sesión" onPress={() => void cerrarSesion()} />
         <VersionApp />
       </Grupo>
     </Pantalla>

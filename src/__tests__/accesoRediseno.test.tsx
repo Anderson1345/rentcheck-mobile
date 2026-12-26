@@ -105,11 +105,8 @@ describe('bienvenida', () => {
       expect.arrayContaining([
         'RentCheck',
         'Las cuentas del arriendo, claras para los dos',
-        'Contratos, pagos y recibos en el celular.',
         'Tengo inmuebles',
-        'Quiero llevar mis arriendos',
         'Vivo en arriendo',
-        'Quiero ver mis pagos y recibos',
         'Ya tengo cuenta',
       ]),
     );

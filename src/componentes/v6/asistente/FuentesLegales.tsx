@@ -6,7 +6,6 @@ import type { FuentePreparada } from '../../../asistente/respuesta';
 import { nombreDeFuente } from '../../../asistente/textos';
 import { tipografiaV6, v6 } from '../../../tema';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
-import { Icono } from '../Icono';
 import { Apoyo } from '../Textos';
 import { ErrorBorrador } from './MarcoBorrador';
 
@@ -39,7 +38,7 @@ function Fuente({ fuente, onAbrir }: { fuente: FuentePreparada; onAbrir: (url: s
   const etiqueta = [nombre, titulo, verificada].filter(Boolean).join('. ');
   const contenido = (
     <View style={estilos.textos}>
-      <Text style={estilos.nombre}>{nombre}</Text>
+      <Text style={[estilos.nombre, url ? estilos.abre : null]}>{nombre}</Text>
       {titulo ? <Apoyo>{titulo}</Apoyo> : null}
       {verificada ? <Apoyo>{verificada}</Apoyo> : null}
     </View>
@@ -60,7 +59,6 @@ function Fuente({ fuente, onAbrir }: { fuente: FuentePreparada; onAbrir: (url: s
       style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}
     >
       {contenido}
-      <Icono nombre="adelante" tamano={18} color={v6.colores.flecha} />
     </Pressable>
   );
 }
@@ -75,5 +73,6 @@ const estilos = StyleSheet.create({
   },
   presionada: { opacity: 0.6 },
   textos: { flex: 1, minWidth: 0, gap: 2 },
+  abre: { textDecorationLine: 'underline', textDecorationColor: v6.colores.subrayado },
   nombre: { ...tipografiaV6.etiqueta, color: v6.colores.tinta },
 });

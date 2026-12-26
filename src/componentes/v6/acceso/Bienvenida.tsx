@@ -4,15 +4,17 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fuentes, tipografiaV6, v6 } from '../../../tema';
-import { DIBUJOS } from '../dibujos';
+import { MESA } from '../dibujos';
 
 /** Por debajo de este alto la escena se encoge para que los botones queden a la vista (medida de la maqueta). */
 const ALTO_COMODO = 800;
+/** Lo que ocupa el nombre de la app, con aire. */
+const MARCA = 33;
 
-/** La primera pantalla: tres lugares para arrendar sobre ámbar y, abajo, el panel con las entradas. */
+/** La primera pantalla: la mesa con el contrato y las llaves sobre ámbar y, abajo, el panel con las entradas. */
 export function EscenaBienvenida({ children }: { children: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const escala = height < ALTO_COMODO ? 0.8 : 1;
   return (
     <ScrollView
@@ -27,11 +29,10 @@ export function EscenaBienvenida({ children }: { children: ReactNode }) {
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[estilos.escena, { transform: [{ scale: escala }] }]}
+          // Empieza debajo del nombre: en un teléfono bajito la hoja no lo tapa.
+          style={[estilos.escena, { top: top + 24 + MARCA * Math.min(fontScale, 1.6) }]}
         >
-          <Image source={DIBUJOS.edificio} contentFit="contain" style={estilos.edificio} />
-          <Image source={DIBUJOS.casa} contentFit="contain" style={estilos.casa} />
-          <Image source={DIBUJOS.local} contentFit="contain" style={estilos.local} />
+          <Image source={MESA} contentFit="contain" contentPosition="bottom" style={StyleSheet.absoluteFill} />
         </View>
       </View>
       <View style={[estilos.panel, { paddingBottom: Math.max(bottom, 14) + 4 }]}>{children}</View>
@@ -39,13 +40,12 @@ export function EscenaBienvenida({ children }: { children: ReactNode }) {
   );
 }
 
-export function TituloBienvenida({ titulo, bajada }: { titulo: string; bajada: string }) {
+export function TituloBienvenida({ titulo }: { titulo: string }) {
   return (
     <View style={estilos.titulos}>
       <Text accessibilityRole="header" style={estilos.titulo}>
         {titulo}
       </Text>
-      <Text style={estilos.bajada}>{bajada}</Text>
     </View>
   );
 }
@@ -56,19 +56,8 @@ const estilos = StyleSheet.create({
   contenido: { flexGrow: 1 },
   franja: { flexGrow: 1, overflow: 'hidden', backgroundColor: c.ambar },
   marca: { ...tipografiaV6.seccion, fontSize: 25, lineHeight: 31, paddingHorizontal: 22, color: c.tinta },
-  // Pegada abajo: el panel la pisa 26 y tapa los andenes.
-  escena: {
-    position: 'absolute',
-    left: '50%',
-    bottom: 0,
-    width: 360,
-    height: 350,
-    marginLeft: -180,
-    transformOrigin: 'bottom',
-  },
-  edificio: { position: 'absolute', left: 86, top: 0, width: 196, height: 196 },
-  casa: { position: 'absolute', left: -30, top: 158, width: 214, height: 214 },
-  local: { position: 'absolute', right: -40, top: 176, width: 222, height: 222 },
+  // Pegada abajo y un poco más ancha que la pantalla: el panel la pisa 26.
+  escena: { position: 'absolute', left: '-6%', right: '-6%', bottom: 0 },
   panel: {
     marginTop: -26,
     paddingTop: 26,
@@ -80,5 +69,4 @@ const estilos = StyleSheet.create({
   },
   titulos: { gap: 8, marginBottom: 6 },
   titulo: { fontFamily: fuentes.extranegrita, fontSize: 36, lineHeight: 38, letterSpacing: -1.2, color: c.tinta },
-  bajada: { ...tipografiaV6.cuerpo, color: c.apoyo },
 });

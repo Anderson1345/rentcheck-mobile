@@ -174,9 +174,16 @@ describe('la regla', () => {
   it('por personas: la cuenta es del servidor y un cambio vale desde el mes que viene', async () => {
     const { raiz } = await montar(<Regla />);
     // Son tres consultas seguidas: con el equipo ocupado no alcanzan a llegar en una sola espera.
-    for (let i = 0; i < 25 && !textos(raiz).includes('Así quedaría'); i += 1) await espera();
+    for (let i = 0; i < 25 && !existe(raiz, 'ver-ultimo-recibo'); i += 1) await espera();
+    // La cuenta se pide y se ve solo si la persona la abre.
+    expect(textos(raiz)).toContain('Ver cómo quedaría el último recibo');
+    expect(servidor.hechas(PREVIA)).toHaveLength(0);
+    await tocar(raiz, 'ver-ultimo-recibo');
+    for (let i = 0; i < 25 && !textos(raiz).includes('$87.320'); i += 1) await espera();
     expect(textos(raiz)).toContain('Así quedaría el último recibo');
     expect(textos(raiz)).toContain('$87.320');
+    // Desde cuándo vale se ve antes de guardar, con «Cambiar».
+    expect(textos(raiz)).toContain('Vale desde | Noviembre de 2026');
     // El local no reparte el agua: no entra y lleva a donde se dice.
     expect(existe(raiz, 'personas-u3')).toBe(false);
     expect(existe(raiz, 'no-entra-u3')).toBe(true);
@@ -289,7 +296,7 @@ describe('repartir', () => {
     expect(textos(raiz)).toContain('El recibo trae $36.000 de antes');
     expect(textos(raiz)).toContain('Laura');
     expect(textos(raiz)).toContain('$130.980');
-    expect(textos(raiz)).toContain('Enviar a 2 personas');
+    expect(textos(raiz)).toContain('Enviar a los 2');
     await act(async () => {
       nodo(raiz, 'enviar-reparto').props.onPress();
       nodo(raiz, 'enviar-reparto').props.onPress();

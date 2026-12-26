@@ -286,11 +286,11 @@ describe('lista de mantenimiento del arrendador', () => {
     expect(mockGet).toHaveBeenCalledWith(LISTA_BASE);
     expect(JSON.stringify(mockGet.mock.calls)).not.toContain('estado=');
     const t = textosDe(raiz);
-    expect(t).toContain('3 arreglos por hacer');
-    expect(t).toContain('1 es urgente');
+    expect(enGrupo(raiz, 'primer-arreglo')).toContain('Urgente');
     expect(enGrupo(raiz, 'primer-arreglo')).toContain('La llave del lavamanos gotea.');
-    expect(enGrupo(raiz, 'sin-empezar')).toContain('Humedad en el techo.');
-    expect(enGrupo(raiz, 'en-arreglo')).toContain('Se dañó la cerradura.');
+    // Cada uno con la figura y la palabra de lo que se dañó.
+    expect(enGrupo(raiz, 'sin-empezar')).toEqual(['Sin empezar', 'Humedad', 'Apto 101']);
+    expect(enGrupo(raiz, 'en-arreglo')).toEqual(['En camino', 'Cerradura', 'Apto 101']);
     // Lo terminado está aparte.
     expect(t).not.toContain('Cambio de bombillo.');
     await pulsar(raiz, 'Terminados');
@@ -298,12 +298,20 @@ describe('lista de mantenimiento del arrendador', () => {
     expect(llamadasLista()).toBe(1);
   });
 
-  it('cada arreglo dice quién, dónde y hace cuánto; la foto se ve en miniatura', async () => {
-    datos.listas[LISTA_BASE] = variasSolicitudes();
+  it('con más de seis en un grupo, filas: quién, dónde y hace cuánto, con la foto en miniatura', async () => {
+    datos.listas[LISTA_BASE] = [
+      solicitud('s0', { urgencia: 'ALTO', creado_en: '2026-09-01T15:00:00.000Z' }),
+      solicitud('s1', { adjunto_tipo: 'IMAGEN', adjunto_url: URL_UNO }),
+      solicitud('s2', { adjunto_tipo: 'VIDEO', adjunto_url: 'https://b.test/v.mp4' }),
+      ...['s3', 's4', 's5', 's6', 's7'].map((id) => solicitud(id)),
+    ];
     const { raiz } = await montar(<ListaMantenimiento />);
     // Creadas el 1 de octubre; hoy es el 2 (reloj fijo).
-    expect(enGrupo(raiz, 'primer-arreglo')).toContain('Camilo, Apto 101, ayer');
     expect(enGrupo(raiz, 'sin-empezar')).toContain('Camilo, Apto 101\nayer');
+    expect(enGrupo(raiz, 'sin-empezar')).toContain('Camilo, Apto 101\nayer, con video');
+    expect(
+      raiz.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'fila-arreglo'),
+    ).toHaveLength(7);
     expect(
       raiz.root.findAll(
         (n) => typeof n.type === 'string' && n.props.testID === 'miniatura-solicitud',
@@ -311,19 +319,32 @@ describe('lista de mantenimiento del arrendador', () => {
     ).toHaveLength(1);
   });
 
-  it('R4-C (a8): un video se dice, también al lector de pantalla', async () => {
-    datos.listas[LISTA_BASE] = variasSolicitudes();
+  it('dos que se llamarían igual en el mismo sitio van en filas: se distinguen por lo que contaron', async () => {
+    datos.listas[LISTA_BASE] = [
+      solicitud('s0', { urgencia: 'ALTO' }),
+      solicitud('s1', { descripcion: 'Humedad en el techo.' }),
+      solicitud('s2', { descripcion: 'Humedad en el baño.' }),
+    ];
     const { raiz } = await montar(<ListaMantenimiento />);
-    expect(enGrupo(raiz, 'en-arreglo')).toContain('Camilo, Apto 101\nayer, con video');
-    expect(
-      raiz.root.findAll(
-        (n) =>
-          typeof n.type === 'string' && /tiene video$/.test(String(n.props.accessibilityLabel)),
-      ).length,
-    ).toBeGreaterThan(0);
+    expect(enGrupo(raiz, 'sin-empezar')).toEqual(
+      expect.arrayContaining(['Humedad en el techo.', 'Humedad en el baño.']),
+    );
   });
 
-  it('una descripción larga se corta sin partir palabras, pero el lector la dice completa', async () => {
+  it('R4-C (a8): el lector de pantalla dice todo lo que contaron, de quién es, desde cuándo y si hay video', async () => {
+    datos.listas[LISTA_BASE] = variasSolicitudes();
+    const { raiz } = await montar(<ListaMantenimiento />);
+    expect(botonDe(raiz, 'Se dañó la cerradura., Camilo, Apto 101, ayer, tiene video')).toBeDefined();
+  });
+
+  it('sin nada por empezar, arriba va lo que está en camino', async () => {
+    datos.listas[LISTA_BASE] = [variasSolicitudes()[1]];
+    const { raiz } = await montar(<ListaMantenimiento />);
+    expect(enGrupo(raiz, 'primer-arreglo')).toContain('Camilo, Apto 101, en camino');
+    expect(enGrupo(raiz, 'en-arreglo')).toEqual([]);
+  });
+
+  it('una descripción larga queda en una palabra, pero el lector la dice completa', async () => {
     const larga =
       'Desde el lunes sale agua por debajo del lavaplatos y ya se está dañando la madera del mueble';
     datos.listas[LISTA_BASE] = [
@@ -331,8 +352,8 @@ describe('lista de mantenimiento del arrendador', () => {
       solicitud('s2', { descripcion: larga }),
     ];
     const { raiz } = await montar(<ListaMantenimiento />);
-    const visible = enGrupo(raiz, 'sin-empezar').find((t) => t.endsWith('…')) ?? '';
-    expect(larga.startsWith(`${visible.slice(0, -1)} `)).toBe(true);
+    // Se reconoce «lavaplatos»: esa es la palabra. Si no, el comienzo de lo que contaron.
+    expect(enGrupo(raiz, 'sin-empezar')).toContain('Lavaplatos');
     expect(
       raiz.root.findAll((n) => String(n.props.accessibilityLabel).startsWith(larga)).length,
     ).toBeGreaterThan(0);
@@ -365,7 +386,7 @@ describe('lista de mantenimiento del arrendador', () => {
     const { raiz } = await montar(<ListaMantenimiento />);
     const orden = textosDe(raiz).filter((x) => / (nueva|vieja)\.$/.test(x));
     expect(orden).toEqual(['Alta vieja.', 'Alta nueva.', 'Media vieja.', 'Baja nueva.']);
-    expect(textosDe(raiz)).toContain('2 son urgentes');
+    expect(textosDe(raiz)).toContain('Urgente, Apto 101');
   });
 
   it('R4-C (a8): al cambiar un filtro se conserva la lista mientras llega la nueva', async () => {
@@ -386,14 +407,14 @@ describe('lista de mantenimiento del arrendador', () => {
       solicitud('s1', { inquilino: { id: 'i1', nombre: null, cedula: null, telefono: null } }),
     ];
     const { raiz } = await montar(<ListaMantenimiento />);
-    expect(textosDe(raiz)).toContain('Apto 101, ayer');
+    expect(textosDe(raiz)).toContain('Apto 101');
     expect(todo(raiz)).not.toMatch(/null|undefined/);
   });
 
   it('tocar una fila abre el detalle, y «Ver el arreglo» abre el primero', async () => {
     datos.listas[LISTA_BASE] = variasSolicitudes();
     const { raiz } = await montar(<ListaMantenimiento />);
-    await act(async () => botonDe(raiz, 'Humedad en el techo.').props.onPress());
+    await act(async () => botonDe(raiz, 'Humedad en el techo., Camilo, Apto 101, ayer').props.onPress());
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/mantenimiento/[id]',
       params: { id: 's4' },
@@ -412,10 +433,11 @@ describe('lista de mantenimiento del arrendador', () => {
     await abrirFiltros(raiz);
     await elegir(raiz, 'Urgente');
     expect(mockGet).toHaveBeenCalledWith(`${LISTA_BASE}?urgencia=ALTO`);
-    expect(textosDe(raiz)).toContain('1 arreglo por hacer');
+    expect(enGrupo(raiz, 'sin-empezar')).toEqual([]);
+    expect(enGrupo(raiz, 'en-arreglo')).toEqual([]);
     expect(textosDe(raiz)).toContain('Solo ves: los urgentes.');
     await elegir(raiz, 'Todas');
-    expect(textosDe(raiz)).toContain('3 arreglos por hacer');
+    expect(enGrupo(raiz, 'en-arreglo')).toContain('Cerradura');
   });
 
   it('filtro de unidad: ofrece solo las unidades de los inmuebles del arrendador y pide ?unidadId=', async () => {
@@ -586,10 +608,9 @@ describe('detalle de la solicitud (arrendador)', () => {
     const { raiz } = await montar(<DetalleMantenimiento />);
     const t = todo(raiz);
     expect(t).toContain('La llave del lavamanos gotea.');
-    expect(t).toContain('Urgente, ayer');
-    expect(t).toContain('Arreglo en Apto 101');
-    expect(t).toContain('Calle 45 # 12-30');
-    expect(t).toContain('Camilo Pardo lo reportó el 1 de octubre de 2026.');
+    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['Urgente', ', ayer']));
+    expect(t).toContain('Apto 101, Camilo Pardo\nCalle 45 # 12-30');
+    expect(t).toContain('Camilo lo reportó el 1 de octubre de 2026.');
     expect(t).not.toContain('Adjunto');
     expect(hayBoton(raiz, 'Ver grande')).toBe(false);
   });
@@ -604,12 +625,8 @@ describe('detalle de la solicitud (arrendador)', () => {
   it('R4-C: el protagonista va arriba y el cambio de estado en la barra fija', async () => {
     datos.detalle = [solicitud('s1', { estado: 'PENDIENTE' })];
     const { raiz } = await montar(<DetalleMantenimiento />);
-    const [protagonista] = raiz.root.findAll(
-      (n) => typeof n.type === 'string' && n.props.testID === 'protagonista-solicitud',
-    );
-    expect(protagonista.findAll((n) => typeof n.type === 'string').map((n) => n.props.children)).toEqual(
-      expect.arrayContaining(['La llave del lavamanos gotea.']),
-    );
+    // Lo que contaron es el título; si cabe entero, no se repite debajo.
+    expect(textosDe(raiz).filter((x) => x === 'La llave del lavamanos gotea.')).toHaveLength(1);
     expect(enBarraFija(raiz, 'Lo estoy arreglando')).toBe(true);
     expect(enBarraFija(raiz, 'Ya quedó arreglado')).toBe(true);
   });

@@ -1,4 +1,4 @@
-import { dibujoDeArreglo, textoArreglosAbiertos } from '../presentacion';
+import { dibujoDeArreglo, nombreDeArreglo, textoArreglosAbiertos } from '../presentacion';
 
 describe('dibujo de un arreglo', () => {
   it.each([
@@ -36,5 +36,17 @@ describe('cuántos arreglos', () => {
     expect(
       textoArreglosAbiertos([a('PENDIENTE', 'ALTO'), a('EN_PROCESO'), a('RESUELTO')]),
     ).toEqual({ texto: '2 por hacer, 1 urgente', urgente: true });
+  });
+});
+
+describe('nombreDeArreglo', () => {
+  it.each([
+    ['El citófono no suena', 'Citófono'],
+    ['Se fundió el bombillo del pasillo', 'Bombillo'],
+    ['Está flojo', 'Está flojo'],
+    ['Quedó flojo un gancho de la ropa', 'Quedó flojo un…'],
+    ['Supercalifragilisticoespialidoso', 'Supercalifragilist…'],
+  ])('«%s» se llama «%s»', (descripcion, nombre) => {
+    expect(nombreDeArreglo(descripcion)).toBe(nombre);
   });
 });

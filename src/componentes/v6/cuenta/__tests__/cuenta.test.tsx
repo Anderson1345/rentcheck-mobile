@@ -7,21 +7,18 @@ import { TarjetaLlave } from '../../TarjetaLlave';
 
 const mockPush = jest.fn();
 const mockPerfil = jest.fn();
-const mockIa = jest.fn();
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
 jest.mock('../../../../consultas/perfil', () => ({ usePerfil: () => mockPerfil() }));
-jest.mock('../../../../consultas/capacidades', () => ({ useIaActiva: () => mockIa() }));
 
 const perfil = { nombre: 'Marta Ríos', correo: 'marta@example.com', telefono: '3000000000' };
 
 beforeEach(() => {
   mockPush.mockClear();
   mockPerfil.mockReturnValue({ data: { ...perfil, llave_breb: null } });
-  mockIa.mockReturnValue(false);
 });
 
 it('muestra la llave real con opción de copiar', async () => {
@@ -39,21 +36,10 @@ it('si no tiene llave, lleva al perfil para agregarla', async () => {
 });
 
 it('no repite lo que ya está en Inicio, Pagos e Inmuebles', async () => {
-  mockIa.mockReturnValue(true);
   const { raiz } = await renderizarPantalla(<Cuenta />);
-  for (const puerta of ['Arreglos', 'Ingresos del año', 'Asistente', 'Avisos']) {
+  for (const puerta of ['Arreglos', 'Ingresos del año', 'Asistente', 'Enlaces que enviaste']) {
     expect(hayBoton(raiz, puerta)).toBe(false);
   }
-});
-
-it('dice si el asistente usa IA o está desactivado', async () => {
-  const apagada = await renderizarPantalla(<Cuenta />);
-  expect(textosDe(apagada.raiz)).toContain('El asistente está desactivado.');
-  mockIa.mockReturnValue(true);
-  const activa = await renderizarPantalla(<Cuenta />);
-  expect(textosDe(activa.raiz)).toContain(
-    'El asistente usa IA y solo consulta; no cambia nada.',
-  );
 });
 
 it('si el perfil no carga, se puede reintentar y salir', async () => {
@@ -66,10 +52,26 @@ it('si el perfil no carga, se puede reintentar y salir', async () => {
   expect(hayBoton(raiz, 'Cerrar sesión')).toBe(true);
 });
 
-it('usa un cierre neutro y omite la descarga de datos', async () => {
+it('tres puertas, siempre en el mismo orden', async () => {
   const { raiz } = await renderizarPantalla(<Cuenta />);
-  const salir = raiz.root.findAllByType(Boton).find((boton) => boton.props.titulo === 'Cerrar sesión');
-  expect(salir?.props.variante).toBe('secundario');
+  const tocar = async (testID: string) =>
+    act(async () =>
+      raiz.root
+        .findAll((n) => n.props.testID === testID && typeof n.props.onPress === 'function')[0]
+        .props.onPress(),
+    );
+  for (const clave of ['perfil', 'avisos', 'quien-ve']) await tocar(`puerta-${clave}`);
+  expect(mockPush.mock.calls.map(([ruta]) => ruta)).toEqual([
+    '/perfil',
+    '/avisos-celular',
+    '/quien-ve',
+  ]);
+});
+
+it('cerrar sesión va en texto y omite la descarga de datos', async () => {
+  const { raiz } = await renderizarPantalla(<Cuenta />);
+  expect(raiz.root.findAllByType(Boton)).toHaveLength(0);
+  expect(hayBoton(raiz, 'Cerrar sesión')).toBe(true);
   expect(textosDe(raiz)).not.toContain('Descargar mis datos');
   expect(hayBoton(raiz, 'Descargar mis datos')).toBe(false);
 });

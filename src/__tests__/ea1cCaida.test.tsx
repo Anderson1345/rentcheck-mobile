@@ -277,11 +277,11 @@ describe('con el servidor despierto', () => {
     ['inmuebles', 5],
     ['pagosArrendador', 4],
     ['contratos', 4],
-    ['cuentaArrendador', 3],
+    ['cuentaArrendador', 2],
     ['miPanel', 8],
     ['misPagos', 5],
     ['arreglos', 3],
-    ['cuentaInquilino', 3],
+    ['cuentaInquilino', 2],
   ] as const)('%s: %d peticiones, sin preguntar ni esperar', async (destino, cuantas) => {
     const { raiz } = await abrirApp(DESTINOS[destino], { despierto: true });
     await pasar(1);

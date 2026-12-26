@@ -5,7 +5,7 @@ import { TusDatos } from '@/componentes/v6/cuenta/TusDatos';
 
 export default function TusDatosArrendador() {
   const router = useRouter();
-  const volver = useVolver('/mas-arrendador');
+  const volver = useVolver('/quien-ve' as Href);
   return (
     <TusDatos
       rol="arrendador"

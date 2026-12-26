@@ -19,6 +19,7 @@ import { diaYMes } from '@/componentes/v6/inquilino/formato';
 import { Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { VerMas } from '@/componentes/v6/VerMas';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useMisSolicitudes } from '@/consultas/mantenimiento';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
@@ -86,9 +87,9 @@ function Arreglos({
       cabecera={
         <CabeceraMomento
           tema="durazno"
-          raiz="Arreglos"
-          titulo={datos ? enCamino(abiertos.length) : undefined}
-          bajada={contrato.unidad.nombre}
+          raiz={contrato.unidad.nombre}
+          titulo="Arreglos"
+          bajada={datos ? enCamino(abiertos.length) : undefined}
           dibujo="herramientas"
         />
       }
@@ -98,7 +99,6 @@ function Arreglos({
       {puedeCrearSolicitud(contrato.estado) ? (
         <Boton
           titulo="Pedir un arreglo"
-          icono="mas"
           onPress={() => router.push('/nueva-solicitud')}
         />
       ) : motivoSinCrear ? (
@@ -123,10 +123,12 @@ function Arreglos({
             </Grupo>
           ) : null}
           {terminados.length > 0 ? (
-            <Grupo testID="arreglos-terminados">
-              <Seccion>Terminados</Seccion>
-              {terminados.map(fila)}
-            </Grupo>
+            <VerMas testID="ver-terminados" titulo="Ver los terminados" tituloAbierto="Ocultar los terminados">
+              <Grupo testID="arreglos-terminados">
+                <Seccion>Terminados</Seccion>
+                {terminados.map(fila)}
+              </Grupo>
+            </VerMas>
           ) : null}
         </>
       )}

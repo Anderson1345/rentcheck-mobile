@@ -17,7 +17,6 @@ import { Pildora } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { Dibujo } from '@/componentes/v6/Dibujo';
-import { Icono } from '@/componentes/v6/Icono';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Apoyo, Seccion } from '@/componentes/v6/Textos';
@@ -55,7 +54,6 @@ function FilaAviso({
           <Text style={estilos.tiempo}>{tiempo}</Text>
         </View>
       </View>
-      {onPress ? <Icono nombre="adelante" tamano={18} color={c.flecha} /> : null}
     </>
   );
   if (!onPress) return <View style={estilos.fila}>{contenido}</View>;
@@ -219,7 +217,7 @@ const estilos = StyleSheet.create({
   presionada: { opacity: 0.6 },
   textos: { flex: 1, minWidth: 0, gap: 2 },
   titulo: { ...tipografiaV6.fila, color: c.tinta },
-  linea: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  linea: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
   nuevo: {
     ...tipografiaV6.chica,
     fontFamily: tipografiaV6.etiqueta.fontFamily,

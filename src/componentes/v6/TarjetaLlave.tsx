@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
+import { Dibujo } from './Dibujo';
 import { Icono } from './Icono';
 import { vibrarSeleccion } from './vibrar';
 
@@ -10,7 +11,7 @@ interface Props {
   /** La llave tal como la entrega el servidor. Aquí no se guarda ni se registra. */
   llave: string;
   /** A nombre de quién está (o la línea que la acompaña). */
-  titular: string;
+  titular?: string;
   /** Qué es lo que se copia, sobre la llave. */
   ceja?: string;
   /** Otra acción dentro de la tarjeta («Usar otra cuenta»). */
@@ -48,11 +49,12 @@ export function TarjetaLlave({
 
   return (
     <View testID={testID} style={[estilos.tarjeta, style]}>
-      <Text style={estilos.titular}>{ceja}</Text>
+      <Dibujo nombre="llave" tamano={106} alto={72} style={estilos.llaves} />
+      <Text style={[estilos.titular, estilos.ceja]}>{ceja}</Text>
       <Text selectable maxFontSizeMultiplier={1.15} style={estilos.llave}>
         {llave}
       </Text>
-      <Text style={estilos.titular}>{titular}</Text>
+      {titular ? <Text style={estilos.titular}>{titular}</Text> : null}
       {conCopiar ? (
         <Pressable
           testID={`${testID}-copiar`}
@@ -60,7 +62,7 @@ export function TarjetaLlave({
           accessibilityLabel={copiada ? 'Llave Bre-B copiada' : 'Copiar llave Bre-B'}
           accessibilityLiveRegion="polite"
           onPress={() => void copiar()}
-          style={[estilos.copiar, copiada && estilos.copiada]}
+          style={({ pressed }) => [estilos.copiar, pressed && estilos.presionada]}
         >
           <Icono nombre={copiada ? 'visto' : 'copiar'} tamano={24} color={v6.colores.tinta} />
           <Text style={estilos.textoCopiar}>{copiada ? 'Llave copiada' : 'Copiar la llave'}</Text>
@@ -92,6 +94,9 @@ const estilos = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     color: v6.colores.sobreTinta,
   },
+  llaves: { position: 'absolute', top: 6, right: 14 },
+  // Deja libre el puesto de las llaves.
+  ceja: { paddingRight: 104, minHeight: 28 },
   titular: { ...tipografiaV6.bajada, color: v6.colores.sobreTinta },
   copiar: {
     flexDirection: 'row',
@@ -102,7 +107,7 @@ const estilos = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 18,
     borderRadius: 28,
-    backgroundColor: v6.colores.ambar,
+    backgroundColor: v6.colores.fondo,
   },
   accion: {
     alignItems: 'center',
@@ -116,6 +121,5 @@ const estilos = StyleSheet.create({
   },
   presionada: { opacity: 0.6 },
   textoAccion: { ...tipografiaV6.boton, textAlign: 'center', color: v6.colores.sobreTinta },
-  copiada: { backgroundColor: v6.colores.fondo },
   textoCopiar: { ...tipografiaV6.boton, color: v6.colores.tinta },
 });

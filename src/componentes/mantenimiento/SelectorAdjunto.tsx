@@ -14,10 +14,9 @@ import {
 import { describirTamano } from '../../utilidades/comprobante';
 import { elegirFoto, mensajeDeResultadoFoto, type OrigenFoto } from '../../utilidades/foto';
 import { Aviso } from '../Aviso';
-import { Enlace } from '../v6/Acciones';
+import { BotonDoble, Enlace } from '../v6/Acciones';
 import { Boton } from '../v6/Boton';
 import { Dibujo } from '../v6/Dibujo';
-import { Celda, Cuadricula } from '../v6/Listas';
 import { Grupo } from '../v6/Pantalla';
 import { Apoyo } from '../v6/Textos';
 
@@ -120,42 +119,30 @@ export function SelectorAdjunto({ valor, onCambio, deshabilitado = false }: Prop
           />
         </View>
       ) : null}
-      <Cuadricula columnas={2}>
-        {[
-          <Medio
-            key="camara"
-            titulo="Tomar foto"
-            etiqueta="Tomar foto"
-            dibujo="camara"
-            deshabilitado={bloqueado}
-            onPress={() => void deFoto('camara')}
-          />,
-          <Medio
-            key="galeria"
-            titulo="Elegir foto"
-            etiqueta="Elegir foto de la galería"
-            dibujo="celular"
-            deshabilitado={bloqueado}
-            onPress={() => void deFoto('galeria')}
-          />,
-          <Medio
-            key="grabar"
-            titulo="Grabar video"
-            etiqueta="Grabar video"
-            dibujo="camara"
-            deshabilitado={bloqueado}
-            onPress={() => void deVideo('camara')}
-          />,
-          <Medio
-            key="video"
-            titulo="Elegir video"
-            etiqueta="Elegir video de la galería"
-            dibujo="celular"
-            deshabilitado={bloqueado}
-            onPress={() => void deVideo('galeria')}
-          />,
+      <BotonDoble
+        mitades={[
+          { titulo: 'Tomar foto', icono: 'camara', deshabilitado: bloqueado, onPress: () => void deFoto('camara') },
+          {
+            titulo: 'Elegir foto',
+            accessibilityLabel: 'Elegir foto de la galería',
+            icono: 'ver',
+            deshabilitado: bloqueado,
+            onPress: () => void deFoto('galeria'),
+          },
         ]}
-      </Cuadricula>
+      />
+      <BotonDoble
+        mitades={[
+          { titulo: 'Grabar video', icono: 'video', deshabilitado: bloqueado, onPress: () => void deVideo('camara') },
+          {
+            titulo: 'Elegir video',
+            accessibilityLabel: 'Elegir video de la galería',
+            icono: 'ver',
+            deshabilitado: bloqueado,
+            onPress: () => void deVideo('galeria'),
+          },
+        ]}
+      />
       {mensaje ? <Aviso mensaje={mensaje} tono="advertencia" /> : null}
       {verAjustes ? (
         <Boton
@@ -165,30 +152,6 @@ export function SelectorAdjunto({ valor, onCambio, deshabilitado = false }: Prop
         />
       ) : null}
     </Grupo>
-  );
-}
-
-function Medio({
-  titulo,
-  etiqueta,
-  dibujo,
-  deshabilitado,
-  onPress,
-}: {
-  titulo: string;
-  etiqueta: string;
-  dibujo: 'camara' | 'celular';
-  deshabilitado: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Celda
-      titulo={titulo}
-      accessibilityLabel={etiqueta}
-      dibujo={dibujo}
-      deshabilitada={deshabilitado}
-      onPress={onPress}
-    />
   );
 }
 

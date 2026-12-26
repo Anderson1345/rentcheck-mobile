@@ -7,22 +7,16 @@ import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace, Pildora } from '@/componentes/v6/Acciones';
-import {
-  enDosLineas,
-  FilaDeArreglo,
-  ImagenDeArreglo,
-  quienYDonde,
-} from '@/componentes/v6/arreglos/FilaDeArreglo';
+import { enDosLineas, GrupoDeArreglos, quienYDonde } from '@/componentes/v6/arreglos/FilaDeArreglo';
 import { FiltrarArreglos } from '@/componentes/v6/arreglos/FiltrarArreglos';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraMomento } from '@/componentes/v6/Cabeceras';
-import { PendientePrincipal } from '@/componentes/v6/Listas';
+import { EscenaMomento } from '@/componentes/v6/EscenaMomento';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { Cuerpo } from '@/componentes/v6/Textos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { useSolicitudes } from '@/consultas/mantenimiento';
-import { textoHace } from '@/inquilino/miPanel';
 import {
   filtrarPorEstado,
   type FiltrosLista,
@@ -35,7 +29,7 @@ import {
 } from '@/mantenimiento/reglas';
 
 /**
- * Arreglos por hacer (v6, pantalla 32). Una sola petición, sin estado; la urgencia y la unidad las filtra el
+ * Arreglos (EA1-C): el más urgente arriba y los demás con la figura de lo que se dañó. Una sola petición, sin estado; la urgencia y la unidad las filtra el
  * servidor. Dos grupos de rutas no pueden compartir URL: el detalle del inquilino es /solicitud/[id] y este,
  * /mantenimiento/[id].
  */
@@ -55,19 +49,35 @@ export default function MantenimientoArrendador() {
   const volver = useVolver('/panel');
 
   const lista = consulta.data;
-  const sinEmpezar = ordenarPorUrgencia(filtrarPorEstado(lista ?? [], 'PENDIENTE'));
-  const enArreglo = filtrarPorEstado(lista ?? [], 'EN_PROCESO');
-  const [primero, ...siguientes] = sinEmpezar;
-  const abiertos = sinEmpezar.length + enArreglo.length;
-  const urgentes = [...sinEmpezar, ...enArreglo].filter((s) => s.urgencia === 'ALTO').length;
+  const abiertosPorUrgencia = [
+    ...ordenarPorUrgencia(filtrarPorEstado(lista ?? [], 'PENDIENTE')),
+    ...ordenarPorUrgencia(filtrarPorEstado(lista ?? [], 'EN_PROCESO')),
+  ];
+  // Arriba, el que más espera: primero lo que nadie ha empezado.
+  const primero = abiertosPorUrgencia.at(0);
+  const siguientes = abiertosPorUrgencia.slice(1);
+  const sinEmpezar = filtrarPorEstado(siguientes, 'PENDIENTE');
+  const enCamino = filtrarPorEstado(siguientes, 'EN_PROCESO');
+  const abiertos = abiertosPorUrgencia.length;
   const conFiltros = hayFiltros(filtros);
 
   const abrir = ({ id }: SolicitudArrendador) =>
     router.push({ pathname: '/mantenimiento/[id]', params: { id } });
   const renovar = () => void consulta.refetch({ cancelRefetch: false });
-  const fila = (s: SolicitudArrendador) => (
-    <FilaDeArreglo key={s.id} arreglo={s} renovar={renovar} onPress={() => abrir(s)} />
+  const terminados = (
+    <Pildora
+      titulo="Terminados"
+      sobreColor
+      accessibilityLabel="Arreglos terminados"
+      onPress={() =>
+        router.push({
+          pathname: '/mantenimiento/terminados',
+          params: filtros.unidadId ? { unidadId: filtros.unidadId } : {},
+        } as unknown as Href)
+      }
+    />
   );
+
   async function arrastrar() {
     setRefrescando(true);
     try {
@@ -82,34 +92,30 @@ export default function MantenimientoArrendador() {
       refrescando={refrescando}
       onRefrescar={() => void arrastrar()}
       cabecera={
-        <CabeceraMomento
-          tema="durazno"
-          dibujo="herramientas"
-          titulo={
-            lista === undefined
-              ? 'Arreglos'
-              : abiertos === 0
-                ? 'Nada por arreglar'
-                : `${abiertos} ${abiertos === 1 ? 'arreglo' : 'arreglos'} por hacer`
-          }
-          bajada={
-            urgentes > 0 ? `${urgentes} ${urgentes === 1 ? 'es urgente' : 'son urgentes'}` : undefined
-          }
-          onVolver={volver}
-          derecha={
-            <Pildora
-              titulo="Terminados"
-              sobreColor
-              accessibilityLabel="Arreglos terminados"
-              onPress={() =>
-                router.push({
-                  pathname: '/mantenimiento/terminados',
-                  params: filtros.unidadId ? { unidadId: filtros.unidadId } : {},
-                } as unknown as Href)
-              }
-            />
-          }
-        />
+        primero ? (
+          <EscenaMomento
+            testID="primer-arreglo"
+            tema="durazno"
+            escena="arreglo"
+            titulo={enDosLineas(primero.descripcion)}
+            urgente={primero.urgencia === 'ALTO' ? 'Urgente' : undefined}
+            bajada={[quienYDonde(primero), primero.estado === 'EN_PROCESO' ? 'en camino' : null]
+              .filter(Boolean)
+              .join(', ')}
+            onVolver={volver}
+            derecha={terminados}
+          >
+            <Boton titulo="Ver el arreglo" onPress={() => abrir(primero)} />
+          </EscenaMomento>
+        ) : (
+          <CabeceraMomento
+            tema="durazno"
+            dibujo="herramientas"
+            titulo={lista === undefined ? 'Arreglos' : 'Nada por arreglar'}
+            onVolver={volver}
+            derecha={terminados}
+          />
+        )
       }
     >
       {conFiltros ? (
@@ -143,31 +149,8 @@ export default function MantenimientoArrendador() {
         />
       ) : null}
 
-      {primero ? (
-        <Grupo>
-          <Seccion>Primero este</Seccion>
-          <PendientePrincipal
-            testID="primer-arreglo"
-            titulo={enDosLineas(primero.descripcion)}
-            detalle={`${quienYDonde(primero)}, ${textoHace(primero.creado_en)}`}
-            imagen={<ImagenDeArreglo arreglo={primero} tamano={72} renovar={renovar} />}
-          >
-            <Boton titulo="Ver el arreglo" onPress={() => abrir(primero)} />
-          </PendientePrincipal>
-        </Grupo>
-      ) : null}
-      {siguientes.length > 0 ? (
-        <Grupo testID="sin-empezar">
-          <Seccion>Sin empezar</Seccion>
-          {siguientes.map(fila)}
-        </Grupo>
-      ) : null}
-      {enArreglo.length > 0 ? (
-        <Grupo testID="en-arreglo">
-          <Seccion>Ya los estás arreglando</Seccion>
-          {enArreglo.map(fila)}
-        </Grupo>
-      ) : null}
+      <GrupoDeArreglos testID="sin-empezar" titulo="Sin empezar" arreglos={sinEmpezar} onAbrir={abrir} renovar={renovar} />
+      <GrupoDeArreglos testID="en-arreglo" titulo="En camino" arreglos={enCamino} onAbrir={abrir} renovar={renovar} />
       {lista !== undefined && (abiertos > 1 || conFiltros) ? (
         <Enlace titulo="Filtrar por urgencia o unidad" onPress={() => setVerFiltros(true)} />
       ) : null}

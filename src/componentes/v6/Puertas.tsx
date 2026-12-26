@@ -34,7 +34,7 @@ const FIGURA: Record<Forma, { ancho: '100%' | number; alto: number }> = {
   fila: { ancho: 150, alto: 128 },
 };
 /** Con letra grande la figura cede el ancho para que el nombre no se parta. */
-const FIGURA_JUSTA = { ancho: 92, alto: 80 };
+const FIGURA_JUSTA = { ancho: 72, alto: 72 };
 
 interface PropsPuerta extends Omit<DatosPuerta, 'clave'> {
   forma?: Forma;
@@ -124,26 +124,32 @@ interface PropsPuertas {
   /** Las que no aplican llegan como `null` y no dejan hueco. */
   puertas: readonly (DatosPuerta | null | false | undefined)[];
   porFila?: 2 | 3;
+  /** Una lista que crece (los arreglos): las sueltas quedan a la izquierda y no al centro. */
+  alInicio?: boolean;
   testID?: string;
 }
 
 /**
- * De a dos o de a tres. Si queda una suelta, va al centro. Con letra grande las de a tres pasan a dos por fila; y si un
- * nombre no cabe en su columna, cada puerta va en una fila con la figura al lado.
+ * De a dos o de a tres. Si queda una suelta, va al centro. Con letra grande, o si un nombre no cabe en su columna, las
+ * de a tres pasan a dos por fila; y si tampoco cabe, cada puerta va en una fila con la figura al lado.
  */
-export function Puertas({ puertas, porFila = 2, testID = 'puertas' }: PropsPuertas) {
+export function Puertas({ puertas, porFila = 2, alInicio = false, testID = 'puertas' }: PropsPuertas) {
   const { width, fontScale } = useWindowDimensions();
   const justo = useEspacioJusto();
   const visibles = puertas.filter((p): p is DatosPuerta => Boolean(p));
   if (visibles.length === 0) return null;
-  const columnas = justo ? 2 : porFila;
-  const ancho = (width - v6.medidas.margen * 2 - SEPARACION * (columnas - 1)) / columnas - 4;
-  const caben =
-    cabenLasPalabras(visibles.map((p) => p.titulo), ancho, fontScale * 1.12) &&
-    visibles.every((p) => p.titulo.length * LETRA_DE_NOMBRE * fontScale <= ancho * 1.8);
-  const forma: Forma = caben ? columnas : 'fila';
+  const caben = (columnas: 2 | 3) => {
+    const ancho = (width - v6.medidas.margen * 2 - SEPARACION * (columnas - 1)) / columnas - 4;
+    const escala = fontScale * (columnas === 3 ? 1 : 1.12);
+    return (
+      cabenLasPalabras(visibles.map((p) => p.titulo), ancho, escala) &&
+      visibles.every((p) => p.titulo.length * LETRA_DE_NOMBRE * escala <= ancho * 1.8)
+    );
+  };
+  const columnas = porFila === 3 && !justo && caben(3) ? 3 : 2;
+  const forma: Forma = caben(columnas) ? columnas : 'fila';
   return (
-    <View testID={testID} style={[estilos.puertas, forma === 'fila' && estilos.apiladas]}>
+    <View testID={testID} style={[estilos.puertas, alInicio && estilos.alInicio, forma === 'fila' && estilos.apiladas]}>
       {visibles.map(({ clave, ...puerta }) => (
         <View key={clave} style={forma === 'fila' ? null : { width: `${100 / columnas}%`, paddingHorizontal: 4 }}>
           <Puerta testID={`puerta-${clave}`} {...puerta} forma={forma} />
@@ -153,8 +159,8 @@ export function Puertas({ puertas, porFila = 2, testID = 'puertas' }: PropsPuert
   );
 }
 
-/** Lo que ocupa en promedio una letra del nombre (19 en negrilla). */
-const LETRA_DE_NOMBRE = 10.2;
+/** Lo que ocupa en promedio una letra del nombre de a tres (17 en negrilla); de a dos es 19. */
+const LETRA_DE_NOMBRE = 9.1;
 
 /** Puestas una al lado de la otra o sola: el arriendo de un mes, con su valor en grande. */
 export function PuertaAncha({ children, ...puerta }: Omit<PropsPuerta, 'forma'> & { children?: ReactNode }) {
@@ -169,6 +175,7 @@ export function PuertaAncha({ children, ...puerta }: Omit<PropsPuerta, 'forma'> 
 const c = v6.colores;
 const estilos = StyleSheet.create({
   puertas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginHorizontal: -4, rowGap: 26 },
+  alInicio: { justifyContent: 'flex-start' },
   apiladas: { flexDirection: 'column', flexWrap: 'nowrap', marginHorizontal: 0, rowGap: 14 },
   puerta: { minHeight: v6.medidas.areaTactil, paddingHorizontal: 2, paddingTop: 2, paddingBottom: 6 },
   enFila: { flexDirection: 'row', alignItems: 'center', gap: 16 },

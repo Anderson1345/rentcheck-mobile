@@ -277,6 +277,7 @@ describe('pestaña Arreglos', () => {
     expect(abiertos).toContain('La llave del lavamanos gotea.');
     expect(abiertos).toContain('Se dañó la cerradura.');
     expect(abiertos).not.toContain('Cambio de bombillo.');
+    await pulsar(raiz, 'Ver los terminados');
     expect(enGrupo(raiz, 'arreglos-terminados')).toContain('Cambio de bombillo.');
   });
 
@@ -322,6 +323,7 @@ describe('pestaña Arreglos', () => {
     const { raiz } = await montar(<SolicitudesInquilino />);
     expect(todo(raiz)).toContain('No tienes ninguno en camino');
     expect(nativo(raiz, 'arreglos-abiertos')).toHaveLength(0);
+    await pulsar(raiz, 'Ver los terminados');
     expect(enGrupo(raiz, 'arreglos-terminados')).toContain('Cambio de bombillo.');
   });
 
@@ -399,6 +401,7 @@ describe('pestaña Arreglos', () => {
     const { raiz } = await montar(<SolicitudesInquilino />);
     expect(hayBoton(raiz, 'Pedir un arreglo')).toBe(false);
     expect(todo(raiz)).toContain(texto);
+    await pulsar(raiz, 'Ver los terminados');
     expect(enGrupo(raiz, 'arreglos-terminados')).toContain('La llave del lavamanos gotea.');
   });
 });
@@ -570,7 +573,7 @@ describe('nueva solicitud', () => {
 
   it('muestra la unidad y el inmueble del contrato seleccionado y nunca pide el id de la unidad', async () => {
     const { raiz } = await montar(<NuevaSolicitud />);
-    expect(todo(raiz)).toContain('Apto 302, Calle 45 # 12-30');
+    expect(textosDe(raiz)).toContain('Apto 302');
     expect(campoDe(raiz, 'unidadId')).toBeUndefined();
     expect(campoDe(raiz, 'Unidad')).toBeUndefined();
   });
@@ -598,17 +601,15 @@ describe('nueva solicitud', () => {
     expect(botonDe(raiz, 'Enviar').props.disabled).toBe(false);
   });
 
-  it('urgencia con tres niveles, MEDIO por defecto y una frase por nivel', async () => {
+  it('urgencia con tres niveles, MEDIO por defecto, y el aviso de peligro solo si es urgente', async () => {
     const { raiz } = await montar(<NuevaSolicitud />);
     expect(opcionUrgencia(raiz, 'MEDIO').props.accessibilityState.checked).toBe(true);
     expect(opcionUrgencia(raiz, 'ALTO').props.accessibilityState.checked).toBe(false);
-    expect(todo(raiz)).toContain('Conviene arreglarlo pronto.');
+    expect(todo(raiz)).toContain('Pronto | esta semana');
     await elegirUrgencia(raiz, 'ALTO');
-    expect(todo(raiz)).toContain('Es urgente');
     const aviso = () => textosDe(raiz).filter((x) => x === TEXTO_EMERGENCIA);
     expect(aviso().length).toBeGreaterThan(0);
     await elegirUrgencia(raiz, 'BAJO');
-    expect(todo(raiz)).toContain('Puede esperar unos días.');
     expect(aviso()).toHaveLength(0);
   });
 

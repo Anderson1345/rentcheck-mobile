@@ -103,6 +103,8 @@ export function CabeceraCifra({ frase, cifra, explicacion, children, ...barra }:
 
 interface PropsMomento extends PropsBarra {
   tema: TemaV6;
+  /** Encima del título, chico: cómo está («Urgente, hace 19 días»). Lo `fuerte` va en rojo. */
+  ceja?: { fuerte?: string; texto: string };
   /** Sin título cuando la franja lleva una cifra (`children`). */
   titulo?: string;
   bajada?: string;
@@ -121,6 +123,7 @@ interface PropsMomento extends PropsBarra {
 /** Inicio, Cuenta, arreglos y lo que tiene efecto legal: franja de color con un objeto. */
 export function CabeceraMomento({
   tema,
+  ceja,
   titulo,
   bajada,
   destacado,
@@ -142,6 +145,7 @@ export function CabeceraMomento({
       {titulo ? (
         <View style={[estilos.conDibujo, dibujo || foto ? estilos.altoDibujo : null]}>
           <View style={estilos.textos}>
+            <Ceja ceja={ceja} />
             <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={estilos.titulo}>
               {titulo}
             </Text>
@@ -162,6 +166,16 @@ export function CabeceraMomento({
       ) : null}
       {children}
     </View>
+  );
+}
+
+function Ceja({ ceja }: Pick<PropsMomento, 'ceja'>) {
+  if (!ceja) return null;
+  return (
+    <Text style={[estilos.bajada, estilos.sobreColor]}>
+      {ceja.fuerte ? <Text style={estilos.urgente}>{ceja.fuerte}</Text> : null}
+      {ceja.fuerte ? `, ${ceja.texto}` : ceja.texto}
+    </Text>
   );
 }
 
@@ -186,6 +200,7 @@ export function CabeceraLugar({
   descripcion,
   chica = false,
   titulo,
+  ceja,
   bajada,
   tema,
   children,
@@ -200,6 +215,7 @@ export function CabeceraLugar({
       <CabeceraMomento
         testID={testID}
         tema={tema}
+        ceja={ceja}
         titulo={titulo}
         bajada={bajada}
         dibujo={dibujo}
@@ -240,6 +256,7 @@ export function CabeceraLugar({
       </View>
       <View style={[estilos.banda, estilos.bajoFoto, { backgroundColor: c[tema] }]}>
         <View style={estilos.textos}>
+          <Ceja ceja={ceja} />
           <Text accessibilityRole="header" style={estilos.lugar}>
             {titulo}
           </Text>
@@ -266,6 +283,7 @@ const estilos = StyleSheet.create({
   lugar: { ...tipografiaV6.lugar, color: c.tinta },
   bajada: { ...tipografiaV6.bajada, color: c.apoyo },
   sobreColor: { color: c.tinta },
+  urgente: { fontFamily: tipografiaV6.fila.fontFamily, color: c.rojo },
   destacado: { fontFamily: tipografiaV6.fila.fontFamily, color: c.tinta },
   banda: {
     paddingHorizontal: v6.medidas.margen,

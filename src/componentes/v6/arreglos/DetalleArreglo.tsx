@@ -20,6 +20,7 @@ import { AvisoEmergencia } from '../AvisoEmergencia';
 import { Boton } from '../Boton';
 import { CabeceraLugar } from '../Cabeceras';
 import { Contacto } from '../Contacto';
+import { enDosLineas } from './FilaDeArreglo';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';
 
@@ -106,15 +107,18 @@ export function DetalleArreglo({ arreglo, refrescar, onVolver }: Props) {
   const { pie, enContenido } = useAcciones(arreglo);
   const nombre = inquilino.nombre ?? 'tu inquilino';
   const urgente = arreglo.urgencia === 'ALTO' && arreglo.estado !== 'RESUELTO';
+  const titulo = enDosLineas(arreglo.descripcion);
   const cabecera = {
     tema: 'durazno',
     dibujo: dibujoDeArreglo(arreglo.descripcion),
     descripcion: 'Foto del arreglo',
-    titulo: `Arreglo en ${unidad.nombre}`,
+    ceja: {
+      fuerte: urgente ? 'Urgente' : undefined,
+      texto: [ESTADO[arreglo.estado], textoHace(arreglo.creado_en)].filter(Boolean).join(', '),
+    },
+    titulo,
     bajada: [
-      [urgente ? 'Urgente' : '', ESTADO[arreglo.estado], textoHace(arreglo.creado_en)]
-        .filter(Boolean)
-        .join(', '),
+      [unidad.nombre, inquilino.nombre].filter(Boolean).join(', '),
       unidad.inmueble.direccion,
     ].join('\n'),
     onVolver,
@@ -145,12 +149,15 @@ export function DetalleArreglo({ arreglo, refrescar, onVolver }: Props) {
         </Grupo>
       ) : null}
       <Grupo testID="protagonista-solicitud">
-        <View style={estilos.burbuja}>
-          <Cuerpo>{arreglo.descripcion}</Cuerpo>
-        </View>
+        {/* Lo que ya se lee completo arriba no se repite. */}
+        {titulo === arreglo.descripcion.trim() ? null : (
+          <View style={estilos.burbuja}>
+            <Cuerpo>{arreglo.descripcion}</Cuerpo>
+          </View>
+        )}
         <Apoyo>
           {inquilino.nombre
-            ? `${inquilino.nombre} lo reportó el ${formatearFechaLarga(arreglo.creado_en)}.`
+            ? `${primerNombre(inquilino.nombre)} lo reportó el ${formatearFechaLarga(arreglo.creado_en)}.`
             : `Lo reportaron el ${formatearFechaLarga(arreglo.creado_en)}.`}
         </Apoyo>
       </Grupo>

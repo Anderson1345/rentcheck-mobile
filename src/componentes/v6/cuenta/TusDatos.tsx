@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { cerrarCuenta, cerrarOtrasSesiones, obtenerMisDatos } from '../../../api/cuenta';
 import { ErrorApi } from '../../../api/cliente';
 import { esCodigo, mensajeDeError } from '../../../api/errores';
+import { useIaActiva } from '../../../consultas/capacidades';
 import { usePoliticaVigente } from '../../../consultas/politica';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { borrarLoGuardado } from '../../../cuenta/borrarLoGuardado';
+import { useLectorIa } from '../../../preferencias/lectorIa';
 import { useSesion } from '../../../sesion/SesionProvider';
 import type { RolSesion } from '../../../sesion/tipos';
 import { compartirTexto, ErrorDescarga } from '../../../utilidades/documentos';
@@ -19,7 +21,9 @@ import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { PieDecision } from '../contratos/PieDecision';
+import { Dibujo } from '../Dibujo';
 import { AvisoV6, Fila } from '../Listas';
+import { Interruptor } from '../Opciones';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Cuerpo, Seccion } from '../Textos';
 
@@ -50,6 +54,25 @@ function contratosDe(falla: unknown): ContratoVigente[] {
 const SE_BORRA = 'tu nombre, tu correo, tu celular, tu cédula con su foto y tu contraseña.';
 const SE_CONSERVA =
   'lo que hace parte de un arriendo: contratos, pagos y recibos, con los nombres que llevan. Son prueba para las dos partes.';
+
+/** Llenar los datos de un pago a partir de la foto. Solo si el servidor tiene la IA activa. */
+function LectorDeComprobantes() {
+  const iaActiva = useIaActiva();
+  const lector = useLectorIa();
+  if (!iaActiva) return null;
+  return (
+    <Grupo testID="grupo-lector-ia">
+      <Interruptor
+        imagen={<Dibujo nombre="recibosolo" />}
+        titulo="Leer comprobantes con IA"
+        detalle="Llena el monto y la fecha a partir de la foto"
+        valor={lector.activo ?? true}
+        deshabilitado={lector.activo === null}
+        onCambiar={lector.cambiar}
+      />
+    </Grupo>
+  );
+}
 
 export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
   const { cerrarSesion, renovarToken } = useSesion();
@@ -126,7 +149,7 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
       testID="tus-datos"
       cabecera={
         <CabeceraTitulo
-          titulo="Tus datos"
+          titulo={rol === 'inquilino' ? 'Mis datos' : 'Tus datos'}
           bajada="Puedes corregirlos o irte cuando quieras"
           onVolver={onVolver}
         />
@@ -179,6 +202,7 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
         {sesiones.error ? <Aviso mensaje={sesiones.error} /> : null}
         {aviso ? <Aviso tono={aviso.tono} mensaje={aviso.texto} /> : null}
       </Grupo>
+      {rol === 'inquilino' && onPerfil ? <LectorDeComprobantes /> : null}
       <Grupo>
         <Seccion>Si cierras tu cuenta</Seccion>
         <Cuerpo>{`Se borra ${SE_BORRA}`}</Cuerpo>

@@ -7,7 +7,7 @@ import { esRutaDesconocida } from '@/api/errores';
 import { Aviso } from '@/componentes/Aviso';
 import { confirmarAccion } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
-import { Enlace as Accion } from '@/componentes/v6/Acciones';
+import { Enlace as Accion, Pildora } from '@/componentes/v6/Acciones';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -16,6 +16,7 @@ import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoV6, Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Seccion } from '@/componentes/v6/Textos';
+import { useEspacioJusto } from '@/componentes/v6/useEspacioJusto';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useEnlaces } from '@/consultas/enlaces';
 import { useEnvio } from '@/consultas/useEnvio';
@@ -38,8 +39,9 @@ const A_LA_VISTA = 10;
 // Los enlaces privados que se enviaron (v6, pantalla 152). La dirección no se vuelve a ver: solo cómo va cada uno y anularlo.
 export default function EnlacesQueEnviaste() {
   const router = useRouter();
-  const volver = useVolver('/pagos-arrendador');
+  const volver = useVolver('/quien-ve' as Href);
   const consulta = useEnlaces();
+  const justo = useEspacioJusto();
   const envio = useEnvio('arrendador');
   const [anulando, setAnulando] = useState<string | null>(null);
   const [todos, setTodos] = useState<GrupoDeEnlaces[]>([]);
@@ -112,9 +114,10 @@ export default function EnlacesQueEnviaste() {
               {visibles.map((e) => {
                 const pagoId = e.pago?.id;
                 return (
-                  <View key={e.id}>
+                  <View key={e.id} style={[estilos.linea, justo && estilos.apilada]}>
                     <Fila
                       testID={`enlace-${e.id}`}
+                      style={justo ? undefined : estilos.fila}
                       dibujo="enlace"
                       titulo={tituloDeEnlace(e)}
                       detalle={detalleDeEnlace(e)}
@@ -125,15 +128,13 @@ export default function EnlacesQueEnviaste() {
                       }
                     />
                     {grupo === 'abiertos' ? (
-                      <View style={estilos.accion}>
-                        <Accion
-                          alInicio
-                          titulo={anulando === e.id ? 'Anulando…' : 'Anular'}
-                          accessibilityLabel={`Anular el enlace. ${tituloDeEnlace(e)}`}
-                          deshabilitado={envio.enviando}
-                          onPress={() => anular(e)}
-                        />
-                      </View>
+                      <Pildora
+                        titulo={anulando === e.id ? 'Anulando…' : 'Anular'}
+                        accessibilityLabel={`Anular el enlace. ${tituloDeEnlace(e)}`}
+                        deshabilitado={envio.enviando}
+                        style={justo ? estilos.debajo : undefined}
+                        onPress={() => anular(e)}
+                      />
                     ) : null}
                   </View>
                 );
@@ -161,6 +162,9 @@ export default function EnlacesQueEnviaste() {
 }
 
 const estilos = StyleSheet.create({
+  linea: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fila: { flex: 1 },
+  apilada: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
   /** A la altura del texto de la fila. */
-  accion: { paddingLeft: 78 },
+  debajo: { alignSelf: 'flex-start', marginLeft: 84 },
 });

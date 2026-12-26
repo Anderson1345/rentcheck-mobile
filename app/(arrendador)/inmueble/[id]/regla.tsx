@@ -11,12 +11,13 @@ import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
-import { GrupoCampos } from '@/componentes/v6/Formulario';
 import { Fila } from '@/componentes/v6/Listas';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { CuentaDelServidor, EditorReparto, useReposado } from '@/componentes/v6/reparto/ParaRepartir';
+import { RespuestaPuesta } from '@/componentes/v6/RespuestaPuesta';
 import { Apoyo, Seccion } from '@/componentes/v6/Textos';
+import { VerMas } from '@/componentes/v6/VerMas';
 import { useContratos } from '@/consultas/contratos';
 import { useInmueble } from '@/consultas/inmuebles';
 import { useReglas, useVistaPrevia } from '@/consultas/reparto';
@@ -156,7 +157,11 @@ function Formulario({
       cabecera={
         <CabeceraTitulo
           titulo={`¿Cómo se reparte ${con}?`}
-          bajada="Quienes viven ahí ven esta regla y su cuenta"
+          bajada={
+            reparten.size > 1
+              ? `Los ${reparten.size} ven esta regla y sus cuentas`
+              : 'Quienes viven ahí ven esta regla y su cuenta'
+          }
           onVolver={onVolver}
         />
       }
@@ -198,38 +203,51 @@ function Formulario({
       )}
 
       {listo.ajuste ? (
-        <UltimoRecibo
-          inmuebleId={inmuebleId}
-          servicio={servicio}
-          mesActual={mesActual}
-          ajuste={listo.ajuste}
-          contratos={contratos}
-        />
+        <VerMas
+          testID="ver-ultimo-recibo"
+          titulo="Ver cómo quedaría el último recibo"
+          tituloAbierto="Ocultar el último recibo"
+        >
+          <UltimoRecibo
+            inmuebleId={inmuebleId}
+            servicio={servicio}
+            mesActual={mesActual}
+            ajuste={listo.ajuste}
+            contratos={contratos}
+          />
+        </VerMas>
       ) : null}
 
-      <GrupoCampos
-        titulo="¿Desde qué mes?"
-        explicacion={
-          viene
+      <Grupo>
+        <RespuestaPuesta
+          testID="puesta-desde"
+          pregunta="Vale desde"
+          respuesta={mesYAnio(mes)}
+        >
+          {(cerrar) => (
+            <BarraOpciones
+              testID="desde"
+              rol="radio"
+              accessibilityLabel="Desde qué mes"
+              opciones={[
+                { clave: 'este', etiqueta: `Desde ${nombreDelMes(mesActual)}` },
+                { clave: 'siguiente', etiqueta: `Desde ${nombreDelMes(mesVecino(mesActual, 1))}` },
+              ]}
+              activa={desde}
+              onCambiar={(d) => {
+                setDesde(d);
+                envio.setError(null);
+                cerrar();
+              }}
+            />
+          )}
+        </RespuestaPuesta>
+        <Apoyo>
+          {viene
             ? `Ya dijiste que desde ${mesYAnio(viene.desde).toLowerCase()} se reparte ${textoMetodo(viene.metodo)}.`
-            : 'Los recibos ya repartidos no cambian.'
-        }
-      >
-        <BarraOpciones
-          testID="desde"
-          rol="radio"
-          accessibilityLabel="Desde qué mes"
-          opciones={[
-            { clave: 'este', etiqueta: `Desde ${nombreDelMes(mesActual)}` },
-            { clave: 'siguiente', etiqueta: `Desde ${nombreDelMes(mesVecino(mesActual, 1))}` },
-          ]}
-          activa={desde}
-          onCambiar={(d) => {
-            setDesde(d);
-            envio.setError(null);
-          }}
-        />
-      </GrupoCampos>
+            : 'Los recibos ya repartidos no cambian.'}
+        </Apoyo>
+      </Grupo>
 
       {otras.length > 0 ? (
         <Grupo testID="no-entran">

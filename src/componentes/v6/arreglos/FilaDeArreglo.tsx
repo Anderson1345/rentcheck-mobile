@@ -1,11 +1,14 @@
 import type { SolicitudArrendador } from '../../../api/mantenimiento';
 import { textoHace } from '../../../inquilino/miPanel';
-import { dibujoDeArreglo } from '../../../mantenimiento/presentacion';
+import { dibujoDeArreglo, nombreDeArreglo } from '../../../mantenimiento/presentacion';
 import { primerNombre } from '../../../pagos/presentacion';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Dibujo } from '../Dibujo';
 import { Fila } from '../Listas';
 import { Lugar } from '../Lugar';
+import { Grupo } from '../Pantalla';
+import { Puertas } from '../Puertas';
+import { Seccion } from '../Textos';
 
 /** «Andrés, Apto 102». Sin nombre todavía, solo la unidad. */
 export const quienYDonde = ({ inquilino, unidad }: SolicitudArrendador) =>
@@ -38,6 +41,74 @@ export function ImagenDeArreglo({
   );
 }
 
+const esUrgente = ({ estado, urgencia }: SolicitudArrendador) => estado !== 'RESUELTO' && urgencia === 'ALTO';
+
+const cuandoFue = (arreglo: SolicitudArrendador) =>
+  arreglo.estado === 'RESUELTO'
+    ? `Lo reportó el ${formatearFechaLarga(arreglo.creado_en)}`
+    : `${esUrgente(arreglo) ? 'Urgente, ' : ''}${textoHace(arreglo.creado_en)}`;
+
+/** Lo que oye quien usa el lector de pantalla: todo lo que contaron, de quién es y desde cuándo. */
+const etiquetaDeArreglo = (arreglo: SolicitudArrendador) =>
+  [
+    arreglo.descripcion,
+    quienYDonde(arreglo),
+    cuandoFue(arreglo),
+    arreglo.adjunto_tipo === 'VIDEO' ? 'tiene video' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+/** Con más que estos, las figuras no dejan ver la lista completa: van en filas. */
+const MAXIMO_EN_FIGURAS = 6;
+
+/**
+ * Un grupo de arreglos: de a tres, cada uno con la figura de lo que se dañó. En filas si son muchos o si dos se
+ * llamarían igual.
+ */
+export function GrupoDeArreglos({
+  titulo,
+  arreglos,
+  onAbrir,
+  renovar,
+  testID,
+}: {
+  titulo: string;
+  arreglos: readonly SolicitudArrendador[];
+  onAbrir: (arreglo: SolicitudArrendador) => void;
+  renovar: () => void;
+  testID?: string;
+}) {
+  if (arreglos.length === 0) return null;
+  const nombres = arreglos.map((a) => `${nombreDeArreglo(a.descripcion)}, ${a.unidad.nombre}`);
+  const enFilas = arreglos.length > MAXIMO_EN_FIGURAS || new Set(nombres).size < nombres.length;
+  return (
+    <Grupo testID={testID}>
+      <Seccion>{titulo}</Seccion>
+      {enFilas ? (
+        arreglos.map((a) => (
+          <FilaDeArreglo key={a.id} arreglo={a} renovar={renovar} onPress={() => onAbrir(a)} />
+        ))
+      ) : (
+        <Puertas
+          testID={testID ? `${testID}-figuras` : undefined}
+          porFila={3}
+          alInicio
+          puertas={arreglos.map((a) => ({
+            clave: a.id,
+            dibujo: dibujoDeArreglo(a.descripcion),
+            titulo: nombreDeArreglo(a.descripcion),
+            dato: esUrgente(a) ? `Urgente, ${a.unidad.nombre}` : a.unidad.nombre,
+            tono: esUrgente(a) ? 'rojo' : 'apoyo',
+            accessibilityLabel: etiquetaDeArreglo(a),
+            onPress: () => onAbrir(a),
+          }))}
+        />
+      )}
+    </Grupo>
+  );
+}
+
 export function FilaDeArreglo({
   arreglo,
   onPress,
@@ -47,28 +118,17 @@ export function FilaDeArreglo({
   onPress: () => void;
   renovar: () => void;
 }) {
-  const terminado = arreglo.estado === 'RESUELTO';
-  const urgente = !terminado && arreglo.urgencia === 'ALTO';
-  const cuando = terminado
-    ? `Lo reportó el ${formatearFechaLarga(arreglo.creado_en)}`
-    : `${urgente ? 'Urgente, ' : ''}${textoHace(arreglo.creado_en)}`;
+  const cuando = cuandoFue(arreglo);
   return (
     <Fila
       testID="fila-arreglo"
       titulo={enDosLineas(arreglo.descripcion)}
-      accessibilityLabel={[
-        arreglo.descripcion,
-        quienYDonde(arreglo),
-        cuando,
-        arreglo.adjunto_tipo === 'VIDEO' ? 'tiene video' : null,
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      accessibilityLabel={etiquetaDeArreglo(arreglo)}
       detalle={[
         quienYDonde(arreglo),
         arreglo.adjunto_tipo === 'VIDEO' ? `${cuando}, con video` : cuando,
       ].join('\n')}
-      tono={urgente ? 'rojo' : 'apoyo'}
+      tono={esUrgente(arreglo) ? 'rojo' : 'apoyo'}
       imagen={<ImagenDeArreglo arreglo={arreglo} renovar={renovar} />}
       onPress={onPress}
     />

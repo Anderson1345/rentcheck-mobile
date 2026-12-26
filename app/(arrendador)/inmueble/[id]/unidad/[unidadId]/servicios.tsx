@@ -6,9 +6,11 @@ import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
-import { AvisoV6, Fila } from '@/componentes/v6/Listas';
-import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { Pantalla } from '@/componentes/v6/Pantalla';
+import { Puertas } from '@/componentes/v6/Puertas';
+import { Apoyo } from '@/componentes/v6/Textos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
+import { useInmueble } from '@/consultas/inmuebles';
 import { useServicios } from '@/consultas/servicios';
 import { mesYAnio } from '@/panel/presentacion';
 import { textoModo, textoServicio } from '@/servicios/textos';
@@ -35,12 +37,13 @@ export default function ServiciosDeLaUnidad() {
   const consulta = useServicios(id, unidadId);
   useRefrescarAlEnfocar(consulta);
   const servicios = consulta.data?.servicios;
+  const unidad = useInmueble(id).data?.unidades.find((u) => u.id === unidadId)?.nombre;
   return (
     <Pantalla
       cabecera={
         <CabeceraTitulo
           titulo="¿Quién paga cada cosa?"
-          bajada="Lo dices una vez y vale todos los meses"
+          bajada={[unidad, 'Vale para todos los meses'].filter(Boolean).join('. ')}
           onVolver={volver}
         />
       }
@@ -54,29 +57,25 @@ export default function ServiciosDeLaUnidad() {
         )
       ) : (
         <>
-          <Grupo>
-            {servicios.map((s) => (
-              <Fila
-                key={s.servicio}
-                testID={`servicio-${s.servicio}`}
-                dibujo={textoServicio(s.servicio).dibujo}
-                titulo={textoServicio(s.servicio).nombre}
-                detalle={detalleDe(s)}
-                tono={s.actual ? 'apoyo' : 'azul'}
-                onPress={() =>
-                  router.push({
-                    pathname: '/inmueble/[id]/unidad/[unidadId]/quien-paga',
-                    params: { id, unidadId, servicio: s.servicio },
-                  } as unknown as Href)
-                }
-              />
-            ))}
-          </Grupo>
-          <AvisoV6
-            dibujo="contrato"
-            titulo="Déjalo escrito también en el contrato"
-            texto="Así puedes pedir el recibo pagado cada mes."
+          <Puertas
+            porFila={3}
+            alInicio
+            puertas={servicios.map((s) => ({
+              clave: `servicio-${s.servicio}`,
+              dibujo: textoServicio(s.servicio).dibujo,
+              titulo: textoServicio(s.servicio).nombre,
+              dato: detalleDe(s),
+              tono: s.actual ? 'apoyo' : 'azul',
+              onPress: () =>
+                router.push({
+                  pathname: '/inmueble/[id]/unidad/[unidadId]/quien-paga',
+                  params: { id, unidadId, servicio: s.servicio },
+                } as unknown as Href),
+            }))}
           />
+          <Apoyo>
+            Déjalo escrito también en el contrato. Así puedes pedir el recibo pagado cada mes.
+          </Apoyo>
         </>
       )}
     </Pantalla>

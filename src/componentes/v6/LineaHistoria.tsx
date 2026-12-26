@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { tipografiaV6, v6 } from '../../tema';
 import { Dibujo } from './Dibujo';
 import type { NombreDibujo } from './dibujos';
-import { Icono } from './Icono';
 
 const c = v6.colores;
 
@@ -45,11 +44,6 @@ export function EntradaDeHistoria({
         {detalle ? <Text style={estilos.detalle}>{detalle}</Text> : null}
         {children}
       </View>
-      {onPress ? (
-        <View style={estilos.flecha}>
-          <Icono nombre="adelante" tamano={18} color={c.flecha} />
-        </View>
-      ) : null}
     </>
   );
   return onPress ? (
@@ -78,5 +72,4 @@ const estilos = StyleSheet.create({
   cuando: { ...tipografiaV6.apoyo, color: c.apoyo },
   titulo: { ...tipografiaV6.fila, fontSize: 20, lineHeight: 25, color: c.tinta },
   detalle: { ...tipografiaV6.bajada, color: c.tinta },
-  flecha: { height: 62, justifyContent: 'center' },
 });

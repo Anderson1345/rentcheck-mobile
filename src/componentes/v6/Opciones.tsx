@@ -14,6 +14,7 @@ import { tipografiaV6, v6 } from '../../tema';
 import { cabenEnBarra, cabenLasPalabras } from './cabenEnBarra';
 import { usePrimeraOpcion } from './foco';
 import { Icono } from './Icono';
+import { useEspacioJusto } from './useEspacioJusto';
 
 const c = v6.colores;
 
@@ -241,6 +242,7 @@ export function Interruptor({
   accessibilityLabel,
   testID,
 }: PropsSiNo) {
+  const justo = useEspacioJusto();
   return (
     <Pressable
       testID={testID}
@@ -252,7 +254,8 @@ export function Interruptor({
       onPress={() => onCambiar(!valor)}
       style={[estilos.interruptor, deshabilitado && estilos.apagada]}
     >
-      {imagen}
+      {/* Con letra grande la figura cede su puesto: «comprobantes» no se parte. */}
+      {justo ? null : imagen}
       <View style={estilos.textos}>
         <Text style={estilos.tituloRadio}>{titulo}</Text>
         {detalle ? <Text style={estilos.detalle}>{detalle}</Text> : null}

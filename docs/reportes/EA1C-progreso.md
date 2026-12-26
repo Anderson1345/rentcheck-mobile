@@ -11,7 +11,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 | C4 | Inmuebles y el lugar | Hecha | `ea1c-c4` |
 | C5 | Pagos y el mes | Hecha | `ea1c-c5` |
 | C6 | Contratos y papeles | Hecha | `ea1c-c6` |
-| C7 | Arreglos, servicios, Cuenta y lo demás | Pendiente | `ea1c-c7` |
+| C7 | Arreglos, servicios, Cuenta y lo demás | Hecha | `ea1c-c7` |
 | C8 | Que cualquiera la pueda usar | Pendiente | `ea1c-c8` |
 | C9 | Cierre e inventario | Pendiente | `ea1c-c9` |
 
@@ -63,6 +63,19 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C6 · Si al corregir se guarda una parte y la otra falla, «Guardar» repite solo la que falta.
 - C6 · El paso 2 de un arriendo registrado conserva «Va hasta» y «La última subida fue», que la captura no muestra.
 - C6 · Quien vive ahí copia los datos de pago en «¿Cómo pago?» y los lee en su contrato.
+- C7 · El servidor no da título a un arreglo: el nombre de la figura sale de las palabras que usaron («Citófono») o del comienzo
+  de lo que contaron. Dos que se llamarían igual en el mismo lugar van en filas, para poder distinguirlos.
+- C7 · Arriba va lo que está sin empezar (urgente primero); si no hay, lo que está en camino. La cuenta total («3 por hacer») ya no
+  se dice: se ven. La foto pequeña y «con video» salen en las filas y en el arreglo.
+- C7 · Sin «Por confirmar, dinos si quedó bien»: el servidor no lo tiene. Lo terminado de quien vive ahí, en «Ver los terminados».
+- C7 · Foto y Video conservan las dos maneras de hoy (con la cámara o de la galería), en dos botones dobles.
+- C7 · Servicios dice «Paga quien vive ahí» y no el nombre: el servidor guarda quién paga por unidad, no por persona.
+- C7 · «El asistente usa IA y solo consulta» (o que está desactivado) pasó de Cuenta a «Quién ve lo tuyo».
+- C7 · Al revisar un pago, los datos (fecha, referencia, teléfono, lo que falta) se abren con «Ver los datos del pago».
+- C7 · Pantallas revisadas una por una en el visor, a letra normal y 1,6 y 360 dp: avisos, avisos al celular, asistente, historia (los
+  dos roles), revisar un pago, pago aprobado, las dos versiones, recibo (los dos roles), anular, por decidir, decidir, paz y salvo y el
+  completo, fotos de entrega, saldo de antes (los dos roles), enlaces, quién ve lo tuyo, perfiles, mis contratos, tus datos y mis datos,
+  recibo que se reparte, tu parte, cobrar y qué quieres hacer. Cambios: sin flechas a la derecha, «Anular» al lado del enlace.
 - Duda · En «¿Qué vas a agregar?» no hay una opción para quien tiene un solo apartamento.
 
 ## Pruebas que cambiaron
@@ -88,3 +101,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
   Papeles, Cambiar o terminar, ¿Cómo termina?, Leer o enviar y Terminados. «Corregir inquilino» ya no es otra pantalla.
 - C6 · `ea1Existente` y `contratoOchoPasos`: respuestas puestas. `piezasContrato`, `listaYDocumento` y `presentacion`: piezas nuevas.
 - C6 · Nuevas: una parte del corregir falla y la otra queda; el paso 4 retomado sale respondido.
+- C7 · `mantenimientoArrendador` y `mantenimientoInquilino`: grupos con figuras o en filas, terminados que se abren. `cuenta`,
+  `reportar` (el lector con IA se prueba en Mis datos), `accesoRediseno` (la bienvenida sin renglones de apoyo), `ea1Reparto` (el último
+  recibo se abre; «Vale desde», puesto), `pagosArrendador` (los datos se abren). `ea1cCaida`: las dos Cuentas bajan de 3 a 2
+  peticiones. Nuevas: `ea1cQuienVe`, `nombreDeArreglo` y `quien-ve` en `ea1Pantallas`.

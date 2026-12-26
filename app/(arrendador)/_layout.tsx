@@ -62,6 +62,7 @@ export default function LayoutArrendador() {
         <Stack.Screen name="contrato/[id]/decidir" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/paz-completo" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/hoja-empresa" options={{ headerShown: false }} />
+        <Stack.Screen name="quien-ve" options={{ headerShown: false }} />
         <Stack.Screen name="tus-datos" options={{ headerShown: false }} />
         <Stack.Screen name="perfil" options={{ headerShown: false }} />
         <Stack.Screen name="asistente-arrendador" options={{ headerShown: false }} />

@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
 
 import ReportarPago from '../../../../../app/(inquilino)/reportar-pago';
-import MasInquilino from '../../../../../app/(inquilino)/(pestanas)/mas';
+import MisDatos from '../../../../../app/(inquilino)/mis-datos';
 import { SelectorComprobante } from '../../../pagos/SelectorComprobante';
 import { ContratoSeleccionadoProvider } from '../../../../inquilino/ContratoSeleccionado';
 import { CLAVE_LECTOR_IA } from '../../../../preferencias/lectorIa';
@@ -318,7 +318,7 @@ describe('Reportar pago: envío y final', () => {
   });
 });
 
-describe('Más: «Leer comprobantes con IA»', () => {
+describe('Mis datos: «Leer comprobantes con IA»', () => {
   const interruptor = (raiz: ReactTestRenderer) =>
     raiz.root.findAll(
       (n) =>
@@ -327,7 +327,7 @@ describe('Más: «Leer comprobantes con IA»', () => {
     )[0];
 
   it('con la IA activa: encendido por defecto y al apagarlo se guarda', async () => {
-    const raiz = await montar(<MasInquilino />);
+    const raiz = await montar(<MisDatos />);
     expect(interruptor(raiz).props.accessibilityState.checked).toBe(true);
     await act(async () => interruptor(raiz).props.onPress());
     await esperar();
@@ -337,7 +337,7 @@ describe('Más: «Leer comprobantes con IA»', () => {
 
   it('sin IA activa la fila no aparece', async () => {
     mockIa.mockResolvedValue({ ia: { activa: false } });
-    const raiz = await montar(<MasInquilino />);
+    const raiz = await montar(<MisDatos />);
     expect(todo(raiz)).not.toContain('Leer comprobantes con IA');
   });
 });
