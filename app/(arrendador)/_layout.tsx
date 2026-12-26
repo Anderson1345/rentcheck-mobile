@@ -54,6 +54,9 @@ export default function LayoutArrendador() {
         <Stack.Screen name="recibo-compartido/[id]/pago" options={{ headerShown: false }} />
         <Stack.Screen name="recibo-compartido/[id]/anular" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/historia" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/entrega" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/acta" options={{ headerShown: false }} />
+        <Stack.Screen name="contrato/[id]/comparar" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/otros-cobros" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/cierre" options={{ headerShown: false }} />
         <Stack.Screen name="por-decidir" options={{ headerShown: false }} />

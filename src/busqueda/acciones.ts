@@ -222,10 +222,11 @@ export const ACCIONES: readonly AccionArrendador[] = [
     momento: 'salir',
     nombre: 'Fotos al devolver',
     dibujo: 'camara',
-    palabras: 'entrega inventario estado recibir',
+    palabras: 'entrega inventario estado recibir acta llaves contadores devolución comparar',
     necesita: 'arriendo',
     aplica: conRegistro,
-    ruta: deContrato('/inventario'),
+    ruta: ({ contratoId }) =>
+      h('/contrato/[id]/inventario', { id: contratoId, momento: 'DEVOLUCION' }),
   },
   {
     clave: 'paz',
@@ -362,7 +363,7 @@ export const ACCIONES_INQUILINO: readonly AccionInquilino[] = [
     puerta: false,
     nombre: 'Fotos de entrega',
     dibujo: 'camara',
-    palabras: 'inventario estado recibí',
+    palabras: 'inventario estado recibí acta llaves aceptar entrega devolución comparar',
     ruta: mio('/fotos'),
   },
   {

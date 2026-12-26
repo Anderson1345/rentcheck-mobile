@@ -9,7 +9,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - [x] B1 · Lo que la app pidió en EA1
 - [x] B2 · Un arreglo, quien arrienda
 - [x] B3 · Un arreglo, quien vive ahí, y quién paga
-- [ ] B4 · Entrega aceptada
+- [x] B4 · Entrega aceptada
 - [ ] B5 · Acuerdo de pago
 - [ ] B6 · Papeles y expediente
 - [ ] B7 · «Mi arriendo»
@@ -45,6 +45,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - B1 cerrada: 211 suites, 4584 pruebas, tsc y lint en 0. Rutas nuevas: `/inmueble/[id]/unidad/[unidadId]/historia` y `/mi-contrato/[id]/pagos-anotados`.
 - B2 cerrada: 212 suites, 4626 pruebas, tsc y lint en 0. Rutas nuevas: `/mantenimiento/nuevo` y `/mantenimiento/[id]/{datos,agregar,como-quedo,proponer,cobro}`.
 - B3 cerrada: 212 suites, 4633 pruebas, tsc y lint en 0. Rutas nuevas: `/solicitud/[id]/{agregar,sigue,descuento,cobro}`, `/contrato/[id]/otros-cobros` y `/mi-contrato/[id]/otros-cobros`.
+- B4 cerrada: tsc y lint en 0, suite completa en verde. Rutas nuevas: `/contrato/[id]/{entrega,acta,comparar}` y `/mi-contrato/[id]/{acta,comparar}`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -64,6 +65,10 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B3, responder un cobro:** lleva la casilla «Entiendo lo que esto significa», que pide R28 aunque la captura no la muestra.
 - **B3, meses del descuento que todavía no están en la cuenta:** se calcula lo que queda con el arriendo de hoy, y se dice.
 - **B3, arreglos de antes de la etapa 4:** si no se sabe cuándo quedaron, no se pregunta «¿Quedó bien?».
+- **B4, dónde está:** «Fotos de entrega» queda igual; si el servidor recibe actas, su botón principal es «Revisar y enviar». Cómo va la última sale ahí mismo.
+- **B4, notas a medio escribir:** se guardan solas, cifradas en `expo-secure-store`, y se borran al aceptar y al cerrar la sesión. Si llega otra versión, las de fotos que ya no están se muestran para escribirlas otra vez y no se envían.
+- **B4, no hay «No acepto»:** el servidor no lo tiene. La pantalla dice que, si algo no está así, se anota.
+- **B4, juegos de llaves:** arranca en 1 si no hay una versión anterior; está a la vista.
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.

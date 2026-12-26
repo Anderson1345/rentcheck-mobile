@@ -1,6 +1,7 @@
 // Lo de la etapa 4 como lo responde el servidor: la cuenta con acuerdo, otros cobros y descuentos. Hoy es HOY_PRUEBAS
 // (2 de octubre de 2026).
 import { ErrorApi } from '../api/cliente';
+import type { ActaEntrega, FotoDeActa } from '../api/entrega';
 import type {
   CobroArreglo,
   DetalleArrendador,
@@ -173,3 +174,42 @@ export const arregloEa2 = (extra: Partial<DetalleArrendador> = {}) =>
     inquilino: { id: 'q1', nombre: 'Julián Herrera', telefono: '3001234567' },
     ...extra,
   }) as DetalleArrendador;
+
+// ---- Entrega ----
+
+export const fotoDeActaEa2 = (
+  id: string,
+  zona: string,
+  extra: Partial<FotoDeActa> = {},
+): FotoDeActa => ({
+  id,
+  zona,
+  subida_por: 'ARRENDADOR',
+  tomada_en: null,
+  creado_en: '2026-08-15T15:00:00.000Z',
+  foto_url: `https://b.test/${id}.jpg?token=T`,
+  notas: [],
+  comentario: null,
+  ...extra,
+});
+
+export const actaEa2 = (extra: Partial<ActaEntrega> = {}): ActaEntrega => ({
+  id: 'v1',
+  momento: 'ENTREGA',
+  version: 1,
+  estado: 'ENVIADA',
+  es_la_ultima: true,
+  juegos_de_llaves: 2,
+  lectura_agua: '01482',
+  lectura_luz: '20931',
+  lectura_gas: null,
+  observacion: 'La persiana de la sala no sube del todo.',
+  creada_en: '2026-08-15T15:00:00.000Z',
+  enviada_en: '2026-08-15T16:00:00.000Z',
+  respondida_en: null,
+  fotos: [fotoDeActaEa2('f1', 'Sala'), fotoDeActaEa2('f2', 'Cocina')],
+  fotos_del_inquilino: [],
+  notas_generales: [],
+  huella: 'abc',
+  ...extra,
+});

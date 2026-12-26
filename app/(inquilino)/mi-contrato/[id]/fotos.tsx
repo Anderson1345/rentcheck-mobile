@@ -8,13 +8,24 @@ import { FotosPorZona, textoFotos } from '@/componentes/v6/contratos/FotosPorZon
 import { AvisoV6 } from '@/componentes/v6/Listas';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo } from '@/componentes/v6/Textos';
+import { ActasALaVista, EnlaceComparar } from '@/componentes/v6/entrega/ActasALaVista';
+import { useActas } from '@/consultas/entrega';
+import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useDetalleInquilino } from '@/consultas/inquilino';
+import { primerNombre } from '@/pagos/presentacion';
 
-// Cómo se recibió el lugar (v6, pantalla 79): las fotos de entrega, zona por zona. Solo se miran.
+// Cómo se recibió el lugar (v6, pantalla 79): las fotos de entrega, zona por zona, y la entrega que falta por responder.
 export default function FotosDeEntrega() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const volver = useVolver('/mi-panel');
-  const { refetch } = useDetalleInquilino(id);
+  const { refetch, data } = useDetalleInquilino(id);
+  const actas = useActas('inquilino', id);
+  useRefrescarAlEnfocar(actas);
+  const arriendo = {
+    rol: 'inquilino',
+    contratoId: id,
+    otra: data?.arrendador ? primerNombre(data.arrendador.nombre) : 'tu arrendador',
+  } as const;
   return (
     <CargaContrato
       id={id}
@@ -33,11 +44,13 @@ export default function FotosDeEntrega() {
             />
           }
         >
+          <ActasALaVista arriendo={arriendo} actas={actas.data} />
           {fotos.length === 0 ? <Cuerpo>Aún no hay fotos.</Cuerpo> : null}
           <FotosPorZona
             fotos={fotos}
             onRenovar={() => void refetch({ cancelRefetch: false })}
           />
+          <EnlaceComparar arriendo={arriendo} actas={actas.data} />
           <AvisoV6
             dibujo="escudo"
             titulo="Las dos partes las ven"

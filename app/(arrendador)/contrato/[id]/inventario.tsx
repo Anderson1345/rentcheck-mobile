@@ -24,7 +24,11 @@ import { AvisoV6, Fila } from '@/componentes/v6/Listas';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { ActasALaVista, EnlaceComparar } from '@/componentes/v6/entrega/ActasALaVista';
+import { rutaArriendo } from '@/componentes/v6/servicios/ConArriendo';
 import { useContrato } from '@/consultas/contratos';
+import { useActas } from '@/consultas/entrega';
+import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useFotosInventario } from '@/consultas/inventario';
 import { validarZona, type ZonaChip } from '@/contratos/zonas';
 import { primerNombre } from '@/pagos/presentacion';
@@ -70,6 +74,8 @@ export default function InventarioContrato() {
   );
   const lista = useFotosInventario(id, momento);
   const contrato = useContrato(id);
+  const actas = useActas('arrendador', id);
+  useRefrescarAlEnfocar(actas);
   /** La lista de un momento, aunque ya se esté mirando el otro. */
   const recargar = (cual: Momento) =>
     cliente.refetchQueries({ queryKey: ['inventario', id, cual], exact: true });
@@ -176,6 +182,9 @@ export default function InventarioContrato() {
   const subidas = lista.data ?? [];
   const nombre = contrato.data ? primerNombre(contrato.data.inquilino.nombre) : null;
   const deEntrega = momento === 'ENTREGA';
+  const arriendo = { rol: 'arrendador', contratoId: id, otra: nombre ?? 'tu inquilino' } as const;
+  // Un servidor viejo no recibe actas: las fotos quedan como siempre.
+  const puedeEnviar = actas.data !== undefined && subidas.length > 0;
 
   return (
     <Pantalla
@@ -201,6 +210,15 @@ export default function InventarioContrato() {
             />
             <Enlace titulo="Terminar" onPress={terminar} />
           </>
+        ) : puedeEnviar ? (
+          <>
+            <Boton
+              testID="revisar-y-enviar"
+              titulo="Revisar y enviar"
+              onPress={() => router.push(rutaArriendo(arriendo, 'entrega', { momento }))}
+            />
+            <Enlace titulo="Terminar" onPress={terminar} />
+          </>
         ) : (
           <Boton titulo="Terminar" onPress={terminar} />
         )
@@ -217,6 +235,7 @@ export default function InventarioContrato() {
         onCambiar={setMomento}
       />
 
+      <ActasALaVista arriendo={arriendo} actas={actas.data} momentos={[momento]} />
       {deEntrega && contrato.data && lista.data !== undefined ? (
         <DesdeLaFicha
           contratoId={id}
@@ -302,6 +321,7 @@ export default function InventarioContrato() {
           onRenovar={() => void lista.refetch({ cancelRefetch: false })}
         />
       </Grupo>
+      <EnlaceComparar arriendo={arriendo} actas={actas.data} />
       <AvisoV6
         dibujo="escudo"
         titulo="Las dos partes las ven"

@@ -5,13 +5,16 @@ import { tipografiaV6, v6 } from '../../../tema';
 import { formatearFechaCorta } from '../../../utilidades/fechas';
 import { PortadaInmueble } from '../../inmuebles/PortadaInmueble';
 
+/** Una foto de inventario o de un acta. */
+type FotoDeZona = Pick<FotoInventario, 'id' | 'zona' | 'creado_en' | 'foto_url'>;
+
 export const textoFotos = (cuantas: number) => (cuantas === 1 ? '1 foto' : `${cuantas} fotos`);
 
 /** Las fotos subidas, por zona, en el orden en que aparece cada zona en la lista del servidor. */
 function agruparPorZona(
-  fotos: readonly FotoInventario[],
-): { zona: string; fotos: FotoInventario[] }[] {
-  const grupos = new Map<string, FotoInventario[]>();
+  fotos: readonly FotoDeZona[],
+): { zona: string; fotos: FotoDeZona[] }[] {
+  const grupos = new Map<string, FotoDeZona[]>();
   for (const foto of fotos) grupos.set(foto.zona, [...(grupos.get(foto.zona) ?? []), foto]);
   return [...grupos.entries()].map(([zona, deLaZona]) => ({ zona, fotos: deLaZona }));
 }
@@ -21,7 +24,7 @@ export function FotosPorZona({
   fotos,
   onRenovar,
 }: {
-  fotos: readonly FotoInventario[];
+  fotos: readonly FotoDeZona[];
   /** La URL firmada venció: se vuelve a pedir la lista. */
   onRenovar: () => void;
 }) {

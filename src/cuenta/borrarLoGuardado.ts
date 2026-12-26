@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { borrarRecordatorios } from '../cobro/registro';
 import { borrarBorrador } from '../contratos/borrador';
+import { borrarNotas } from '../entrega/notas';
 import { borrarBorradorExistente } from '../existente/borrador';
 import { olvidarLectorIa } from '../preferencias/lectorIa';
 
@@ -14,6 +15,7 @@ export async function borrarLoGuardado(): Promise<void> {
   await Promise.allSettled([
     borrarBorrador(),
     borrarBorradorExistente(),
+    borrarNotas(),
     borrarRecordatorios(),
     olvidarLectorIa(),
     Image.clearDiskCache(),

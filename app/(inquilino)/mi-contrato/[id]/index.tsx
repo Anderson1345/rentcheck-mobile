@@ -29,8 +29,7 @@ const TITULO_CERRADO: Partial<Record<ContratoInquilinoDetalle['estado'], string>
 };
 
 // El contrato de quien vive ahí: leerlo, las fotos de cuando recibió, el paz y salvo y cómo irse. Cuánto paga, a dónde y
-// las fechas se leen en «Leer o enviar»; cuánto falta, en «Me quiero ir». `pdf_contrato_url` es obsoleto y
-// `fotos_devolucion` no se usa.
+// las fechas se leen en «Leer o enviar»; cuánto falta, en «Me quiero ir». `pdf_contrato_url` es obsoleto.
 export default function MiContrato() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const volver = useVolver('/mi-panel');
@@ -127,7 +126,7 @@ function LoQueTiene({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
           dibujo: 'contrato',
           onPress: () => abrir('leer'),
         },
-        c.fotos_entrega.length > 0 && {
+        c.fotos_entrega.length + (c.fotos_devolucion?.length ?? 0) > 0 && {
           clave: 'fotos',
           titulo: 'Fotos de entrega',
           dibujo: 'camara',

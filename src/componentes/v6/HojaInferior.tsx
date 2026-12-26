@@ -23,6 +23,8 @@ interface Props {
   /** Lo que dice el lector de pantalla al abrirla («Rechazar comprobante»). */
   accessibilityLabel: string;
   children: ReactNode;
+  /** Lo que se escribe aquí se guarda solo: cerrarla no pregunta. */
+  conBorrador?: boolean;
   testID?: string;
 }
 
@@ -36,11 +38,12 @@ export function HojaInferior({
   onCerrar,
   accessibilityLabel,
   children,
+  conBorrador = false,
   testID = 'hoja-inferior',
 }: Props) {
   const reducir = useReducirMovimiento();
   const { bottom } = useSafeAreaInsets();
-  const guarda = useGuardaEscrito({});
+  const guarda = useGuardaEscrito({ activa: !conBorrador });
   const cerrar = () => guarda.pedir(onCerrar);
   return (
     <Modal
