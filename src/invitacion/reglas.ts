@@ -18,19 +18,20 @@ export function codigoDeInvitacion(texto: string): string | null {
 }
 
 /** Lo que ya contó quien vive ahí, puesto en el formulario. La dirección, el celular y lo demás los sabe quien arrienda. */
-export function datosDeInvitacion({ para_llenar: p }: InvitacionAbierta): DatosExistente {
-  const primerAnotado = `${p.cuentas_desde.slice(0, 7)}-01`;
+export function datosDeInvitacion({ para_llenar: p, pagos }: InvitacionAbierta): DatosExistente {
+  // El primer pago que anotó, no el mes en que empezó a llevarlo: los de antes, sin anotar, nacerían como deuda.
+  const primero = pagos.map((x) => x.mes.slice(0, 7)).sort()[0];
+  const llevado = `${p.cuentas_desde.slice(0, 7)}-01`;
   return {
     ...DATOS_VACIOS,
     lugarNombre: p.lugar_nombre,
     nombre: p.inquilino_nombre,
     canonCentavos: p.canon_centavos,
     diaPago: String(p.dia_pago),
-    inicio: p.cuentas_desde.length === 7 ? primerAnotado : p.cuentas_desde.slice(0, 10),
+    inicio: p.cuentas_desde.length === 7 ? llevado : p.cuentas_desde.slice(0, 10),
     // Sus pagos son de esos meses: si las cuentas arrancan después, no entran. Si vive ahí desde mucho antes, los meses que
-    // nadie anotó no pasan a deberse.
-    desde: 'ANOTADO',
-    primerAnotado,
+    // nadie anotó no pasan a deberse. Sin ningún pago, se empieza de cero, como en «Ya vive alguien ahí».
+    ...(primero ? { desde: 'ANOTADO' as const, primerAnotado: `${primero}-01` } : {}),
   };
 }
 

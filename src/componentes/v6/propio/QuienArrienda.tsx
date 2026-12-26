@@ -13,6 +13,7 @@ import { esCodigo } from '../../../api/errores';
 import { useInvitacion } from '../../../consultas/miArriendo';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { useContratoSeleccionado } from '../../../inquilino/ContratoSeleccionado';
+import { comoVaLaInvitacion } from '../../../miArriendo/textos';
 import { conMayuscula, mesDelPeriodo, mesesDe } from '../../../pagos/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -44,8 +45,11 @@ export function QuienArrienda({ arriendo: a }: { arriendo: MiArriendo }) {
   const envio = useEnvio('inquilino');
   const [entiendo, setEntiendo] = useState(false);
   const [cambio, setCambio] = useState(false);
-  /** Cuántos de sus pagos pasaron con recibo. `null`: no ha aceptado. */
-  const [acepto, setAcepto] = useState<number | null>(null);
+  const [aceptados, setAcepto] = useState<number | null>(null);
+  /** Cuántos de sus pagos pasaron con recibo. `null`: no ha aceptado. Si la respuesta se perdió, se sabe por el arriendo. */
+  const acepto =
+    aceptados ??
+    (a.estado === 'PASO_A_CONTRATO' ? a.pagos.filter((p) => p.pago_id !== null).length : null);
   const [yaNoVale, setYaNoVale] = useState(false);
   const detalle = consulta.data;
   const propuesta = detalle?.propuesta ?? null;
@@ -99,6 +103,8 @@ export function QuienArrienda({ arriendo: a }: { arriendo: MiArriendo }) {
             titulo="Lo que te propusieron ya no se puede hacer"
             detalle="Pídele que lo envíe otra vez desde su cuenta."
           />
+        ) : a.invitacion?.estado === 'NO_ES' ? (
+          <EstadoVacio dibujo="sobre" {...comoVaLaInvitacion(a.invitacion)} />
         ) : !a.invitacion || detalle ? (
           <EstadoVacio
             dibujo="sobre"

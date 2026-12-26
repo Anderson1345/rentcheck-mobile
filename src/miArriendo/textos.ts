@@ -86,7 +86,7 @@ const MEDIO: Record<PagoPropio['medio'], string> = {
   EFECTIVO: 'En efectivo',
   TRANSFERENCIA: 'Transferencia',
   CONSIGNACION: 'Consignación',
-  OTRO: 'Otro',
+  OTRO: 'Otro medio',
 };
 
 /** Dentro de una frase. Uno que la app no conozca no tumba la pantalla. */
