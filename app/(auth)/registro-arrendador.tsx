@@ -5,13 +5,12 @@ import { Controller, useForm } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
 
 import { registrarArrendador, requiereVerificacion } from '@/api/auth';
-import { mensajeDeErrorRegistro } from '@/api/errores';
+import { esCodigo, mensajeDeError, mensajeDeErrorRegistro } from '@/api/errores';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { AceptarPolitica, usePoliticaAlCrear } from '@/componentes/v6/acceso/AceptarPolitica';
 import { useEnvioExclusivo } from '@/componentes/v6/acceso/useEnvioExclusivo';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
-import { anotarPoliticaAceptada } from '@/cuenta/politicaAceptada';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
 import { useSesion } from '@/sesion/SesionProvider';
@@ -40,9 +39,7 @@ export default function RegistroArrendador() {
       if (!lista) return;
       setErrorServidor(null);
       try {
-        const respuesta = await registrarArrendador(datos);
-        // El registro no la recibe: se manda apenas haya sesión (PuertaPolitica).
-        anotarPoliticaAceptada(datos.correo, politica.version);
+        const respuesta = await registrarArrendador({ ...datos, ...politica.paraEnviar });
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: no se inicia sesión.
           guardarCorreoEnCurso(respuesta.correo);
@@ -51,7 +48,9 @@ export default function RegistroArrendador() {
         }
         await iniciarSesion(respuesta);
       } catch (error) {
-        setErrorServidor(mensajeDeErrorRegistro(error));
+        const cambio = esCodigo(error, 'POLITICA_DESACTUALIZADA');
+        if (cambio) politica.leerDeNuevo();
+        setErrorServidor(cambio ? mensajeDeError(error) : mensajeDeErrorRegistro(error));
       }
     })();
   });

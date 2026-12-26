@@ -8,6 +8,7 @@ import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Puertas } from '../Puertas';
+import { Tira } from '../Tira';
 import { CabeceraUnidad, type PropsUnidad } from './CabeceraUnidad';
 import {
   ContratosAnteriores,
@@ -55,9 +56,25 @@ export function UnidadLibre({ libreDesde, anteriores, ...props }: Props) {
             tono: conPrecio ? 'apoyo' : 'azul',
             onPress: () => router.push(rutaUnidad(inmuebleId, unidad.id, 'precio')),
           },
-          arreglos.hay && arreglos.puerta,
+          {
+            clave: 'historia',
+            titulo: 'Historia',
+            dibujo: 'cuaderno',
+            onPress: () => router.push(rutaUnidad(inmuebleId, unidad.id, 'historia')),
+          },
         ]}
       />
+      {/* Máximo cuatro puertas: un arreglo que quedó pendiente va en su franja. */}
+      {arreglos.hay ? (
+        <Tira
+          testID="arreglos-de-la-unidad"
+          dibujo="herramientas"
+          titulo="Hay arreglos pendientes"
+          dato={arreglos.puerta.dato}
+          tono={arreglos.puerta.tono}
+          onPress={arreglos.puerta.onPress}
+        />
+      ) : null}
       <Grupo>
         <Boton
           titulo={paso ? 'Seguir con el contrato' : 'Hacer el contrato'}

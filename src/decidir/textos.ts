@@ -2,7 +2,8 @@
 // recomienda nada ni califica a nadie.
 import type { ContratoPorDecidir } from '../api/decidir';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
-import { plural } from '../panel/presentacion';
+import type { ClaseVentana } from '../componentes/v6/Escena';
+import { mesYAnio, plural } from '../panel/presentacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaLarga } from '../utilidades/fechas';
 
@@ -21,6 +22,26 @@ export function comoHaPagado(p: Pagos): { texto: string; tono: 'rojo' | 'azul' |
   if (p.a_tiempo > 0) return { texto: 'Ha pagado a tiempo', tono: 'verde' };
   return { texto: 'Todavía no se le ha vencido ningún mes', tono: undefined };
 }
+
+const COMO: Record<
+  NonNullable<ContratoPorDecidir['ultimos_12_meses']>[number]['como'],
+  { clase: ClaseVentana; texto: string }
+> = {
+  A_TIEMPO: { clase: 'pago', texto: 'pagó a tiempo' },
+  TARDE: { clase: 'pago', texto: 'pagó tarde' },
+  EN_PARTE: { clase: 'debe', texto: 'pagó una parte' },
+  SIN_PAGAR: { clase: 'debe', texto: 'sin pagar' },
+  POR_CONFIRMAR: { clase: 'revision', texto: 'por confirmar' },
+  NO_HA_VENCIDO: { clase: 'futuro', texto: 'no se ha vencido' },
+  EN_ACUERDO: { clase: 'futuro', texto: 'se paga en un acuerdo' },
+};
+
+/** Los últimos meses como ventanas, del más viejo al de hoy. Un servidor anterior no los manda. */
+export const ventanasDePago = (c: Pick<ContratoPorDecidir, 'ultimos_12_meses'>) =>
+  (c.ultimos_12_meses ?? []).map(({ mes, como }) => {
+    const { clase, texto } = COMO[como] ?? { clase: 'futuro' as const, texto: 'por verificar' };
+    return { clave: mes, clase, etiqueta: `${mesYAnio(mes)}: ${texto}` };
+  });
 
 export function datosDePago(p: Pagos): { nombre: string; valor: string }[] {
   return [

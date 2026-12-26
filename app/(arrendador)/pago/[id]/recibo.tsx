@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
-import { obtenerRecibo } from '@/api/recibos';
+import { obtenerRecibo, rutaReciboAnulado } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
 import {
   abrirVerificacion,
@@ -15,6 +15,7 @@ import {
 } from '@/componentes/recibos/Recibos';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { DescargarPdf } from '@/componentes/v6/DescargarPdf';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -142,6 +143,13 @@ export default function ReciboDelPago() {
               onPress={() => setConEnlace(true)}
             />
           </>
+        ) : anulado ? (
+          <DescargarPdf
+            variante="principal"
+            titulo="Descargar el recibo anulado"
+            ruta={rutaReciboAnulado(id)}
+            archivo="recibo-anulado.pdf"
+          />
         ) : undefined
       }
     >

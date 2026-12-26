@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorApi, esFallaDeConexion } from '@/api/cliente';
 import { mensajeDeError } from '@/api/errores';
-import { obtenerReciboInquilino } from '@/api/recibos';
+import { obtenerReciboInquilino, rutaMiReciboAnulado } from '@/api/recibos';
 import { Aviso } from '@/componentes/Aviso';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/componentes/recibos/Recibos';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
+import { DescargarPdf } from '@/componentes/v6/DescargarPdf';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -80,7 +81,19 @@ export default function ReciboInquilino() {
   if (noEncontrado || anulado || (sinPago && recibo === undefined)) {
     const noExiste = error instanceof ErrorApi && error.status === 404;
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo="Recibo" onVolver={volver} />}>
+      <Pantalla
+        cabecera={<CabeceraTitulo titulo="Recibo" onVolver={volver} />}
+        pie={
+          anulado && !noEncontrado ? (
+            <DescargarPdf
+              variante="principal"
+              titulo="Descargar el recibo anulado"
+              ruta={rutaMiReciboAnulado(id, pagoId)}
+              archivo="recibo-anulado.pdf"
+            />
+          ) : undefined
+        }
+      >
         {noEncontrado ? (
           <ContratoNoEncontrado />
         ) : anulado ? (

@@ -138,6 +138,13 @@ export const anularPago = (id: string, cuerpo: CuerpoAnularPago) =>
 export const responderPago = (id: string, cuerpo: CuerpoResponderPago) =>
   api.post<PagoRespuesta>(`/inquilino/pagos/${encodeURIComponent(id)}/respuesta`, cuerpo);
 
+/** Solo para decir que sí. Cada uno se responde por aparte y devuelve cómo quedó. */
+export const confirmarPagos = (contratoId: string, ids: readonly string[]) =>
+  api.post<components['schemas']['PagoRespondidoDto'][]>(
+    `/inquilino/contratos/${encodeURIComponent(contratoId)}/pagos/responder-varios`,
+    { pago_ids: ids, respuesta: 'CONFIRMO' },
+  );
+
 /** No está de acuerdo con que se anulara. */
 export const abrirDesacuerdoPago = (id: string, texto: string) =>
   api.post<PagoRespuesta>(

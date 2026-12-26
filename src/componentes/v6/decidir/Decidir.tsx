@@ -8,7 +8,13 @@ import type { ContratoPorDecidir } from '../../../api/decidir';
 import { usePorDecidir } from '../../../consultas/decidir';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { accionesDisponibles } from '../../../contratos/acciones';
-import { datosDePago, hastaCuando, textoAumento, textoBaseLegal } from '../../../decidir/textos';
+import {
+  datosDePago,
+  hastaCuando,
+  textoAumento,
+  textoBaseLegal,
+  ventanasDePago,
+} from '../../../decidir/textos';
 import { primerNombre } from '../../../pagos/presentacion';
 import { plural } from '../../../panel/presentacion';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -16,7 +22,8 @@ import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
-import { CabeceraMomento, CabeceraTitulo } from '../Cabeceras';
+import { CabeceraLugar, CabeceraTitulo } from '../Cabeceras';
+import { FranjaDeVentanas } from '../Escena';
 import { Esqueleto } from '../Esqueleto';
 import { EstadoVacio } from '../EstadoVacio';
 import { HojaInferior } from '../HojaInferior';
@@ -86,8 +93,10 @@ function Opciones({
     <Pantalla
       testID="decidir"
       cabecera={
-        <CabeceraMomento
+        <CabeceraLugar
+          chica
           tema="ambarSuave"
+          uri={d.foto_url ?? null}
           titulo={`¿${nombre} sigue?`}
           bajada={`${d.unidad}. Su contrato termina el ${formatearFechaLarga(d.fecha_fin)}`}
           dibujo="calendario"
@@ -106,6 +115,7 @@ function Opciones({
 
       <Grupo testID="como-ha-pagado">
         <Seccion>Así ha pagado</Seccion>
+        <FranjaDeVentanas ventanas={ventanasDePago(d)} />
         {datosDePago(d.pagos).map((x) => (
           <Dato key={x.nombre} nombre={x.nombre} valor={x.valor} />
         ))}

@@ -46,7 +46,13 @@ export interface RespuestaRequiereVerificacion {
   correo: string;
 }
 
-export interface DatosRegistroArrendador {
+/** La política que leyó y aceptó al crear la cuenta. Van juntos o no van (un servidor que no la tenga). */
+export interface PoliticaAlRegistrarse {
+  acepta_politica?: true;
+  politica_version?: string;
+}
+
+export interface DatosRegistroArrendador extends PoliticaAlRegistrarse {
   nombre: string;
   correo: string;
   telefono: string;
@@ -92,7 +98,7 @@ export interface RespuestaValidarCodigo {
   direccionInmueble?: string;
 }
 
-export interface DatosActivacion {
+export interface DatosActivacion extends PoliticaAlRegistrarse {
   codigo: string;
   correo: string;
   contrasena: string;

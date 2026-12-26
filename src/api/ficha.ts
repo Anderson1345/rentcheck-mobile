@@ -25,8 +25,15 @@ export const subirFotoFicha = (
   unidadId: string,
   foto: ArchivoSubida,
   espacio: string,
+  clave: string,
 ) =>
-  api.subirArchivo<FotoFicha>(`${base(inmuebleId, unidadId)}/fotos`, 'foto', foto, { espacio });
+  api.subirArchivo<FotoFicha>(
+    `${base(inmuebleId, unidadId)}/fotos`,
+    'foto',
+    foto,
+    { espacio },
+    { encabezados: { 'Idempotency-Key': clave } },
+  );
 
 /** Todas las fotos de la ficha, en el orden nuevo. 409 FOTOS_DESACTUALIZADAS si cambiaron. */
 export const ordenarFotosFicha = (inmuebleId: string, unidadId: string, ids: string[]) =>

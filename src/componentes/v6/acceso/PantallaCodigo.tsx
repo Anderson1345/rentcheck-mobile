@@ -11,8 +11,7 @@ import {
   validarCodigoAcceso,
 } from '@/api/auth';
 import { ErrorApi } from '@/api/cliente';
-import { mensajeDeErrorActivacion, MENSAJES_ERROR } from '@/api/errores';
-import { anotarPoliticaAceptada } from '@/cuenta/politicaAceptada';
+import { esCodigo, mensajeDeError, mensajeDeErrorActivacion, MENSAJES_ERROR } from '@/api/errores';
 import { primerNombre } from '@/pagos/presentacion';
 import { formatearCodigoEscrito, normalizarCodigo, validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente } from '@/sesion/codigoPendiente';
@@ -267,9 +266,8 @@ function PasoCuenta({
           codigo,
           correo: valores.correo,
           contrasena: valores.contrasena,
+          ...politica.paraEnviar,
         });
-        // El servidor no la recibe aquí: se manda apenas haya sesión (PuertaPolitica).
-        anotarPoliticaAceptada(valores.correo, politica.version);
         if (requiereVerificacion(respuesta)) {
           // Con correo activo el servidor no entrega token: primero hay que verificar el correo.
           guardarCorreoEnCurso(respuesta.correo);
@@ -282,6 +280,9 @@ function PasoCuenta({
           onYaTieneCuenta();
         } else if (error instanceof ErrorApi && error.status === 404) {
           onCodigoInvalido(mensajeDeErrorActivacion(error));
+        } else if (esCodigo(error, 'POLITICA_DESACTUALIZADA')) {
+          politica.leerDeNuevo();
+          setErrorServidor(mensajeDeError(error));
         } else {
           setErrorServidor(mensajeDeErrorActivacion(error));
         }

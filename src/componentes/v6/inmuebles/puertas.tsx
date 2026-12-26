@@ -15,7 +15,7 @@ import { Fila } from '../Listas';
 import type { DatosPuerta } from '../Puertas';
 import { VerMas } from '../VerMas';
 
-export type PantallaDeUnidad = 'editar' | 'ficha' | 'fotos' | 'lugar' | 'precio' | 'servicios';
+export type PantallaDeUnidad = 'editar' | 'ficha' | 'fotos' | 'historia' | 'lugar' | 'precio' | 'servicios';
 
 export const rutaUnidad = (inmuebleId: string, unidadId: string, pantalla?: PantallaDeUnidad): Href =>
   ({

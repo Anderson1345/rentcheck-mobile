@@ -16,6 +16,7 @@ import { useVolver } from '../../navegacion/useVolver';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
+import { Contador } from '../Contador';
 import { PieDecision } from '../contratos/PieDecision';
 import { LineaResultado, ResultadoAccion } from '../contratos/ResultadoAccion';
 import { ErrorConReintento } from '../ErrorConReintento';
@@ -42,8 +43,12 @@ export function PazCompleto({ contrato: c }: { contrato: ContratoDetalle }) {
   const emision = useEmitirPazYSalvo(c.id);
   const [lugar, setLugar] = useState('');
   const [llaves, setLlaves] = useState<boolean | null>(null);
+  /** Cuántos juegos: sale puesto el de la última devolución que se envió. `undefined`: no lo ha tocado. */
+  const [juegos, setJuegos] = useState<number | undefined>(undefined);
   const [marcada, setMarcada] = useState(false);
   const previa = esPrevia(consulta.data) ? consulta.data : undefined;
+  const propuestos = previa?.juegos_de_llaves_propuestos ?? null;
+  const cuantos = juegos ?? (propuestos && propuestos > 0 ? propuestos : 1);
   const nombre = primerNombre(c.inquilino.nombre);
   const ocupado = emision.fase === 'enviando' || emision.fase === 'verificando';
   const completo = lugar.trim().length >= MINIMO && llaves !== null;
@@ -70,6 +75,7 @@ export function PazCompleto({ contrato: c }: { contrato: ContratoDetalle }) {
       alcance: 'COMPLETO',
       estado_del_lugar: lugar.trim(),
       llaves_devueltas: llaves,
+      ...(llaves ? { juegos_de_llaves: cuantos } : {}),
     });
     // Si no se creó, lo que diría pudo cambiar: se vuelve a mostrar antes de confirmar otra vez.
     setMarcada(false);
@@ -147,6 +153,20 @@ export function PazCompleto({ contrato: c }: { contrato: ContratoDetalle }) {
                 elegida={llaves === true}
                 onElegir={() => setLlaves(true)}
               />
+              {llaves ? (
+                <Contador
+                  testID="juegos-de-llaves"
+                  nombre="Juegos de llaves"
+                  detalle={
+                    propuestos && cuantos === propuestos ? 'Los que dice la devolución' : undefined
+                  }
+                  unidad="juegos"
+                  valor={cuantos}
+                  minimo={1}
+                  maximo={50}
+                  onCambiar={setJuegos}
+                />
+              ) : null}
               <OpcionConCirculo
                 testID="llaves-no"
                 titulo="Todavía no me ha devuelto las llaves"

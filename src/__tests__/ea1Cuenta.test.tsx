@@ -13,7 +13,6 @@ import { ErrorApi } from '../api/cliente';
 import { MENSAJE_AUN_NO_DISPONIBLE, MENSAJES_ERROR } from '../api/errores';
 import { guardarRecordatorio } from '../cobro/registro';
 import { PuertaPolitica } from '../componentes/v6/cuenta/PuertaPolitica';
-import { anotarPoliticaAceptada } from '../cuenta/politicaAceptada';
 import { guardarLectorIa } from '../preferencias/lectorIa';
 import { crearToken } from '../pruebas/crearToken';
 import { navegacion } from '../pruebas/navegacion';
@@ -88,7 +87,6 @@ beforeEach(() => {
   mockLlavero.clear();
   servidor.reiniciar();
   navegacion.reiniciar({});
-  anotarPoliticaAceptada('', null);
   abrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   servidor.cuando('GET /legal/politica/version', POLITICA);
 });
@@ -166,7 +164,7 @@ describe('vivo en arriendo', () => {
 });
 
 describe('quien arrienda', () => {
-  it('acepta al crear la cuenta y se manda apenas hay sesión, sin volver a preguntar', async () => {
+  it('acepta al crear la cuenta y va en esa misma petición, sin volver a preguntar', async () => {
     servidor
       .cuando('POST /auth/arrendador/registro', {
         access_token: arrendador.token,
@@ -190,12 +188,27 @@ describe('quien arrienda', () => {
     await tocar(raiz, 'casilla-politica');
     await pulsar(raiz, 'Crear mi cuenta');
     await espera();
-    expect(servidor.hechas('POST /auth/arrendador/registro')).toHaveLength(1);
-    await act(async () => raiz.unmount());
+    const enviados = servidor.hechas('POST /auth/arrendador/registro');
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0].cuerpo).toMatchObject({ acepta_politica: true, politica_version: 'v2' });
+    expect(servidor.hechas('POST /cuenta/politica/aceptar')).toHaveLength(0);
+  });
 
-    await renderizarPantalla(puerta('arrendador', true), arrendador);
+  it('si la política cambió mientras tanto se vuelve a preguntar', async () => {
+    servidor.cuando('POST /auth/arrendador/registro', fallo(409, 'POLITICA_DESACTUALIZADA', 'x'));
+    const { raiz } = await renderizarPantalla(<RegistroArrendador />);
     await espera();
-    expect(servidor.hechas('POST /cuenta/politica/aceptar')[0].cuerpo).toEqual({ version: 'v2' });
+    await escribirEn(raiz, 'Tu nombre completo', 'Marta Ríos');
+    await escribirEn(raiz, 'Correo', 'marta@ejemplo.com');
+    await escribirEn(raiz, 'Celular', '3001234567');
+    await escribirEn(raiz, 'Contraseña', 'clave1234');
+    await tocar(raiz, 'casilla-politica');
+    await pulsar(raiz, 'Crear mi cuenta');
+    await espera();
+    expect(textosDe(raiz)).toContain(MENSAJES_ERROR.POLITICA_DESACTUALIZADA);
+    await pulsar(raiz, 'Crear mi cuenta');
+    await espera();
+    expect(servidor.hechas('POST /auth/arrendador/registro')).toHaveLength(1);
   });
 
   it('con un servidor viejo no aparece la política y crea la cuenta como siempre', async () => {

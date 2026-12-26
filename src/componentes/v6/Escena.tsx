@@ -130,6 +130,25 @@ export function Edificio({ children, testID = 'edificio' }: { children: ReactNod
   );
 }
 
+/** Un vistazo a varios meses: las ventanas pequeñas sobre el muro, de a seis. Lo que se lee va debajo, en palabras. */
+export function FranjaDeVentanas({
+  ventanas,
+}: {
+  ventanas: readonly { clave: string; clase: ClaseVentana; etiqueta: string }[];
+}) {
+  if (ventanas.length === 0) return null;
+  return (
+    <View testID="franja-ventanas" style={estilos.franja}>
+      <Ladrillo />
+      {ventanas.map((v) => (
+        <View key={v.clave} accessible accessibilityLabel={v.etiqueta} style={estilos.enFranja}>
+          <VentanaMes clase={v.clase} alto={50} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export interface VentanaDeFachada {
   clave: string;
   /** «octubre», «Julián». Va en la losa. */
@@ -244,6 +263,17 @@ const estilos = StyleSheet.create({
   // El techo sobresale 8 a cada lado del muro y lo pisa 3.
   azotea: { marginHorizontal: -8, marginBottom: -3, aspectRatio: 1263 / 290, zIndex: 1 },
   muro: { backgroundColor: '#8A4A35' },
+  franja: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderRadius: 18,
+    overflow: 'hidden',
+    backgroundColor: '#8A4A35',
+  },
+  enFranja: { width: '16.66%', alignItems: 'center' },
   ladrillo: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   anden: { height: 14, marginHorizontal: -v6.medidas.margen, backgroundColor: '#B0ABA0' },
   fachada: {},

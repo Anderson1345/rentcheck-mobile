@@ -1,14 +1,13 @@
-// Quien tiene cuenta y no ha aceptado la política vigente la ve al entrar, encima de todo. No es obligatoria: también
+// Quien tiene una cuenta vieja, o no ha aceptado una versión nueva de la política, la ve al entrar, encima de todo. No es obligatoria: también
 // puede salir, descargar sus datos o cerrar la cuenta desde aquí mismo.
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Modal } from 'react-native';
 
 import { aceptarPolitica } from '../../../api/cuenta';
 import { esCodigo, esRutaDesconocida } from '../../../api/errores';
 import { usePoliticaVigente } from '../../../consultas/politica';
 import { useEnvio } from '../../../consultas/useEnvio';
-import { tomarPoliticaAceptada } from '../../../cuenta/politicaAceptada';
 import { useSesion } from '../../../sesion/SesionProvider';
 import type { RolSesion } from '../../../sesion/tipos';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -36,27 +35,16 @@ interface Props {
 
 export function PuertaPolitica({ rol, requiere, clavePerfil, children }: Props) {
   const cliente = useQueryClient();
-  const { usuario } = useSesion();
-  // Ya la aceptó al crear la cuenta: se manda sin volver a preguntarle.
-  const [yaAceptada, setYaAceptada] = useState(() => tomarPoliticaAceptada(usuario?.correo));
 
   const aceptada = () =>
     cliente.setQueryData(clavePerfil, (perfil: object | undefined) =>
       perfil ? { ...perfil, requiere_aceptar_politica: false } : perfil,
     );
 
-  useEffect(() => {
-    if (requiere !== true || yaAceptada === null) return;
-    aceptarPolitica(yaAceptada)
-      .then(aceptada, () => undefined)
-      .finally(() => setYaAceptada(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, cuando el servidor lo pide
-  }, [requiere, yaAceptada]);
-
   return (
     <>
       {children}
-      {requiere === true && yaAceptada === null ? <Puerta rol={rol} alAceptar={aceptada} /> : null}
+      {requiere === true ? <Puerta rol={rol} alAceptar={aceptada} /> : null}
     </>
   );
 }

@@ -50,6 +50,11 @@ const id = encodeURIComponent;
 /** 409 PAGO_NO_APROBADO si el pago no está aprobado; si no tiene recibo, lo crea. 404 si es ajeno. */
 export const obtenerRecibo = (pagoId: string) => api.get<Recibo>(`/pagos/${id(pagoId)}/recibo`);
 
+/** El de un pago anulado, marcado «ANULADO», con el número y el código del original. Se arma al pedirlo. */
+export const rutaReciboAnulado = (pagoId: string) => `/pagos/${id(pagoId)}/recibo/anulado/pdf`;
+export const rutaMiReciboAnulado = (contratoId: string, pagoId: string) =>
+  `/inquilino/contratos/${id(contratoId)}/pagos/${id(pagoId)}/recibo/anulado/pdf`;
+
 /** Los pagos aprobados del contrato con su recibo (o null: se emite al pedirlo con `obtenerRecibo`). */
 export const listarRecibosDeContrato = (contratoId: string) =>
   api.get<PagoConRecibo[]>(`/contratos/${id(contratoId)}/recibos`);

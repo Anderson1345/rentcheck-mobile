@@ -16,6 +16,7 @@ import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
 import { EstadoVacio } from '../EstadoVacio';
 import { AvisoV6, Fila } from '../Listas';
+import { Lugar } from '../Lugar';
 import { Grupo, Pantalla } from '../Pantalla';
 import { rutaDecidir } from './rutas';
 
@@ -102,7 +103,7 @@ function FilaPorDecidir({ contrato: c, onPress }: { contrato: ContratoPorDecidir
   return (
     <Fila
       testID={`decidir-${c.contrato_id}`}
-      dibujo={dibujoDelContrato(c)}
+      imagen={<Lugar uri={c.foto_url ?? null} dibujo={dibujoDelContrato(c)} />}
       titulo={c.inquilino_nombre}
       detalle={[c.unidad, pagos.texto, hastaCuando(c)].join('\n')}
       tono={pagos.tono === 'rojo' ? 'rojo' : undefined}

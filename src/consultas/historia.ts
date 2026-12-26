@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { type GrupoHistoria, obtenerCierre, obtenerHistoria } from '../api/historia';
+import { type GrupoHistoria, obtenerCierre, obtenerHistoria, obtenerHistoriaDeUnidad } from '../api/historia';
 import type { Rol } from '../api/servicios';
 
 const FRESCO_MS = 60_000;
@@ -25,6 +25,22 @@ export function useHistoria(rol: Rol, contratoId: string, grupo: GrupoHistoria |
     getNextPageParam: (pagina) => pagina.siguiente_cursor,
     staleTime: FRESCO_MS,
     enabled: contratoId !== '',
+  });
+}
+
+/** La de un lugar: cuelga de "contratos", como la de cada arriendo. */
+export function useHistoriaDeUnidad(
+  inmuebleId: string,
+  unidadId: string,
+  grupo: GrupoHistoria | null,
+) {
+  return useInfiniteQuery({
+    queryKey: ['contratos', 'historia-unidad', unidadId, grupo] as const,
+    queryFn: ({ pageParam }) =>
+      obtenerHistoriaDeUnidad(inmuebleId, unidadId, grupo, pageParam ?? undefined),
+    initialPageParam: null as string | null,
+    getNextPageParam: (pagina) => pagina.siguiente_cursor,
+    staleTime: FRESCO_MS,
   });
 }
 

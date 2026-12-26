@@ -213,10 +213,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       pathname: '/enviado/[id]',
       params: { id: pagoId, contratoId: id },
     } as unknown as Href);
-  const abrirPendiente = (p: PendienteInquilino) =>
-    p.pagoId
-      ? abrirPago(p.pagoId)
-      : router.push({ pathname: '/mi-contrato/[id]/saldo', params: { id } } as unknown as Href);
+  const abrirPendiente = (p: PendienteInquilino) => router.push(p.ruta);
   // Lo que espera su respuesta va primero, y el mes pasa a una franja con la misma acción. Lo del mes que ya está en la
   // escena no se repite.
   const conMes = (franja: Franja | null, cuerpo: ReactNode = null, delPago?: string | null) => {

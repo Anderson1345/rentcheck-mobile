@@ -10,6 +10,7 @@ export type GrupoHistoria = Esquemas['GrupoHistoria'];
 export type EntradaHistoria = Esquemas['EntradaHistoriaDto'];
 export type TipoEntradaHistoria = Esquemas['TipoEntradaHistoria'];
 export type PaginaHistoria = Esquemas['PaginaHistoriaDto'];
+export type EntradaHistoriaUnidad = Esquemas['EntradaHistoriaUnidadDto'];
 export type CierreMes = Omit<
   ConServidorViejo<Esquemas['CierreMesDto'], 'descuentos' | 'cobros' | 'cuotas' | 'entregas'>,
   'servicios'
@@ -30,6 +31,19 @@ export const obtenerHistoria = (
     `${contrato(rol, contratoId)}/historia?limite=${LIMITE}${grupo ? `&grupo=${grupo}` : ''}${
       cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
     }`,
+  );
+
+/** Todos los arriendos de un lugar y su ficha. Solo la ve quien arrienda. */
+export const obtenerHistoriaDeUnidad = (
+  inmuebleId: string,
+  unidadId: string,
+  grupo: GrupoHistoria | null,
+  cursor?: string,
+) =>
+  api.get<Esquemas['PaginaHistoriaUnidadDto']>(
+    `/inmuebles/${encodeURIComponent(inmuebleId)}/unidades/${encodeURIComponent(unidadId)}/historia?limite=${LIMITE}${
+      grupo ? `&grupo=${grupo}` : ''
+    }${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
   );
 
 /** `mes` "AAAA-MM". 409 MES_SIN_TERMINAR si todavía corre. */

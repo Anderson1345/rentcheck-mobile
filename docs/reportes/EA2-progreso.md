@@ -6,7 +6,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 
 ## Fases
 - [x] B0 · Base
-- [ ] B1 · Lo que la app pidió en EA1
+- [x] B1 · Lo que la app pidió en EA1
 - [ ] B2 · Un arreglo, quien arrienda
 - [ ] B3 · Un arreglo, quien vive ahí, y quién paga
 - [ ] B4 · Entrega aceptada
@@ -42,6 +42,7 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 ## Bitácora
 - 2026-12-26 06:52 UTC · Primera sesión: rama creada.
 - B0 cerrada: 210 suites, 4565 pruebas, tsc y lint en 0.
+- B1 cerrada: 211 suites, 4584 pruebas, tsc y lint en 0. Rutas nuevas: `/inmueble/[id]/unidad/[unidadId]/historia` y `/mi-contrato/[id]/pagos-anotados`.
 
 ## Decisiones que tomé solo
 - **B0, rama:** el sistema de la nube propone otra rama; usé `claude/ea2-etapa-4`, que es la que autoriza el encargo.
@@ -49,11 +50,18 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - **B0, mes pagado en parte que no se ha vencido:** ventana oscura con «Falta una parte», no roja.
 - **B0, «Apartamento»:** con letra grande dice «Apto» (se lee «Apartamento» en voz alta), porque la palabra no cabe en media pantalla y no se parten palabras.
 - **B0, pagar aparte:** `me-pago` y `mi-contrato/[id]/abonar` reciben `cobroId` o `cuotaId`; son los formularios de siempre.
+- **B1, unidad libre con arreglos pendientes:** la cuarta puerta es siempre Historia; los arreglos pasan a una franja, para no tener cinco puertas.
+- **B1, contratos anteriores:** siguen donde estaban y además al final de la historia del lugar.
+- **B1, varios pagos anotados:** en Inicio son una sola cosa («Rodrigo anotó 3 pagos tuyos») que abre su lista.
+- **B1, juegos de llaves:** sale el número de la última devolución; si no hay, 1, a la vista y con más y menos.
 
 ## Pruebas que cambié, y por qué
 - `alertas/presentacion.test.ts`: de 33 a 59 tipos de aviso.
 - `ea1PagosInquilino.test.tsx`: la ventana de un mes con desacuerdo dice «No coinciden» en vez de «Por revisar» (B1 lo pide).
 - `galeriaV6.test.tsx`, `inmuebleCrear.test.tsx`: suman las piezas nuevas y «Apartamento».
+- `ea1Cuenta.test.tsx`: la política de quien arrienda va en la petición del registro; antes se mandaba después de entrar. Sumé el caso de la política que cambió.
+- `unidadesPantallas.test.tsx`: la unidad libre tiene cuarta puerta, «historia».
+- `ea1Decidir.test.tsx`: el paz y salvo completo manda `juegos_de_llaves`.
 
 ## Dudas para Jesús
 - `POST /pagos` (quien vive ahí) no documenta `concepto`, `cobro_arreglo_id` ni `cuota_id` en el OpenAPI, aunque el reporte del servidor dice que van así. La app los manda igual que en `POST /contratos/{id}/pagos`. Conviene probarlo con el servidor real.

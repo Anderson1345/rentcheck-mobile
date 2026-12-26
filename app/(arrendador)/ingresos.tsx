@@ -22,6 +22,7 @@ import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
 import {
   type Comparacion,
+  comparacionDeDoceMeses,
   comparacionDelAnio,
   comparacionDelMes,
   hayDesglose,
@@ -300,6 +301,7 @@ function Cifra({
     frase = meses.length > 1 ? `En los últimos ${meses.length} meses` : 'En este mes';
     centavos = total;
     nota = tituloDelRango(meses);
+    if (rango === 12 && !inmueble) comparacion = comparacionDeDoceMeses(panel.comparacion_12_meses);
   }
   if (inmueble) frase = `${inmueble.direccion}. ${frase}`;
   return (

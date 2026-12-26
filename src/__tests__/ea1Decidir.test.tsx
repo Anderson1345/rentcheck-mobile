@@ -281,7 +281,13 @@ describe('el paz y salvo completo', () => {
     });
     await espera();
     expect(servidor.hechas(EMITIR).map((l) => l.cuerpo)).toEqual([
-      { alcance: 'COMPLETO', estado_del_lugar: 'Limpio y sin daños', llaves_devueltas: true },
+      {
+        alcance: 'COMPLETO',
+        estado_del_lugar: 'Limpio y sin daños',
+        llaves_devueltas: true,
+        // EA2 B1: cuántos juegos, puesto y a la vista.
+        juegos_de_llaves: 1,
+      },
     ]);
     expect(textos(raiz)).toContain('PS-000045');
   });

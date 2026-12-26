@@ -146,7 +146,7 @@ export function PantallaAlertas({ rol }: { rol: RolAlertas }) {
                 {grupo.titulo}
               </Seccion>
               {grupo.alertas.map((alerta) => {
-                const destino = destinoDeAlerta(alerta.recurso, rol, alerta.tipo);
+                const destino = destinoDeAlerta(alerta.recurso, rol, alerta.tipo, alerta.factura_id);
                 const accionable = destino !== null || !alerta.leida;
                 return (
                   <FilaAviso

@@ -29,6 +29,7 @@ import { ZONA_MAXIMO } from '@/contratos/zonas';
 import { esFicha, moverFoto } from '@/ficha/reglas';
 import { prepararFoto } from '@/utilidades/comprobante';
 import { formatearFechaLarga } from '@/utilidades/fechas';
+import { generarClaveIdempotencia } from '@/utilidades/idempotencia';
 import { elegirFoto, mensajeDeResultadoFoto } from '@/utilidades/foto';
 
 /** Una foto de la ficha (v6, pantalla 94): cómo se llama el espacio, si se ve, su puesto, repetirla o quitarla. */
@@ -137,6 +138,7 @@ function UnaFoto({
           ...donde,
           { ...lista, name: 'ficha.jpg' },
           foto.espacio,
+          generarClaveIdempotencia(),
         );
         if (!foto.visible) await actualizarFotoFicha(...donde, nueva.id, { visible: false });
         await quitarFotoFicha(...donde, foto.id);

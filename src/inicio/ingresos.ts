@@ -151,6 +151,22 @@ export function comparacionDelAnio(anio: PanelArrendador['anio']): Comparacion |
   };
 }
 
+/** Los últimos meses frente a los mismos del año anterior. Los dos totales son del servidor; `null`: no hay con qué. */
+export function comparacionDeDoceMeses(
+  c: PanelArrendador['comparacion_12_meses'],
+): Comparacion | null {
+  if (!c) return null;
+  const { actual_centavos: actual, anterior_centavos: anterior, meses } = c;
+  // Se comparan los que tienen con qué, que pueden ser menos de doce: se dice cuántos.
+  const que = ` que un año antes${meses >= 11 ? '' : `, en ${meses} ${meses === 1 ? 'mes' : 'meses'}`}`;
+  if (actual === anterior) return { destacado: 'Igual', resto: que, sube: true };
+  return {
+    destacado: `${centavosAPesosTexto(Math.abs(actual - anterior))} ${actual > anterior ? 'más' : 'menos'}`,
+    resto: que,
+    sube: actual > anterior,
+  };
+}
+
 /** Un mes ya cerrado frente al mismo mes del año anterior; null si está en curso o no hay ese dato. */
 export function comparacionDelMes(m: MesIngreso): Comparacion | null {
   if (m.enCurso || m.anteriorCentavos === null) return null;

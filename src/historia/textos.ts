@@ -153,17 +153,20 @@ export function destinoDeEntrada(
     contratoId,
     inmuebleId,
     unidadId,
-  }: { rol: Rol; contratoId: string; inmuebleId: string | null; unidadId: string },
+  }: { rol: Rol; contratoId: string | null; inmuebleId: string | null; unidadId: string },
 ): Href | null {
   const suyo = rol === 'arrendador';
   const ruta = (pathname: string, params: Record<string, string> = {}) =>
     ({ pathname, params }) as unknown as Href;
+  // Lo de la ficha de un lugar no es de ningún arriendo.
   const contrato = (pantalla = '', params: Record<string, string> = {}) =>
-    ruta(`/${suyo ? 'contrato' : 'mi-contrato'}/[id]${pantalla}`, { id: contratoId, ...params });
+    contratoId
+      ? ruta(`/${suyo ? 'contrato' : 'mi-contrato'}/[id]${pantalla}`, { id: contratoId, ...params })
+      : null;
   if (e.pago_id) {
     return suyo
       ? ruta('/pago/[id]', { id: e.pago_id })
-      : ruta('/enviado/[id]', { id: e.pago_id, contratoId });
+      : ruta('/enviado/[id]', { id: e.pago_id, ...(contratoId ? { contratoId } : {}) });
   }
   if (e.solicitud_id) {
     return ruta(suyo ? '/mantenimiento/[id]' : '/solicitud/[id]', { id: e.solicitud_id });
@@ -206,7 +209,7 @@ export function destinoDeEntrada(
     case 'PARTE':
       if (!factura) return null;
       return suyo
-        ? ruta('/recibo-compartido/[id]/parte', { id: factura, contratoId })
+        ? ruta('/recibo-compartido/[id]/parte', { id: factura, ...(contratoId ? { contratoId } : {}) })
         : contrato('/parte', { facturaId: factura });
     default:
       return null;

@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 
 import type { Alerta, RecursoAlerta, RolAlertas } from '../api/alertas';
+import { rutaCompartido, rutaMiParte } from '../componentes/v6/reparto/rutas';
 
 /** De un pago, las que piden mirar ese pago y no la cuenta: responder, aclarar o ver por qué se anuló. */
 const ABREN_EL_PAGO: ReadonlySet<string> = new Set<Alerta['tipo']>([
@@ -17,7 +18,7 @@ const DEL_SALDO: ReadonlySet<string> = new Set<Alerta['tipo']>([
   'DESACUERDO_RESUELTO',
 ]);
 
-/** De los recibos que se reparten. La alerta solo trae el contrato: la lista de cada rol lleva a la parte. */
+/** De los recibos que se reparten: con `factura_id` se abre esa parte; sin él, la lista de cada rol. */
 const DE_LAS_PARTES: ReadonlySet<string> = new Set<Alerta['tipo']>([
   'REGLA_REPARTO_CAMBIADA',
   'PARTE_ENVIADA',
@@ -86,6 +87,7 @@ export function destinoDeAlerta(
   recurso: RecursoAlerta | null,
   rol: RolAlertas,
   tipo?: string,
+  facturaId?: string | null,
 ): Href | null {
   if (!recurso) {
     if (!tipo || !DE_UNA_INVITACION.has(tipo)) return null;
@@ -129,6 +131,12 @@ export function destinoDeAlerta(
     case 'CONTRATO': {
       if (!id) return null;
       if (tipo && DE_LAS_PARTES.has(tipo)) {
+        // Con el recibo se abre esa parte; un aviso de antes no lo trae.
+        if (facturaId) {
+          return rol === 'arrendador'
+            ? rutaCompartido(facturaId, 'parte', { contratoId: id })
+            : rutaMiParte(id, facturaId);
+        }
         return (rol === 'arrendador'
           ? { pathname: '/pagos-arrendador' }
           : { pathname: '/mi-contrato/[id]/partes', params: { id } }) as unknown as Href;

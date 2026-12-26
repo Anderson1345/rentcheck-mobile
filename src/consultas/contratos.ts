@@ -26,8 +26,9 @@ export const clavesContratos = {
   inquilinos: ['inquilinos'] as const,
 };
 
-export function useContratos() {
+export function useContratos(habilitada = true) {
   return useQuery({
+    enabled: habilitada,
     queryKey: clavesContratos.todos,
     queryFn: listarContratos,
     staleTime: STALE_TIME_CONTRATOS_MS,

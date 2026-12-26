@@ -2,7 +2,7 @@
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import type { Parte } from '../../../api/reparto';
+import type { Parte, Reparto } from '../../../api/reparto';
 import { mesYAnio, nombreDelMes, plural } from '../../../panel/presentacion';
 import { enumerar } from '../../../pagos/presentacion';
 import { aspectoParte, cuentaDeParte, textoMetodo } from '../../../servicios/reparto';
@@ -20,6 +20,15 @@ import { Apoyo, Seccion } from '../Textos';
 import { acompanan, type ReciboCompartido } from './ConRecibo';
 import { nombreDeParte } from './ParaRepartir';
 import { rutaCompartido, rutaRegla } from './rutas';
+
+/** Cuánto te han dado y cuánto falta. Un servidor anterior no lo manda. */
+const loQueVa = ({
+  total_recibido_centavos: recibido,
+  total_por_recibir_centavos: falta,
+}: Reparto): string | null =>
+  recibido === undefined || falta === undefined
+    ? null
+    : `Van ${centavosAPesosTexto(recibido)} y faltan ${centavosAPesosTexto(falta)}`;
 
 export function ComoVa({ recibo, onVolver }: { recibo: ReciboCompartido; onVolver: () => void }) {
   const { params, factura, reparto, contratos, refrescar } = recibo;
@@ -78,7 +87,8 @@ export function ComoVa({ recibo, onVolver }: { recibo: ReciboCompartido; onVolve
               ? centavosAPesosTexto(factura.valor_centavos)
               : faltan.length === 0
                 ? 'Todos te dieron su parte'
-                : `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${enumerar(faltan.map((p) => nombreDeParte(p, contratos)))}`
+                : loQueVa(reparto) ??
+                  `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${enumerar(faltan.map((p) => nombreDeParte(p, contratos)))}`
           }
         />
       }
@@ -135,6 +145,11 @@ export function ComoVa({ recibo, onVolver }: { recibo: ReciboCompartido; onVolve
           </Grupo>
           <Grupo>
             <Seccion>Quién ya te dio</Seccion>
+            {faltan.length > 0 && loQueVa(reparto) ? (
+              <Apoyo>
+                {`${faltan.length === 1 ? 'Falta' : 'Faltan'} ${enumerar(faltan.map((p) => nombreDeParte(p, contratos)))}.`}
+              </Apoyo>
+            ) : null}
             {partes.map((p) => {
               const aspecto = aspectoParte(p, 'suyo');
               const nombre = nombreDeParte(p, contratos);

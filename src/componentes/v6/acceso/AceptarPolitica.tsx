@@ -1,6 +1,7 @@
 // La política de datos al crear una cuenta: leerla y aceptarla. Con un servidor que todavía no la tiene no aparece.
 import { useState } from 'react';
 
+import type { PoliticaAlRegistrarse } from '../../../api/auth';
 import { usePoliticaVigente } from '../../../consultas/politica';
 import { abrirVerificacion } from '../../recibos/Recibos';
 import { Enlace } from '../Acciones';
@@ -19,6 +20,10 @@ export function usePoliticaAlCrear() {
 
   return {
     consulta,
+    /** Lo que se manda al crear la cuenta. Con un servidor que no la tiene, nada. */
+    paraEnviar: (version === null
+      ? {}
+      : { acepta_politica: true, politica_version: version }) as PoliticaAlRegistrarse,
     version,
     url,
     marcada,

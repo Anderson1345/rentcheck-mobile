@@ -192,7 +192,8 @@ describe('Detalle de una unidad libre', () => {
   it('Fotos, Datos y Precio, y las dos formas de arrendarla', async () => {
     servir();
     const { raiz } = await renderizarPantalla(<DetalleUnidad />);
-    expect(puertas(raiz)).toEqual(['fotos', 'datos', 'precio']);
+    // EA2 B1: la cuarta es la historia del lugar.
+    expect(puertas(raiz)).toEqual(['fotos', 'datos', 'precio', 'historia']);
     expect(textosDe(raiz)).toContain('$1.800.000');
     await pulsar(raiz, 'Hacer el contrato');
     expect(mockPush).toHaveBeenCalledWith({
