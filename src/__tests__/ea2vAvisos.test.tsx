@@ -53,3 +53,15 @@ it('si de verdad no falta ninguno, lo dice sin pedir más', async () => {
   expect(textos(raiz)).toContain('Ya los leíste todos');
   expect(servidor.hechas('GET /alertas/feed?limite=20&cursor=c2')).toHaveLength(0);
 });
+
+it('con una página llena de leídos, trae hasta tener varios sin leer', async () => {
+  const pagina = (desde: number, leida: (n: number) => boolean) =>
+    Array.from({ length: 20 }, (_, n) => aviso(`${desde + n}`, leida(n)));
+  servidor
+    .cuando('GET /alertas/feed?limite=20', { items: pagina(0, (n) => n > 0), siguiente_cursor: 'c2', no_leidas: 21 })
+    .cuando('GET /alertas/feed?limite=20&cursor=c2', { items: pagina(20, () => false), siguiente_cursor: 'c3', no_leidas: 21 });
+  const raiz = await abrir('/alertas-arrendador');
+  await espera();
+  expect(textos(raiz)).toContain('Aviso 39');
+  expect(textos(raiz)).toContain('Cargar más');
+});

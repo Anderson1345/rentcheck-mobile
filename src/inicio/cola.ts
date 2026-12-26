@@ -88,10 +88,12 @@ function sinRepetir(
 ): PanelArrendador['pendientes'] {
   const { cantidad, contratos } = pendientes.contratos_por_vencer;
   const quedan = contratos.filter((x) => !enDecidir.has(x.contrato_id));
+  // El Panel nombra hasta cinco: si todos esos están en «Decidir» y ahí caben los demás, son los mismos.
+  const sonLosMismos = contratos.length > 0 && quedan.length === 0 && enDecidir.size >= cantidad;
   return {
     ...pendientes,
     contratos_por_vencer: {
-      cantidad: cantidad - (contratos.length - quedan.length),
+      cantidad: sonLosMismos ? 0 : cantidad - (contratos.length - quedan.length),
       contratos: quedan,
     },
   };

@@ -177,3 +177,20 @@ it('un lugar no propone ni opina: sin el nombre a la mano se dice qué pasa y d�
   expect(reclamo.titulo).toMatch(/^No están de acuerdo con su parte/);
   expect(reclamo.bajada).toMatch(/^Unidad principal/);
 });
+
+it('los contratos por decidir no se cuentan otra vez en «terminan pronto», aunque sean más de los cinco que manda el Panel', () => {
+  const cinco = ['c1', 'c2', 'c3', 'c4', 'c5'].map((contrato_id) => ({ contrato_id, unidad: 'Apto', inmueble: 'Calle', fecha_fin: '2026-10-30' }));
+  const base = panelEjemplo();
+  const panel = {
+    ...base,
+    pendientes: {
+      ...base.pendientes,
+      contratos_por_vencer: { cantidad: 30, contratos: cinco },
+      contratos_por_decidir: { cantidad: 30, fecha_limite_mas_cercana: null },
+    },
+  } as unknown as PanelArrendador;
+  const treinta = new Set(Array.from({ length: 30 }, (_, n) => `c${n + 1}`));
+  expect(colaDeTareas(panel, treinta).map((t) => t.clave)).toEqual(['decidir']);
+  // Si alguno no está por decidir, sigue saliendo.
+  expect(colaDeTareas(panel, new Set(['c1'])).map((t) => t.clave)).toContain('porVencer');
+});
