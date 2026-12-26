@@ -47,7 +47,12 @@ function aEntero(texto: string): number | null {
   return /^\d+$/.test(limpio) ? Number(limpio) : null;
 }
 
-export const esquemaUnidad = z
+/** Lo que ya estaba sin poner puede seguir así: se guarda lo que sí se sabe. */
+const sePuedeDejar = (escrito: string | number | null, antes: string | number | null | undefined) =>
+  antes !== undefined && (escrito === '' || escrito === null) && (antes === '' || antes === null);
+
+/** `antes`: los valores de la unidad que se edita. Al crear no hay, y el servidor lo pide todo. */
+const crearEsquema = (antes: ValoresUnidad | null) => z
   .object({
     nombre: z.string().trim().min(1, 'Escribe el nombre de la unidad.'),
     tipo: z.enum(['APARTAMENTO', 'CASA', 'LOCAL', 'PARQUEADERO', 'HABITACION']),
@@ -57,7 +62,10 @@ export const esquemaUnidad = z
       .int()
       .min(0, 'El canon no puede ser negativo.')
       .nullable()
-      .refine((valor) => valor !== null, 'Escribe el arriendo.'),
+      .refine(
+        (valor) => valor !== null || sePuedeDejar(valor, antes?.canonCentavos),
+        'Escribe el arriendo.',
+      ),
     area: z.string(),
     habitaciones: z.string(),
     banos: z.string(),
@@ -66,8 +74,12 @@ export const esquemaUnidad = z
   })
   .superRefine((v, contexto) => {
     if (v.uso !== 'RESIDENCIAL') return;
-    const problema = (path: keyof ValoresUnidad, message: string) =>
+    // Al pasar a vivienda el servidor pide los cuatro juntos.
+    const original = antes?.uso === 'RESIDENCIAL' ? antes : null;
+    const problema = (path: 'area' | 'habitaciones' | 'banos' | 'ocupantes', message: string) => {
+      if (sePuedeDejar(v[path].trim(), original?.[path])) return;
       contexto.addIssue({ code: 'custom', path: [path], message });
+    };
     const area = aDecimal(v.area);
     if (area === null || area < 1) problema('area', 'Escribe el área en m² (mínimo 1).');
     if (aEntero(v.habitaciones) === null)
@@ -78,6 +90,9 @@ export const esquemaUnidad = z
       problema('ocupantes', 'Escribe los ocupantes máximos (mínimo 1).');
     }
   });
+
+export const esquemaUnidad = crearEsquema(null);
+export const esquemaEditarUnidad = (original: UnidadInmueble) => crearEsquema(valoresDeUnidad(original));
 
 /** Local y Parqueadero suelen ser comerciales: se sugiere, la persona puede cambiarlo. */
 export function tipoSugeridoUso(tipo: TipoUnidad): UsoPermitido | null {
@@ -103,7 +118,7 @@ export function armarCuerpoCrearUnidad(v: ValoresUnidad): DatosCrearUnidad {
 }
 
 const texto = (n: number | string | null | undefined): string =>
-  n === null || n === undefined ? '' : String(Number(n));
+  n === null || n === undefined ? '' : String(Number(n)).replace('.', ',');
 
 /** Valores del formulario a partir de la unidad del servidor (el área puede llegar como "58.50"). */
 export function valoresDeUnidad(u: UnidadInmueble): ValoresUnidad {
@@ -111,7 +126,8 @@ export function valoresDeUnidad(u: UnidadInmueble): ValoresUnidad {
     nombre: u.nombre,
     tipo: u.tipo,
     uso: u.uso_permitido,
-    canonCentavos: u.canon_base_centavos,
+    // La unidad que se crea con el inmueble nace en cero: es que falta, no que sea gratis.
+    canonCentavos: u.canon_base_centavos || null,
     area: texto(u.metros_cuadrados),
     habitaciones: texto(u.numero_habitaciones),
     banos: texto(u.numero_banos),
@@ -146,7 +162,7 @@ export function camposCambiadosUnidad(
     const habitaciones = aEntero(nuevos.habitaciones);
     const banos = aEntero(nuevos.banos);
     const ocupantes = aEntero(nuevos.ocupantes);
-    if (area !== null && (enviarTodo || area !== Number(antes.area || NaN))) {
+    if (area !== null && (enviarTodo || area !== aDecimal(antes.area))) {
       cambios.metros_cuadrados = area;
     }
     if (habitaciones !== null && (enviarTodo || nuevos.habitaciones !== antes.habitaciones)) {

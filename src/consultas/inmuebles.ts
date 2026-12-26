@@ -19,6 +19,7 @@ import {
   quitarFotoPortada,
   subirFotoPortada,
   subirFotoUnidad,
+  type TipoUnidad,
 } from '../api/inmuebles';
 import { clavesPanel } from './panel';
 
@@ -41,6 +42,11 @@ export function useInmuebles() {
     queryFn: listarInmuebles,
     staleTime: STALE_TIME_INMUEBLES_MS,
   });
+}
+
+/** Lo que ya está en caché, sin pedir nada. */
+export function useInmueblesEnMemoria() {
+  return useQuery({ queryKey: clavesInmuebles.lista, queryFn: listarInmuebles, enabled: false }).data;
 }
 
 /** `habilitada` en false evita pedir el detalle (p. ej. mientras se elimina el inmueble). */
@@ -66,8 +72,8 @@ function useInvalidarInmuebles() {
 export function useCrearInmueble() {
   const invalidar = useInvalidarInmuebles();
   return useMutation({
-    mutationFn: ({ datos, foto }: { datos: DatosCrearInmueble; foto?: ArchivoFoto }) =>
-      crearInmuebleConFoto(datos, foto),
+    mutationFn: ({ datos, foto, tipo }: { datos: DatosCrearInmueble; foto?: ArchivoFoto; tipo?: TipoUnidad }) =>
+      crearInmuebleConFoto(datos, foto, tipo),
     onSuccess: invalidar,
   });
 }

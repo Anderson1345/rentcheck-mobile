@@ -92,8 +92,13 @@ export interface ResultadoCrearConFoto {
 export async function crearInmuebleConFoto(
   datos: DatosCrearInmueble,
   foto?: ArchivoFoto,
+  tipo?: TipoUnidad,
 ): Promise<ResultadoCrearConFoto> {
   const creado = await crearInmueble(datos);
+  // El servidor crea la unidad como apartamento o local: una casa o un parqueadero se dice después. Si no se puede, el
+  // inmueble queda y el tipo se cambia en sus datos.
+  const principal = creado.unidades?.at(0);
+  if (tipo && principal) await actualizarUnidad(creado.id, principal.id, { tipo }).catch(() => undefined);
   if (!foto) return { inmueble: creado, fotoSubida: true };
   try {
     const conFoto = await subirFotoPortada(creado.id, foto);

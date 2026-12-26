@@ -134,7 +134,7 @@ describe('valoresDeUnidad y camposCambiadosUnidad', () => {
 
   it('precarga: área decimal del servidor y números como texto', () => {
     expect(valoresDeUnidad(original)).toMatchObject({
-      area: '58.5',
+      area: '58,5',
       habitaciones: '2',
       banos: '2',
       ocupantes: '4',

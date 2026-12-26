@@ -1,13 +1,14 @@
+import type { ReactNode } from 'react';
+
 import type { UnidadInmueble } from '../../../api/inmuebles';
 import { claveFotoUnidad } from '../../../consultas/inmuebles';
 import { claveCachePortada } from '../../../inmuebles/claveImagen';
 import type { TemaV6 } from '../../../tema';
-import { Pildora } from '../Acciones';
 import { CabeceraLugar } from '../Cabeceras';
 import { dibujoDeUnidad } from '../lugares';
 import type { RenovarFoto } from '../useFotoConRelevo';
 
-/** Lo que comparten las tres caras de una unidad (con contrato, por empezar y libre). */
+/** Lo que comparten una unidad con contrato y una libre. */
 export interface PropsUnidad {
   inmuebleId: string;
   direccion: string;
@@ -18,19 +19,20 @@ export interface PropsUnidad {
   unica: boolean;
   renovar: RenovarFoto;
   onVolver: () => void;
-  onEditar: () => void;
 }
 
+/** La foto del lugar y su franja: cómo se llama, quién o desde cuándo y, si toca hacer algo, su botón. */
 export function CabeceraUnidad({
   direccion,
   unidad,
   orden,
+  unica,
   renovar,
   onVolver,
-  onEditar,
   tema,
   frase,
-}: PropsUnidad & { tema: TemaV6; frase: string | null }) {
+  children,
+}: PropsUnidad & { tema: TemaV6; frase: string | null; children?: ReactNode }) {
   return (
     <CabeceraLugar
       testID="cabecera-unidad"
@@ -41,17 +43,11 @@ export function CabeceraUnidad({
       descripcion={`Foto de ${unidad.nombre}`}
       renovar={renovar}
       onVolver={onVolver}
-      derecha={
-        <Pildora
-          titulo="Editar"
-          icono="editar"
-          sobreColor
-          accessibilityLabel="Editar unidad"
-          onPress={onEditar}
-        />
-      }
       titulo={unidad.nombre}
-      bajada={[frase, direccion].filter(Boolean).join('\n')}
-    />
+      // Con varias, la dirección ya se vio en el inmueble.
+      bajada={[frase, unica ? direccion : null].filter(Boolean).join('\n') || undefined}
+    >
+      {children}
+    </CabeceraLugar>
   );
 }

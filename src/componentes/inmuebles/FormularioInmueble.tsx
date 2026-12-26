@@ -3,7 +3,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { type TextInputInstance, View } from 'react-native';
 
-import type { ArchivoFoto, DatosActualizarInmueble, UsoPermitido } from '../../api/inmuebles';
+import type { ArchivoFoto, DatosActualizarInmueble, TipoUnidad, UsoPermitido } from '../../api/inmuebles';
 import { mensajeDeErrorInmueble } from '../../api/errores';
 import {
   camposCambiados,
@@ -13,26 +13,41 @@ import {
   esquemaEditarSinMatricula,
   esquemaEditarInmueble,
 } from '../../inmuebles/esquemas';
+import { centavosAPesosTexto } from '../../utilidades/dinero';
 import { Aviso } from '../Aviso';
 import { CampoDinero } from '../CampoDinero';
 import { CampoTexto } from '../CampoTexto';
 import { Enlace } from '../v6/Acciones';
 import { Formulario, GrupoCampos } from '../v6/Formulario';
-import { BarraOpciones } from '../v6/Opciones';
+import { Celda, Cuadricula } from '../v6/Listas';
+import { RespuestaPuesta } from '../v6/RespuestaPuesta';
 import { SeccionFoto } from './SeccionFoto';
 import { SelectorEstrato } from './SelectorEstrato';
 
-/** Las palabras de la app para el uso de una unidad: RESIDENCIAL es vivienda y COMERCIAL, comercio. */
-export const OPCIONES_USO = [
-  { clave: 'RESIDENCIAL', etiqueta: 'Vivienda' },
-  { clave: 'COMERCIAL', etiqueta: 'Comercio' },
-] as const satisfies readonly { clave: UsoPermitido; etiqueta: string }[];
+/** Qué se agrega. Dice para qué se usa y, si hace falta, el tipo de la unidad que el servidor crea con él. */
+const CLASES = [
+  { clave: 'edificio', titulo: 'Edificio', uso: 'RESIDENCIAL', tipo: null },
+  { clave: 'casa', titulo: 'Casa', uso: 'RESIDENCIAL', tipo: 'CASA' },
+  { clave: 'local', titulo: 'Local', uso: 'COMERCIAL', tipo: null },
+  { clave: 'parqueadero', titulo: 'Parqueo', uso: 'COMERCIAL', tipo: 'PARQUEADERO' },
+] as const satisfies readonly {
+  clave: string;
+  titulo: string;
+  uso: UsoPermitido;
+  tipo: TipoUnidad | null;
+}[];
 
 type Props =
   | {
       modo: 'crear';
+      /** Los de otro inmueble de la persona, si lo hay: salen puestos y se ven antes de guardar. */
+      deOtro?: { ciudad: string; estrato: number | null };
       /** Debe lanzar si falla: el formulario muestra el mensaje por código. */
-      onCrear: (datos: DatosFormularioCrear, foto: ArchivoFoto | null) => Promise<void>;
+      onCrear: (
+        datos: DatosFormularioCrear,
+        foto: ArchivoFoto | null,
+        tipo: TipoUnidad | null,
+      ) => Promise<void>;
     }
   | {
       modo: 'editar';
@@ -49,17 +64,19 @@ type Props =
 type Valores = DatosFormularioEditar & { uso_unidad_principal: UsoPermitido };
 
 /**
- * Formulario de crear y de editar inmueble: dirección, ciudad y matrícula (obligatorias,
- * recortadas), estrato 1 a 6, avalúo catastral opcional y, al crear, el uso de la unidad principal y la
- * foto de portada (se sube después de crear, fuera de la creación).
+ * Agregar y editar un inmueble. Al agregarlo se pregunta qué es, dónde queda y la matrícula, que el servidor exige; el
+ * avalúo y la foto se ponen ahí mismo si se quiere. Al editarlo, cada dato ya está puesto y se toca para cambiarlo.
  */
 export function FormularioInmueble(props: Props) {
   const crear = props.modo === 'crear';
-  const valoresIniciales = props.modo === 'editar' ? props.valoresIniciales : null;
+  const iniciales = props.modo === 'editar' ? props.valoresIniciales : null;
+  const deOtro = props.modo === 'crear' ? props.deOtro : undefined;
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [avisoSinCambios, setAvisoSinCambios] = useState(false);
+  const [clase, setClase] = useState<(typeof CLASES)[number]>(CLASES[0]);
+  const [verAvaluo, setVerAvaluo] = useState(false);
+  const [verFoto, setVerFoto] = useState(false);
   const [foto, setFoto] = useState<ArchivoFoto | null>(null);
-  const ciudad = useRef<TextInputInstance>(null);
   const matricula = useRef<TextInputInstance>(null);
   // handleSubmit no impide un segundo envío mientras el primero espera al servidor.
   const enviando = useRef(false);
@@ -67,35 +84,36 @@ export function FormularioInmueble(props: Props) {
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<Valores>({
     // En editar el esquema no tiene el uso de la unidad principal: el resto de campos es idéntico.
     resolver: zodResolver(
       crear
         ? esquemaCrearInmueble
-        : valoresIniciales?.matricula_inmobiliaria === ''
+        : iniciales?.matricula_inmobiliaria === ''
           ? esquemaEditarSinMatricula
           : esquemaEditarInmueble,
     ) as unknown as Resolver<Valores>,
     defaultValues: {
-      direccion: valoresIniciales?.direccion ?? '',
-      ciudad: valoresIniciales?.ciudad ?? '',
-      matricula_inmobiliaria: valoresIniciales?.matricula_inmobiliaria ?? '',
-      estrato: valoresIniciales?.estrato ?? null,
+      direccion: iniciales?.direccion ?? '',
+      ciudad: iniciales?.ciudad ?? deOtro?.ciudad ?? '',
+      matricula_inmobiliaria: iniciales?.matricula_inmobiliaria ?? '',
+      estrato: iniciales ? iniciales.estrato : (deOtro?.estrato ?? null),
       uso_unidad_principal: 'RESIDENCIAL',
-      avaluoCentavos: valoresIniciales?.avaluoCentavos ?? null,
-      avaluoAnio: valoresIniciales?.avaluoAnio ?? '',
+      avaluoCentavos: iniciales?.avaluoCentavos ?? null,
+      avaluoAnio: iniciales?.avaluoAnio ?? '',
     },
   });
-  const uso = useWatch({ control, name: 'uso_unidad_principal' });
-  const verEstrato = !crear || uso === 'RESIDENCIAL';
+  const v = useWatch({ control }) as Valores;
+  const verEstrato = !crear || v.uso_unidad_principal === 'RESIDENCIAL';
 
   const alEnviar = handleSubmit(async (datos) => {
     setErrorServidor(null);
     setAvisoSinCambios(false);
     try {
       if (props.modo === 'crear') {
-        await props.onCrear(datos, foto);
+        await props.onCrear(datos, foto, clase.tipo);
         return;
       }
       const cambios = camposCambiados(props.valoresIniciales, datos);
@@ -119,43 +137,89 @@ export function FormularioInmueble(props: Props) {
     }
   }
 
-  return (
-    <Formulario
-      titulo={crear ? 'Agrega un inmueble' : 'Datos del inmueble'}
-      bajada={valoresIniciales?.direccion ?? 'La foto puedes ponerla ahora o después'}
-      respaldo="/inmuebles"
-      accion={{
-        titulo: crear ? 'Guardar inmueble' : 'Guardar cambios',
-        tituloCargando: 'Guardando…',
-        onPress: () => void enviar(),
-      }}
-      enviando={isSubmitting}
-      error={errorServidor}
-      sobreElBoton={
-        avisoSinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null
-      }
-    >
-      {props.modo === 'editar' ? props.foto : null}
-      <GrupoCampos>
-        <Controller
-          control={control}
-          name="direccion"
-          render={({ field }) => (
-            <CampoTexto
-              etiqueta="Dirección"
-              valor={field.value}
-              onCambio={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.direccion?.message}
-              placeholder="Carrera 15 # 85-32"
-              keyboardType="default"
-              autoCapitalize="words"
-              autoComplete="street-address"
-              returnKeyType="next"
-              onSubmitEditing={() => ciudad.current?.focus()}
-            />
-          )}
+  const campoDireccion = (
+    <Controller
+      control={control}
+      name="direccion"
+      render={({ field }) => (
+        <CampoTexto
+          etiqueta="Dirección"
+          valor={field.value}
+          onCambio={field.onChange}
+          onBlur={field.onBlur}
+          error={errors.direccion?.message}
+          placeholder="Carrera 15 # 85-32"
+          keyboardType="default"
+          autoCapitalize="words"
+          autoComplete="street-address"
+          returnKeyType={crear ? 'next' : 'done'}
+          onSubmitEditing={crear ? () => matricula.current?.focus() : undefined}
         />
+      )}
+    />
+  );
+  const campoMatricula = (
+    <Controller
+      control={control}
+      name="matricula_inmobiliaria"
+      render={({ field }) => (
+        <CampoTexto
+          etiqueta="Matrícula inmobiliaria"
+          valor={field.value}
+          onCambio={field.onChange}
+          onBlur={field.onBlur}
+          error={errors.matricula_inmobiliaria?.message}
+          ayuda="Está en el certificado de tradición."
+          inputRef={matricula}
+          keyboardType="default"
+          autoCapitalize="characters"
+          returnKeyType="done"
+        />
+      )}
+    />
+  );
+  const camposAvaluo = (
+    <>
+      <Controller
+        control={control}
+        name="avaluoCentavos"
+        render={({ field }) => (
+          <CampoDinero
+            etiqueta="Avalúo catastral"
+            valorCentavos={field.value}
+            onCambio={field.onChange}
+            ayuda="Está en el recibo predial. Sirve para avisarte si pasas el tope legal."
+            error={errors.avaluoCentavos?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="avaluoAnio"
+        render={({ field }) => (
+          <CampoTexto
+            etiqueta="Año del avalúo"
+            valor={field.value}
+            onCambio={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.avaluoAnio?.message}
+            keyboardType="number-pad"
+            maxLength={4}
+            returnKeyType="done"
+          />
+        )}
+      />
+    </>
+  );
+  const ciudad = (
+    <RespuestaPuesta
+      testID="respuesta-ciudad"
+      pregunta="Ciudad"
+      respuesta={v.ciudad.trim() || null}
+      abierta={errors.ciudad !== undefined}
+      conListo
+    >
+      {() => (
         <Controller
           control={control}
           name="ciudad"
@@ -166,53 +230,23 @@ export function FormularioInmueble(props: Props) {
               onCambio={field.onChange}
               onBlur={field.onBlur}
               error={errors.ciudad?.message}
-              inputRef={ciudad}
               keyboardType="default"
               autoCapitalize="words"
-              returnKeyType="next"
-              onSubmitEditing={() => matricula.current?.focus()}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="matricula_inmobiliaria"
-          render={({ field }) => (
-            <CampoTexto
-              etiqueta="Matrícula inmobiliaria"
-              valor={field.value}
-              onCambio={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.matricula_inmobiliaria?.message}
-              ayuda="Está en el certificado de tradición."
-              inputRef={matricula}
-              keyboardType="default"
-              autoCapitalize="characters"
               returnKeyType="done"
-              onSubmitEditing={() => void enviar()}
             />
           )}
         />
-      </GrupoCampos>
-
-      {crear ? (
-        <GrupoCampos titulo="¿Para qué se usa?">
-          <Controller
-            control={control}
-            name="uso_unidad_principal"
-            render={({ field }) => (
-              <BarraOpciones
-                rol="radio"
-                accessibilityLabel="Uso de la unidad principal"
-                opciones={OPCIONES_USO}
-                activa={field.value}
-                onCambiar={field.onChange}
-              />
-            )}
-          />
-        </GrupoCampos>
-      ) : null}
-      {verEstrato ? (
+      )}
+    </RespuestaPuesta>
+  );
+  const estrato = verEstrato ? (
+    <RespuestaPuesta
+      testID="respuesta-estrato"
+      pregunta="Estrato"
+      respuesta={v.estrato === null ? (crear ? null : 'Sin poner') : String(v.estrato)}
+      abierta={errors.estrato !== undefined}
+    >
+      {(cerrar) => (
         <Controller
           control={control}
           name="estrato"
@@ -220,63 +254,130 @@ export function FormularioInmueble(props: Props) {
             <View>
               <SelectorEstrato
                 valor={field.value}
-                onCambio={field.onChange}
+                onCambio={(valor) => {
+                  field.onChange(valor);
+                  cerrar();
+                }}
                 error={errors.estrato?.message}
               />
               {!crear && field.value !== null ? (
-                <Enlace alInicio titulo="Quitar estrato" onPress={() => field.onChange(null)} />
+                <Enlace
+                  alInicio
+                  titulo="Quitar estrato"
+                  onPress={() => {
+                    field.onChange(null);
+                    cerrar();
+                  }}
+                />
               ) : null}
             </View>
           )}
         />
-      ) : null}
+      )}
+    </RespuestaPuesta>
+  ) : null;
 
-      <GrupoCampos
-        titulo="Avalúo catastral (opcional)"
-        explicacion="Está en el recibo predial. Sirve para avisarte si pasas el tope legal."
-      >
-        <Controller
-          control={control}
-          name="avaluoCentavos"
-          render={({ field }) => (
-            <CampoDinero
-              etiqueta="Avalúo catastral"
-              valorCentavos={field.value}
-              onCambio={field.onChange}
-              error={errors.avaluoCentavos?.message}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="avaluoAnio"
-          render={({ field }) => (
-            <CampoTexto
-              etiqueta="Año del avalúo"
-              valor={field.value}
-              onCambio={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.avaluoAnio?.message}
-              keyboardType="number-pad"
-              maxLength={4}
-              returnKeyType="done"
-            />
-          )}
-        />
-      </GrupoCampos>
-
+  return (
+    <Formulario
+      titulo={crear ? '¿Qué vas a agregar?' : 'Datos del inmueble'}
+      respaldo="/inmuebles"
+      accion={{ titulo: 'Guardar', onPress: () => void enviar() }}
+      enviando={isSubmitting}
+      error={errorServidor}
+      sobreElBoton={
+        avisoSinCambios ? <Aviso mensaje="No hiciste ningún cambio." tono="informacion" /> : null
+      }
+    >
       {props.modo === 'crear' ? (
-        <SeccionFoto
-          titulo="Foto de portada (opcional)"
-          url={foto?.uri ?? null}
-          descripcion="Vista previa de la foto de portada"
-          onElegida={setFoto}
-          onQuitar={foto ? () => setFoto(null) : undefined}
-          elegirSinFoto
-          deshabilitado={isSubmitting}
-        />
+        <>
+          <View accessibilityRole="radiogroup" accessibilityLabel="¿Qué vas a agregar?">
+            <Cuadricula>
+              {CLASES.map((c) => (
+                <Celda
+                  key={c.clave}
+                  testID={`clase-${c.clave}`}
+                  titulo={c.titulo}
+                  dibujo={c.clave}
+                  elegida={c.clave === clase.clave}
+                  onPress={() => {
+                    setClase(c);
+                    setValue('uso_unidad_principal', c.uso);
+                  }}
+                />
+              ))}
+            </Cuadricula>
+          </View>
+          <GrupoCampos>
+            {campoDireccion}
+            {campoMatricula}
+          </GrupoCampos>
+          <View>
+            {ciudad}
+            {estrato}
+          </View>
+          {verAvaluo ? (
+            <GrupoCampos>{camposAvaluo}</GrupoCampos>
+          ) : null}
+          {verFoto ? (
+            <SeccionFoto
+              titulo="Foto"
+              url={foto?.uri ?? null}
+              descripcion="Vista previa de la foto de portada"
+              onElegida={setFoto}
+              onQuitar={foto ? () => setFoto(null) : undefined}
+              elegirSinFoto
+              deshabilitado={isSubmitting}
+            />
+          ) : null}
+          {verAvaluo && verFoto ? null : (
+            <View>
+              {verAvaluo ? null : (
+                <Enlace titulo="Poner el avalúo" onPress={() => setVerAvaluo(true)} />
+              )}
+              {verFoto ? null : <Enlace titulo="Poner una foto" onPress={() => setVerFoto(true)} />}
+            </View>
+          )}
+        </>
       ) : (
-        props.alFinal
+        <>
+          {props.foto}
+          <View>
+            <RespuestaPuesta
+              testID="respuesta-direccion"
+              pregunta="Dirección"
+              respuesta={v.direccion.trim() || null}
+              abierta={errors.direccion !== undefined}
+              conListo
+            >
+              {() => campoDireccion}
+            </RespuestaPuesta>
+            {ciudad}
+            {estrato}
+            <RespuestaPuesta
+              testID="respuesta-matricula"
+              pregunta="Matrícula inmobiliaria"
+              respuesta={v.matricula_inmobiliaria.trim() || 'Sin poner'}
+              abierta={errors.matricula_inmobiliaria !== undefined}
+              conListo
+            >
+              {() => campoMatricula}
+            </RespuestaPuesta>
+            <RespuestaPuesta
+              testID="respuesta-avaluo"
+              pregunta="Avalúo catastral"
+              respuesta={
+                v.avaluoCentavos === null
+                  ? 'Sin poner'
+                  : `${centavosAPesosTexto(v.avaluoCentavos)}${v.avaluoAnio ? `, de ${v.avaluoAnio}` : ''}`
+              }
+              abierta={errors.avaluoCentavos !== undefined || errors.avaluoAnio !== undefined}
+              conListo
+            >
+              {() => camposAvaluo}
+            </RespuestaPuesta>
+          </View>
+          {props.alFinal}
+        </>
       )}
     </Formulario>
   );

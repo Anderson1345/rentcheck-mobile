@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { cifras, fuentes, tipografiaV6, v6 } from '../tema';
+import { useEsLaPregunta } from './v6/foco';
 
 interface Props extends Pick<
   TextInputProps,
@@ -81,6 +82,7 @@ export function CampoTexto({
   const [visible, setVisible] = useState(false);
   const oculto = contrasena && !visible;
   const varias = entrada.multiline === true;
+  const { escribir } = useEsLaPregunta(etiqueta);
 
   return (
     <View style={[estilos.contenedor, style]}>
@@ -98,6 +100,7 @@ export function CampoTexto({
         {prefijo ? <Text style={estilos.prefijo}>{prefijo}</Text> : null}
         <TextInput
           {...entrada}
+          autoFocus={entrada.autoFocus === true || escribir}
           ref={inputRef}
           value={valor}
           onChangeText={onCambio}
@@ -134,8 +137,9 @@ export function CampoTexto({
   );
 }
 
-/** La etiqueta de un campo y, a su derecha, una acción opcional. */
+/** La etiqueta de un campo y, a su derecha, una acción opcional. Si es la misma pregunta que tiene encima, no se repite. */
 export function EtiquetaCampo({ children, derecha }: { children: string; derecha?: ReactNode }) {
+  if (useEsLaPregunta(children).es) return null;
   return (
     <View style={estilos.filaEtiqueta}>
       <Text style={estilos.etiqueta}>{children}</Text>

@@ -56,6 +56,7 @@ const PANTALLAS = [
   '(arrendador)/inmueble/[id]/unidad/[unidadId]/ficha',
   '(arrendador)/inmueble/[id]/unidad/[unidadId]/foto',
   '(arrendador)/inmueble/[id]/unidad/[unidadId]/fotos',
+  '(arrendador)/inmueble/[id]/unidad/[unidadId]/lugar',
   '(arrendador)/inmueble/[id]/unidad/[unidadId]/quien-paga',
   '(arrendador)/inmueble/[id]/unidad/[unidadId]/servicios',
   '(arrendador)/me-pago',

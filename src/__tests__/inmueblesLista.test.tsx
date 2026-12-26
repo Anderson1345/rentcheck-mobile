@@ -1,4 +1,4 @@
-// Lista de inmuebles del arrendador v6 (RV6, pantalla 23): resumen, filtros cuando hay varios inmuebles
+// Lista de inmuebles del arrendador v6 (RV6, pantalla 23): filtros cuando hay varios inmuebles
 // (todos, con pendientes, libres) y una tarjeta por inmueble con su foto o su dibujo y su estado con palabras;
 // cargando, vacío, error con reintento y refresco. El Panel se simula: sin él (cargando o con error) la
 // lista se ve igual, sin estados ni pestañas.
@@ -188,19 +188,19 @@ describe('Inmuebles (lista)', () => {
     expect(textosDe(raiz)).toContain('No tienes permiso para hacer esto.');
   });
 
-  it('título y resumen: inmuebles, unidades y libres del Panel', async () => {
+  it('el título, sin repetir en un resumen lo que dice cada tarjeta', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDe(raiz)).toContain('Tus inmuebles');
-    expect(textosDe(raiz)).toContain('3 inmuebles, 4 unidades, 1 libre');
+    expect(textosDe(raiz)).toContain('Inmuebles');
+    expect(textosDe(raiz).join('|')).not.toContain('3 inmuebles');
   });
 
-  it('sin Panel el resumen no inventa los libres', async () => {
+  it('sin Panel no inventa los libres', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
     mockPanel.mockRejectedValue(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    expect(textosDe(raiz)).toContain('3 inmuebles, 4 unidades');
-    expect(textosDe(raiz).join(' ')).not.toMatch(/libre/);
+    expect(textosDe(raiz)).toContain('Bogotá, 2 unidades');
+    expect(textosDe(raiz).join(' ')).not.toMatch(/libre/i);
   });
 
   it('tarjetas: dirección, ciudad y unidades (o qué es) y la palabra de su estado', async () => {

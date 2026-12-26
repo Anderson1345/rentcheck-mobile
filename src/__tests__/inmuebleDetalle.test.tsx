@@ -17,6 +17,7 @@ import {
   botonDe,
   hayBoton,
   renderizarPantalla as montarConConsultas,
+  respuestaDe,
   textosDe,
 } from '../pruebas/pantallas';
 
@@ -189,7 +190,7 @@ describe('Detalle del inmueble', () => {
 
     expect(mockObtener).toHaveBeenCalledWith('i1');
     expect(textos).toContain('Calle 45 # 12-30');
-    expect(textos).toContain('Bogotá, apartamento');
+    expect(textos).toContain('Bogotá');
     expect(hayBoton(raiz, 'Editar')).toBe(true);
     // Los datos, la foto y eliminar viven en Editar.
     expect(hayBoton(raiz, 'Cambiar foto')).toBe(false);
@@ -203,16 +204,10 @@ describe('Detalle del inmueble', () => {
 
   it('el estrato y la matrícula siguen a la vista en Editar', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
-    expect(
-      raiz.root
-        .findAll((n) => typeof n.props.value === 'string')
-        .map((n) => n.props.value as string),
-    ).toEqual(expect.arrayContaining(['Calle 45 # 12-30', 'Bogotá', '50C-1234567']));
-    expect(
-      raiz.root.findAll(
-        (n) => n.props.accessibilityState?.checked === true && !!n.props.onPress,
-      ).length,
-    ).toBeGreaterThan(0);
+    expect(respuestaDe(raiz, 'Dirección')).toBe('Calle 45 # 12-30');
+    expect(respuestaDe(raiz, 'Ciudad')).toBe('Bogotá');
+    expect(respuestaDe(raiz, 'Matrícula inmobiliaria')).toBe('50C-1234567');
+    expect(respuestaDe(raiz, 'Estrato')).toBe('4');
   });
 
   it('"Editar" abre el formulario de edición de ese inmueble', async () => {
@@ -260,8 +255,7 @@ describe('Detalle del inmueble', () => {
       arreglo('4', 'de-otro', 'PENDIENTE', 'ALTO'),
     ];
     const { raiz } = await renderizarPantalla(<Detalle />);
-    expect(textosDe(raiz)).toContain('2 por hacer, 1 urgente');
-    await pulsar(raiz, 'Arreglos');
+    await pulsar(raiz, 'Arreglos: 2 por hacer, 1 urgente');
     expect(mockPush).toHaveBeenCalledWith('/mantenimiento');
   });
 
@@ -372,10 +366,12 @@ describe('Detalle: una celda por unidad', () => {
     expect(textosDeCelda(raiz, 'u1')).toEqual(expect.arrayContaining(['Apto 101', 'Debe 1 mes']));
     expect(textosDeCelda(raiz, 'u2')).toEqual(expect.arrayContaining(['Apto 102', 'Libre']));
     expect(textosDeCelda(raiz, 'u3')).toEqual(
-      expect.arrayContaining(['Apto 103', 'Laura Gómez', 'Al día']),
+      expect.arrayContaining(['Apto 103', 'Laura']),
     );
+    // El estado solo sale si debe o hay algo por revisar.
+    expect(textosDe(raiz)).not.toContain('Al día');
     // Lo mismo, de corrido, para el lector de pantalla.
-    expect(etiquetaDeCelda(raiz, 'u3')).toBe('Apto 103, Laura Gómez, Al día');
+    expect(etiquetaDeCelda(raiz, 'u3')).toBe('Apto 103, Laura');
     expect(
       raiz.root.findAll(
         (n) =>
@@ -415,8 +411,9 @@ describe('Detalle: una celda por unidad', () => {
     preparar();
     mockContratos.mockRejectedValue(new ErrorSinConexion());
     const { raiz } = await renderizarPantalla(<Detalle />);
-    expect(textosDeCelda(raiz, 'u3')).toContain('Al día');
-    expect(textosDe(raiz).join(' ')).not.toContain('Laura Gómez');
+    expect(textosDeCelda(raiz, 'u3')).toEqual(['Apto 103']);
+    expect(textosDeCelda(raiz, 'u1')).toContain('Debe 1 mes');
+    expect(textosDe(raiz).join(' ')).not.toContain('Laura');
   });
 });
 
@@ -578,7 +575,7 @@ describe('Editar: cambiar la foto de portada', () => {
 
     expect(textosDe(raiz).join('|')).toContain('necesita permiso para usar la cámara');
     expect(mockSubirFoto).not.toHaveBeenCalled();
-    expect(hayBoton(raiz, 'Guardar cambios')).toBe(true);
+    expect(hayBoton(raiz, 'Guardar')).toBe(true);
   });
 
   it('permiso denegado para siempre: ofrece abrir los ajustes', async () => {

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
-import { FocoAlAbrir } from './foco';
+import { FocoAlAbrir, Pregunta } from './foco';
 import { Seccion } from './Textos';
 
 interface Props {
@@ -37,7 +37,9 @@ export function RespuestaPuesta({
     return (
       <View testID={testID} style={[estilos.linea, estilos.abierta]}>
         <Seccion>{pregunta}</Seccion>
-        <FocoAlAbrir activo={tocada}>{children(cerrar)}</FocoAlAbrir>
+        <Pregunta.Provider value={{ texto: pregunta, tocada }}>
+          <FocoAlAbrir activo={tocada}>{children(cerrar)}</FocoAlAbrir>
+        </Pregunta.Provider>
         {conListo && respuesta !== null && !obligada ? (
           <Pressable
             accessibilityRole="button"

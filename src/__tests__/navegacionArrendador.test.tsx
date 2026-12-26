@@ -226,6 +226,8 @@ async function montar(guardado: string | null, ruta: string[]): Promise<Montaje>
       require('../../app/(arrendador)/inmueble/[id]/unidad/nueva').default,
     '(arrendador)/inmueble/[id]/unidad/[unidadId]':
       require('../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]').default,
+    '(arrendador)/inmueble/[id]/unidad/[unidadId]/lugar':
+      require('../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/lugar').default,
     '(arrendador)/inmueble/[id]/unidad/[unidadId]/editar':
       require('../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar').default,
     '(inquilino)': require('../../app/(inquilino)/_layout').default,
@@ -519,7 +521,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'unidad',
       'nueva',
     ]);
-    expect(nueva.textos()).toContain('Después de guardarla puedes ponerle foto.');
+    expect(nueva.textos()).toContain('Poner las fotos ahora');
     const rutaUnidad = [
       '(arrendador)',
       'inmueble',
@@ -529,7 +531,9 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
     ];
     const detalle = await montar(ARRENDADOR(), rutaUnidad);
     expect(detalle.textos()).toContain('Apto 302');
-    expect(detalle.textos()).toContain('Editar');
+    expect(detalle.textos()).toContain('Datos');
+    const lugar = await montar(ARRENDADOR(), [...rutaUnidad, 'lugar']);
+    expect(lugar.textos()).toContain('El lugar');
     const editar = await montar(ARRENDADOR(), [...rutaUnidad, 'editar']);
     expect(editar.textos()).toContain('Eliminar unidad');
     // El editor dibuja su propio «Volver a la unidad»: sin cabecera nativa.
@@ -547,7 +551,7 @@ describe('rutas de la pila del arrendador (perfil y unidades) con los layouts re
       'unidad',
       'nueva',
     ]);
-    expect(unidad.textos()).not.toContain('Después de guardarla puedes ponerle foto.');
+    expect(unidad.textos()).not.toContain('Poner las fotos ahora');
     expect(mockObtener).not.toHaveBeenCalled();
   });
 });

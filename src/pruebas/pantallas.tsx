@@ -94,6 +94,27 @@ export async function escribirEn(raiz: ReactTestRenderer, etiqueta: string, text
   await act(async () => campo.props.onChangeText(texto));
 }
 
+/** Una respuesta ya puesta (RespuestaPuesta), cerrada: su «Cambiar». */
+const puesta = (raiz: ReactTestRenderer, pregunta: string) =>
+  raiz.root.findAll(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      typeof n.props.accessibilityLabel === 'string' &&
+      n.props.accessibilityLabel.startsWith(`${pregunta} `) &&
+      n.props.accessibilityLabel.endsWith('. Cambiar'),
+  )[0];
+
+/** Lo que dice una respuesta puesta; `undefined` si está abierta o no existe. */
+export const respuestaDe = (raiz: ReactTestRenderer, pregunta: string): string | undefined =>
+  puesta(raiz, pregunta)?.props.accessibilityLabel.slice(pregunta.length + 1, -'. Cambiar'.length);
+
+/** Toca «Cambiar» en una respuesta puesta. */
+export async function cambiar(raiz: ReactTestRenderer, pregunta: string) {
+  const nodo = puesta(raiz, pregunta);
+  if (!nodo) throw new Error(`No hay una respuesta puesta para "${pregunta}"`);
+  await act(async () => nodo.props.onPress());
+}
+
 export async function pulsar(raiz: ReactTestRenderer, titulo: string) {
   await act(async () => {
     botonDe(raiz, titulo).props.onPress();

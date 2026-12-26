@@ -23,7 +23,6 @@ import {
   conteosDeFiltros,
   filtrarInmuebles,
   type FiltroInmuebles,
-  resumenDeLista,
   senalDeInmueble,
   unidadesConEstado,
 } from '@/inmuebles/presentacion';
@@ -78,8 +77,7 @@ export default function Inmuebles() {
       onRefrescar={() => void arrastrar()}
       cabecera={
         <CabeceraTitulo
-          titulo="Tus inmuebles"
-          bajada={data && !vacia ? resumenDeLista(inmuebles, datosPanel) : undefined}
+          titulo="Inmuebles"
           derecha={
             vacia ? undefined : (
               <Pildora

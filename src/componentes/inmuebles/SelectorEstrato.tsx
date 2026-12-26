@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
 import { PieCampo } from '../CampoTexto';
+import { useEsLaPregunta } from '../v6/foco';
 import { Seccion } from '../v6/Textos';
 
 const ESTRATOS = [1, 2, 3, 4, 5, 6] as const;
@@ -17,9 +18,10 @@ interface Props {
  * 48 dp de alto: tocar es más rápido y seguro que escribir un número.
  */
 export function SelectorEstrato({ valor, onCambio, error }: Props) {
+  const { es } = useEsLaPregunta('Estrato');
   return (
     <View style={estilos.contenedor}>
-      <Seccion>Estrato</Seccion>
+      {es ? null : <Seccion>Estrato</Seccion>}
       <View accessibilityRole="radiogroup" accessibilityLabel="Estrato" style={estilos.fila}>
         {ESTRATOS.map((estrato) => {
           const activo = valor === estrato;

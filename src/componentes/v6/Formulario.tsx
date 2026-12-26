@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { tipografiaV6, v6 } from '../../tema';
 import { useVolver } from '../navegacion/useVolver';
@@ -27,6 +27,8 @@ interface Props {
   error?: string | null;
   /** Otra cosa que va sobre el botón (verificar un envío incierto). */
   sobreElBoton?: ReactNode;
+  /** Otra forma de terminar, en texto («Poner las fotos ahora»). */
+  bajoElBoton?: ReactNode;
   children: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function Formulario({
   enviando = false,
   error,
   sobreElBoton,
+  bajoElBoton,
   children,
 }: Props) {
   const volver = useVolver(respaldo);
@@ -62,6 +65,7 @@ export function Formulario({
             deshabilitado={accion.deshabilitada}
             onPress={accion.onPress}
           />
+          {bajoElBoton}
         </>
       }
     >
@@ -89,12 +93,14 @@ export function GrupoCampos({
   );
 }
 
-/** Dos campos cortos en la misma fila («Área en m²» y «Personas»). */
+/** Dos campos cortos en la misma fila («Área en m²» y «Personas»). Con letra grande van uno debajo del otro. */
 export function DosCampos({ children }: { children: [ReactNode, ReactNode] }) {
+  const { fontScale } = useWindowDimensions();
+  const mitad = [estilos.mitad, { flexBasis: Math.round(110 * Math.max(1, fontScale)) }];
   return (
     <View style={estilos.dos}>
-      <View style={estilos.mitad}>{children[0]}</View>
-      <View style={estilos.mitad}>{children[1]}</View>
+      <View style={mitad}>{children[0]}</View>
+      <View style={mitad}>{children[1]}</View>
     </View>
   );
 }
@@ -103,5 +109,5 @@ const estilos = StyleSheet.create({
   error: { ...tipografiaV6.etiqueta, color: v6.colores.rojo },
   grupo: { gap: 16 },
   dos: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  mitad: { flexGrow: 1, flexBasis: 140 },
+  mitad: { flexGrow: 1 },
 });

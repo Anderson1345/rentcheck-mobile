@@ -101,10 +101,11 @@ export function useRegenerarCodigo(id: string) {
   });
 }
 
-export function useEstadoCuenta(id: string) {
+export function useEstadoCuenta(id: string, habilitada = true) {
   return useQuery({
     queryKey: clavesContratos.estadoCuenta(id),
     queryFn: () => obtenerEstadoCuenta(id),
+    enabled: habilitada,
     staleTime: STALE_TIME_CONTRATOS_MS,
   });
 }

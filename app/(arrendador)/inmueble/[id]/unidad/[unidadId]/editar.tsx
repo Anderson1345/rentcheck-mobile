@@ -3,39 +3,34 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { Eliminar } from '@/componentes/inmuebles/Eliminar';
 import { FormularioUnidad } from '@/componentes/inmuebles/FormularioUnidad';
-import { SeccionFoto } from '@/componentes/inmuebles/SeccionFoto';
-import { useSubidaFoto } from '@/componentes/inmuebles/useSubidaFoto';
 import { useVolver } from '@/componentes/navegacion/useVolver';
-import { Boton } from '@/componentes/v6/Boton';
-import { FilasFicha } from '@/componentes/v6/ficha/FilasFicha';
-import { dibujoDeUnidad } from '@/componentes/v6/lugares';
+import { Enlace } from '@/componentes/v6/Acciones';
+import { rutaUnidad } from '@/componentes/v6/inmuebles/puertas';
+import { Tira } from '@/componentes/v6/Tira';
 import { useContratos } from '@/consultas/contratos';
-import {
-  claveFotoUnidad,
-  useActualizarUnidad,
-  useEliminarUnidad,
-  useInmueble,
-  useSubirFotoUnidad,
-} from '@/consultas/inmuebles';
+import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
+import { useFicha } from '@/consultas/ficha';
+import { useActualizarUnidad, useEliminarUnidad } from '@/consultas/inmuebles';
 import { esActivo } from '@/contratos/lectura';
+import { esFicha, faltanAntesDeArrendar, textoFaltan } from '@/ficha/reglas';
 import { primerNombre } from '@/pagos/presentacion';
 
-export default function EditarUnidad() {
+/** Los datos de una unidad, ya respondidos. Las fotos están en Fotos, y lo que incluye, en su propia página. */
+export default function DatosDeLaUnidad() {
   const router = useRouter();
   const { id, unidadId } = useLocalSearchParams<{ id: string; unidadId: string }>();
   const actualizar = useActualizarUnidad(id, unidadId);
   const eliminar = useEliminarUnidad(id, unidadId);
-  const subirFoto = useSubirFotoUnidad(id, unidadId);
-  const subida = useSubidaFoto((foto) => subirFoto.mutateAsync(foto));
-  const { refetch } = useInmueble(id);
-  // Solo para decir que cambiar el precio aquí no cambia ese contrato; si no carga, no se dice.
-  const contrato = useContratos().data?.find((c) => c.unidad_id === unidadId && esActivo(c));
-  const volver = useVolver({ pathname: '/inmueble/[id]', params: { id } });
+  const contratos = useContratos().data;
+  const contrato = contratos?.find(
+    (c) => c.unidad_id === unidadId && (esActivo(c) || c.estado === 'PROGRAMADO'),
+  );
+  const volver = useVolver(rutaUnidad(id, unidadId));
 
   return (
     <ConInmueble
       id={id}
-      titulo="Editar unidad"
+      titulo="Datos"
       faltaAlgo={(inmueble) => !inmueble.unidades.some((u) => u.id === unidadId)}
     >
       {(inmueble) => {
@@ -47,7 +42,13 @@ export default function EditarUnidad() {
             modo="editar"
             inmueble={inmueble}
             unidad={unidad}
-            quienArrienda={contrato ? primerNombre(contrato.inquilino.nombre) : undefined}
+            bajada={contratos && !contrato ? 'Todavía está libre' : inmueble.direccion}
+            contrato={
+              contrato && {
+                quien: primerNombre(contrato.inquilino.nombre),
+                canonCentavos: contrato.canon_centavos,
+              }
+            }
             onEditarInmueble={() =>
               router.push({ pathname: '/inmueble/[id]/editar', params: { id } })
             }
@@ -55,33 +56,12 @@ export default function EditarUnidad() {
               await actualizar.mutateAsync(cambios);
               volver();
             }}
-            encabezado={
-              <>
-                <SeccionFoto
-                  url={unidad.foto_principal_url}
-                  claveCache={claveFotoUnidad(unidad.id)}
-                  cachePolicy="memory"
-                  dibujo={dibujoDeUnidad(unidad.tipo)}
-                  descripcion={`Foto de ${unidad.nombre}`}
-                  nota={
-                    unidad.foto_principal_url
-                      ? undefined
-                      : 'Es opcional. Mientras no haya foto, usamos este dibujo.'
-                  }
-                  subida={subida}
-                  onElegida={(foto) => void subida.elegir(foto)}
-                  alFallarUrl={() => void refetch({ cancelRefetch: false })}
-                />
-                <FilasFicha inmuebleId={id} unidadId={unidadId} conTitulo={false} />
-              </>
-            }
             pie={
               <>
-                {/* Una unidad parecida se crea copiando esta (todo menos el nombre y la foto). */}
-                <Boton
+                <LoQuePreguntan inmuebleId={id} unidadId={unidadId} libre={!contrato} />
+                {/* Una unidad parecida se crea copiando esta (todo menos el nombre y las fotos). */}
+                <Enlace
                   titulo="Copiar a otra unidad igual"
-                  icono="mas"
-                  variante="secundario"
                   onPress={() =>
                     router.push({
                       pathname: '/inmueble/[id]/unidad/nueva',
@@ -103,5 +83,37 @@ export default function EditarUnidad() {
         );
       }}
     </ConInmueble>
+  );
+}
+
+const TITULO = 'Lo que preguntan antes de arrendar';
+
+/** Libre, a la vista con lo que falta. Con alguien viviendo ahí se usa poco. Un servidor viejo no la tiene. */
+function LoQuePreguntan({
+  inmuebleId,
+  unidadId,
+  libre,
+}: {
+  inmuebleId: string;
+  unidadId: string;
+  libre: boolean;
+}) {
+  const router = useRouter();
+  const consulta = useFicha(inmuebleId, unidadId);
+  useRefrescarAlEnfocar(consulta);
+  if (!esFicha(consulta.data)) return null;
+  const abrir = () => router.push(rutaUnidad(inmuebleId, unidadId, 'ficha'));
+  if (!libre) return <Enlace titulo={TITULO} onPress={abrir} />;
+  const faltan = faltanAntesDeArrendar(consulta.data).length;
+  return (
+    <Tira
+      testID="lo-que-preguntan"
+      dibujo="letrero"
+      fondo="azulSuave"
+      titulo={TITULO}
+      dato={faltan > 0 ? textoFaltan(faltan) : undefined}
+      tono="azul"
+      onPress={abrir}
+    />
   );
 }

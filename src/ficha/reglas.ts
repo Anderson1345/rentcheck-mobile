@@ -100,6 +100,20 @@ export const aplica = (ficha: Ficha, campo: keyof DatosFicha): boolean =>
 export const respuestasQueFaltan = (faltan: readonly FaltaDeFicha[]): number =>
   faltan.filter((f) => f !== 'fotos').length;
 
+/** Los que en una vivienda se responden en Datos: aquí no se preguntan otra vez. */
+const EN_DATOS: readonly FaltaDeFicha[] = [
+  'metros_cuadrados',
+  'numero_habitaciones',
+  'numero_banos',
+  'ocupantes_maximos',
+];
+export const seRespondeEnDatos = (ficha: Pick<Ficha, 'uso_permitido'>, campo: FaltaDeFicha): boolean =>
+  ficha.uso_permitido === 'RESIDENCIAL' && EN_DATOS.includes(campo);
+
+/** Lo que falta en «Lo que preguntan antes de arrendar». */
+export const faltanAntesDeArrendar = (ficha: Ficha): FaltaDeFicha[] =>
+  ficha.faltan.filter((f) => f !== 'fotos' && !seRespondeEnDatos(ficha, f));
+
 export const textoFaltan = (cuantas: number): string =>
   cuantas === 0
     ? 'Todo respondido'

@@ -67,22 +67,6 @@ export function conteosDeFiltros(
 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
 
-/** «3 inmuebles, 8 unidades, 1 libre». Sin Panel, o sin ninguna libre, no se nombran las libres. */
-export function resumenDeLista(
-  inmuebles: readonly Inmueble[],
-  panel: PanelArrendador | undefined,
-): string {
-  const unidades = inmuebles.reduce((suma, i) => suma + i.unidades.length, 0);
-  const libres = inmuebles.reduce((s, i) => s + libresDe(unidadesConEstado(i, panel)), 0);
-  return [
-    `${inmuebles.length} ${plural(inmuebles.length, 'inmueble', 'inmuebles')}`,
-    textoUnidades(unidades),
-    libres > 0 ? `${libres} ${plural(libres, 'libre', 'libres')}` : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
-}
-
 const TIPO_EN_FRASE: Record<TipoUnidad, string> = {
   APARTAMENTO: 'apartamento',
   CASA: 'casa',
@@ -128,7 +112,7 @@ const MESES = [
 /** Una fecha de día del servidor → «enero». */
 export const mesDeFecha = (fecha: string) => MESES[Number(fecha.slice(5, 7)) - 1] ?? '';
 
-/** Lo más importante de una unidad, en este orden: debe, por revisar, libre o por empezar, al día. */
+/** Lo más importante de una unidad, en este orden: debe, por revisar, libre o por empezar. Al día no se dice nada. */
 export function senalDeUnidad(
   { unidad, estado }: UnidadConEstado,
   { panel, porRevisar, contratos }: DatosSenal,
@@ -152,15 +136,13 @@ export function senalDeUnidad(
     };
   }
   if (estado === 'LIBRE') return { texto: 'Libre', tono: 'verde' };
-  if (estado === 'AL_DIA') return { texto: 'Al día', tono: 'verde' };
   return null;
 }
 
 /** La etiqueta de un inmueble en la lista. Si no hay nada que atender ni nada libre, no lleva. */
 export function senalDeInmueble(lista: readonly UnidadConEstado[], datos: DatosSenal): Senal | null {
   if (lista.length === 1) {
-    const unica = senalDeUnidad(lista[0], datos);
-    return unica?.texto === 'Al día' ? null : unica;
+    return senalDeUnidad(lista[0], datos);
   }
   const atrasados = enMoraDe(lista);
   if (atrasados > 0) {
@@ -173,12 +155,6 @@ export function senalDeInmueble(lista: readonly UnidadConEstado[], datos: DatosS
   return libres > 0
     ? { texto: `${libres} ${plural(libres, 'libre', 'libres')}`, tono: 'verde' }
     : null;
-}
-
-/** «Aquí vive Diana Pineda», según lo que sea la unidad. */
-export function fraseDeQuien(unidad: Pick<UnidadInmueble, 'tipo' | 'uso_permitido'>, nombre: string) {
-  if (unidad.tipo === 'PARQUEADERO') return `Lo usa ${nombre}`;
-  return unidad.uso_permitido === 'COMERCIAL' ? `Aquí trabaja ${nombre}` : `Aquí vive ${nombre}`;
 }
 
 /** Por nombre, con los números en orden («Apto 2» antes de «Apto 10»). */

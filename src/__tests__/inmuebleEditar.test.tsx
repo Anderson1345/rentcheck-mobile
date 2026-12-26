@@ -6,10 +6,12 @@ import { ErrorApi } from '../api/cliente';
 import { inmuebleEjemplo } from '../pruebas/datosInmuebles';
 import {
   botonDe,
+  cambiar,
   campoDe,
   escribirEn,
   hayBoton,
   renderizarPantalla,
+  respuestaDe,
   textosDe,
 } from '../pruebas/pantallas';
 
@@ -54,7 +56,7 @@ const tocar = (raiz: Raiz, etiqueta: string) =>
     porEtiqueta(raiz, etiqueta)[0].props.onPress();
   });
 const guardar = async (raiz: Raiz) => {
-  await act(async () => botonDe(raiz, 'Guardar cambios').props.onPress());
+  await act(async () => botonDe(raiz, 'Guardar').props.onPress());
   await esperar();
 };
 
@@ -69,9 +71,14 @@ describe('Editar inmueble', () => {
     const { raiz } = await renderizarPantalla(<Editar />);
 
     expect(mockGet).toHaveBeenCalledWith('/inmuebles/i1');
+    expect(respuestaDe(raiz, 'Dirección')).toBe('Calle 45 # 12-30');
+    expect(respuestaDe(raiz, 'Ciudad')).toBe('Bogotá');
+    expect(respuestaDe(raiz, 'Matrícula inmobiliaria')).toBe('50C-1234567');
+    expect(respuestaDe(raiz, 'Avalúo catastral')).toBe('Sin poner');
+    await cambiar(raiz, 'Dirección');
     expect(campoDe(raiz, 'Dirección')?.props.value).toBe('Calle 45 # 12-30');
-    expect(campoDe(raiz, 'Ciudad')?.props.value).toBe('Bogotá');
-    expect(campoDe(raiz, 'Matrícula inmobiliaria')?.props.value).toBe('50C-1234567');
+    expect(respuestaDe(raiz, 'Estrato')).toBe('4');
+    await cambiar(raiz, 'Estrato');
     expect(porEtiqueta(raiz, 'Estrato 4')[0].props.accessibilityState).toMatchObject({
       selected: true,
     });
@@ -81,6 +88,7 @@ describe('Editar inmueble', () => {
 
   it('solo envía el campo que cambió', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
+    await cambiar(raiz, 'Ciudad');
     await escribirEn(raiz, 'Ciudad', '  Cali ');
 
     await guardar(raiz);
@@ -92,6 +100,7 @@ describe('Editar inmueble', () => {
 
   it('el avalúo opcional: escribirlo envía centavos y año', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
+    await cambiar(raiz, 'Avalúo catastral');
     await escribirEn(raiz, 'Avalúo catastral', '180000000');
     await escribirEn(raiz, 'Año del avalúo', '2025');
     await guardar(raiz);
@@ -108,6 +117,8 @@ describe('Editar inmueble', () => {
       avaluo_anio: 2025,
     });
     const { raiz } = await renderizarPantalla(<Editar />);
+    expect(respuestaDe(raiz, 'Avalúo catastral')).toBe('$180.000.000, de 2025');
+    await cambiar(raiz, 'Avalúo catastral');
     expect(campoDe(raiz, 'Avalúo catastral')?.props.value).toBe('180.000.000');
     await escribirEn(raiz, 'Avalúo catastral', '');
     await escribirEn(raiz, 'Año del avalúo', '');
@@ -120,7 +131,9 @@ describe('Editar inmueble', () => {
 
   it('cambiar el estrato envía solo el estrato', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
+    await cambiar(raiz, 'Estrato');
     await tocar(raiz, 'Estrato 6');
+    expect(respuestaDe(raiz, 'Estrato')).toBe('6');
     await guardar(raiz);
     expect(mockPatch).toHaveBeenCalledWith('/inmuebles/i1', { estrato: 6 });
   });
@@ -134,6 +147,7 @@ describe('Editar inmueble', () => {
 
   it('un campo obligatorio vaciado se rechaza localmente', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
+    await cambiar(raiz, 'Dirección');
     await escribirEn(raiz, 'Dirección', '   ');
     await guardar(raiz);
     expect(mockPatch).not.toHaveBeenCalled();
@@ -146,6 +160,7 @@ describe('Editar inmueble', () => {
     );
     const { raiz } = await renderizarPantalla(<Editar />);
 
+    await cambiar(raiz, 'Estrato');
     await act(async () => botonDe(raiz, 'Quitar estrato').props.onPress());
     await guardar(raiz);
 
@@ -163,6 +178,7 @@ describe('Editar inmueble', () => {
       }),
     );
     const { raiz } = await renderizarPantalla(<Editar />);
+    await cambiar(raiz, 'Estrato');
     await tocar(raiz, 'Estrato 2');
     await guardar(raiz);
     expect(textosDe(raiz)).toContain('No se puede quitar el estrato: hay unidades residenciales.');
@@ -171,6 +187,8 @@ describe('Editar inmueble', () => {
   it('sin estrato todavía no ofrece "Quitar estrato"', async () => {
     mockGet.mockResolvedValue(inmuebleEjemplo({ estrato: null }));
     const { raiz } = await renderizarPantalla(<Editar />);
+    expect(respuestaDe(raiz, 'Estrato')).toBe('Sin poner');
+    await cambiar(raiz, 'Estrato');
     expect(hayBoton(raiz, 'Quitar estrato')).toBe(false);
   });
 
@@ -188,9 +206,10 @@ describe('Editar inmueble', () => {
     let terminar!: (v: unknown) => void;
     mockPatch.mockReturnValue(new Promise((r) => (terminar = r)));
     const { raiz } = await renderizarPantalla(<Editar />);
+    await cambiar(raiz, 'Ciudad');
     await escribirEn(raiz, 'Ciudad', 'Cali');
 
-    await act(async () => botonDe(raiz, 'Guardar cambios').props.onPress());
+    await act(async () => botonDe(raiz, 'Guardar').props.onPress());
     const enCurso = botonDe(raiz, 'Guardando…');
     expect(enCurso.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
     await act(async () => enCurso.props.onPress());
@@ -216,11 +235,11 @@ const encabezadosDe = (raiz: Raiz) =>
     .map((n) => n.props.children as string);
 
 describe('Editar inmueble: rediseño (R4-E)', () => {
-  it('secciones con encabezado y "Guardar cambios" en la barra fija', async () => {
+  it('el encabezado y «Guardar» en la barra fija', async () => {
     const { raiz } = await renderizarPantalla(<Editar />);
     await esperar();
-    expect(encabezadosDe(raiz)).toEqual(expect.arrayContaining(['Datos del inmueble', 'Estrato']));
-    expect(enBarraFija(raiz, 'Guardar cambios')).toBe(true);
+    expect(encabezadosDe(raiz)).toContain('Datos del inmueble');
+    expect(enBarraFija(raiz, 'Guardar')).toBe(true);
   });
 
   it('sin cambios: no llama al servidor', async () => {

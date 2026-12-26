@@ -4,10 +4,8 @@ import {
   conteosDeFiltros,
   enMoraDe,
   filtrarInmuebles,
-  fraseDeQuien,
   libresDe,
   porNombre,
-  resumenDeLista,
   senalDeInmueble,
   senalDeUnidad,
   subtituloDeInmueble,
@@ -71,30 +69,12 @@ describe('filtros de la lista', () => {
 });
 
 describe('textos', () => {
-  it('resumen de la lista, con y sin Panel; sin libres no se nombran', () => {
-    expect(resumenDeLista([A, B, C], PANEL)).toBe('3 inmuebles, 4 unidades, 1 libre');
-    expect(resumenDeLista([B], PANEL)).toBe('1 inmueble, 1 unidad');
-    expect(resumenDeLista([A, B, C], undefined)).toBe('3 inmuebles, 4 unidades');
-  });
-
   it('subtítulo: cuántas unidades o, si es una sola, qué es', () => {
     expect(subtituloDeInmueble(A)).toBe('Bogotá, 2 unidades');
     expect(
       subtituloDeInmueble({ ciudad: 'Medellín', unidades: [unidadEjemplo({ tipo: 'CASA' })] }),
     ).toBe('Medellín, casa');
     expect(subtituloDeInmueble({ ciudad: 'Cali', unidades: [] })).toBe('Cali, sin unidades todavía');
-  });
-
-  it('quién está ahí, según lo que sea la unidad', () => {
-    expect(fraseDeQuien({ tipo: 'CASA', uso_permitido: 'RESIDENCIAL' }, 'Ana Díaz')).toBe(
-      'Aquí vive Ana Díaz',
-    );
-    expect(fraseDeQuien({ tipo: 'LOCAL', uso_permitido: 'COMERCIAL' }, 'Ana Díaz')).toBe(
-      'Aquí trabaja Ana Díaz',
-    );
-    expect(fraseDeQuien({ tipo: 'PARQUEADERO', uso_permitido: 'COMERCIAL' }, 'Ana Díaz')).toBe(
-      'Lo usa Ana Díaz',
-    );
   });
 
   it('por nombre: los números van en orden', () => {
@@ -130,11 +110,11 @@ describe('señales con palabras', () => {
     ).toBe('Atrasado');
   });
 
-  it('la unidad: por revisar, por empezar, libre, al día y sin dato', () => {
+  it('la unidad: por revisar, por empezar, libre y sin dato; al día no dice nada', () => {
     const de = (estado: 'AL_DIA' | 'PROGRAMADA' | 'LIBRE' | null, porRevisar = nadie) =>
       senalDeUnidad({ unidad, estado }, { panel: undefined, porRevisar })?.texto ?? null;
     expect(de('AL_DIA', new Set(['u1']))).toBe('Por revisar');
-    expect(de('AL_DIA')).toBe('Al día');
+    expect(de('AL_DIA')).toBeNull();
     expect(de('PROGRAMADA')).toBe('Por empezar');
     expect(de('LIBRE')).toBe('Libre');
     expect(de(null)).toBeNull();

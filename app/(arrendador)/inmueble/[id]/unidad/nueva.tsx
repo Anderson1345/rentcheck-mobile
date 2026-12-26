@@ -2,8 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { FormularioUnidad } from '@/componentes/inmuebles/FormularioUnidad';
+import { rutaUnidad } from '@/componentes/v6/inmuebles/puertas';
 import { AvisoV6 } from '@/componentes/v6/Listas';
-import { Apoyo } from '@/componentes/v6/Textos';
 import { useCrearUnidad } from '@/consultas/inmuebles';
 import { valoresDeUnidad } from '@/unidades/esquemas';
 
@@ -29,7 +29,6 @@ export default function NuevaUnidad() {
             modo="crear"
             inmueble={inmueble}
             valoresIniciales={origen ? { ...valoresDeUnidad(origen), nombre: '' } : undefined}
-            enfocarNombre={origen !== undefined}
             encabezado={
               <>
                 {duplicando && origen ? (
@@ -46,15 +45,15 @@ export default function NuevaUnidad() {
                     texto="Completa los datos de la nueva unidad."
                   />
                 ) : null}
-                <Apoyo>Después de guardarla puedes ponerle foto.</Apoyo>
               </>
             }
             onEditarInmueble={() =>
               router.push({ pathname: '/inmueble/[id]/editar', params: { id } })
             }
-            onCrear={async (cuerpo) => {
-              await crear.mutateAsync(cuerpo);
-              if (router.canGoBack()) router.back();
+            onCrear={async (cuerpo, conFotos) => {
+              const nueva = await crear.mutateAsync(cuerpo);
+              if (conFotos) router.replace(rutaUnidad(id, nueva.id, 'fotos'));
+              else if (router.canGoBack()) router.back();
               else router.replace({ pathname: '/inmueble/[id]', params: { id } });
             }}
           />

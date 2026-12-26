@@ -29,6 +29,7 @@ export default function LayoutArrendador() {
           name="inmueble/[id]/unidad/[unidadId]/precio"
           options={{ headerShown: false }}
         />
+        <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/lugar" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/ficha" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/fotos" options={{ headerShown: false }} />
         <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/foto" options={{ headerShown: false }} />

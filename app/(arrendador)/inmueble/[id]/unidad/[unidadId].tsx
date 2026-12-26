@@ -7,7 +7,7 @@ import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { CabeceraUnidad, type PropsUnidad } from '@/componentes/v6/inmuebles/CabeceraUnidad';
-import { UnidadLibre, UnidadPorEmpezar } from '@/componentes/v6/inmuebles/UnidadLibre';
+import { UnidadLibre } from '@/componentes/v6/inmuebles/UnidadLibre';
 import { UnidadOcupada } from '@/componentes/v6/inmuebles/UnidadOcupada';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useContratos } from '@/consultas/contratos';
@@ -18,7 +18,7 @@ import { esActivo, esCerrado } from '@/contratos/lectura';
 import { fotoRenovada } from '@/inmuebles/fotoRenovada';
 import { porNombre, unidadesConEstado } from '@/inmuebles/presentacion';
 
-/** Una unidad: con contrato, con uno por empezar o libre. Cada cara pone su propia pantalla. */
+/** Una unidad: con contrato (también si está por empezar) o libre. Cada cara pone su propia pantalla. */
 export default function DetalleUnidad() {
   const { id, unidadId } = useLocalSearchParams<{ id: string; unidadId: string }>();
   const router = useRouter();
@@ -79,11 +79,6 @@ export default function DetalleUnidad() {
         )?.foto_principal_url,
       ),
     onVolver: volver,
-    onEditar: () =>
-      router.push({
-        pathname: '/inmueble/[id]/unidad/[unidadId]/editar',
-        params: { id, unidadId },
-      }),
   };
 
   // Sin la lista de contratos no se sabe si está libre: no se ofrece arrendarla.
@@ -114,11 +109,17 @@ export default function DetalleUnidad() {
   const activo = suyos.find(esActivo);
   const programado = suyos.find((c) => c.estado === 'PROGRAMADO');
   const anteriores = suyos.filter(esCerrado);
-  if (activo) {
-    return <UnidadOcupada key={activo.id} {...props} contrato={activo} siguiente={programado} />;
-  }
-  if (programado) {
-    return <UnidadPorEmpezar {...props} contrato={programado} anteriores={anteriores} />;
+  const contrato = activo ?? programado;
+  if (contrato) {
+    return (
+      <UnidadOcupada
+        key={contrato.id}
+        {...props}
+        contrato={contrato}
+        siguiente={activo ? programado : undefined}
+        anteriores={anteriores}
+      />
+    );
   }
   const libreDesde =
     panel.data?.ocupacion.unidades_detalle.find((u) => u.unidad_id === unidadId)?.libre_desde ?? null;

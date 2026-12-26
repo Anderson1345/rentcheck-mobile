@@ -1,5 +1,6 @@
 import { type Href, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
+import { View } from 'react-native';
 
 import { actualizarFicha, type DatosFicha, type Ficha } from '@/api/ficha';
 import { CampoDinero } from '@/componentes/CampoDinero';
@@ -10,10 +11,11 @@ import { Enlace } from '@/componentes/v6/Acciones';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
-import { DosCampos, Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { Formulario } from '@/componentes/v6/Formulario';
+import { rutaUnidad } from '@/componentes/v6/inmuebles/puertas';
 import { BarraOpciones, OpcionConCirculo } from '@/componentes/v6/Opciones';
 import { Pantalla } from '@/componentes/v6/Pantalla';
-import { Apoyo } from '@/componentes/v6/Textos';
+import { RespuestaPuesta } from '@/componentes/v6/RespuestaPuesta';
 import { useFicha } from '@/consultas/ficha';
 import { useEnvio } from '@/consultas/useEnvio';
 import {
@@ -22,13 +24,14 @@ import {
   type ErroresFicha,
   erroresFicha,
   esFicha,
-  respuestasQueFaltan,
+  faltanAntesDeArrendar,
+  seRespondeEnDatos,
   textoFaltan,
   type ValoresFicha,
   valoresDeFicha,
 } from '@/ficha/reglas';
-import { v6 } from '@/tema';
-import { hoyBogota } from '@/utilidades/fechas';
+import { centavosAPesosTexto } from '@/utilidades/dinero';
+import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
 type Administracion = NonNullable<DatosFicha['administracion']>;
 type Parqueadero = NonNullable<DatosFicha['parqueadero']>;
@@ -44,6 +47,14 @@ const PARQUEADERO: Record<Parqueadero, string> = {
   INCLUIDO: 'Incluido',
   APARTE: 'Aparte',
 };
+const SI_O_NO = [
+  { clave: 'si', etiqueta: 'Sí' },
+  { clave: 'no', etiqueta: 'No' },
+] as const;
+const INCLUIDOS_O_APARTE = [
+  { clave: 'si', etiqueta: 'Incluidos' },
+  { clave: 'no', etiqueta: 'Aparte' },
+] as const;
 const RESPALDO: Record<Respaldo, { titulo: string; detalle?: string }> = {
   CODEUDOR: { titulo: 'Codeudor o fiador', detalle: 'Alguien que responde si no pagan' },
   POLIZA: { titulo: 'Póliza', detalle: 'La paga una aseguradora' },
@@ -52,18 +63,17 @@ const RESPALDO: Record<Respaldo, { titulo: string; detalle?: string }> = {
 const comoOpciones = <K extends string>(textos: Record<K, string>) =>
   (Object.keys(textos) as K[]).map((clave) => ({ clave, etiqueta: textos[clave] }));
 
-/** Datos y lo que incluye (v6, pantalla 95): se responde una vez. Lo que falta se dice, no se supone. */
-export default function DatosDeLaFicha() {
+const TITULO = 'Lo que preguntan antes de arrendar';
+
+/** Lo que incluye y lo que pides: se responde una vez. Lo que falta queda abierto arriba; no se supone. */
+export default function LoQuePreguntan() {
   const { id, unidadId } = useLocalSearchParams<{ id: string; unidadId: string }>();
-  const respaldo = {
-    pathname: '/inmueble/[id]/unidad/[unidadId]',
-    params: { id, unidadId },
-  } as unknown as Href;
+  const respaldo = rutaUnidad(id, unidadId, 'editar');
   const volver = useVolver(respaldo);
   const consulta = useFicha(id, unidadId);
   if (!esFicha(consulta.data)) {
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo="Datos y lo que incluye" onVolver={volver} />}>
+      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
         {consulta.isPending ? (
           <Esqueleto filas={4} />
         ) : (
@@ -81,6 +91,17 @@ export default function DatosDeLaFicha() {
       alGuardar={volver}
     />
   );
+}
+
+type Campo = keyof DatosFicha;
+type CampoNumero = 'metros_cuadrados' | 'numero_habitaciones' | 'numero_banos' | 'ocupantes_maximos' | 'piso';
+
+interface Pregunta {
+  campo: Campo;
+  pregunta: string;
+  respuesta: string | null;
+  conListo?: boolean;
+  abrir: (cerrar: () => void) => ReactNode;
 }
 
 function FormularioFicha({
@@ -102,8 +123,6 @@ function FormularioFicha({
     setV((actual) => ({ ...actual, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: undefined }));
   };
-  const hay = (campo: keyof DatosFicha) => aplica(ficha, campo);
-  const vacio = (valor: unknown) => valor === null || valor === '';
 
   function enviar() {
     const revisados = erroresFicha(v);
@@ -120,18 +139,18 @@ function FormularioFicha({
     void envio.enviar(() => guardar(cambios), { alExito: alGuardar });
   }
 
-  const numero = (
-    campo: 'metros_cuadrados' | 'numero_habitaciones' | 'numero_banos' | 'ocupantes_maximos' | 'piso',
-    etiqueta: string,
-  ): ReactNode =>
-    hay(campo) ? (
+  const numero = (campo: CampoNumero, pregunta: string): Pregunta => ({
+    campo,
+    pregunta,
+    respuesta: v[campo].trim() ? `${v[campo].trim()}${campo === 'metros_cuadrados' ? ' m²' : ''}` : null,
+    conListo: true,
+    abrir: () => (
       <CampoTexto
-        key={campo}
-        etiqueta={etiqueta}
+        etiqueta={pregunta}
         valor={v[campo]}
         onCambio={(texto) => poner(campo, texto)}
         error={errores[campo]}
-        ayuda={vacio(v[campo]) ? 'Sin responder' : undefined}
+        ayuda={campo === 'metros_cuadrados' ? 'En metros cuadrados' : undefined}
         // Un sótano va en negativo.
         keyboardType={
           campo === 'metros_cuadrados'
@@ -141,143 +160,190 @@ function FormularioFicha({
               : 'number-pad'
         }
       />
-    ) : null;
-  const pares = [
-    [numero('metros_cuadrados', 'Área en m²'), numero('ocupantes_maximos', 'Personas')],
-    [numero('numero_habitaciones', 'Habitaciones'), numero('numero_banos', 'Baños')],
-  ];
+    ),
+  });
+  const barra = <C extends string>(
+    pregunta: string,
+    testID: string,
+    opciones: readonly { clave: C; etiqueta: string }[],
+    activa: C | null,
+    onCambiar: (clave: C) => void,
+  ) => (
+    <BarraOpciones
+      rol="radio"
+      testID={testID}
+      accessibilityLabel={pregunta}
+      opciones={opciones}
+      activa={activa}
+      onCambiar={onCambiar}
+    />
+  );
+  const siNo = (campo: 'acepta_mascotas' | 'amoblado', pregunta: string): Pregunta => ({
+    campo,
+    pregunta,
+    respuesta: v[campo] === null ? null : v[campo] ? 'Sí' : 'No',
+    abrir: (cerrar) =>
+      barra(pregunta, campo, SI_O_NO, claveDe(v[campo]), (valor) => {
+        poner(campo, valor === 'si');
+        cerrar();
+      }),
+  });
 
-  const siNo = (campo: 'acepta_mascotas' | 'amoblado', titulo: string) =>
-    hay(campo) ? (
-      <GrupoCampos titulo={titulo}>
-        <BarraOpciones
-          rol="radio"
-          testID={campo}
-          accessibilityLabel={titulo}
-          opciones={[
-            { clave: 'si', etiqueta: 'Sí' },
-            { clave: 'no', etiqueta: 'No' },
-          ]}
-          activa={v[campo] === null ? null : v[campo] ? 'si' : 'no'}
-          onCambiar={(valor) => poner(campo, valor === 'si')}
-        />
-        <SinResponder si={v[campo] === null} />
-      </GrupoCampos>
-    ) : null;
-
-  return (
-    <Formulario
-      titulo="Datos y lo que incluye"
-      bajada={`${ficha.nombre}. ${textoFaltan(respuestasQueFaltan(ficha.faltan))}`}
-      respaldo={respaldo}
-      accion={{ titulo: 'Guardar', onPress: enviar }}
-      enviando={envio.enviando}
-      error={envio.error}
-    >
-      <GrupoCampos>
-        {pares.map(([uno, otro], i) =>
-          uno && otro ? (
-            <DosCampos key={i}>
-              {uno}
-              {otro}
-            </DosCampos>
-          ) : (
-            (uno ?? otro)
-          ),
-        )}
-        {numero('piso', 'Piso')}
-      </GrupoCampos>
-      {hay('administracion') ? (
-        <GrupoCampos titulo="Administración">
-          <BarraOpciones
-            rol="radio"
-            testID="administracion"
-            accessibilityLabel="Administración"
-            opciones={comoOpciones(ADMINISTRACION)}
-            activa={v.administracion}
-            onCambiar={(valor) => poner('administracion', valor)}
-          />
-          <SinResponder si={v.administracion === null} />
-          {v.administracion === 'APARTE' ? (
+  const { administracion: adm, administracion_centavos: admValor } = v;
+  const { servicios_incluidos: incluidos, servicios_estimado_centavos: estimado } = v;
+  const preguntas: Pregunta[] = [
+    numero('metros_cuadrados', 'Área'),
+    numero('ocupantes_maximos', 'Para cuántas personas'),
+    numero('numero_habitaciones', 'Habitaciones'),
+    numero('numero_banos', 'Baños'),
+    numero('piso', 'Piso'),
+    {
+      campo: 'administracion',
+      pregunta: 'Administración',
+      respuesta:
+        adm === null
+          ? null
+          : adm !== 'APARTE'
+            ? ADMINISTRACION[adm]
+            : admValor === null
+              ? null
+              : `Aparte, ${centavosAPesosTexto(admValor)}`,
+      conListo: adm === 'APARTE',
+      abrir: (cerrar) => (
+        <>
+          {barra('Administración', 'administracion', comoOpciones(ADMINISTRACION), adm, (valor) => {
+            poner('administracion', valor);
+            if (valor !== 'APARTE') cerrar();
+          })}
+          {adm === 'APARTE' ? (
             <CampoDinero
               etiqueta="¿Cuánto es al mes?"
-              valorCentavos={v.administracion_centavos}
+              valorCentavos={admValor}
               onCambio={(valor) => poner('administracion_centavos', valor)}
             />
           ) : null}
-        </GrupoCampos>
-      ) : null}
-      {hay('servicios_incluidos') ? (
-        <GrupoCampos titulo="Agua, luz, gas e internet">
-          <BarraOpciones
-            rol="radio"
-            testID="servicios"
-            accessibilityLabel="Agua, luz, gas e internet"
-            opciones={[
-              { clave: 'si', etiqueta: 'Incluidos' },
-              { clave: 'no', etiqueta: 'Aparte' },
-            ]}
-            activa={v.servicios_incluidos === null ? null : v.servicios_incluidos ? 'si' : 'no'}
-            onCambiar={(valor) => poner('servicios_incluidos', valor === 'si')}
-          />
-          <SinResponder si={v.servicios_incluidos === null} />
-          {v.servicios_incluidos === false ? (
+        </>
+      ),
+    },
+    {
+      campo: 'servicios_incluidos',
+      pregunta: 'Agua, luz, gas e internet',
+      respuesta:
+        incluidos === null
+          ? null
+          : incluidos
+            ? 'Incluidos'
+            : estimado === null
+              ? null
+              : `Aparte, más o menos ${centavosAPesosTexto(estimado)}`,
+      conListo: incluidos === false,
+      abrir: (cerrar) => (
+        <>
+          {barra('Agua, luz, gas e internet', 'servicios', INCLUIDOS_O_APARTE, claveDe(incluidos), (valor) => {
+            poner('servicios_incluidos', valor === 'si');
+            if (valor === 'si') cerrar();
+          })}
+          {incluidos === false ? (
             <CampoDinero
               etiqueta="¿Cuánto llega al mes, más o menos?"
-              valorCentavos={v.servicios_estimado_centavos}
+              valorCentavos={estimado}
               onCambio={(valor) => poner('servicios_estimado_centavos', valor)}
               ayuda="Es un estimado."
             />
           ) : null}
-        </GrupoCampos>
-      ) : null}
-      {siNo('acepta_mascotas', '¿Acepta mascotas?')}
-      {siNo('amoblado', '¿Va amoblado?')}
-      {hay('parqueadero') ? (
-        <GrupoCampos titulo="Parqueadero">
-          <BarraOpciones
-            rol="radio"
-            testID="parqueadero"
-            accessibilityLabel="Parqueadero"
-            opciones={comoOpciones(PARQUEADERO)}
-            activa={v.parqueadero}
-            onCambiar={(valor) => poner('parqueadero', valor)}
-          />
-          <SinResponder si={v.parqueadero === null} />
-        </GrupoCampos>
-      ) : null}
-      {hay('respaldo_pedido') ? (
-        <GrupoCampos titulo="¿Qué respaldo pides?">
+        </>
+      ),
+    },
+    siNo('acepta_mascotas', '¿Acepta mascotas?'),
+    siNo('amoblado', '¿Va amoblado?'),
+    {
+      campo: 'parqueadero',
+      pregunta: 'Parqueadero',
+      respuesta: v.parqueadero && PARQUEADERO[v.parqueadero],
+      abrir: (cerrar) =>
+        barra('Parqueadero', 'parqueadero', comoOpciones(PARQUEADERO), v.parqueadero, (valor) => {
+          poner('parqueadero', valor);
+          cerrar();
+        }),
+    },
+    {
+      campo: 'respaldo_pedido',
+      pregunta: '¿Qué respaldo pides?',
+      respuesta: v.respaldo_pedido && RESPALDO[v.respaldo_pedido].titulo,
+      abrir: (cerrar) => (
+        <View accessibilityRole="radiogroup" accessibilityLabel="¿Qué respaldo pides?">
           {(Object.keys(RESPALDO) as Respaldo[]).map((clave) => (
             <OpcionConCirculo
               key={clave}
               testID={`respaldo-${clave}`}
               {...RESPALDO[clave]}
               elegida={v.respaldo_pedido === clave}
-              onElegir={() => poner('respaldo_pedido', clave)}
+              onElegir={() => {
+                poner('respaldo_pedido', clave);
+                cerrar();
+              }}
             />
           ))}
-          <SinResponder si={v.respaldo_pedido === null} />
-        </GrupoCampos>
-      ) : null}
-      {hay('disponible_desde') ? (
-        <GrupoCampos>
+        </View>
+      ),
+    },
+    {
+      campo: 'disponible_desde',
+      pregunta: 'Está libre desde',
+      respuesta: v.disponible_desde && formatearFechaLarga(v.disponible_desde),
+      abrir: (cerrar) => (
+        <>
           <SelectorFecha
-            etiqueta="¿Desde cuándo está libre?"
+            etiqueta="Está libre desde"
             valor={v.disponible_desde ?? ''}
             hoy={hoyBogota()}
-            onCambio={(fecha) => poner('disponible_desde', fecha)}
+            onCambio={(fecha) => {
+              poner('disponible_desde', fecha);
+              cerrar();
+            }}
           />
-          <SinResponder si={v.disponible_desde === null} />
           {v.disponible_desde !== null ? (
             <Enlace alInicio titulo="Quitar la fecha" onPress={() => poner('disponible_desde', null)} />
           ) : null}
-        </GrupoCampos>
-      ) : null}
+        </>
+      ),
+    },
+  ];
+  // El orden es el de cuando se abrió: responder una no la cambia de puesto.
+  const [faltaban] = useState(() => new Set<string>(ficha.faltan));
+  const falta = ({ campo }: Pregunta) =>
+    faltaban.has(campo) ||
+    (campo === 'administracion' && faltaban.has('administracion_centavos')) ||
+    (campo === 'servicios_incluidos' && faltaban.has('servicios_estimado_centavos'));
+  const suyas = preguntas.filter((p) => aplica(ficha, p.campo) && !seRespondeEnDatos(ficha, p.campo));
+  const enOrden = [...suyas.filter(falta), ...suyas.filter((p) => !falta(p))];
+  const cuantas = faltanAntesDeArrendar(ficha).length;
+
+  return (
+    <Formulario
+      titulo={TITULO}
+      bajada={cuantas > 0 ? `${ficha.nombre}. ${textoFaltan(cuantas)}` : ficha.nombre}
+      respaldo={respaldo}
+      accion={{ titulo: 'Guardar', onPress: enviar }}
+      enviando={envio.enviando}
+      error={envio.error}
+    >
+      <View>
+        {enOrden.map((p) => (
+          <RespuestaPuesta
+            key={p.campo}
+            testID={`respuesta-${p.campo}`}
+            pregunta={p.pregunta}
+            respuesta={p.respuesta}
+            conListo={p.conListo}
+            abierta={errores[p.campo as CampoNumero] !== undefined}
+          >
+            {p.abrir}
+          </RespuestaPuesta>
+        ))}
+      </View>
     </Formulario>
   );
 }
 
-function SinResponder({ si }: { si: boolean }) {
-  return si ? <Apoyo style={{ color: v6.colores.azul }}>Sin responder</Apoyo> : null;
-}
+const claveDe = (valor: boolean | null) => (valor === null ? null : valor ? 'si' : 'no');

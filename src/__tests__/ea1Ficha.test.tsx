@@ -3,17 +3,26 @@ import { act, type ReactTestRenderer } from 'react-test-renderer';
 import { Alert } from 'react-native';
 
 import Inventario from '../../app/(arrendador)/contrato/[id]/inventario';
-import DatosDeLaFicha from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/ficha';
+import DatosDeLaUnidad from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/editar';
+import LoQuePreguntan from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/ficha';
 import FotoDelLugar from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/foto';
 import FotosDelLugar from '../../app/(arrendador)/inmueble/[id]/unidad/[unidadId]/fotos';
 import { ErrorApi, ErrorTimeout } from '../api/cliente';
 import { MENSAJE_AUN_NO_DISPONIBLE, MENSAJES_ERROR } from '../api/errores';
 import type { Ficha, FotoFicha } from '../api/ficha';
-import { FilasFicha } from '../componentes/v6/ficha/FilasFicha';
 import { cambiosDeFicha, moverFoto, valoresDeFicha } from '../ficha/reglas';
 import { crearToken } from '../pruebas/crearToken';
+import { inmuebleEjemplo } from '../pruebas/datosInmuebles';
 import { navegacion } from '../pruebas/navegacion';
-import { campoDe, escribirEn, pulsar, renderizarPantalla, textosDe } from '../pruebas/pantallas';
+import {
+  cambiar,
+  campoDe,
+  escribirEn,
+  pulsar,
+  renderizarPantalla,
+  respuestaDe,
+  textosDe,
+} from '../pruebas/pantallas';
 import { servidor } from '../pruebas/servidor';
 import type { DatosSesion } from '../sesion/tipos';
 
@@ -91,7 +100,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   servidor.reiniciar();
   navegacion.reiniciar({ id: 'i1', unidadId: 'u1' });
-  servidor.cuando(`GET ${BASE}/ficha`, ficha());
+  servidor
+    .cuando(`GET ${BASE}/ficha`, ficha())
+    .cuando('GET /inmuebles/i1', inmuebleEjemplo())
+    .cuando('GET /contratos', []);
 });
 
 const montar = (pantalla: React.ReactElement) => renderizarPantalla(pantalla, sesion);
@@ -116,11 +128,11 @@ const zona = async (raiz: ReactTestRenderer, nombre: string) => {
 };
 
 describe('en la unidad', () => {
-  it('dice cuántas fotos hay y cuántas respuestas faltan, y lleva a cada una', async () => {
-    const { raiz } = await montar(<FilasFicha inmuebleId="i1" unidadId="u1" />);
+  it('en Datos, lo que preguntan antes de arrendar dice cuántas respuestas faltan y lleva allá', async () => {
+    const { raiz } = await montar(<DatosDeLaUnidad />);
     await espera();
-    expect(textosDe(raiz)).toEqual(expect.arrayContaining(['3 fotos', 'Faltan 6 respuestas']));
-    await tocar(raiz, 'ficha-datos');
+    expect(textosDe(raiz)).toContain('Faltan 6 respuestas');
+    await tocar(raiz, 'lo-que-preguntan');
     expect(navegacion.push).toHaveBeenCalledWith({
       pathname: '/inmueble/[id]/unidad/[unidadId]/ficha',
       params: { id: 'i1', unidadId: 'u1' },
@@ -129,24 +141,32 @@ describe('en la unidad', () => {
 
   it('con un servidor viejo no aparece', async () => {
     servidor.cuando(`GET ${BASE}/ficha`, fallo(404, null, `Cannot GET ${BASE}/ficha`));
-    const { raiz } = await montar(<FilasFicha inmuebleId="i1" unidadId="u1" />);
+    const { raiz } = await montar(<DatosDeLaUnidad />);
     await espera();
-    expect(textosDe(raiz)).toEqual([]);
+    expect(existe(raiz, 'lo-que-preguntan')).toBe(false);
+    expect(respuestaDe(raiz, 'Nombre')).toBe('Apto 302');
   });
 });
 
-describe('datos y lo que incluye', () => {
-  it('lo vacío dice «Sin responder», y se manda solo lo que cambió', async () => {
+describe('lo que preguntan antes de arrendar', () => {
+  it('lo que falta queda abierto, lo demás puesto, y se manda solo lo que cambió', async () => {
     servidor.cuando(`PATCH ${BASE}/ficha`, ficha());
-    const { raiz } = await montar(<DatosDeLaFicha />);
+    const { raiz } = await montar(<LoQuePreguntan />);
     await espera();
-    expect(textosDe(raiz).filter((t) => t === 'Sin responder')).toHaveLength(6);
-    expect(campoDe(raiz, 'Área en m²')?.props.value).toBe('62,5');
+    for (const p of ['Piso', '¿Va amoblado?', 'Parqueadero', 'Administración', '¿Qué respaldo pides?', 'Está libre desde']) {
+      expect(respuestaDe(raiz, p)).toBeUndefined();
+      expect(textosDe(raiz)).toContain(p);
+    }
+    expect(respuestaDe(raiz, '¿Acepta mascotas?')).toBe('No');
+    expect(respuestaDe(raiz, 'Agua, luz, gas e internet')).toBe('Incluidos');
+    // En una vivienda, el área y lo demás se responden en Datos.
+    expect(textosDe(raiz)).not.toContain('Área');
     expect(textosDe(raiz)).not.toContain('¿Cuánto es al mes?');
     await escribirEn(raiz, 'Piso', '-1');
     await escoger(raiz, 'administracion', 'APARTE');
     expect(textosDe(raiz)).toContain('¿Cuánto es al mes?');
     await escoger(raiz, 'amoblado', 'no');
+    expect(respuestaDe(raiz, '¿Va amoblado?')).toBe('No');
     await pulsar(raiz, 'Guardar');
     await espera();
     expect(servidor.hechas(`PATCH ${BASE}/ficha`)[0].cuerpo).toEqual({
@@ -163,11 +183,12 @@ describe('datos y lo que incluye', () => {
       `GET ${BASE}/ficha`,
       ficha({
         tipo: 'PARQUEADERO',
+        uso_permitido: 'COMERCIAL',
         datos: vacios as Ficha['datos'],
         faltan: ['metros_cuadrados', 'piso', 'administracion', 'respaldo_pedido', 'disponible_desde', 'fotos'],
       }),
     );
-    const { raiz } = await montar(<DatosDeLaFicha />);
+    const { raiz } = await montar(<LoQuePreguntan />);
     await espera();
     expect(campoDe(raiz, 'Habitaciones')).toBeUndefined();
     expect(textosDe(raiz)).not.toContain('¿Acepta mascotas?');
@@ -175,9 +196,12 @@ describe('datos y lo que incluye', () => {
   });
 
   it('si falla conserva lo escrito; un número imposible no se manda', async () => {
-    servidor.cuando(`PATCH ${BASE}/ficha`, new ErrorTimeout());
-    const { raiz } = await montar(<DatosDeLaFicha />);
+    servidor
+      .cuando(`GET ${BASE}/ficha`, ficha({ tipo: 'LOCAL', uso_permitido: 'COMERCIAL' }))
+      .cuando(`PATCH ${BASE}/ficha`, new ErrorTimeout());
+    const { raiz } = await montar(<LoQuePreguntan />);
     await espera();
+    await cambiar(raiz, 'Baños');
     await escribirEn(raiz, 'Baños', '2,5');
     await pulsar(raiz, 'Guardar');
     expect(textosDe(raiz)).toContain('Revisa este número.');
@@ -192,7 +216,7 @@ describe('datos y lo que incluye', () => {
 
   it('servidor viejo: lo dice', async () => {
     servidor.cuando(`GET ${BASE}/ficha`, fallo(404, null, `Cannot GET ${BASE}/ficha`));
-    const { raiz } = await montar(<DatosDeLaFicha />);
+    const { raiz } = await montar(<LoQuePreguntan />);
     await espera();
     expect(textosDe(raiz)).toContain(MENSAJE_AUN_NO_DISPONIBLE);
   });
@@ -215,6 +239,7 @@ describe('las fotos del lugar', () => {
     mockVarias.mockResolvedValue({ archivos: [archivo(1), archivo(2)], fallas: [] });
     const { raiz } = await montar(<FotosDelLugar />);
     await espera();
+    await tocar(raiz, 'agregar-fotos');
     await pulsar(raiz, 'Elegir de la galería');
     await espera();
     expect(mockVarias).not.toHaveBeenCalled();

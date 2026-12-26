@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { cifras, fuentes, v6 } from '../tema';
 import { centavosAPesosTexto, pesosTextoACentavos } from '../utilidades/dinero';
 import { estilosCampo, EtiquetaCampo, PieCampo } from './CampoTexto';
+import { useEsLaPregunta } from './v6/foco';
 
 interface Props {
   etiqueta: string;
@@ -28,6 +29,7 @@ function aTextoCampo(centavos: number | null): string {
 export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }: Props) {
   const [enfocado, setEnfocado] = useState(false);
   const texto = aTextoCampo(valorCentavos);
+  const { escribir } = useEsLaPregunta(etiqueta);
 
   function alEscribir(nuevo: string) {
     const digitos = nuevo.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
@@ -54,6 +56,7 @@ export function CampoDinero({ etiqueta, valorCentavos, onCambio, ayuda, error }:
         <Text style={estilos.prefijo}>$</Text>
         <TextInput
           value={texto}
+          autoFocus={escribir}
           onChangeText={alEscribir}
           onFocus={() => setEnfocado(true)}
           onBlur={() => setEnfocado(false)}

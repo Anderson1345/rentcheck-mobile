@@ -12,6 +12,7 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraCifra, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { rutaUnidad } from '@/componentes/v6/inmuebles/puertas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { DatosParaPrecio } from '@/componentes/v6/precio/DatosParaPrecio';
 import { ResultadoPrecio } from '@/componentes/v6/precio/ResultadoPrecio';
@@ -220,6 +221,10 @@ function Precio({
             tituloCargando="Calculando…"
             cargando={pedir.isPending}
             onPress={() => void calcular()}
+          />
+          <Enlace
+            titulo="Escribir yo el precio"
+            onPress={() => router.push(rutaUnidad(inmueble.id, unidad.id, 'editar'))}
           />
         </>
       }

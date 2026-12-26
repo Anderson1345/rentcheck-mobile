@@ -1,5 +1,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { ErrorApi, sanearCausa } from '@/api/cliente';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
@@ -10,11 +11,11 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraLugar, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
-import { AvisoV6, CeldaAgregar, Cuadricula, Fila } from '@/componentes/v6/Listas';
+import { AvisoV6, CeldaAgregar, Cuadricula } from '@/componentes/v6/Listas';
 import { dibujoDeInmueble } from '@/componentes/v6/lugares';
 import { CeldaUnidad } from '@/componentes/v6/inmuebles/CeldaUnidad';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Seccion } from '@/componentes/v6/Textos';
+import { Tira } from '@/componentes/v6/Tira';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmueble } from '@/consultas/inmuebles';
@@ -27,12 +28,12 @@ import { fotoRenovada } from '@/inmuebles/fotoRenovada';
 import {
   porNombre,
   senalDeUnidad,
-  subtituloDeInmueble,
   unidadesConEstado,
 } from '@/inmuebles/presentacion';
 import { textoArreglosAbiertos } from '@/mantenimiento/presentacion';
+import { primerNombre } from '@/pagos/presentacion';
 
-/** Un inmueble (v6, pantalla 24): sus unidades. Los datos, la foto y eliminar viven en Editar. */
+/** Un inmueble: sus unidades, quién vive en cada una y qué falta. Los datos, la foto y eliminar viven en Editar. */
 export default function DetalleInmueble() {
   const router = useRouter();
   const { id, foto, detalle } = useLocalSearchParams<{
@@ -88,10 +89,13 @@ export default function DetalleInmueble() {
   const datosPanel = panel.data;
   const unidades = unidadesConEstado(inmueble, datosPanel).sort(porNombre);
   const porRevisar = new Set((pagos.data ?? []).map((p) => p.contrato.unidad.id));
-  const activoDe = (unidadId: string) =>
-    contratos.data?.find((c) => c.unidad_id === unidadId && esActivo(c));
+  const quienTiene = (unidadId: string) => {
+    const nombre = contratos.data?.find((c) => c.unidad_id === unidadId && esActivo(c))?.inquilino.nombre;
+    return nombre ? primerNombre(nombre) : undefined;
+  };
   const ids = new Set(inmueble.unidades.map((u) => u.id));
   const arreglos = solicitudes.data?.filter((a) => ids.has(a.unidad_id) && a.estado !== 'RESUELTO');
+  const porHacer = arreglos && arreglos.length > 0 ? textoArreglosAbiertos(arreglos).texto : null;
   const editar = () => router.push({ pathname: '/inmueble/[id]/editar', params: { id } });
   const agregarUnidad = () =>
     router.push({ pathname: '/inmueble/[id]/unidad/nueva', params: { id } });
@@ -126,7 +130,7 @@ export default function DetalleInmueble() {
             />
           }
           titulo={inmueble.direccion}
-          bajada={subtituloDeInmueble(inmueble)}
+          bajada={inmueble.ciudad}
         />
       }
     >
@@ -160,7 +164,7 @@ export default function DetalleInmueble() {
                 key={u.unidad.id}
                 unidad={u.unidad}
                 orden={i}
-                quien={activoDe(u.unidad.id)?.inquilino.nombre}
+                quien={quienTiene(u.unidad.id)}
                 senal={senalDeUnidad(u, {
                   panel: datosPanel,
                   porRevisar,
@@ -187,37 +191,30 @@ export default function DetalleInmueble() {
         </Cuadricula>
       )}
 
-      <Grupo>
-        <Seccion>Más de este inmueble</Seccion>
-        <Fila
+      {inmueble.unidades.length > 0 ? (
+        <Tira
+          testID="recibos-compartidos"
+          dibujo="factura"
+          titulo="Recibos que se reparten"
+          onPress={() =>
+            router.push({
+              pathname: '/inmueble/[id]/compartidos',
+              params: { id },
+            } as unknown as Href)
+          }
+        />
+      ) : null}
+      <View>
+        <Enlace
           testID="arreglos-inmueble"
-          dibujo="herramientas"
-          titulo="Arreglos"
-          detalle={arreglos ? textoArreglosAbiertos(arreglos).texto : undefined}
-          tono={arreglos && textoArreglosAbiertos(arreglos).urgente ? 'rojo' : 'apoyo'}
+          titulo={porHacer ? `Arreglos: ${porHacer}` : 'Arreglos'}
           onPress={() => router.push('/mantenimiento')}
         />
-        {inmueble.unidades.length > 0 ? (
-          <Fila
-            testID="recibos-compartidos"
-            dibujo="factura"
-            titulo="Recibos que se reparten"
-            detalle="Uno solo para varias unidades"
-            onPress={() =>
-              router.push({
-                pathname: '/inmueble/[id]/compartidos',
-                params: { id },
-              } as unknown as Href)
-            }
-          />
-        ) : null}
-        <Fila
-          dibujo="contrato"
+        <Enlace
           titulo="Nuevo contrato"
-          detalle="Para una unidad de aquí"
           onPress={() => router.push({ pathname: '/contrato/nuevo', params: { inmuebleId: id } })}
         />
-      </Grupo>
+      </View>
     </Pantalla>
   );
 }

@@ -8,7 +8,7 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 | C1 | Conexión (65e055a y 6e69ea2) | Hecha | `ea1c-c1`, `ea1c-c1b` |
 | C2 | Figuras y piezas | Hecha | `ea1c-c2` |
 | C3 | Inicio y «Busca o pregunta algo» | Hecha | `ea1c-c3` |
-| C4 | Inmuebles y el lugar | Pendiente | `ea1c-c4` |
+| C4 | Inmuebles y el lugar | Hecha | `ea1c-c4` |
 | C5 | Pagos y el mes | Pendiente | `ea1c-c5` |
 | C6 | Contratos y papeles | Pendiente | `ea1c-c6` |
 | C7 | Arreglos, servicios, Cuenta y lo demás | Pendiente | `ea1c-c7` |
@@ -38,6 +38,15 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
 - C3 · El buscador no tiene en cuenta palabras de relleno («quiero sacar a mi inquilino» busca «sacar inquilino»).
 - C3 · «Terminar el contrato» lleva por ahora al contrato; en C6 pasa a su página propia.
 - C2 · Con letra grande, si el nombre de una puerta no cabe en dos renglones, la puerta va en una fila con la figura al lado.
+- C4 · El servidor exige la matrícula para crear un inmueble y, en vivienda, área, habitaciones, baños y personas para crear una
+  unidad: esas preguntas siguen a la vista. Se dice «Parqueo» y no «Parqueadero», que se partía con letra 1,6.
+- C4 · Los cuatro números de una vivienda viven en «Datos» y no se repiten en «Lo que preguntan antes de arrendar».
+- C4 · «Recibos que se reparten» no dice quién falta: habría que pedir más al servidor.
+- C4 · La puerta Arreglos abre siempre la lista de esa unidad (antes, si había uno solo, se abría ese). La foto de la lista pasó de
+  Editar a Fotos. Se quitaron el resumen «3 inmuebles, 4 unidades» y la señal «Al día».
+- C4 · Estrato y ciudad se proponen con los del primer inmueble que ya está en memoria: no se pide nada.
+- C3 · La miniatura del Inicio ya no usa como respaldo la foto que traen los pagos. El plazo del contrato se ve en Mi contrato.
+- Duda · En «¿Qué vas a agregar?» no hay una opción para quien tiene un solo apartamento.
 
 ## Pruebas que cambiaron
 
@@ -48,3 +57,6 @@ Si la sesión se corta, se retoma en la primera fase sin marcar.
   nuevas. `asistenteEntrada`: la entrada se prueba en «¿Qué quieres hacer?». `inicio` y `miPanelInquilino`: textos de la escena y
   puertas. La foto del lugar que se renueva se prueba en `portalInquilino` (Mi contrato). Nuevas: `momento`, `buscar`, `ea1cBuscar`.
 - C3 · `ea1cCaida`: Inicio baja de 5 a 4 peticiones y el de quien vive ahí de 9 a 8 (ya no se pregunta si la IA está activa).
+- C4 · `unidadesPantallas`, `inmuebleDetalle`, `inmueblesLista`, `inmuebleCrear`, `inmuebleEditar`, `ea1Ficha`, `navegacionArrendador`,
+  `presentacion`, `esquemas` y `consultas/inmuebles`: lo de cada unidad se prueba en sus puertas y en «El lugar»; las respuestas
+  puestas, con «Cambiar». Nueva pantalla en `ea1Pantallas`: `lugar`.

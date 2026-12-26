@@ -1,22 +1,27 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 
 import { detalleTecnico } from '@/api/errores';
 import { FormularioInmueble } from '@/componentes/inmuebles/FormularioInmueble';
-import { useCrearInmueble } from '@/consultas/inmuebles';
+import { useCrearInmueble, useInmueblesEnMemoria } from '@/consultas/inmuebles';
 import { armarCuerpoCrear } from '@/inmuebles/esquemas';
 
 export default function NuevoInmueble() {
   const router = useRouter();
   const crear = useCrearInmueble();
+  // El último que agregó. Se toma al abrir: si la lista llega después, no cambia lo que se está escribiendo.
+  const memoria = useInmueblesEnMemoria()?.at(0);
+  const [otro] = useState(memoria);
 
-  // El formulario pone su propia pantalla, con "Crear inmueble" fijo abajo.
   return (
     <FormularioInmueble
       modo="crear"
-      onCrear={async (datos, foto) => {
+      deOtro={otro && { ciudad: otro.ciudad, estrato: otro.estrato }}
+      onCrear={async (datos, foto, tipo) => {
         const resultado = await crear.mutateAsync({
           datos: armarCuerpoCrear(datos),
           foto: foto ?? undefined,
+          tipo: tipo ?? undefined,
         });
         const { id } = resultado.inmueble;
         const detalle = resultado.fotoSubida ? null : detalleTecnico(resultado.errorFoto);
