@@ -8,6 +8,7 @@ import { Aviso } from '@/componentes/Aviso';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { ContratoNoEncontrado } from '@/componentes/inquilino/PortalInquilino';
 import { useVolver } from '@/componentes/navegacion/useVolver';
+import { useCuentaDe } from '@/componentes/v6/acuerdos/OtrosCobros';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
@@ -49,6 +50,7 @@ function Saldo({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
   const volver = useVolver('/pagos');
   const id = c.contratoId;
   const consulta = useSaldoAnterior('inquilino', id);
+  const acuerdo = useCuentaDe('inquilino', id).data?.acuerdo_vigente;
   const pagos = useMisPagos(id);
   const contar = useEnvio('inquilino');
   const ceder = useEnvio('inquilino');
@@ -93,6 +95,7 @@ function Saldo({ contrato: c }: { contrato: ContratoInquilinoDetalle }) {
         rol="inquilino"
         contratoId={id}
         saldo={saldo}
+        enAcuerdo={acuerdo?.cubre_saldo_anterior}
         otra={otra}
         pagos={pagos.data ?? []}
         onVolver={volver}

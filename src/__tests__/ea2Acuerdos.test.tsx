@@ -351,7 +351,7 @@ describe('cómo va', () => {
     let raiz = await abrir(suyo('estado-cuenta'));
     expect(textos(raiz)).toContain('Acuerdo de pago | En acuerdo, va al día');
     await tocar(raiz, 'acuerdo-vigente');
-    expect(navegacion.push).toHaveBeenLastCalledWith(suyo('acuerdo'));
+    expect(navegacion.push).toHaveBeenLastCalledWith(suyo('acuerdo', { acuerdoId: 'a1' }));
     raiz = await abrir(suyo('otros-cobros'));
     await tocar(raiz, 'acuerdo-a0');
     expect(navegacion.push).toHaveBeenLastCalledWith(suyo('acuerdo', { acuerdoId: 'a0' }));

@@ -116,6 +116,8 @@ Rama: `claude/ea2-etapa-4`, desde `feat/ea1-etapas-1-3` (`3fc8c47`).
 - `ea1cCaida.test.tsx`: Inicio de quien vive ahí pasa de 8 a 9 peticiones (la lista de «Mi arriendo», por la invitación tomada).
 - `portalInquilino.test.tsx`: la prueba de los alias viejos `/inquilino/mi-*` deja pasar `/inquilino/mi-arriendo`, que es una ruta de verdad.
 - `ea1Pantallas.test.tsx`: suma las 45 pantallas nuevas.
+- `ea2Cola.test.tsx`: la persona con cuotas vencidas está en mora en ese ejemplo; si no lo está, la fila lleva al acuerdo (B10).
+- `ea2Acuerdos.test.tsx`: la franja «Acuerdo de pago» lleva el id del vigente (B10).
 
 ## Dudas para Jesús
 - `POST /pagos` (quien vive ahí) no documenta `concepto`, `cobro_arreglo_id` ni `cuota_id` en el OpenAPI, aunque el reporte del servidor dice que van así. La app los manda igual que en `POST /contratos/{id}/pagos`. Conviene probarlo con el servidor real.

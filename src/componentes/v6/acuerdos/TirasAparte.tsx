@@ -58,11 +58,14 @@ export function TirasAparte({ rol, contratoId, cuenta }: Props) {
           titulo="Acuerdo de pago"
           dato={vigente.texto}
           tono={vigente.vencida ? 'rojo' : 'apoyo'}
-          onPress={() => router.push(rutaAcuerdo({ rol, contratoId }))}
+          onPress={() =>
+            router.push(rutaAcuerdo({ rol, contratoId }, cuenta?.acuerdo_vigente?.id))
+          }
         />
       ) : null}
       <TiraSaldo
         saldo={cuenta?.saldo_anterior}
+        enAcuerdo={cuenta?.acuerdo_vigente?.cubre_saldo_anterior}
         onPress={() => router.push(rutaArriendo({ rol, contratoId }, 'saldo'))}
       />
       {cobros.length > 0 ? (

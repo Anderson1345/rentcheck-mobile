@@ -12,7 +12,7 @@ import { pendientesDe } from '../inquilino/pendientes';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
 import { invitacionEa2, miArriendoEa2 } from '../pruebas/datosEa2';
-import { panelEjemplo } from '../pruebas/datosPanel';
+import { morosoEjemplo, panelEjemplo } from '../pruebas/datosPanel';
 import { navegacion } from '../pruebas/navegacion';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
 import { servidor } from '../pruebas/servidor';
@@ -98,7 +98,10 @@ afterEach(async () => {
 
 describe('quien arrienda', () => {
   it('en orden: la cuota vencida, los acuerdos y el descuento; una sola fila por persona con cuotas', () => {
-    const cola = colaDeTareas(panel(DEL_PANEL)).filter((t) => t.id);
+    const cola = colaDeTareas({
+      ...panel(DEL_PANEL),
+      morosos: [morosoEjemplo({ contrato_id: 'c1' })],
+    }).filter((t) => t.id);
     expect(cola.map((t) => [t.titulo, t.detalle, t.destino])).toEqual([
       [
         'Cobrar 2 cuotas, Apto 202',

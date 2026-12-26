@@ -7,6 +7,7 @@ import { resolverSaldoArrendador } from '@/api/existente';
 import { CampoDinero } from '@/componentes/CampoDinero';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
+import { useCuentaDe } from '@/componentes/v6/acuerdos/OtrosCobros';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorDeEnvio } from '@/componentes/v6/ErrorDeEnvio';
@@ -44,6 +45,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
   const router = useRouter();
   const volver = useVolver({ pathname: '/contrato/[id]', params: { id: c.id } });
   const consulta = useSaldoAnterior('arrendador', c.id);
+  const acuerdo = useCuentaDe('arrendador', c.id).data?.acuerdo_vigente;
   const aprobados = usePagosDeContrato(c.id, 'APROBADO');
   const pendientes = usePagosDeContrato(c.id, 'PENDIENTE');
   const anulados = usePagosDeContrato(c.id, 'ANULADO');
@@ -104,6 +106,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
         rol="arrendador"
         contratoId={c.id}
         saldo={saldo}
+        enAcuerdo={acuerdo?.cubre_saldo_anterior}
         otra={nombre}
         pagos={pagos}
         onVolver={volver}

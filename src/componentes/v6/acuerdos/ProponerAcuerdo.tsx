@@ -16,6 +16,7 @@ import {
   aEscritas,
   claveDeDeuda,
   comoIguales,
+  cuotasPorPagar,
   escalones,
   nombreDeDeuda,
   textoCuotas,
@@ -122,7 +123,9 @@ function Armar({
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
   const [hoy] = useState(() => hoyBogota());
-  const iguales = base ? comoIguales(base.cuotas) : null;
+  // De uno que ya va, solo lo que falta por pagar.
+  const [deBase] = useState(() => (base ? cuotasPorPagar(base, hoy) : []));
+  const iguales = comoIguales(deBase);
   // Lo de un acuerdo que se quedó con una fecha pasada arranca otra vez en un mes.
   const buena = (fecha: string | undefined) => (fecha && fecha >= hoy ? fecha : sumarMeses(hoy, 1));
 
@@ -136,15 +139,15 @@ function Armar({
         .map(claveDeDeuda),
     );
   });
-  const [aMano, setAMano] = useState(base !== null && iguales === null);
+  const [aMano, setAMano] = useState(deBase.length >= MINIMO && iguales === null);
   const [cantidad, setCantidad] = useState(iguales?.cantidad ?? 3);
   const [otraCantidad, setOtraCantidad] = useState(
     iguales !== null && !(FIJAS as readonly string[]).includes(String(iguales.cantidad)),
   );
   const [primera, setPrimera] = useState(() => buena(iguales?.primera));
   const [escritas, setEscritas] = useState<Escrita[]>(() =>
-    base && iguales === null
-      ? aEscritas(base.cuotas).map((c, i) => ({
+    deBase.length >= MINIMO && iguales === null
+      ? aEscritas(deBase).map((c, i) => ({
           clave: i,
           valor: c.valor_centavos,
           vence: c.vence,
@@ -253,9 +256,11 @@ function Armar({
         alExito: setPropuesto,
         atender: (falla) => {
           if (!esCodigo(falla, 'DEUDA_CAMBIO', 'NO_SE_DEBE')) return false;
-          // La cuenta nueva reemplaza a la que se veía; lo escogido sigue.
+          // La cuenta nueva reemplaza a la que se veía; lo escogido sigue. La vista previa se pide otra vez aunque los
+          // meses sean los mismos: lo que cambió puede ser solo cuánto se debe.
           setCambio(true);
           recargar();
+          void previaPareja.refetch();
           return true;
         },
       },
@@ -451,7 +456,7 @@ function CuotasAMano({
             minimo={i === 0 ? hoy : escritas[i - 1].vence}
             onCambio={(vence) => cambiar(c.clave, { vence })}
           />
-          {escritas.length > 1 ? (
+          {escritas.length > MINIMO ? (
             <Enlace
               alInicio
               titulo="Quitarla"

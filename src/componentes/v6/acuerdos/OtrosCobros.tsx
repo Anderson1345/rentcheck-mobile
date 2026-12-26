@@ -88,6 +88,7 @@ function Contenido({ arriendo, cuenta }: { arriendo: Arriendo; cuenta: EstadoCue
     lista.length === 0;
   return (
     <>
+      {acuerdos.isPending ? <Esqueleto filas={2} /> : null}
       {nada ? (
         <EstadoVacio
           dibujo="monedas"
@@ -146,7 +147,7 @@ function Contenido({ arriendo, cuenta }: { arriendo: Arriendo; cuenta: EstadoCue
           testID="fila-saldo"
           dibujo="carpeta"
           titulo="Saldo de antes"
-          {...resumenDeSaldo(saldo)}
+          {...resumenDeSaldo(saldo, cuenta.acuerdo_vigente?.cubre_saldo_anterior)}
           onPress={() => router.push(rutaArriendo(arriendo, 'saldo'))}
         />
       ) : null}

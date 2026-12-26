@@ -172,5 +172,21 @@ export function comoIguales(
   return parejas ? { cantidad: cuotas.length, primera } : null;
 }
 
+/** Las cuotas de las que parte otra propuesta: de un acuerdo que ya va, solo lo que falta; ninguna con fecha pasada. */
+export function cuotasPorPagar(
+  a: Pick<Acuerdo, 'estado' | 'cuotas'>,
+  hoy: string,
+): CuotaDicha[] {
+  const faltan =
+    a.estado === 'VIGENTE'
+      ? a.cuotas
+          .filter((c) => c.pendiente_centavos > 0)
+          .map((c) => ({ numero: c.numero, valor_centavos: c.pendiente_centavos, vence: c.vence }))
+      : a.cuotas;
+  return faltan.some((c) => diaDeNegocio(c.vence) < hoy)
+    ? faltan.map((c, i) => ({ ...c, vence: sumarMeses(hoy, i + 1) }))
+    : faltan;
+}
+
 export const aEscritas = (cuotas: readonly CuotaDicha[]): CuotaEscrita[] =>
   cuotas.map((c) => ({ valor_centavos: c.valor_centavos, vence: diaDeNegocio(c.vence) }));

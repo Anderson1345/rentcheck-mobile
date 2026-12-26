@@ -16,12 +16,16 @@ import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
 import { Tira } from '../Tira';
 
+export const SALDO_EN_ACUERDO = 'Se paga con las cuotas del acuerdo';
+
 /** «Faltan $400.000», «Ya está pagado», «No coinciden»: lo que dice la fila que lleva aquí. */
-export function resumenDeSaldo(saldo: {
-  pendiente: number;
-  en_desacuerdo: boolean;
-}): { detalle: string; tono?: 'rojo' } {
+export function resumenDeSaldo(
+  saldo: { pendiente: number; en_desacuerdo: boolean },
+  /** Lo cubre un acuerdo vigente: no se paga aparte. */
+  enAcuerdo = false,
+): { detalle: string; tono?: 'rojo' } {
   if (saldo.en_desacuerdo) return { detalle: 'No coinciden. Falta aclararlo' };
+  if (enAcuerdo && saldo.pendiente > 0) return { detalle: SALDO_EN_ACUERDO };
   return saldo.pendiente > 0
     ? { detalle: `Faltan ${centavosAPesosTexto(saldo.pendiente)}` }
     : { detalle: 'Ya está pagado' };
@@ -30,9 +34,11 @@ export function resumenDeSaldo(saldo: {
 /** El saldo de antes en una franja: va aparte de los meses. */
 export function TiraSaldo({
   saldo,
+  enAcuerdo,
   onPress,
 }: {
   saldo: { pendiente: number; en_desacuerdo: boolean } | null | undefined;
+  enAcuerdo?: boolean;
   onPress: () => void;
 }) {
   if (!saldo) return null;
@@ -41,7 +47,7 @@ export function TiraSaldo({
       testID="saldo-de-antes"
       dibujo="carpeta"
       titulo="Saldo de antes"
-      dato={resumenDeSaldo(saldo).detalle}
+      dato={resumenDeSaldo(saldo, enAcuerdo).detalle}
       onPress={onPress}
     />
   );
@@ -60,7 +66,9 @@ interface Props {
   onVolver: () => void;
   refrescando: boolean;
   onRefrescar: () => void;
+  /** Sin él, se paga con las cuotas de un acuerdo. */
   pie?: ReactNode;
+  enAcuerdo?: boolean;
   children?: ReactNode;
 }
 
@@ -76,6 +84,7 @@ export function SaldoDeAntes({
   refrescando,
   onRefrescar,
   pie,
+  enAcuerdo = false,
   children,
 }: Props) {
   const abonos = pagos.filter(esSaldoAnterior);
@@ -91,11 +100,11 @@ export function SaldoDeAntes({
           cifra={centavosAPesosTexto(saldo.pendiente)}
           explicacion={`Eran ${centavosAPesosTexto(saldo.inicial)}. ${
             saldo.pagado > 0 ? `Van abonados ${centavosAPesosTexto(saldo.pagado)}` : 'Aún no hay abonos'
-          }. Va aparte de los meses.`}
+          }. ${enAcuerdo ? SALDO_EN_ACUERDO : 'Va aparte de los meses'}.`}
           onVolver={onVolver}
         />
       }
-      pie={pie}
+      pie={enAcuerdo ? undefined : pie}
     >
       <AvisoSinConexion hayDatos />
       {desacuerdo ? (

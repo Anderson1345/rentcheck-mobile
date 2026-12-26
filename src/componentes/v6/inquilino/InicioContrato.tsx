@@ -22,6 +22,7 @@ import {
 import { useMisArriendos } from '../../../consultas/miArriendo';
 import { useMisPagos } from '../../../consultas/pagos';
 import { useAlDia } from '../../../consultas/servicios';
+import { comoVaElAcuerdo } from '../../../pagos/cuenta';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
 import { partesPorDar, type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
@@ -45,6 +46,7 @@ import { EscenaMomento } from '../EscenaMomento';
 import { AccesoBuscar } from '../inicio/AccesoBuscar';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Puertas } from '../Puertas';
+import { rutaAcuerdo } from '../acuerdos/rutas';
 import { rutaMiParte } from '../reparto/rutas';
 import { rutaArriendo, rutaMes } from '../servicios/ConArriendo';
 import { Cuerpo, Seccion } from '../Textos';
@@ -285,6 +287,23 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     });
   }
 
+  const acuerdo = cuenta.data?.acuerdo_vigente ?? null;
+  const verAcuerdo = () =>
+    router.push(rutaAcuerdo({ rol: 'inquilino', contratoId: id }, acuerdo?.id));
+  // Con una cuota vencida ya sale entre lo que espera respuesta; al día, se dice sin alarma.
+  const comoVa = cuenta.data ? comoVaElAcuerdo(cuenta.data, 'inquilino') : null;
+  const tiraDelAcuerdo =
+    comoVa && !comoVa.vencida ? (
+      <Tira
+        testID="acuerdo-en-inicio"
+        fondo="azulSuave"
+        dibujo="calendario"
+        titulo="Acuerdo de pago"
+        dato={comoVa.texto}
+        onPress={verAcuerdo}
+      />
+    ) : null;
+
   const franjaDe = (actual: MesQueManda, periodos: readonly PeriodoCuenta[]) =>
     franjaDelMes({
       actual,
@@ -301,6 +320,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
             } as unknown as Href)
         : undefined,
       onVerPago: abrirPago,
+      onVerAcuerdo: acuerdo ? verAcuerdo : undefined,
       onVerRecibo: (pagoId) =>
         router.push(
           pagoId
@@ -358,7 +378,10 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   return actual
     ? conMes(
         franjaDe(actual, periodos),
-        delMes,
+        <>
+          {delMes}
+          {actual.caso === 'en_acuerdo' ? null : tiraDelAcuerdo}
+        </>,
         actual.caso === 'en_desacuerdo' ? actual.pago?.id : null,
       )
     : conMes({
@@ -388,6 +411,7 @@ function franjaDelMes({
   proximo,
   onPagar,
   onVerPago,
+  onVerAcuerdo,
   onVerRecibo,
 }: {
   actual: MesQueManda;
@@ -397,6 +421,7 @@ function franjaDelMes({
   /** Sin él (regla 11) no se ofrece pagar. */
   onPagar: (() => void) | undefined;
   onVerPago: (pagoId: string) => void;
+  onVerAcuerdo: (() => void) | undefined;
   onVerRecibo: (pagoId: string | null) => void;
 }): Franja {
   const { periodo, caso, pago } = actual;
@@ -472,6 +497,7 @@ function franjaDelMes({
         escena: 'pagar',
         titulo: `${Mes} va en tu acuerdo de pago`,
         bajada: 'Se paga con las cuotas',
+        boton: onVerAcuerdo ? { titulo: 'Ver el acuerdo', onPress: onVerAcuerdo } : undefined,
       };
     case 'pagado':
       return {

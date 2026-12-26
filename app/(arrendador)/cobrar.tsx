@@ -11,7 +11,8 @@ import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { CobrarleA } from '@/componentes/v6/pagos/CobrarleA';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { cuotaDeAcuerdo } from '@/acuerdos/textos';
-import { rutaProponerAcuerdo } from '@/componentes/v6/acuerdos/rutas';
+import { centavosAPesosTexto } from '@/utilidades/dinero';
+import { rutaAcuerdo, rutaProponerAcuerdo } from '@/componentes/v6/acuerdos/rutas';
 import { useAcuerdos } from '@/consultas/acuerdos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
@@ -66,6 +67,8 @@ function Recorrer({ desde }: { desde: string }) {
 
   if (panel === undefined || moroso === undefined) {
     const hayMas = panel !== undefined && panel.mora.contratos > morosos.length;
+    // Una cuota de solo un arreglo o del saldo de antes no pone en mora: el Panel no trae a esa persona aquí.
+    const sinMora = cuotaVencidaDe(panel, actual);
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo="Cobrar" onVolver={volver} />}>
         {panel === undefined ? (
@@ -78,6 +81,19 @@ function Recorrer({ desde }: { desde: string }) {
               onReintentar={() => void consulta.refetch()}
             />
           )
+        ) : sinMora ? (
+          <EstadoVacio
+            dibujo="calendario_x"
+            titulo={`Tiene vencida la cuota ${sinMora.numero}`}
+            detalle={`Faltan ${centavosAPesosTexto(sinMora.falta_centavos)} de su acuerdo de pago.`}
+            accion={{
+              titulo: 'Ver el acuerdo',
+              onPress: () =>
+                router.push(
+                  rutaAcuerdo({ rol: 'arrendador', contratoId: actual }, sinMora.acuerdo_id),
+                ),
+            }}
+          />
         ) : (
           <EstadoVacio
             dibujo={hayMas ? 'contrato' : 'medalla'}
@@ -99,7 +115,9 @@ function Recorrer({ desde }: { desde: string }) {
 
   const delPanel = cuotaVencidaDe(panel, actual);
   const cuotaVencida = delPanel ?? cuotaDeAcuerdo(acuerdos.data);
-  const conAcuerdo = acuerdos.data?.acuerdos.some((a) => a.estado === 'VIGENTE') ?? false;
+  // Con uno vigente se cambia ese; con una propuesta sin responder, otra la reemplazaría sin avisar.
+  const conAcuerdo =
+    acuerdos.data?.acuerdos.some((a) => a.estado === 'VIGENTE' || a.estado === 'PROPUESTO') ?? false;
   const siguienteId = siguientePorCobrar(
     recorrido,
     morosos.map((m) => m.contrato_id),

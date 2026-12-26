@@ -32,7 +32,7 @@ import {
   usePreviaDeAcuerdo,
 } from '../../../consultas/acuerdos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
-import { useEnvio } from '../../../consultas/useEnvio';
+import { useEnvio, useRefrescarTodo } from '../../../consultas/useEnvio';
 import { rutaPagarAparte } from '../../../pagos/errorConDestino';
 import { conMayuscula } from '../../../pagos/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -188,6 +188,7 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
   const router = useRouter();
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
+  const refrescar = useRefrescarTodo(rol);
   const [entiendo, setEntiendo] = useState(false);
   /** La cuenta ya no es la de la propuesta, o la primera cuota se pasó: hay que proponer otra. */
   const [vieja, setVieja] = useState<'DEUDA' | 'FECHA' | null>(null);
@@ -199,6 +200,8 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
         if (esCodigo(falla, 'DEUDA_CAMBIO')) setVieja('DEUDA');
         else if (esCodigo(falla, 'PRIMERA_CUOTA_VENCIDA')) setVieja('FECHA');
         else return false;
+        // Proponer sale lleno con lo de hoy, no con lo que estaba guardado.
+        void refrescar();
         return true;
       },
     });
@@ -391,7 +394,8 @@ function Vigente({ arriendo, acuerdo, onVolver }: Props) {
         titulo="Cambiar el acuerdo"
         onPress={() => router.push(rutaProponerAcuerdo(arriendo, acuerdo.id))}
       />
-      {pedido === null ? (
+      {/* Quien arrienda y ya lo pidió no tiene que esperar si después se vence una cuota. */}
+      {pedido === null || (loPediYo && deUna) ? (
         <Enlace
           testID="terminar-acuerdo"
           titulo="Terminar el acuerdo"
@@ -442,13 +446,17 @@ const EFECTO_DE_TERMINAR =
   'Lo que falta vuelve a deberse en sus meses, con su fecha de antes. Lo que ya se pagó queda pagado.';
 
 function Cerrado({ arriendo, acuerdo, onVolver }: Props) {
+  // Una propuesta que no se aceptó nunca cubrió nada.
+  const empezo = acuerdo.aceptado_en !== null;
   return (
     <Pantalla
       cabecera={
         <CabeceraTitulo
           titulo={textoEstado(acuerdo)}
-          bajada={`Acuerdo de ${centavosAPesosTexto(acuerdo.total_centavos)}${
-            acuerdo.cerrado_en ? `, hasta el ${formatearFechaLarga(acuerdo.cerrado_en)}` : ''
+          bajada={`${empezo ? 'Acuerdo' : 'Una propuesta'} de ${centavosAPesosTexto(acuerdo.total_centavos)}${
+            acuerdo.cerrado_en
+              ? `, ${empezo ? 'hasta' : 'cerrada'} el ${formatearFechaLarga(acuerdo.cerrado_en)}`
+              : ''
           }`}
           onVolver={onVolver}
         />
@@ -468,14 +476,14 @@ function Cerrado({ arriendo, acuerdo, onVolver }: Props) {
       {acuerdo.pagado_centavos > 0 ? (
         <Cuerpo>{`Se pagaron ${centavosAPesosTexto(acuerdo.pagado_centavos)}.`}</Cuerpo>
       ) : null}
-      {acuerdo.estado === 'TERMINADO' || acuerdo.estado === 'REEMPLAZADO' ? (
+      {empezo && (acuerdo.estado === 'TERMINADO' || acuerdo.estado === 'REEMPLAZADO') ? (
         <Cuerpo>
           {acuerdo.estado === 'TERMINADO'
             ? 'Lo que faltaba volvió a sus meses.'
             : 'Lo que faltaba pasó al otro acuerdo.'}
         </Cuerpo>
       ) : null}
-      {acuerdo.aceptado_en ? <Documento arriendo={arriendo} acuerdo={acuerdo} /> : null}
+      {empezo ? <Documento arriendo={arriendo} acuerdo={acuerdo} /> : null}
     </Pantalla>
   );
 }

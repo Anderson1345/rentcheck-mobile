@@ -169,7 +169,8 @@ const alFrente = (
 ): NonNullable<Tarea['alFrente']> => ({ contratoId: x.contrato_id, lugar: x.unidad, decir });
 
 /** Una por contrato: la más vieja es la que se paga primero. */
-function cuotasVencidas(lista: PanelArrendador['pendientes']['cuotas_vencidas']): Tarea[] {
+function cuotasVencidas({ pendientes, morosos }: Pick<PanelArrendador, 'pendientes' | 'morosos'>): Tarea[] {
+  const lista = pendientes.cuotas_vencidas;
   const porContrato = new Map<string, NonNullable<typeof lista>['elementos']>();
   for (const c of lista?.elementos ?? []) {
     porContrato.set(c.contrato_id, [...(porContrato.get(c.contrato_id) ?? []), c]);
@@ -184,7 +185,10 @@ function cuotasVencidas(lista: PanelArrendador['pendientes']['cuotas_vencidas'])
       titulo: `Cobrar ${n === 1 ? `la cuota ${primera.numero}` : `${n} cuotas`}, ${primera.unidad}`,
       detalle: n === 1 ? falta : `De la cuota ${primera.numero} faltan ${centavosAPesosTexto(primera.falta_centavos)}`,
       urgentes: null,
-      destino: rutaCobrar(primera.contrato_id),
+      // Una cuota de solo un arreglo o del saldo de antes no pone en mora, y Cobrar no trae a esa persona.
+      destino: morosos.some((m) => m.contrato_id === primera.contrato_id)
+        ? rutaCobrar(primera.contrato_id)
+        : rutaAcuerdo({ rol: 'arrendador', contratoId: primera.contrato_id }, primera.acuerdo_id),
       alFrente: alFrente(primera, (quien) =>
         n === 1
           ? {
@@ -263,7 +267,7 @@ export function colaDeTareas(
   });
   tareas.push(
     ...porResponder(pendientes),
-    ...cuotasVencidas(pendientes.cuotas_vencidas),
+    ...cuotasVencidas({ pendientes, morosos }),
     ...acuerdosPorResponder(pendientes.acuerdos_por_responder),
     ...cobrosPorResponder(pendientes.cobros_por_responder),
   );
