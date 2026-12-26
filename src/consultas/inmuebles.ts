@@ -7,8 +7,8 @@ import {
   actualizarUnidad,
   type ArchivoFoto,
   type Inmueble,
-  crearInmueble,
   crearUnidad,
+  completarInmueble,
   crearInmuebleConFoto,
   type DatosActualizarInmueble,
   type DatosActualizarUnidad,
@@ -19,6 +19,7 @@ import {
   listarInmuebles,
   obtenerInmueble,
   quitarFotoPortada,
+  type ResultadoCrearConFoto,
   subirFotoPortada,
   subirFotoUnidad,
   type TipoUnidad,
@@ -79,22 +80,22 @@ const igual = (a: string | null | undefined, b: string | null | undefined) =>
  */
 export function useCrearInmueble(deAntes: readonly Inmueble[] = []) {
   const invalidar = useInvalidarInmuebles();
-  const unaVez = useSinRepetir<Inmueble>();
-  const crear = (datos: DatosCrearInmueble) =>
-    unaVez(
-      () => crearInmueble(datos),
-      async () =>
-        (await listarInmuebles()).find(
-          (i) =>
-            !deAntes.some((a) => a.id === i.id) &&
-            igual(i.direccion, datos.direccion) &&
-            igual(i.ciudad, datos.ciudad) &&
-            igual(i.matricula_inmobiliaria, datos.matricula_inmobiliaria),
-        ),
-    );
+  const unaVez = useSinRepetir<ResultadoCrearConFoto>();
   return useMutation({
     mutationFn: ({ datos, foto, tipo }: { datos: DatosCrearInmueble; foto?: ArchivoFoto; tipo?: TipoUnidad }) =>
-      crearInmuebleConFoto(datos, foto, tipo, crear),
+      unaVez(
+        () => crearInmuebleConFoto(datos, foto, tipo),
+        async () => {
+          const ya = (await listarInmuebles())?.find(
+            (i) =>
+              !deAntes.some((a) => a.id === i.id) &&
+              igual(i.direccion, datos.direccion) &&
+              igual(i.ciudad, datos.ciudad) &&
+              igual(i.matricula_inmobiliaria, datos.matricula_inmobiliaria),
+          );
+          return ya && completarInmueble(ya, foto, tipo);
+        },
+      ),
     onSuccess: invalidar,
   });
 }
@@ -142,13 +143,15 @@ export function useQuitarPortada(id: string) {
 }
 
 export function useCrearUnidad(inmuebleId: string) {
+  const cliente = useQueryClient();
   const invalidar = useInvalidarInmuebles();
   const unaVez = useSinRepetir<UnidadInmueble>();
   // Las que tenía al guardar por primera vez: si se vuelve a pedir el inmueble, la que se perdió ya no es «de antes».
   const primeras = useRef<readonly UnidadInmueble[] | null>(null);
   return useMutation({
-    mutationFn: ({ datos, deAntes }: { datos: DatosCrearUnidad; deAntes: readonly UnidadInmueble[] }) => {
-      const antes = (primeras.current ??= deAntes);
+    mutationFn: (datos: DatosCrearUnidad) => {
+      const antes = (primeras.current ??=
+        cliente.getQueryData<Inmueble>(clavesInmuebles.detalle(inmuebleId))?.unidades ?? []);
       return unaVez(
         () => crearUnidad(inmuebleId, datos),
         async () =>
