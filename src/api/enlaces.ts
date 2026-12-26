@@ -10,8 +10,13 @@ export type EnlaceCreado = Esquemas['EnlaceCreadoDto'];
 export type PropositoEnlace = Esquemas['PropositoEnlace'];
 export type EstadoEnlace = Esquemas['EstadoEnlace'];
 
-export const crearEnlace = (pagoId: string, proposito: PropositoEnlace) =>
-  api.post<EnlaceCreado>(`/pagos/${encodeURIComponent(pagoId)}/enlaces`, { proposito });
+/** Con la misma clave no crea otro: responde el que ya había, con `url: null`. */
+export const crearEnlace = (pagoId: string, proposito: PropositoEnlace, clave: string) =>
+  api.post<EnlaceCreado>(
+    `/pagos/${encodeURIComponent(pagoId)}/enlaces`,
+    { proposito },
+    { encabezados: { 'Idempotency-Key': clave } },
+  );
 
 export const listarEnlaces = () => api.get<Enlace[]>('/enlaces');
 

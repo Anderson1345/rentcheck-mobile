@@ -2,13 +2,13 @@ import openapi from '../../../docs/api/openapi.json';
 import { DIBUJOS } from '../../componentes/v6/dibujos';
 import { PRESENTACION_ALERTA, presentacionDeAlerta } from '../presentacion';
 
-// Los 33 valores salen del OpenAPI del repo: si el backend agrega uno y se regenera, esta prueba y
+// Los 59 valores salen del OpenAPI del repo: si el backend agrega uno y se regenera, esta prueba y
 // `Record<TipoAlerta, …>` (en compilación) obligan a darle presentación.
 const TIPOS: string[] = openapi.components.schemas.TipoAlerta.enum;
 
 describe('presentación de las alertas', () => {
-  it('el OpenAPI trae los 33 tipos de alerta', () => {
-    expect(TIPOS).toHaveLength(33);
+  it('el OpenAPI trae los 59 tipos de alerta', () => {
+    expect(TIPOS).toHaveLength(59);
   });
 
   it.each(TIPOS)('%s tiene dibujo existente, tono válido y título corto', (tipo) => {

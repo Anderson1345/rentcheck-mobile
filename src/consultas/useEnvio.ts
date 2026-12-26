@@ -34,8 +34,15 @@ interface Opciones<R> {
 export function useEnvio(rol: 'arrendador' | 'inquilino') {
   const refrescar = useRefrescarTodo(rol);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setTexto] = useState<string | null>(null);
+  /** El fallo tal cual, para llevar a la cosa que nombra (ver `ErrorDeEnvio`). */
+  const [falla, setFalla] = useState<unknown>(null);
   const enCurso = useRef(false);
+
+  function setError(texto: string | null) {
+    setTexto(texto);
+    setFalla(null);
+  }
 
   async function enviar<R>(ejecutar: () => Promise<R>, { alExito, atender, repetible = true }: Opciones<R> = {}) {
     if (enCurso.current) return;
@@ -48,7 +55,10 @@ export function useEnvio(rol: 'arrendador' | 'inquilino') {
       void refrescar();
       alExito?.(respuesta);
     } catch (falla) {
-      if (!atender?.(falla)) setError(mensajeDeErrorEnvio(falla, repetible));
+      if (!atender?.(falla)) {
+        setTexto(mensajeDeErrorEnvio(falla, repetible));
+        setFalla(falla);
+      }
       // Sin respuesta no se sabe si quedó: lo que se ve se vuelve a pedir.
       if (pudoLlegar(falla)) void refrescar();
     } finally {
@@ -57,5 +67,5 @@ export function useEnvio(rol: 'arrendador' | 'inquilino') {
     }
   }
 
-  return { enviando, error, setError, enviar };
+  return { enviando, error, falla, setError, enviar };
 }

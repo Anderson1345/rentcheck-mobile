@@ -56,20 +56,72 @@ export function aspectoDePago(pago: PagoConSituacion): AspectoPago {
   return situacion ? ASPECTO[situacion] : NEUTRO;
 }
 
-export const esSaldoAnterior = (pago: { concepto?: ConceptoPago }) =>
-  pago.concepto === 'SALDO_ANTERIOR';
+type ConConcepto = { concepto?: ConceptoPago };
+type DeAlgo = Pick<PagoRespuesta, 'concepto' | 'periodo'>;
 
-/** «noviembre» o «el saldo de antes»: de un abono al saldo, el período no se muestra. */
-export const queCubre = (pago: Pick<PagoRespuesta, 'concepto' | 'periodo'>): string =>
-  esSaldoAnterior(pago) ? 'el saldo de antes' : mesDelPeriodo(pago.periodo);
+export const esSaldoAnterior = (pago: ConConcepto) => pago.concepto === 'SALDO_ANTERIOR';
+
+interface OtraCosa {
+  /** «el saldo de antes». */
+  que: string;
+  /** Dentro de una frase: «del saldo de antes». */
+  de: string;
+  /** Como título. */
+  titulo: string;
+  /** En un recibo. */
+  recibo: string;
+}
+
+/** Lo que no es el arriendo de un mes. El servidor le pone un `periodo`, pero no es el mes que paga: nunca se muestra. */
+const OTRA_COSA: Record<Exclude<ConceptoPago, 'CANON'>, OtraCosa> = {
+  SALDO_ANTERIOR: {
+    que: 'el saldo de antes',
+    de: 'del saldo de antes',
+    titulo: 'Saldo de antes',
+    recibo: 'Saldo de antes',
+  },
+  ARREGLO: {
+    que: 'la parte de un arreglo',
+    de: 'de un arreglo',
+    titulo: 'Un arreglo',
+    recibo: 'La parte de un arreglo',
+  },
+  CUOTA_ACUERDO: {
+    que: 'una cuota del acuerdo',
+    de: 'de una cuota del acuerdo',
+    titulo: 'Cuota del acuerdo',
+    recibo: 'Una cuota del acuerdo de pago',
+  },
+};
+const NO_SE_SABE: OtraCosa = {
+  que: 'otro cobro',
+  de: 'de otro cobro',
+  titulo: 'Otro cobro',
+  recibo: 'Otro cobro',
+};
+
+/** Si paga el arriendo de un mes. Un concepto que la app no conozca nunca se toma por un mes. */
+export const esDeUnMes = (pago: ConConcepto): boolean =>
+  pago.concepto === undefined || pago.concepto === 'CANON';
+
+const otraCosa = (pago: ConConcepto): OtraCosa | null =>
+  esDeUnMes(pago)
+    ? null
+    : (OTRA_COSA[pago.concepto as Exclude<ConceptoPago, 'CANON'>] ?? NO_SE_SABE);
+
+/** «noviembre», «el saldo de antes», «una cuota del acuerdo». */
+export const queCubre = (pago: DeAlgo): string => otraCosa(pago)?.que ?? mesDelPeriodo(pago.periodo);
 
 /** Dentro de una frase: «de noviembre», «del saldo de antes». */
-export const deLoQueCubre = (pago: Pick<PagoRespuesta, 'concepto' | 'periodo'>): string =>
-  esSaldoAnterior(pago) ? 'del saldo de antes' : `de ${mesDelPeriodo(pago.periodo)}`;
+export const deLoQueCubre = (pago: DeAlgo): string =>
+  otraCosa(pago)?.de ?? `de ${mesDelPeriodo(pago.periodo)}`;
 
 /** Lo mismo, como título: «Noviembre», «Saldo de antes». */
-export const tituloDeLoQueCubre = (pago: Pick<PagoRespuesta, 'concepto' | 'periodo'>): string =>
-  esSaldoAnterior(pago) ? 'Saldo de antes' : conMayuscula(mesDelPeriodo(pago.periodo));
+export const tituloDeLoQueCubre = (pago: DeAlgo): string =>
+  otraCosa(pago)?.titulo ?? conMayuscula(mesDelPeriodo(pago.periodo));
+
+/** En un recibo, lo que se pagó si no fue un mes; `null` si fue el arriendo. */
+export const conceptoDeRecibo = (pago: ConConcepto): string | null => otraCosa(pago)?.recibo ?? null;
 
 const TEXTO_MEDIO: Record<MedioPago, string> = {
   EFECTIVO: 'Efectivo',

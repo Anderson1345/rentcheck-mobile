@@ -17,7 +17,7 @@ import { textoMotivoAnulacion } from '@/pagos/anulacion';
 import { estaAbierto } from '@/pagos/desacuerdo';
 import { textoPeriodoDeRechazado } from '@/pagos/presentacion';
 import { motivoParaQuienArrienda } from '@/pagos/reglas';
-import { esSaldoAnterior, tituloDeLoQueCubre } from '@/pagos/situacion';
+import { esDeUnMes, tituloDeLoQueCubre } from '@/pagos/situacion';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 
 function FilaNoAprobado({ pago, orden }: { pago: PagoRespuesta; orden: number }) {
@@ -31,7 +31,7 @@ function FilaNoAprobado({ pago, orden }: { pago: PagoRespuesta; orden: number })
   const que = `${tituloDeLoQueCubre(pago)}, ${centavosAPesosTexto(pago.monto_centavos)}`;
   const despues = enDesacuerdo
     ? 'No coinciden: falta aclararlo'
-    : anulado || esSaldoAnterior(pago)
+    : anulado || !esDeUnMes(pago)
       ? null
       : textoPeriodoDeRechazado(pago.periodo_cuenta);
   const lineas = [que, motivo, mensaje, despues].filter(

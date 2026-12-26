@@ -487,7 +487,8 @@ describe('No coinciden', () => {
     expect(textosDe(otro.raiz)).toContain('No coinciden en el pago de octubre');
     expect(todo(otro.raiz)).not.toMatch(SE_VE_PAGADO);
     const pagos = await montar(<MisPagos />);
-    expect(ventana(pagos.raiz, '2026-10')).toContain('Por revisar');
+    // EA2 B1: la palabra va debajo de la ventana, sin abrir el mes.
+    expect(ventana(pagos.raiz, '2026-10')).toContain('No coinciden');
     const delMes = await abrirMes('2026-10');
     expect(textosDe(delMes.raiz)).toEqual(
       expect.arrayContaining(['No coinciden', 'No coinciden en un pago de octubre']),

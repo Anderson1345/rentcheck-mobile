@@ -12,6 +12,7 @@ import { useCierre } from '../../../consultas/historia';
 import { useAlDia } from '../../../consultas/servicios';
 import { arreglosDelCierre, desacuerdosDelCierre, esCierre } from '../../../historia/textos';
 import { mesYAnio, nombreDelMes } from '../../../panel/presentacion';
+import { estaEnAcuerdo } from '../../../pagos/cuenta';
 import { conMayuscula } from '../../../pagos/presentacion';
 import {
   aspectoAlDia,
@@ -43,6 +44,7 @@ import {
   comoVaElArriendo,
   useArriendoDeQuienArrienda,
   useArriendoDeQuienVive,
+  vaTarde,
 } from './arriendoDelMes';
 import { Conformidad, loQueDicen } from './Conformidad';
 
@@ -150,7 +152,8 @@ function Mes({ arriendo, mes, delArriendo }: Props & { delArriendo: ArriendoDelM
   const falta = loQueFaltaDelMes({ arriendo: canon, servicios }, rol, {
     arriendoPorRevisar: delArriendo.porRevisar !== null,
     noCoincide: delArriendo.noCoincide !== null,
-    tarde: delArriendo.vencido || (canon.vence !== null && canon.vence.slice(0, 10) < hoy),
+    tarde: vaTarde(canon, delArriendo),
+    enAcuerdo: canon.en_acuerdo === true || (periodo !== null && estaEnAcuerdo(periodo)),
   });
   const ultimoPago = cierre?.pagos.filter((p) => p.estado === 'APROBADO').at(-1)?.fecha;
   const { recibos, porRevisar, noCoincide } = delArriendo;

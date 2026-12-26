@@ -37,6 +37,8 @@ type Destino =
   | 'SERVICIO'
   | 'REGLA'
   | 'PARTE'
+  | 'ACUERDO'
+  | 'PAPELES'
   | null;
 
 const ENTRADA: Record<TipoEntradaHistoria, readonly [NombreDibujo, Destino]> = {
@@ -95,6 +97,31 @@ const ENTRADA: Record<TipoEntradaHistoria, readonly [NombreDibujo, Destino]> = {
   PARTE_NO_RECIBIDA: ['monedas', 'PARTE'],
   PARTE_RECLAMADA: ['chat', 'PARTE'],
   RECLAMO_RESUELTO: ['chat', 'PARTE'],
+  ANULACION_PAZ_Y_SALVO_PEDIDA: ['medalla', 'PAZ'],
+  ANULACION_PAZ_Y_SALVO_RETIRADA: ['medalla', 'PAZ'],
+  ANULACION_PAZ_Y_SALVO_NO_ACEPTADA: ['medalla', 'PAZ'],
+  PAZ_Y_SALVO_ANULADO: ['medalla', 'PAZ'],
+  ARREGLO_ANOTADO: ['herramientas', 'ARREGLO'],
+  ARREGLO_VISITA: ['calendario', 'ARREGLO'],
+  ARREGLO_DATOS_CAMBIADOS: ['herramientas', 'ARREGLO'],
+  ARREGLO_SEGUIMIENTO: ['lapiz', 'ARREGLO'],
+  ARREGLO_QUEDO_BIEN: ['calendario_ok', 'ARREGLO'],
+  ARREGLO_REABIERTO: ['herramientas', 'ARREGLO'],
+  COBRO_ARREGLO_PROPUESTO: ['monedas', 'ARREGLO'],
+  COBRO_ARREGLO_RESPONDIDO: ['monedas', 'ARREGLO'],
+  COBRO_ARREGLO_RETIRADO: ['monedas', 'ARREGLO'],
+  DESCUENTO_QUITAR_PEDIDO: ['monedas', 'ARREGLO'],
+  DESCUENTO_QUITAR_RESPONDIDO: ['monedas', 'ARREGLO'],
+  ENTREGA_ENVIADA: ['camara', 'FOTOS'],
+  ENTREGA_RESPONDIDA: ['camara', 'FOTOS'],
+  ACUERDO_PROPUESTO: ['monedas', 'ACUERDO'],
+  ACUERDO_CAMBIO_ESTADO: ['monedas', 'ACUERDO'],
+  ACUERDO_TERMINAR_PEDIDO: ['monedas', 'ACUERDO'],
+  ACUERDO_TERMINAR_NO_ACEPTADO: ['monedas', 'ACUERDO'],
+  AVISO_COBRO_ABIERTO: ['chat', 'CUENTA'],
+  SOPORTE_GUARDADO: ['sobre', 'PAPELES'],
+  SOPORTE_RETIRADO: ['sobre', 'PAPELES'],
+  EXPEDIENTE_PEDIDO: ['carpeta', null],
 };
 
 /** Uno que esta versión no conoce se cuenta igual: el texto es del servidor. */
@@ -145,12 +172,16 @@ export function destinoDeEntrada(
   const servicio = texto(e.despues, 'servicio');
   const factura = texto(e.despues, 'factura');
   switch (ENTRADA[e.tipo]?.[1]) {
+    // Cada uno llega a su pantalla en su fase; mientras tanto, a donde se ve.
+    case 'ACUERDO':
     case 'CUENTA':
       return contrato('/estado-cuenta');
     case 'SALDO':
       return contrato('/saldo');
     case 'CIERRE':
       return mes ? contrato('/mes/[periodo]', { periodo: mes }) : null;
+    case 'PAPELES':
+      return suyo ? contrato('/papeles') : contrato();
     case 'PAZ':
       return contrato('/paz-y-salvo');
     case 'ENLACES':

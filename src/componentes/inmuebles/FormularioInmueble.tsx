@@ -20,6 +20,7 @@ import { CampoTexto } from '../CampoTexto';
 import { Enlace } from '../v6/Acciones';
 import { Formulario, GrupoCampos } from '../v6/Formulario';
 import { Celda, Cuadricula } from '../v6/Listas';
+import { useEspacioJusto } from '../v6/useEspacioJusto';
 import { RespuestaPuesta } from '../v6/RespuestaPuesta';
 import { SeccionFoto } from './SeccionFoto';
 import { SelectorEstrato } from './SelectorEstrato';
@@ -27,6 +28,8 @@ import { SelectorEstrato } from './SelectorEstrato';
 /** Qué se agrega. Dice para qué se usa y, si hace falta, el tipo de la unidad que el servidor crea con él. */
 const CLASES = [
   { clave: 'edificio', titulo: 'Edificio', uso: 'RESIDENCIAL', tipo: null },
+  // Quien tiene uno solo: funciona como la casa.
+  { clave: 'apartamento', titulo: 'Apartamento', uso: 'RESIDENCIAL', tipo: 'APARTAMENTO' },
   { clave: 'casa', titulo: 'Casa', uso: 'RESIDENCIAL', tipo: 'CASA' },
   { clave: 'local', titulo: 'Local', uso: 'COMERCIAL', tipo: null },
   { clave: 'parqueadero', titulo: 'Parqueo', uso: 'COMERCIAL', tipo: 'PARQUEADERO' },
@@ -77,6 +80,7 @@ export function FormularioInmueble(props: Props) {
   const [verAvaluo, setVerAvaluo] = useState(false);
   const [verFoto, setVerFoto] = useState(false);
   const [foto, setFoto] = useState<ArchivoFoto | null>(null);
+  const justo = useEspacioJusto();
   const matricula = useRef<TextInputInstance>(null);
   // handleSubmit no impide un segundo envío mientras el primero espera al servidor.
   const enviando = useRef(false);
@@ -296,8 +300,10 @@ export function FormularioInmueble(props: Props) {
                 <Celda
                   key={c.clave}
                   testID={`clase-${c.clave}`}
-                  titulo={c.titulo}
-                  dibujo={c.clave}
+                  // Con letra grande «Apartamento» no cabe en media pantalla y una palabra no se parte.
+                  titulo={justo && c.clave === 'apartamento' ? 'Apto' : c.titulo}
+                  accessibilityLabel={c.titulo}
+                  dibujo={c.clave === 'apartamento' ? 'puerta' : c.clave}
                   elegida={c.clave === clase.clave}
                   onPress={() => {
                     setClase(c);

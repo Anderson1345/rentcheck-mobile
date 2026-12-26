@@ -37,7 +37,7 @@ import { clavesRecibos, useReciboInquilino, useRecibosInquilino } from '@/consul
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 import { mesDelPeriodo } from '@/pagos/presentacion';
 import { diaDePeriodo } from '@/pagos/reglas';
-import { deLoQueCubre, esSaldoAnterior, textoMedio } from '@/pagos/situacion';
+import { conceptoDeRecibo, deLoQueCubre, esDeUnMes, esSaldoAnterior, textoMedio } from '@/pagos/situacion';
 import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
@@ -126,15 +126,15 @@ export default function ReciboInquilino() {
     setAviso(fallo ? { tono: 'peligro', texto: fallo } : null);
   }
 
-  const deSaldo = pago !== undefined && esSaldoAnterior(pago);
-  const mes = pago && !deSaldo ? mesDelPeriodo(pago.periodo) : null;
+  const otraCosa = pago === undefined ? null : conceptoDeRecibo(pago);
+  const mes = pago && !otraCosa ? mesDelPeriodo(pago.periodo) : null;
   const medio = textoMedio(delPago?.medio);
   const dia = pago ? diaDePeriodo(pago.periodo) : null;
   // Un abono paga solo una parte: con varios recibos del mismo mes o el mes sin terminar de pagar.
   const esParte =
     pago !== undefined &&
-    !deSaldo &&
-    ((recibos.data ?? []).filter((r) => diaDePeriodo(r.periodo) === dia && !esSaldoAnterior(r))
+    !otraCosa &&
+    ((recibos.data ?? []).filter((r) => diaDePeriodo(r.periodo) === dia && esDeUnMes(r))
       .length > 1 ||
       cuenta.data?.periodos.find((p) => diaDePeriodo(p.periodo) === dia)?.estado === 'PARCIAL');
 
@@ -187,15 +187,17 @@ export default function ReciboInquilino() {
               <Dato
                 nombre="Pagaste"
                 valor={
-                  deSaldo
-                    ? 'Abono al saldo de antes'
+                  otraCosa
+                    ? esSaldoAnterior(pago)
+                      ? 'Abono al saldo de antes'
+                      : otraCosa
                     : `${esParte ? 'Parte del arriendo' : 'Arriendo'} de ${mes} de ${pago.periodo.slice(0, 4)}`
                 }
               />
               {medio ? (
                 <Dato
                   nombre="Cómo"
-                  valor={`${medio}, el ${formatearFechaLarga(delPago?.fecha_reportada ?? pago.periodo)}`}
+                  valor={`${medio}, el ${formatearFechaLarga(delPago!.fecha_reportada)}`}
                 />
               ) : null}
               {delPago?.entregado_por ? (

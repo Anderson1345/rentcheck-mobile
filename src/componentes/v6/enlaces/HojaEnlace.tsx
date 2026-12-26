@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 
-import { crearEnlace, type EnlaceCreado, type PropositoEnlace } from '../../../api/enlaces';
+import { anularEnlace, crearEnlace, type EnlaceCreado, type PropositoEnlace } from '../../../api/enlaces';
 import type { PagoRespuesta } from '../../../api/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { mensajeDeEnlace } from '../../../pagos/enlaces';
 import { primerNombre } from '../../../pagos/presentacion';
 import { esperaRespuesta } from '../../../pagos/situacion';
 import { tipografiaV6 } from '../../../tema';
+import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { Boton } from '../Boton';
@@ -26,11 +27,14 @@ interface Props {
 
 export function HojaEnlace({ pago, onCerrar, onVerTodos }: Props) {
   const envio = useEnvio('arrendador');
+  // La clave nace al abrir la hoja y se conserva al reintentar: sin respuesta no quedan dos enlaces.
+  const [borrador] = useState(() => new BorradorIdempotente());
   const [creado, setCreado] = useState<EnlaceCreado | null>(null);
   const [sinCompartir, setSinCompartir] = useState(false);
   const nombre = primerNombre(pago.contrato.inquilino.nombre);
 
   async function compartir(enlace: EnlaceCreado) {
+    if (!enlace.url) return;
     setSinCompartir(false);
     try {
       await Share.share({ message: mensajeDeEnlace(enlace, nombre, enlace.url) });
@@ -40,14 +44,35 @@ export function HojaEnlace({ pago, onCerrar, onVerTodos }: Props) {
   }
 
   const crear = (proposito: PropositoEnlace) =>
-    // No lleva clave: sin respuesta puede haber quedado uno que nadie vio, y se ve en la lista.
-    void envio.enviar(() => crearEnlace(pago.id, proposito), {
-      repetible: false,
-      alExito: (enlace) => {
-        setCreado(enlace);
-        void compartir(enlace);
+    void envio.enviar(
+      () => crearEnlace(pago.id, proposito, borrador.claveParaEnvio([pago.id, proposito], null)),
+      {
+        alExito: (enlace) => {
+          setCreado(enlace);
+          void compartir(enlace);
+        },
       },
-    });
+    );
+
+  /** El que ya había no vuelve a mostrar su dirección: se anula y se crea otro. */
+  const anularYCrearOtro = (viejo: EnlaceCreado) =>
+    void envio.enviar(
+      async () => {
+        await anularEnlace(viejo.id);
+        borrador.reiniciar();
+        return crearEnlace(
+          pago.id,
+          viejo.proposito,
+          borrador.claveParaEnvio([pago.id, viejo.proposito], null),
+        );
+      },
+      {
+        alExito: (enlace) => {
+          setCreado(enlace);
+          void compartir(enlace);
+        },
+      },
+    );
 
   return (
     <HojaInferior
@@ -58,7 +83,28 @@ export function HojaEnlace({ pago, onCerrar, onVerTodos }: Props) {
       accessibilityLabel="Enviar por enlace"
       testID="hoja-enlace"
     >
-      {creado ? (
+      {creado && !creado.url ? (
+        <Grupo testID="enlace-repetido">
+          <Seccion style={tipografiaV6.titulo}>Ya habías creado este enlace</Seccion>
+          <Cuerpo>
+            Su dirección se muestra una sola vez. Si no la enviaste, anúlalo y crea otro.
+          </Cuerpo>
+          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          <Boton
+            testID="anular-y-crear"
+            titulo="Anular y crear otro"
+            cargando={envio.enviando}
+            tituloCargando="Creando el enlace…"
+            onPress={() => anularYCrearOtro(creado)}
+          />
+          <Boton
+            variante="secundario"
+            titulo="Dejarlo así"
+            deshabilitado={envio.enviando}
+            onPress={onCerrar}
+          />
+        </Grupo>
+      ) : creado ? (
         <Grupo>
           <Seccion style={tipografiaV6.titulo}>El enlace está listo</Seccion>
           <Cuerpo>{`Abre hasta el ${formatearFechaLarga(creado.vence_en)}. Cuando cierres esto ya no se puede volver a ver: tendrías que crear otro.`}</Cuerpo>

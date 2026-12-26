@@ -231,6 +231,85 @@ export const MENSAJES_ERROR: Record<string, string> = {
   CIERRE_CAMBIO: 'El resumen cambió desde que lo viste. Míralo otra vez.',
   PAZ_Y_SALVO_CAMBIO: 'Algo cambió mientras se hacía. Míralo e inténtalo otra vez.',
   SOLO_VIVIENDA: 'Esta hoja es solo para arriendos de vivienda.',
+
+  // ---- EA2 ----
+  // Lo que propone uno y responde el otro
+  RESPONDE_LA_OTRA_PARTE: 'Lo propusiste tú: falta que responda la otra persona.',
+  NO_ES_TU_PROPUESTA: 'Solo puede retirarla quien la propuso.',
+  PROPUESTA_CERRADA: 'Esa propuesta ya se respondió o se retiró. Mira cómo quedó.',
+  INQUILINO_SIN_CUENTA:
+    'Esa persona todavía no entra a RentCheck. Mándale su código para que pueda responder.',
+  YA_SE_PIDIO: 'Ya se pidió. Falta que responda la otra persona.',
+  NADIE_LO_PIDIO: 'Ya no hay nada por responder. Mira cómo quedó.',
+
+  // Acuerdo de pago
+  CUOTAS_INVALIDAS: 'Las cuotas no suman lo que se debe o no van en orden de fecha. Revísalas.',
+  NO_SE_DEBE: 'Algo de lo que escogiste ya no se debe. Mira la cuenta de hoy y escoge otra vez.',
+  DEUDA_CAMBIO: 'La cuenta cambió desde que la viste. Mírala otra vez antes de seguir.',
+  PRIMERA_CUOTA_VENCIDA: 'La primera cuota ya se pasó de fecha. Pide otro plazo.',
+  ACUERDO_NO_VIGENTE: 'Ese acuerdo ya no está vigente. Mira cómo quedó.',
+  MES_EN_ACUERDO: 'Ese mes se paga con las cuotas del acuerdo. Paga la que toca.',
+  CUOTA_ANTERIOR_PENDIENTE: 'Falta una cuota de antes. Paga primero esa.',
+  SUPERA_LA_CUOTA: 'Es más de lo que falta de la cuota. Escribe lo que falta o menos.',
+
+  // Arreglos
+  SIN_COBRO_POR_PAGAR: 'Ese cobro ya no está por pagar. Mira cómo quedó.',
+  SUPERA_EL_COBRO: 'Es más de lo que falta. Escribe lo que falta o menos.',
+  SUPERA_EL_COSTO: 'No puede ser más de lo que costó el arreglo.',
+  ARREGLO_SIN_COSTO: 'Primero anota cuánto costó el arreglo.',
+  ARREGLO_SIN_CONTRATO: 'Este arreglo es de antes y no está unido a un contrato.',
+  ARREGLO_NO_RESUELTO: 'Todavía no han dicho que el arreglo quedó listo.',
+  ARREGLO_CERRADO: 'Este arreglo ya se cerró. Si se dañó otra vez, pide uno nuevo.',
+  ARREGLO_RESUELTO: 'El arreglo ya quedó listo: la visita ya no se cambia.',
+  YA_HAY_UN_COBRO: 'Este arreglo ya tiene una propuesta sobre quién lo paga. Mírala primero.',
+  DESCUENTO_MUY_LARGO: 'Con ese valor se demoraría demasiados meses. Revisa si está bien escrito.',
+  NADA_POR_QUITAR: 'Lo descontado es de un mes que ya se pagó o ya se venció: no se puede quitar.',
+  SEGUIMIENTO_INCOMPLETO: 'Escribe algo o pon una foto.',
+  DEMASIADOS_SEGUIMIENTOS: 'Este arreglo ya tiene muchas notas y fotos. No caben más.',
+  FALTA_LA_FACTURA: 'Pon la foto o el PDF de la factura.',
+  FECHAS_INVALIDAS: 'Revisa las fechas: no pueden ser futuras ni quedar en desorden.',
+  VISITA_PASADA: 'La visita no puede quedar en un día que ya pasó.',
+  VISITA_SIN_DIA: 'Escoge primero el día de la visita.',
+
+  // Entrega
+  ENTREGA_CAMBIO: 'Hay una versión más nueva. Mírala antes de aceptar.',
+  ENTREGA_YA_RESPONDIDA: 'Esa entrega ya se respondió. Mira cómo quedó.',
+  ENTREGA_VACIA: 'Agrega al menos una foto antes de enviarla.',
+  ENTREGA_SIN_CAMBIOS: 'Está igual a la que ya enviaste. Cambia algo para enviar otra.',
+  ENTREGA_SIN_ENVIAR: 'Todavía no se ha enviado.',
+  FOTO_DE_OTRA_ENTREGA: 'Una de esas fotos es de otra versión. Mira la que está ahora.',
+  FALTA_LA_FOTO: 'Falta la foto.',
+  DEMASIADAS_FOTOS: 'Ya no caben más fotos.',
+
+  // Papeles
+  FALTA_EL_ARCHIVO: 'Falta la foto o el PDF.',
+  DEMASIADOS_SOPORTES: 'Ya no caben más papeles. Retira alguno que no sirva.',
+  NO_ES_TU_SOPORTE: 'Solo puede retirarlo quien lo guardó.',
+  SOPORTE_YA_RETIRADO: 'Ese papel ya se había retirado.',
+  DEMASIADOS_EXPEDIENTES: 'Ya pediste varios en esta hora. Inténtalo más tarde.',
+  PAGO_NO_ANULADO: 'Ese pago no está anulado: su recibo es el de siempre.',
+  ANULACION_YA_PEDIDA: 'Ya pediste anularlo. Falta que responda.',
+  SIN_ANULACION_PEDIDA: 'Ya no hay una anulación por responder. Mira cómo quedó.',
+  PAZ_Y_SALVO_ANULADO: 'Ese paz y salvo ya está anulado.',
+  SALDO_CUBIERTO_POR_PAZ_Y_SALVO:
+    'Un paz y salvo vigente dice que no debe nada de antes. Para cambiarlo hay que anularlo primero.',
+
+  // «Mi arriendo» y la invitación
+  ARRIENDO_CERRADO: 'Este arriendo ya se cerró: solo se puede ver.',
+  DEMASIADOS_ARRIENDOS: 'Puedes llevar hasta 5 a la vez. Termina alguno para empezar otro.',
+  DEMASIADOS_PAGOS: 'Ya hay muchos pagos anotados en este arriendo.',
+  DEMASIADOS_DANOS: 'Ya hay muchos daños anotados en este arriendo.',
+  MES_INVALIDO: 'Ese mes no sirve: no puede ser uno que no ha llegado.',
+  MES_FUERA_DEL_ARRIENDO: 'Ese mes no es de este arriendo. Corrige desde cuándo lo llevas.',
+  HAY_PAGOS_ANTES: 'Ya hay pagos anotados de meses anteriores. Anúlalos primero.',
+  PAGO_YA_ANULADO: 'Ese pago ya estaba anulado.',
+  YA_HAY_INVITACION: 'Ya hay una invitación abierta. Anúlala para crear otra.',
+  INVITACION_YA_RESUELTA: 'Esa invitación ya se cerró. Mira cómo quedó.',
+  INVITACION_NO_DISPONIBLE: 'Esa invitación no abre: se venció, se anuló o el código no es.',
+  PROPUESTA_CAMBIO: 'Cambió lo que te proponen. Míralo otra vez antes de responder.',
+  PROPUESTA_YA_NO_VALE: 'Lo que te propusieron ya no se puede hacer. Pídele que lo envíe otra vez.',
+  PAGO_NO_COMPARTIDO: 'Uno de esos pagos ya no está compartido. Abre la invitación otra vez.',
+  YA_TIENE_CONTRATO: 'Ese lugar ya tiene un contrato en esas fechas. Escoge otro.',
 };
 
 export const MENSAJE_AUN_NO_DISPONIBLE =

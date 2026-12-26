@@ -60,8 +60,10 @@ export const listarMisPagos = (contratoId: string) =>
 
 export interface DatosReporte {
   contratoId: string;
-  /** "AAAA-MM-DD", primer día del mes. La app lo envía siempre, menos en un abono al saldo de antes. */
+  /** "AAAA-MM-DD", primer día del mes. La app lo envía siempre que se paga un mes. */
   periodo: string | null;
+  /** Lo que se paga si no es un mes: el saldo de antes, la parte de un arreglo o una cuota. */
+  aparte?: { concepto: ConceptoPago; cobro_arreglo_id?: string; cuota_id?: string };
   montoCentavos: number;
   /** "AAAA-MM-DD". */
   fechaReportada: string;
@@ -84,7 +86,9 @@ export const reportarPago = (datos: DatosReporte) =>
       contratoId: datos.contratoId,
       monto_centavos: String(datos.montoCentavos),
       fecha_reportada: datos.fechaReportada,
-      ...(datos.periodo ? { periodo: datos.periodo } : { concepto: 'SALDO_ANTERIOR' }),
+      ...(datos.periodo
+        ? { periodo: datos.periodo }
+        : (datos.aparte ?? { concepto: 'SALDO_ANTERIOR' })),
       ...(datos.medio ? { medio: datos.medio } : {}),
       ...(datos.recibidoPor ? { recibido_por: datos.recibidoPor } : {}),
     },

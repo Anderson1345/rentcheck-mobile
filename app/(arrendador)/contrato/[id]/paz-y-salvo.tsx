@@ -47,7 +47,8 @@ function PazYSalvo({ contrato: c }: { contrato: ContratoDetalle }) {
   const meses = resumen?.vencidos.length ?? 0;
   const debe = admite && meses > 0;
   const enRevision = resumen?.proximo?.estado === 'EN_REVISION';
-  const alDia = admite && resumen !== undefined && !debe && !enRevision;
+  const alDia =
+    admite && resumen !== undefined && !debe && !enRevision && !cuenta.data?.acuerdo_vigente;
 
   function pedir() {
     if (emision.fase !== 'inactivo') return;

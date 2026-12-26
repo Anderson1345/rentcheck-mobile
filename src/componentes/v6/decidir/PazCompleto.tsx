@@ -216,6 +216,8 @@ const SALIDA: Record<
   PAGO_EN_REVISION: { titulo: 'Ir a revisar pagos', pantalla: 'pagos' },
   DESACUERDO_ABIERTO: { titulo: 'Ver qué falta aclarar', pantalla: 'al-dia' },
   SALDO_ANTERIOR_PENDIENTE: { titulo: 'Ver el saldo de antes', pantalla: 'saldo' },
+  ACUERDO_VIGENTE: { titulo: 'Ver el acuerdo', pantalla: 'estado-cuenta' },
+  OTROS_COBROS_PENDIENTES: { titulo: 'Ver lo que falta', pantalla: 'estado-cuenta' },
   PARTES_SIN_DAR: { titulo: 'Ver los recibos', pantalla: 'al-dia' },
 };
 

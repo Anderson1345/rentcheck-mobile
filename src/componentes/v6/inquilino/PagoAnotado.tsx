@@ -6,7 +6,7 @@ import { type PagoRespuesta, responderPago } from '../../../api/pagos';
 import { useActualizarMiPago } from '../../../consultas/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { comoSePago } from '../../../pagos/desacuerdo';
-import { esEfectivo, esSaldoAnterior, queCubre, textoMedio } from '../../../pagos/situacion';
+import { esEfectivo, esDeUnMes, queCubre, textoMedio } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
@@ -17,6 +17,7 @@ import { AvisoV6, Fila, Pasos } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
 import { nombreDelMes, nombreOArrendador } from './formato';
+import { conMayuscula } from '../../../pagos/presentacion';
 import { HojaContar } from './HojaContar';
 
 interface Props {
@@ -123,8 +124,8 @@ export function PagoAnotado({
           <Pasos
             sueltos
             pasos={[
-              esSaldoAnterior(pago)
-                ? { dibujo: 'calendario', cuando: 'Qué cubre', que: 'Lo que debías de antes' }
+              !esDeUnMes(pago)
+                ? { dibujo: 'calendario', cuando: 'Qué cubre', que: conMayuscula(queCubre(pago)) }
                 : {
                     dibujo: 'calendario',
                     cuando: 'Mes',

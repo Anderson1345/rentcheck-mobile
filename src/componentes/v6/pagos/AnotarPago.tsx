@@ -15,6 +15,7 @@ import {
 } from '../../../api/pagos';
 import { usePago } from '../../../consultas/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
+import { cobroPedido, cobrosAparte, conceptoDe } from '../../../pagos/aparte';
 import { conMayuscula, mesDelPeriodo, primerNombre } from '../../../pagos/presentacion';
 import {
   avisoDeMonto,
@@ -23,7 +24,7 @@ import {
   periodoInicial,
   periodosReportables,
 } from '../../../pagos/reglas';
-import { deLoQueCubre } from '../../../pagos/situacion';
+import { deLoQueCubre, esDeUnMes } from '../../../pagos/situacion';
 import { tipografiaV6 } from '../../../tema';
 import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
@@ -34,6 +35,7 @@ import { PieCampo } from '../../CampoTexto';
 import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { LineaResultado, ResultadoAccion } from '../contratos/ResultadoAccion';
+import { ErrorDeEnvio } from '../ErrorDeEnvio';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
 import { EstadoVacio } from '../EstadoVacio';
@@ -45,8 +47,6 @@ import { RespuestaPuesta } from '../RespuestaPuesta';
 import { Apoyo, Cuerpo, Seccion } from '../Textos';
 import { CampoCuando, type Cuando, fechaDeCuando, Persona, type Quien } from './CamposDePago';
 
-/** El saldo de antes se escoge como si fuera un mes más. */
-const SALDO = 'SALDO';
 
 const MEDIOS: readonly { clave: Exclude<MedioPago, 'CONSIGNACION'>; etiqueta: string }[] = [
   { clave: 'EFECTIVO', etiqueta: 'En efectivo' },
@@ -59,6 +59,9 @@ interface Props {
   cuenta: EstadoCuenta;
   /** El mes desde donde se llegó. */
   periodo?: string;
+  /** O la parte de un arreglo o la cuota desde donde se llegó. */
+  cobroId?: string;
+  cuotaId?: string;
   onVolver: () => void;
   onVerPagos: () => void;
 }
@@ -71,7 +74,15 @@ interface Errores {
   recibio?: string;
 }
 
-export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: Props) {
+export function AnotarPago({
+  contrato,
+  cuenta,
+  periodo,
+  cobroId,
+  cuotaId,
+  onVolver,
+  onVerPagos,
+}: Props) {
   const router = useRouter();
   const envio = useEnvio('arrendador');
   const [borrador] = useState(() => new BorradorIdempotente());
@@ -79,14 +90,20 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
 
   const nombre = primerNombre(contrato.inquilino.nombre);
   const meses = periodosReportables(cuenta.periodos, contrato.estado);
-  const saldo = cuenta.saldo_anterior?.pendiente ?? 0;
+  // Se escogen como si fueran un mes más, pero no son de ningún mes.
+  const aparte = cobrosAparte(cuenta);
+  const pedido = cobroPedido(aparte, { cobroId, cuotaId });
   const inicial = periodoInicial(cuenta.periodos, contrato.estado, [periodo]);
   // Lo que se debía de antes es más viejo que cualquier mes.
-  const primero = saldo > 0 && !periodo ? SALDO : inicial ? diaDePeriodo(inicial.periodo) : null;
+  const saldo = aparte.find((c) => c.concepto === 'SALDO_ANTERIOR');
+  const primero =
+    pedido?.clave ??
+    (saldo && !periodo ? saldo.clave : inicial ? diaDePeriodo(inicial.periodo) : aparte[0]?.clave);
 
-  const [que, setQue] = useState<string | null>(primero ?? (saldo > 0 ? SALDO : null));
+  const [que, setQue] = useState<string | null>(primero ?? null);
   const sugerido = (clave: string | null): number | null => {
-    if (clave === SALDO) return saldo;
+    const cobro = aparte.find((c) => c.clave === clave);
+    if (cobro) return cobro.pendiente;
     const mes = meses.find((p) => diaDePeriodo(p.periodo) === clave);
     return mes ? montoSugerido(mes) : null;
   };
@@ -107,9 +124,8 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
   if (anotado) {
     const { periodo_cuenta: mesCuenta } = anotado;
     const Mes = conMayuscula(mesDelPeriodo(anotado.periodo));
-    const deSaldo = anotado.concepto === 'SALDO_ANTERIOR';
     const titulo =
-      deSaldo || !mesCuenta
+      !esDeUnMes(anotado) || !mesCuenta
         ? 'El pago quedó anotado'
         : mesCuenta.estado === 'PAGADO'
           ? `${Mes} quedó pagado`
@@ -143,23 +159,28 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
     );
   }
 
-  if (meses.length === 0 && saldo === 0) {
+  if ((meses.length === 0 && aparte.length === 0) || pedido === null) {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo={`Un pago de ${nombre}`} onVolver={onVolver} />}>
         <EstadoVacio
           dibujo="medalla"
-          titulo={`${nombre} no tiene meses por pagar`}
-          detalle="Cuando llegue el próximo mes, aquí anotas lo que te pague."
+          titulo={pedido === null ? 'Eso ya no está por pagar' : `${nombre} no tiene meses por pagar`}
+          detalle={
+            pedido === null
+              ? 'Mira cómo va su cuenta.'
+              : 'Cuando llegue el próximo mes, aquí anotas lo que te pague.'
+          }
           accion={{ titulo: 'Ver sus pagos', onPress: onVerPagos }}
         />
       </Pantalla>
     );
   }
 
+  const cobro = aparte.find((c) => c.clave === que);
   const mes = meses.find((p) => diaDePeriodo(p.periodo) === que);
   const conAnio = new Set(meses.map((p) => p.periodo.slice(0, 4))).size > 1;
   const opcionesDeMes = [
-    ...(saldo > 0 ? [{ clave: SALDO, etiqueta: 'Saldo de antes', nombre: 'Saldo de antes' }] : []),
+    ...aparte.map((c) => ({ clave: c.clave, etiqueta: c.nombre, nombre: c.nombre })),
     ...meses.map((p) => {
       const nombreMes = mesDelPeriodo(p.periodo);
       const anio = p.periodo.slice(0, 4);
@@ -172,7 +193,7 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
     }),
   ];
   const aviso = mes ? avisoDeMonto(monto, mes) : null;
-  const delMes = mes ? `de ${mesDelPeriodo(mes.periodo)}` : 'del saldo de antes';
+  const delMes = mes ? `de ${mesDelPeriodo(mes.periodo)}` : (cobro?.de ?? '');
   const fecha = fechaDeCuando(cuando, hoy, otroDia);
   const minimo = diaDePeriodo(contrato.fecha_inicio);
   const efectivo = medio === 'EFECTIVO';
@@ -192,6 +213,10 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
   function cuerpoValido(): CuerpoAnotarPago | null {
     const nuevos: Errores = {};
     if (monto === null || monto < 1) nuevos.monto = 'Escribe cuánto te dio.';
+    // Lo que sobra no paga otra cosa: el servidor tampoco lo recibe.
+    else if (cobro && monto > cobro.pendiente) {
+      nuevos.monto = `Es más de lo que falta ${cobro.de}: ${centavosAPesosTexto(cobro.pendiente)}.`;
+    }
     if (fecha > hoy || fecha < minimo) {
       nuevos.fecha = `Escoge un día entre el ${formatearFechaLarga(minimo)} y hoy.`;
     }
@@ -207,7 +232,7 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
     return {
       monto_centavos: monto,
       fecha,
-      ...(que === SALDO ? { concepto: 'SALDO_ANTERIOR' as const } : { periodo: que ?? undefined }),
+      ...(cobro ? conceptoDe(cobro) : { periodo: que ?? undefined }),
       medio,
       ...(efectivo && entrego === 'OTRA' ? { entregado_por: entregoOtra.trim() } : {}),
       ...(efectivo && recibio === 'OTRA' ? { recibido_por: recibioOtra.trim() } : {}),
@@ -273,14 +298,16 @@ export function AnotarPago({ contrato, cuenta, periodo, onVolver, onVerPagos }: 
             bajada={
               opcionesDeMes.length > 1
                 ? contrato.unidad?.nombre
-                : `${contrato.unidad?.nombre}, ${delMes.replace(/^de(l?) /, (_, l) => (l ? 'el ' : 'el arriendo de '))}`
+                : `${contrato.unidad?.nombre}, ${mes ? `el arriendo ${delMes}` : (cobro?.de ?? '').replace(/^de(l?) /, (_, l) => (l ? 'el ' : ''))}`
             }
             onVolver={onVolver}
           />
         }
         pie={
           <>
-            {envio.error && !repetido ? <Aviso mensaje={envio.error} /> : null}
+            {repetido ? null : (
+              <ErrorDeEnvio envio={envio} rol="arrendador" contratoId={contrato.id} />
+            )}
             <Boton
               testID="anotar"
               titulo="Anotar el pago"

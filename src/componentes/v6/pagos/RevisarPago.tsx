@@ -23,7 +23,7 @@ import {
 } from '../../../pagos/presentacion';
 import { comoSePago, estaAbierto } from '../../../pagos/desacuerdo';
 import { efectoDeAprobar, validarRechazo } from '../../../pagos/reglas';
-import { deLoQueCubre, esEfectivo, esSaldoAnterior, queCubre } from '../../../pagos/situacion';
+import { deLoQueCubre, esDeUnMes, esEfectivo, queCubre } from '../../../pagos/situacion';
 import { v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
@@ -128,7 +128,7 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
   const estadoPeriodo =
     (aprobadoAhora ? respuestaAprobar?.periodo_cuenta?.estado : undefined) ??
     pago.periodo_cuenta?.estado;
-  const quedo = selloDePeriodo(estadoPeriodo);
+  const quedo = esDeUnMes(pago) ? selloDePeriodo(estadoPeriodo) : null;
   const { siguiente } = posicion;
 
   // ---- Recién resuelto ----
@@ -169,9 +169,11 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
     const frase = rechazadoAhora
       ? [
           `${nombre} verá por qué y podrá enviar otro ${efectivo ? 'pago' : 'comprobante'}.`,
-          fraseTrasRechazo(
-            respuestaRechazar?.periodo_cuenta?.estado ?? pago.periodo_cuenta?.estado,
-          ),
+          esDeUnMes(pago)
+            ? fraseTrasRechazo(
+                respuestaRechazar?.periodo_cuenta?.estado ?? pago.periodo_cuenta?.estado,
+              )
+            : null,
         ]
           .filter(Boolean)
           .join(' ')
@@ -249,9 +251,9 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
   const valor = avisoDeValor(pago);
   const hojaRechazoAbierta = hojaRechazo;
   const comoFue = comoSePago(pago);
-  // Un abono al saldo de antes no es de ningún mes: no hay con qué comparar el valor.
+  // Lo que no es el arriendo de un mes no tiene con qué comparar el valor.
   const avisoValor =
-    esSaldoAnterior(pago) || (efectivo && valor.tipo === 'correcto') ? null : (
+    !esDeUnMes(pago) || (efectivo && valor.tipo === 'correcto') ? null : (
       <AvisoV6
         testID="aviso-valor"
         dibujo={valor.tipo === 'correcto' ? 'medalla' : 'alerta'}
@@ -342,8 +344,8 @@ export function RevisarPago({ pago, refrescar, alVolver, alIrA }: Props) {
               dibujo="alerta"
               titulo="Cuenta la plata primero"
               texto={
-                esSaldoAnterior(pago)
-                  ? 'Al decir que sí, el abono cuenta y sale el recibo.'
+                !esDeUnMes(pago)
+                  ? 'Al decir que sí, el pago cuenta y sale el recibo.'
                   : efectoDeAprobar(pago) === 'PARCIAL'
                     ? `Al decir que sí, ${mes} queda pagado en parte y sale el recibo.`
                     : `Al decir que sí, ${mes} queda pagado y sale el recibo.`
@@ -407,7 +409,7 @@ function resumenDeAprobar(pago: PagoRespuesta): string {
   const nombre = primerNombre(inquilino.nombre);
   const mes = queCubre(pago);
   const monto = centavosAPesosTexto(pago.monto_centavos);
-  const efecto = esSaldoAnterior(pago) ? null : efectoDeAprobar(pago);
+  const efecto = esDeUnMes(pago) ? efectoDeAprobar(pago) : null;
   if (!efecto) return `${nombre} recibe su recibo ${deLoQueCubre(pago)} por ${monto}.`;
   const como = efecto === 'PAGADO' ? 'pagado' : 'pagado en parte';
   return `${unidad.nombre} queda con ${mes} ${como} y ${nombre} recibe su recibo por ${monto}.`;

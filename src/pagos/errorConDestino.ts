@@ -1,0 +1,50 @@
+// Un error de plata que nombra otra cosa (un pago, una cuota) lleva a ella: qué botón y a dónde. Lo que trae `detalles`
+// lo decide el servidor; si no viene, solo queda el mensaje.
+import type { Href } from 'expo-router';
+
+import { detalleDeError, esCodigo } from '../api/errores';
+import type { RolDePago } from '../api/pagos';
+
+export interface SalidaDeError {
+  titulo: string;
+  ruta: Href;
+}
+
+const h = (pathname: string, params: Record<string, string>) =>
+  ({ pathname, params }) as unknown as Href;
+
+/** Pagar o anotar lo que no es el arriendo de un mes: la parte de un arreglo o una cuota. */
+export const rutaPagarAparte = (
+  rol: RolDePago,
+  contratoId: string,
+  que: { cobroId: string } | { cuotaId: string },
+): Href =>
+  rol === 'arrendador'
+    ? h('/me-pago', { contratoId, ...que })
+    : h('/mi-contrato/[id]/abonar', { id: contratoId, ...que });
+
+export function destinoDeError(
+  error: unknown,
+  rol: RolDePago,
+  contratoId: string,
+): SalidaDeError | null {
+  const pagoId = detalleDeError(error, 'pago_id');
+  if (pagoId && esCodigo(error, 'PAGO_POR_REVISAR')) {
+    return rol === 'arrendador'
+      ? { titulo: 'Revisar ese pago', ruta: h('/pago/[id]', { id: pagoId }) }
+      : { titulo: 'Ver ese pago', ruta: h('/enviado/[id]', { id: pagoId, contratoId }) };
+  }
+  if (esCodigo(error, 'MES_EN_ACUERDO', 'CUOTA_ANTERIOR_PENDIENTE')) {
+    const cuotaId = detalleDeError(error, 'cuota_id');
+    // Sin la cuota en `detalles`, al menos se llega a la cuenta, donde está el acuerdo.
+    return cuotaId
+      ? { titulo: 'Ir a esa cuota', ruta: rutaPagarAparte(rol, contratoId, { cuotaId }) }
+      : {
+          titulo: 'Ver el acuerdo',
+          ruta: h(`/${rol === 'arrendador' ? 'contrato' : 'mi-contrato'}/[id]/estado-cuenta`, {
+            id: contratoId,
+          }),
+        };
+  }
+  return null;
+}

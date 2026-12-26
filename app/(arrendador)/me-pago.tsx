@@ -21,7 +21,12 @@ const TITULO = 'Anotar un pago';
 // Anotar un pago que ya llegó, por cualquier medio (v6, pantalla 138). Con `?contratoId=` va directo a esa persona; sin
 // él, primero se escoge quién. `?periodo=` propone ese mes; si no, el más viejo sin pagar.
 export default function MePago() {
-  const { contratoId, periodo } = useLocalSearchParams<{ contratoId?: string; periodo?: string }>();
+  const { contratoId, periodo, cobroId, cuotaId } = useLocalSearchParams<{
+    contratoId?: string;
+    periodo?: string;
+    cobroId?: string;
+    cuotaId?: string;
+  }>();
   const volver = useVolver('/pagos-arrendador');
   const [elegido, setElegido] = useState<string | null>(null);
   const contrato = contratoId ?? elegido;
@@ -30,7 +35,7 @@ export default function MePago() {
       <Anotar
         key={contrato}
         contratoId={contrato}
-        periodo={contratoId ? periodo : undefined}
+        {...(contratoId ? { periodo, cobroId, cuotaId } : {})}
         onVolver={contratoId ? volver : () => setElegido(null)}
       />
     );
@@ -97,11 +102,13 @@ function Quien({ onVolver, onElegir }: { onVolver: () => void; onElegir: (id: st
 
 function Anotar({
   contratoId,
-  periodo,
   onVolver,
+  ...desde
 }: {
   contratoId: string;
   periodo?: string;
+  cobroId?: string;
+  cuotaId?: string;
   onVolver: () => void;
 }) {
   const router = useRouter();
@@ -131,7 +138,7 @@ function Anotar({
     <AnotarPago
       contrato={contrato.data}
       cuenta={cuenta.data}
-      periodo={periodo}
+      {...desde}
       onVolver={onVolver}
       onVerPagos={() =>
         router.push({ pathname: '/contrato/[id]/estado-cuenta', params: { id: contratoId } })

@@ -3,6 +3,10 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { AntesYDespues } from '@/componentes/v6/AntesYDespues';
+import { CuentaPorMeses } from '@/componentes/v6/CuentaPorMeses';
+import { EscaleraDeCuotas } from '@/componentes/v6/EscaleraDeCuotas';
+import { EsperaRespuesta } from '@/componentes/v6/EsperaRespuesta';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { HojaInferior } from '@/componentes/v6/HojaInferior';
@@ -58,6 +62,12 @@ const GENTE: readonly { clave: string; nombre: string; estado?: string; clase: C
   { clave: 'a', nombre: 'Andrés', estado: 'Por revisar', clase: 'revision' },
   { clave: 'c', nombre: 'María Fernanda', estado: 'Al día', clase: 'pago' },
 ];
+
+const CUOTAS = [
+  { clave: '1', etiqueta: 'ene', descripcion: 'Cuota 1, enero', estado: 'PAGADO' },
+  { clave: '2', etiqueta: 'feb', descripcion: 'Cuota 2, febrero', estado: 'VENCIDO' },
+  { clave: '3', etiqueta: 'mar', descripcion: 'Cuota 3, marzo', estado: 'PENDIENTE' },
+] as const;
 
 function Piezas() {
   const router = useRouter();
@@ -323,6 +333,30 @@ function Piezas() {
           ]}
         />
         <Contador nombre="Apto 201" valor={personas} unidad="personas" minimo={1} onCambiar={setPersonas} />
+      </Grupo>
+
+      <Grupo>
+        <Seccion>Acuerdos y propuestas</Seccion>
+        <EscaleraDeCuotas cuotas={CUOTAS} />
+        <CuentaPorMeses
+          renglones={[
+            { clave: '1', mes: 'Enero', cambio: 'En vez de $1.300.000', valor: '$1.000.000' },
+            { clave: '2', mes: 'Febrero', cambio: 'Ya completo', valor: '$1.300.000' },
+          ]}
+        />
+        <EsperaRespuesta
+          dibujo="monedas"
+          mio
+          otra="Diana"
+          que="Pagar $90.000 del arreglo"
+          onRetirar={tocar}
+        />
+        <AntesYDespues
+          zona="Cocina"
+          antes={{ id: 'a', url: null, fecha: '1 de junio de 2026' }}
+          despues={null}
+          onRenovar={tocar}
+        />
       </Grupo>
 
       <Grupo>

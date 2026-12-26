@@ -4,7 +4,8 @@
 import type { EstadoContratoApi, PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta } from '../api/pagos';
 import { diaDePeriodo } from '../pagos/reglas';
-import { esEfectivo, esSaldoAnterior, situacionDe } from '../pagos/situacion';
+import { estaEnAcuerdo, estaEnMora } from '../pagos/cuenta';
+import { esDeUnMes, esEfectivo, situacionDe } from '../pagos/situacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 
 export type CasoMes =
@@ -16,7 +17,9 @@ export type CasoMes =
   | 'rechazado'
   /** Dijo que pagó en efectivo y falta que lo confirmen: el mes sigue sin pagar. */
   | 'por_confirmar'
-  | 'en_desacuerdo';
+  | 'en_desacuerdo'
+  /** Se paga con las cuotas de un acuerdo. */
+  | 'en_acuerdo';
 
 export interface MesQueManda {
   periodo: PeriodoCuenta;
@@ -25,27 +28,31 @@ export interface MesQueManda {
   pago: PagoRespuesta | null;
 }
 
-/** El período VENCIDO o PARCIAL más antiguo; si no, EN_REVISION; si no, el próximo PENDIENTE; si no,
- * el último PAGADO. */
+/** El período en mora más antiguo; si no, EN_REVISION; si no, el próximo PENDIENTE; si no,
+ * el último PAGADO. Los de un acuerdo solo si no hay más: se pagan con su cuota. */
 function elegirPeriodo(periodos: readonly PeriodoCuenta[]): PeriodoCuenta | null {
-  const ordenados = [...periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
+  const todos = [...periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
+  const directos = todos.filter((p) => !estaEnAcuerdo(p));
+  const ordenados = directos.length > 0 ? directos : todos;
   return (
-    ordenados.find((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL') ??
+    ordenados.find(estaEnMora) ??
+    ordenados.find((p) => p.estado === 'PARCIAL') ??
     ordenados.find((p) => p.estado === 'EN_REVISION') ??
     ordenados.find((p) => p.estado === 'PENDIENTE') ??
-    ordenados.reverse().find((p) => p.estado === 'PAGADO') ??
+    [...ordenados].reverse().find((p) => p.estado === 'PAGADO') ??
+    ordenados.at(0) ??
     null
   );
 }
 
-/** Los pagos de un período, del más reciente al más antiguo. Un abono al saldo de antes no es de ningún mes. */
+/** Los pagos de un período, del más reciente al más antiguo. Lo que no es el arriendo de un mes no sale. */
 export function pagosDelMes(
   pagos: readonly PagoRespuesta[],
   periodo: string,
 ): PagoRespuesta[] {
   const dia = diaDePeriodo(periodo);
   return pagos
-    .filter((p) => diaDePeriodo(p.periodo) === dia && !esSaldoAnterior(p))
+    .filter((p) => diaDePeriodo(p.periodo) === dia && esDeUnMes(p))
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
 
@@ -56,6 +63,12 @@ const CASO_DE_ESTADO: Record<PeriodoCuenta['estado'], CasoMes> = {
   PENDIENTE: 'por_pagar',
   PAGADO: 'pagado',
 };
+
+/** Un mes con un abono que todavía no se vence no se debe: se dice cuánto falta y hasta cuándo. */
+function casoDe(periodo: PeriodoCuenta): CasoMes {
+  if (periodo.estado === 'PARCIAL' && !estaEnMora(periodo)) return 'por_pagar';
+  return CASO_DE_ESTADO[periodo.estado] ?? 'por_pagar';
+}
 
 /** El pago del mes que no coincide: el último, o uno que cuenta aunque no estén de acuerdo. */
 export const pagoEnDesacuerdo = (delMes: readonly PagoRespuesta[]): PagoRespuesta | null =>
@@ -91,7 +104,10 @@ export function mesQueManda(
   ) {
     return { periodo, caso: 'rechazado', pago: ultimo };
   }
-  const caso = CASO_DE_ESTADO[periodo.estado] ?? 'por_pagar';
+  if (estaEnAcuerdo(periodo) && periodo.estado !== 'PAGADO') {
+    return { periodo, caso: 'en_acuerdo', pago: null };
+  }
+  const caso = casoDe(periodo);
   const buscado =
     caso === 'en_revision' ? 'PENDIENTE' : caso === 'pagado' ? 'APROBADO' : null;
   const pago = buscado ? (delMes.find((p) => p.estado === buscado) ?? null) : null;

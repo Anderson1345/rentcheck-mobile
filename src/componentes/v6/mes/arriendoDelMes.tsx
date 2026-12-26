@@ -20,8 +20,9 @@ import {
   pagosDelMes,
 } from '../../../inquilino/mesQueManda';
 import { nombreDelMes } from '../../../panel/presentacion';
+import { aPagarDe, estaEnAcuerdo, estaEnMora, faltaDe } from '../../../pagos/cuenta';
 import { diaDePeriodo, periodosReportables, textoMotivoRechazo } from '../../../pagos/reglas';
-import { esperaRespuesta, esSaldoAnterior, situacionDe } from '../../../pagos/situacion';
+import { esDeUnMes, esperaRespuesta, situacionDe } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { hoyBogota } from '../../../utilidades/fechas';
 import { diaYMes } from '../inquilino/formato';
@@ -47,7 +48,7 @@ export interface ArriendoDelMes {
   porRevisar: PagoRespuesta | null;
   /** El pago en el que no coinciden. */
   noCoincide: PagoRespuesta | null;
-  /** Debe y ya se pasó la fecha. */
+  /** Está en mora, según el servidor. */
   vencido: boolean;
   recibos: readonly { id: string; valor: string; abrir: () => void }[];
   abrirPago: (id: string) => void;
@@ -59,12 +60,11 @@ export interface ArriendoDelMes {
   avisos: React.ReactNode;
 }
 
-const DEBE: readonly PeriodoCuenta['estado'][] = ['VENCIDO', 'PARCIAL'];
 const delMes = (periodos: readonly PeriodoCuenta[] | undefined, mes: string) =>
   periodos?.find((p) => p.periodo.slice(0, 7) === mes) ?? null;
-/** Un abono al saldo de antes trae un período, pero no es de ningún mes. */
+/** Lo que no es el arriendo trae un período, pero no es de ningún mes. */
 const recibosDe = (recibos: readonly PagoConReciboVista[] | undefined, mes: string) =>
-  (recibos ?? []).filter((r) => r.periodo.slice(0, 7) === mes && !esSaldoAnterior(r));
+  (recibos ?? []).filter((r) => r.periodo.slice(0, 7) === mes && esDeUnMes(r));
 
 type Consulta = Pick<UseQueryResult, 'isLoadingError' | 'error'>;
 function loQueFallo(pagos: readonly Consulta[], recibos: Consulta): ArriendoDelMes['falla'] {
@@ -111,11 +111,11 @@ export function useArriendoDeQuienArrienda({ contratoId }: Arriendo, mes: string
   const recibos = useRecibosDeContrato(contratoId, conAprobado);
   useRefrescarAlEnfocar(cuenta);
 
-  const esDelMes = (p: PagoRespuesta) => p.periodo.slice(0, 7) === mes && !esSaldoAnterior(p);
+  const esDelMes = (p: PagoRespuesta) => p.periodo.slice(0, 7) === mes && esDeUnMes(p);
   const porRevisar = pendientes.data?.find((p) => p.estado === 'PENDIENTE' && esDelMes(p)) ?? null;
   const noCoincide =
     aprobados.data?.find((p) => esDelMes(p) && situacionDe(p) === 'EN_DESACUERDO') ?? null;
-  const vencido = periodo !== null && DEBE.includes(periodo.estado);
+  const vencido = periodo !== null && estaEnMora(periodo);
   const abrirPago = (id: string) => router.push({ pathname: '/pago/[id]', params: { id } });
   const anotar = () =>
     router.push({
@@ -162,7 +162,13 @@ export function useArriendoDeQuienArrienda({ contratoId }: Arriendo, mes: string
           }
         : null,
     anotar:
-      periodo !== null && periodo.estado !== 'PAGADO' && !porRevisar && !noCoincide ? anotar : null,
+      periodo !== null &&
+      periodo.estado !== 'PAGADO' &&
+      !estaEnAcuerdo(periodo) &&
+      !porRevisar &&
+      !noCoincide
+        ? anotar
+        : null,
     avisos: noCoincide ? <NoCoinciden mes={mes} onPress={() => abrirPago(noCoincide.id)} /> : null,
   };
 }
@@ -214,7 +220,7 @@ export function useArriendoDeQuienVive(
       ]),
     porRevisar,
     noCoincide,
-    vencido: periodo !== null && DEBE.includes(periodo.estado),
+    vencido: periodo !== null && estaEnMora(periodo),
     recibos: recibosDe(recibos.data, mes).map((r) => ({
       id: r.pago_id,
       valor: centavosAPesosTexto(r.monto_centavos),
@@ -271,13 +277,21 @@ export function arriendoDePeriodo(p: PeriodoCuenta): ArriendoAlDia {
   return {
     estado:
       p.estado === 'PAGADO' ? 'PAGADO' : p.estado === 'EN_REVISION' ? 'POR_CONFIRMAR' : 'FALTA',
-    valor_centavos: p.canonVigenteCentavos,
+    valor_centavos: aPagarDe(p),
     pagado_centavos: p.montoAprobadoCentavos,
     vence: p.fechaLimite,
     dicho_por: null,
     con_comprobante: false,
+    ...(estaEnAcuerdo(p) ? { en_acuerdo: true } : {}),
   };
 }
+
+/** Ya se pasó la fecha: lo dice el servidor. Solo si no trajo ese mes se mira el día. */
+export const vaTarde = (
+  a: ArriendoAlDia,
+  { periodo, vencido }: Pick<ArriendoDelMes, 'periodo' | 'vencido'>,
+): boolean =>
+  periodo ? vencido : a.vence !== null && a.vence.slice(0, 10) < hoyBogota();
 
 /** Cómo va, debajo del valor. */
 export function comoVaElArriendo(
@@ -286,7 +300,8 @@ export function comoVaElArriendo(
     porRevisar,
     noCoincide,
     vencido,
-  }: Pick<ArriendoDelMes, 'porRevisar' | 'noCoincide' | 'vencido'>,
+    periodo,
+  }: Pick<ArriendoDelMes, 'porRevisar' | 'noCoincide' | 'vencido' | 'periodo'>,
   { rol, pagadoEl }: { rol: Arriendo['rol']; pagadoEl?: string },
 ): { dato: string; tono: TonoV6 } {
   if (noCoincide) return { dato: 'No coinciden', tono: 'apoyo' };
@@ -297,8 +312,13 @@ export function comoVaElArriendo(
     case 'PAGADO':
       return { dato: pagadoEl ? `Pagado el ${diaYMes(pagadoEl)}` : 'Pagado', tono: 'verde' };
     case 'FALTA': {
-      const falta = (a.valor_centavos ?? 0) - a.pagado_centavos;
-      const tarde = vencido || (a.vence !== null && a.vence.slice(0, 10) < hoyBogota());
+      const tarde = vaTarde(a, { periodo, vencido });
+      if (a.en_acuerdo || (periodo && estaEnAcuerdo(periodo))) {
+        return tarde
+          ? { dato: 'En un acuerdo, con una cuota vencida', tono: 'rojo' }
+          : { dato: 'Se paga con las cuotas del acuerdo', tono: 'apoyo' };
+      }
+      const falta = periodo ? faltaDe(periodo) : (a.valor_centavos ?? 0) - a.pagado_centavos;
       const tono = tarde ? 'rojo' : 'apoyo';
       if (a.pagado_centavos > 0 && falta > 0) {
         return {

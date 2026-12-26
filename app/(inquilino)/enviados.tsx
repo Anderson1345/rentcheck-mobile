@@ -21,8 +21,8 @@ import { textoMotivoRechazo } from '@/pagos/reglas';
 import {
   aspectoDePago,
   esEfectivo,
+  esDeUnMes,
   esperaRespuesta,
-  esSaldoAnterior,
   tituloDeLoQueCubre,
 } from '@/pagos/situacion';
 
@@ -52,7 +52,7 @@ export default function Enviados() {
   }
 
   const datos = contrato && !conPagos ? [] : pagos.data;
-  const anios = new Set((datos ?? []).map((p) => p.periodo.slice(0, 4)));
+  const anios = new Set((datos ?? []).filter(esDeUnMes).map((p) => p.periodo.slice(0, 4)));
   const abrir = (pagoId: string) =>
     router.push({
       pathname: '/enviado/[id]',
@@ -78,7 +78,7 @@ export default function Enviados() {
         testID={`pago-historial-${pago.id}`}
         dibujo={dibujo}
         titulo={[
-          anios.size > 1 && !esSaldoAnterior(pago) ? `${mes} de ${pago.periodo.slice(0, 4)}` : mes,
+          anios.size > 1 && esDeUnMes(pago) ? `${mes} de ${pago.periodo.slice(0, 4)}` : mes,
           envio ? `${envio} envío` : null,
         ]
           .filter(Boolean)
@@ -116,7 +116,7 @@ export default function Enviados() {
           e.tipo === 'pago' ? (
             fila(e.pago)
           ) : (
-            <Reemplazados key={`reemplazados-${e.periodo}`} cuantos={e.pagos.length}>
+            <Reemplazados key={`reemplazados-${e.clave}`} cuantos={e.pagos.length}>
               {e.pagos.map(fila)}
             </Reemplazados>
           ),

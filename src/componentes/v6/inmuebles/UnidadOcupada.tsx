@@ -7,6 +7,7 @@ import { useContrato, useEstadoCuenta } from '../../../consultas/contratos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { usePagosDeContrato } from '../../../consultas/pagos';
 import { rutaCobrar } from '../../../inicio/cola';
+import { comoVaElAcuerdo } from '../../../pagos/cuenta';
 import { resumenPeriodosUnidad } from '../../../inmuebles/periodosUnidad';
 import { mesDelPeriodo, textoDebe } from '../../../pagos/presentacion';
 import { deLoQueCubre, esEfectivo } from '../../../pagos/situacion';
@@ -83,6 +84,15 @@ export function UnidadOcupada({ contrato, siguiente, anteriores, ...props }: Pro
         boton: { titulo: 'Cobrar', onPress: cobrar },
       };
     }
+    const acuerdo = cuenta.data ? comoVaElAcuerdo(cuenta.data, 'arrendador') : null;
+    if (acuerdo?.vencida) {
+      return {
+        tema: 'rojoSuave',
+        texto: acuerdo.texto,
+        tono: 'rojo',
+        boton: { titulo: 'Cobrar', onPress: cobrar },
+      };
+    }
     if (porRevisar || proximo?.estado === 'EN_REVISION') {
       return {
         tema: 'azulSuave',
@@ -93,6 +103,7 @@ export function UnidadOcupada({ contrato, siguiente, anteriores, ...props }: Pro
     }
     // Sin la cuenta no se sabe si debe: no se dice que está al día.
     if (cuenta.data === undefined) return { tema: 'cielo' };
+    if (acuerdo) return { tema: 'azulSuave', texto: acuerdo.texto, tono: 'azul' };
     return {
       tema: 'menta',
       texto: proximo ? `Al día. Paga el ${sinAnio(proximo.fechaLimite)}` : 'Al día',

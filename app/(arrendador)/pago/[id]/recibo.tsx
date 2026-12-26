@@ -30,7 +30,7 @@ import { usePago } from '@/consultas/pagos';
 import { useRecibo } from '@/consultas/recibos';
 import { queRespondio } from '@/pagos/enlaces';
 import { mesDelPeriodo, primerNombre } from '@/pagos/presentacion';
-import { deLoQueCubre, esSaldoAnterior, textoMedio } from '@/pagos/situacion';
+import { conceptoDeRecibo, deLoQueCubre, textoMedio } from '@/pagos/situacion';
 import { useSesion } from '@/sesion/SesionProvider';
 import { v6 } from '@/tema';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -165,9 +165,8 @@ export default function ReciboDelPago() {
           <Dato
             nombre="Por"
             valor={
-              esSaldoAnterior(pago)
-                ? 'Saldo de antes'
-                : `Arriendo de ${mesDelPeriodo(pago.periodo)} de ${pago.periodo.slice(0, 4)}`
+              conceptoDeRecibo(pago) ??
+              `Arriendo de ${mesDelPeriodo(pago.periodo)} de ${pago.periodo.slice(0, 4)}`
             }
           />
           {como ? (

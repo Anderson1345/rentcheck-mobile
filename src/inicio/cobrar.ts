@@ -18,7 +18,7 @@ export interface MesVencido {
   etiqueta: string;
 }
 
-/** Los meses en mora del panel (VENCIDO y PARCIAL), del más antiguo al más nuevo. */
+/** Los meses en mora que manda el Panel, del más antiguo al más nuevo. */
 export function mesesVencidos(periodos: readonly Pick<PeriodoCuenta, 'periodo' | 'estado'>[], anioActual: number): MesVencido[] {
   return periodos
     .filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL')

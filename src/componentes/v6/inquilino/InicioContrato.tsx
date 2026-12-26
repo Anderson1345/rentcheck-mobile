@@ -453,6 +453,13 @@ function franjaDelMes({
         }`,
         boton: pagar,
       };
+    case 'en_acuerdo':
+      return {
+        tema: 'azulSuave',
+        escena: 'pagar',
+        titulo: `${Mes} va en tu acuerdo de pago`,
+        bajada: 'Se paga con las cuotas',
+      };
     case 'pagado':
       return {
         tema: 'menta',

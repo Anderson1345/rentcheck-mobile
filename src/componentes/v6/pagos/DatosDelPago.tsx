@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import type { PagoRespuesta } from '../../../api/pagos';
 import { compararReportadoEsperado } from '../../../pagos/presentacion';
-import { deLoQueCubre, esEfectivo, esSaldoAnterior, textoMedio } from '../../../pagos/situacion';
+import { deLoQueCubre, esDeUnMes, esEfectivo, textoMedio } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Dato } from '../Listas';
@@ -22,7 +22,7 @@ export function DatosDelPago({ pago }: { pago: PagoRespuesta }) {
   const repetido = pendiente && efectivo;
   return (
     <Grupo testID="datos-pago">
-      {pendiente && esperado !== null && !esSaldoAnterior(pago) ? (
+      {pendiente && esperado !== null && esDeUnMes(pago) ? (
         <Dato
           testID="falta-del-mes"
           nombre={`Lo que falta ${deLoQueCubre(pago)}`}

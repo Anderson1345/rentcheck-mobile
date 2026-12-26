@@ -11,7 +11,7 @@ import { comoSePago, cuandoFue, estaAbierto, mientrasTanto } from '../../../pago
 import { queRespondio } from '../../../pagos/enlaces';
 import { conMayuscula, primerNombre, selloDePeriodo } from '../../../pagos/presentacion';
 import { diaDePeriodo, motivoParaQuienArrienda } from '../../../pagos/reglas';
-import { aspectoDePago, deLoQueCubre, esSaldoAnterior, queCubre } from '../../../pagos/situacion';
+import { aspectoDePago, deLoQueCubre, esDeUnMes, queCubre } from '../../../pagos/situacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
@@ -57,7 +57,7 @@ export function PagoResuelto({ pago, refrescar, alVolver, mensajes, siguiente }:
       <ResultadoAccion
         dibujo="recibo"
         titulo={
-          esSaldoAnterior(pago) || quedo === null
+          !esDeUnMes(pago) || quedo === null
             ? 'El pago quedó aprobado'
             : quedo === 'pagado'
               ? `${conMayuscula(queCubre(pago))} quedó pagado`
@@ -137,11 +137,16 @@ export function PagoResuelto({ pago, refrescar, alVolver, mensajes, siguiente }:
         onPress: () =>
           router.push({
             pathname: '/me-pago',
-            params: { contratoId: pago.contrato_id, periodo: diaDePeriodo(pago.periodo) },
+            params: {
+              contratoId: pago.contrato_id,
+              ...(esDeUnMes(pago) ? { periodo: diaDePeriodo(pago.periodo) } : {}),
+              ...(pago.cobro_arreglo_id ? { cobroId: pago.cobro_arreglo_id } : {}),
+              ...(pago.cuota_id ? { cuotaId: pago.cuota_id } : {}),
+            },
           } as unknown as Href),
       });
     }
-    const estado = pago.periodo_cuenta?.estado;
+    const estado = esDeUnMes(pago) ? pago.periodo_cuenta?.estado : undefined;
     const debe = estado === 'VENCIDO' || estado === 'PARCIAL';
     return (
       <>
@@ -225,7 +230,7 @@ export function PagoResuelto({ pago, refrescar, alVolver, mensajes, siguiente }:
       }
     >
       {mensajes}
-      {quedo && !esSaldoAnterior(pago) ? (
+      {quedo && esDeUnMes(pago) ? (
         <AvisoV6
           dibujo="medalla"
           titulo={quedo === 'pagado' ? `${mes} quedó pagado` : `${mes} tiene un abono`}

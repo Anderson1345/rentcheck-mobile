@@ -105,6 +105,7 @@ describe('Crear inmueble: lo que se toma de otro', () => {
 describe('Crear inmueble: qué es', () => {
   it.each([
     ['casa', 'CASA'],
+    ['apartamento', 'APARTAMENTO'],
     ['parqueadero', 'PARQUEADERO'],
   ])('%s: la unidad que crea el servidor queda con su tipo; si no se puede, el inmueble queda igual', async (clave, tipo) => {
     mockPost.mockResolvedValue({ id: 'nuevo', unidades: [{ id: 'u0' }] });

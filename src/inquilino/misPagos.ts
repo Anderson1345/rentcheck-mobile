@@ -14,9 +14,11 @@ interface Datos {
   periodos: readonly PeriodoCuenta[];
   /** Día de Bogotá ("2026-12-02"): un mes de otro año se nombra con su año. */
   hoy: string;
+  /** Cómo va el acuerdo de pago, si hay uno. */
+  acuerdo?: { texto: string; vencida: boolean } | null;
 }
 
-export function titularDeMisPagos({ estadoContrato, fechaInicio, periodos, hoy }: Datos): {
+export function titularDeMisPagos({ estadoContrato, fechaInicio, periodos, hoy, acuerdo }: Datos): {
   titulo: string;
   bajada?: string;
 } {
@@ -49,6 +51,7 @@ export function titularDeMisPagos({ estadoContrato, fechaInicio, periodos, hoy }
       bajada: deuda.length <= MESES_NOMBRADOS ? nombres(deuda) : 'Toca un mes para pagarlo',
     };
   }
+  if (acuerdo) return { titulo: acuerdo.texto };
   const revision = [...periodos]
     .sort((a, b) => a.periodo.localeCompare(b.periodo))
     .filter((p) => p.estado === 'EN_REVISION');

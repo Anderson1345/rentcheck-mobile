@@ -53,6 +53,7 @@ describe('Galería v6', () => {
       'Cabeceras',
       'Dos versiones',
       'Factura cortada',
+      'Acuerdos y propuestas',
       'Historia',
       'Sin datos y cargando',
       'Textos',

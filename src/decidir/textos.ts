@@ -16,6 +16,7 @@ export function comoHaPagado(p: Pagos): { texto: string; tono: 'rojo' | 'azul' |
   if (p.por_confirmar > 0) {
     return { texto: `${meses(p.por_confirmar)} por confirmar`, tono: 'azul' };
   }
+  if ((p.en_acuerdo ?? 0) > 0) return { texto: 'Paga en un acuerdo y va al día', tono: undefined };
   if (p.tarde > 0) return { texto: `Está al día. Pagó tarde ${meses(p.tarde)}`, tono: undefined };
   if (p.a_tiempo > 0) return { texto: 'Ha pagado a tiempo', tono: 'verde' };
   return { texto: 'Todavía no se le ha vencido ningún mes', tono: undefined };
@@ -26,6 +27,7 @@ export function datosDePago(p: Pagos): { nombre: string; valor: string }[] {
     { nombre: 'A tiempo', valor: meses(p.a_tiempo) },
     ...(p.tarde > 0 ? [{ nombre: 'Tarde', valor: meses(p.tarde) }] : []),
     ...(p.por_confirmar > 0 ? [{ nombre: 'Por confirmar', valor: meses(p.por_confirmar) }] : []),
+    ...((p.en_acuerdo ?? 0) > 0 ? [{ nombre: 'En acuerdo', valor: meses(p.en_acuerdo ?? 0) }] : []),
     {
       nombre: 'Debe',
       valor: p.debe > 0 ? `${meses(p.debe)}, ${centavosAPesosTexto(p.deuda_centavos)}` : 'Nada',

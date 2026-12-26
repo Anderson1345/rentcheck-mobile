@@ -126,10 +126,10 @@ const COSAS_NOMBRADAS = 3;
 export function loQueFaltaDelMes(
   { arriendo, servicios }: Pick<AlDia, 'arriendo' | 'servicios'>,
   rol: Rol,
-  { arriendoPorRevisar = false, noCoincide = false, tarde = true } = {},
+  { arriendoPorRevisar = false, noCoincide = false, tarde = true, enAcuerdo = false } = {},
 ): LoQueFalta {
   const cosas = [
-    ...(noCoincide
+    ...(noCoincide || (enAcuerdo && arriendo.estado === 'FALTA')
       ? []
       : [
           {
@@ -172,6 +172,9 @@ export function loQueFaltaDelMes(
       tema: 'gris',
       completo: false,
     };
+  }
+  if (enAcuerdo && arriendo.estado === 'FALTA' && !noCoincide) {
+    return { texto: 'El arriendo va en el acuerdo de pago', tema: tarde ? 'rojoSuave' : 'azulSuave', completo: false };
   }
   if (noCoincide || cosas.length === 0) return { texto: null, tema: 'gris', completo: false };
   return cosas.every((x) => x.estado === 'PAGADO')

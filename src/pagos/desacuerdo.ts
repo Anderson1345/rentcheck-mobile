@@ -9,7 +9,7 @@ import type {
   VersionDesacuerdo,
 } from '../api/pagos';
 import { formatearFechaLarga, horaBogota } from '../utilidades/fechas';
-import { esEfectivo, esSaldoAnterior, textoMedio, tituloDeLoQueCubre } from './situacion';
+import { esDeUnMes, esEfectivo, textoMedio, tituloDeLoQueCubre } from './situacion';
 
 /** «6 de octubre, 10:00». */
 export const cuandoFue = (instante: string): string =>
@@ -110,7 +110,7 @@ export function mientrasTanto(
 ): string {
   switch (tipo) {
     case 'NO_LO_RECIBI':
-      return esSaldoAnterior(pago) || !pago.periodo_cuenta || pago.periodo_cuenta.estado === 'PAGADO'
+      return !esDeUnMes(pago) || !pago.periodo_cuenta || pago.periodo_cuenta.estado === 'PAGADO'
         ? 'Este pago no cuenta mientras lo aclaran.'
         : `${tituloDeLoQueCubre(pago)} sigue sin pagar mientras lo aclaran.`;
     case 'NO_LO_ENTREGUE':

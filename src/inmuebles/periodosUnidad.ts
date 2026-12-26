@@ -1,14 +1,12 @@
 import type { PeriodoCuenta } from '../api/contratos';
+import { deudaDelContrato } from '../pagos/presentacion';
 
 export function resumenPeriodosUnidad(periodos: readonly PeriodoCuenta[]) {
   const ordenados = [...periodos].sort((a, b) => a.periodo.localeCompare(b.periodo));
-  const vencidos = ordenados.filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL');
+  const { periodos: vencidos, totalCentavos } = deudaDelContrato(ordenados);
   return {
     vencidos,
-    saldoCentavos: vencidos.reduce(
-      (suma, p) => suma + (p.canonVigenteCentavos - p.montoAprobadoCentavos),
-      0,
-    ),
+    saldoCentavos: totalCentavos,
     proximo: ordenados.find((p) => p.estado === 'PENDIENTE' || p.estado === 'EN_REVISION'),
   };
 }

@@ -6,6 +6,7 @@ import type { PeriodoCuenta } from '../api/contratos';
 import type { PagoRespuesta, PeriodoCuentaPago } from '../api/pagos';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaLarga } from '../utilidades/fechas';
+import { debeElMes, faltaDe } from './cuenta';
 
 // ---- Nombres y fechas ----
 
@@ -38,11 +39,11 @@ export interface ComparacionReportado {
 }
 
 /**
- * Reportado frente a esperado. El esperado es el saldo del período: canon vigente menos lo ya aprobado
+ * Reportado frente a esperado. El esperado es el saldo del período: canon menos descuento y lo ya aprobado
  * (nunca negativo), tal como lo calcula el servidor en `periodo_cuenta`.
  */
 export function compararReportadoEsperado(
-  pago: Pick<PagoRespuesta, 'monto_centavos' | 'periodo_cuenta'>,
+  pago: Pick<PagoRespuesta, 'monto_centavos' | 'periodo_cuenta' | 'descuento_del_mes_centavos'>,
 ): ComparacionReportado {
   const bloque = pago.periodo_cuenta;
   const reportado = pago.monto_centavos;
@@ -55,7 +56,12 @@ export function compararReportadoEsperado(
       frase: 'Sin datos del período',
     };
   }
-  const esperado = Math.max(0, bloque.canon_vigente_centavos - bloque.monto_aprobado_centavos);
+  const esperado = Math.max(
+    0,
+    bloque.canon_vigente_centavos -
+      (pago.descuento_del_mes_centavos ?? 0) -
+      bloque.monto_aprobado_centavos,
+  );
   const diferencia = reportado - esperado;
   if (diferencia === 0) {
     return {
@@ -95,7 +101,10 @@ const MIRA_EL_BANCO = 'mira en tu banco que la plata sí llegó.';
 
 /** Lo reportado frente a lo que falta del mes, en una frase. Siempre recuerda mirar el banco. */
 export function avisoDeValor(
-  pago: Pick<PagoRespuesta, 'monto_centavos' | 'periodo_cuenta' | 'periodo'>,
+  pago: Pick<
+    PagoRespuesta,
+    'monto_centavos' | 'periodo_cuenta' | 'periodo' | 'descuento_del_mes_centavos'
+  >,
 ): AvisoDeValor {
   const { tipo, diferencia } = compararReportadoEsperado(pago);
   switch (tipo) {
@@ -128,20 +137,16 @@ export function enumerar(palabras: readonly string[]): string {
   return `${palabras.slice(0, -1).join(', ')} y ${palabras[palabras.length - 1]}`;
 }
 
-/** Los meses con saldo vencido (VENCIDO y PARCIAL), del más antiguo al más nuevo, y cuánto suman. */
+/** Los meses en mora según el servidor, del más antiguo al más nuevo, y cuánto suman. Los de un acuerdo van aparte. */
 export function deudaDelContrato(periodos: readonly PeriodoCuenta[]): {
   periodos: PeriodoCuenta[];
   totalCentavos: number;
 } {
   const deben = periodos
-    .filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL')
+    .filter(debeElMes)
     .sort((a, b) => a.periodo.localeCompare(b.periodo));
-  return { periodos: deben, totalCentavos: deben.reduce((suma, p) => suma + saldoDe(p), 0) };
+  return { periodos: deben, totalCentavos: deben.reduce((suma, p) => suma + faltaDe(p), 0) };
 }
-
-/** Lo que falta de un mes: canon vigente menos lo aprobado. */
-export const saldoDe = (p: PeriodoCuenta) =>
-  Math.max(0, p.canonVigenteCentavos - p.montoAprobadoCentavos);
 
 /** PAGADO → sello pagado; PARCIAL → abono; cualquier otro estado, ninguno. */
 export function selloDePeriodo(estado: string | null | undefined): 'pagado' | 'abono' | null {

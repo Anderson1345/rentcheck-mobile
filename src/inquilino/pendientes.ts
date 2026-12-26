@@ -2,7 +2,9 @@
 // la lista de contratos; un servidor viejo no lo manda y no hay nada que mostrar.
 import type { ContratoInquilinoResumen } from '../api/inquilino';
 import type { NombreDibujo, NombreEscena } from '../componentes/v6/dibujos';
+import type { ConceptoPago } from '../api/pagos';
 import { conMayuscula, mesDelPeriodo } from '../pagos/presentacion';
+import { queCubre } from '../pagos/situacion';
 import { textoServicio } from '../servicios/textos';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import { formatearFechaLarga } from '../utilidades/fechas';
@@ -38,6 +40,12 @@ export const partesPorDar = (
     }`,
   }));
 
+/** Un servidor de antes no manda el concepto: sin mes, era el saldo de antes. */
+const queCubreElPendiente = (p: { mes: string | null; concepto?: ConceptoPago }): string =>
+  p.mes
+    ? mesDelPeriodo(`${p.mes}-01`)
+    : queCubre({ concepto: p.concepto && p.concepto !== 'CANON' ? p.concepto : 'SALDO_ANTERIOR', periodo: '' });
+
 export function pendientesDe(
   contrato: Pick<ContratoInquilinoResumen, 'pendientes'>,
   quien: string | null,
@@ -46,7 +54,7 @@ export function pendientesDe(
   const Quien = quien ?? 'Tu arrendador';
   const anotados = (pendientes?.pagos_anotados_sin_responder?.elementos ?? []).map(
     (p): PendienteInquilino => {
-      const cubre = p.mes ? mesDelPeriodo(`${p.mes}-01`) : 'el saldo de antes';
+      const cubre = queCubreElPendiente(p);
       const valor = centavosAPesosTexto(p.monto_centavos);
       return {
         clave: p.pago_id,

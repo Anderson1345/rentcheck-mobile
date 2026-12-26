@@ -23,6 +23,7 @@ import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePagosDeContrato } from '@/consultas/pagos';
 import { esCerrado } from '@/contratos/lectura';
 import { yaExistia } from '@/existente/reglas';
+import { comoVaElAcuerdo } from '@/pagos/cuenta';
 import { deudaDelContrato, enumerar, mesDelPeriodo, primerNombre } from '@/pagos/presentacion';
 import { deLoQueCubre } from '@/pagos/situacion';
 
@@ -136,7 +137,7 @@ export default function EstadoCuenta() {
           titulo={nombre ? `Pagos de ${nombre}` : 'Pagos del contrato'}
           bajada={
             !debe
-              ? 'Toca un mes para ver su recibo'
+              ? (comoVaElAcuerdo(data, 'arrendador')?.texto ?? 'Toca un mes para ver su recibo')
               : deben.length > MESES_NOMBRADOS
                 ? `Debe ${deben.length} meses`
                 : `Debe ${enumerar(deben.map(nombreDe))}`

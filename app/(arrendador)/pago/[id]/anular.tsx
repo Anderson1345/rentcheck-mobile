@@ -28,7 +28,7 @@ import {
 import { primerNombre } from '@/pagos/presentacion';
 import {
   deLoQueCubre,
-  esSaldoAnterior,
+  esDeUnMes,
   tituloDeLoQueCubre,
 } from '@/pagos/situacion';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
@@ -158,9 +158,9 @@ function Formulario({
             {
               dibujo: 'calendario',
               cuando: tituloDeLoQueCubre(pago),
-              que: esSaldoAnterior(pago)
-                ? 'El abono deja de contar'
-                : 'Este pago deja de contar para el mes',
+              que: esDeUnMes(pago)
+                ? 'Este pago deja de contar para el mes'
+                : 'Este pago deja de contar',
             },
             { dibujo: 'campana', cuando: nombre, que: 'Recibe el aviso y el motivo' },
           ]}
@@ -174,7 +174,7 @@ function Anulado({ pago }: { pago: PagoRespuesta }) {
   const router = useRouter();
   const nombre = primerNombre(pago.contrato.inquilino.nombre);
   const sinPagar =
-    !esSaldoAnterior(pago) &&
+    esDeUnMes(pago) &&
     (pago.periodo_cuenta?.estado === 'VENCIDO' || pago.periodo_cuenta?.estado === 'PENDIENTE');
   return (
     <ResultadoAccion

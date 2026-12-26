@@ -19,9 +19,10 @@ import { AvisoSinConexion } from '../AvisoSinConexion';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Enlace } from '../Acciones';
 import { CabeceraMomento } from '../Cabeceras';
-import { type ClaseVentana, Fachada, LeyendaVentanas, VENTANA_DE_ESTADO } from '../Escena';
+import { type ClaseVentana, Fachada, LeyendaVentanas } from '../Escena';
 import { TiraSaldo } from '../existente/SaldoDeAntes';
-import { ventanasDeMeses } from '../pagos/meses';
+import { comoSeVe, ventanasDeMeses } from '../pagos/meses';
+import { comoVaElAcuerdo } from '../../../pagos/cuenta';
 import { Grupo, Pantalla } from '../Pantalla';
 import { rutaMes } from '../servicios/ConArriendo';
 import { Apoyo } from '../Textos';
@@ -143,6 +144,7 @@ function Meses(props: Props) {
     fechaInicio: contrato.fecha_inicio,
     periodos,
     hoy: hoyBogota(),
+    acuerdo: comoVaElAcuerdo(cuenta.data, 'inquilino'),
   });
   const puntualidad = textoPuntualidad(
     (panel.data as { puntualidad?: PuntualidadPanel } | undefined)?.puntualidad,
@@ -176,10 +178,10 @@ function Meses(props: Props) {
     todos,
     hasta: contrato.fecha_fin,
     // Un mes que cuenta como pagado pero no coincide no se ve conforme.
-    claseDe: (p) =>
+    verDe: (p) =>
       p.estado === 'PAGADO' && pagoEnDesacuerdo(pagosDelMes(pagos.data ?? [], p.periodo))
-        ? 'revision'
-        : VENTANA_DE_ESTADO[p.estado],
+        ? comoSeVe({ ...p, desacuerdo_abierto: true })
+        : comoSeVe(p),
   });
   return (
     <Marco

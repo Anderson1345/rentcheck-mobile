@@ -10,6 +10,7 @@ import type {
   PeriodoCuentaPago,
 } from '../api/pagos';
 import { BorradorIdempotente as BorradorGenerico } from '../utilidades/borradorIdempotente';
+import { aPagarDe, estaEnAcuerdo, faltaDe } from './cuenta';
 
 export const AVISO_PARCIAL =
   'Es menos de lo que toca. Cuando lo aprueben, el mes quedará pagado en parte.';
@@ -17,6 +18,9 @@ export const AVISO_MAYOR =
   'Lo que sobra no paga otros meses: cada mes se envía aparte.';
 export const AVISO_REEMPLAZO =
   'Ya enviaste un comprobante para este mes. Si envías otro, reemplaza al anterior.';
+
+export const AVISO_REEMPLAZO_APARTE =
+  'Ya enviaste un comprobante de esto. Si envías otro, reemplaza al anterior.';
 
 /** "2026-10-01T00:00:00.000Z" o "2026-10-01" → "2026-10-01". */
 export function diaDePeriodo(periodo: string): string {
@@ -27,12 +31,13 @@ export function diaDePeriodo(periodo: string): string {
  * Períodos donde tiene sentido ofrecer "Reportar pago". Contrato ACTIVO: todo lo que no esté
  * PAGADO (un período EN_REVISION se puede volver a reportar: el comprobante anterior queda
  * reemplazado). Contrato vencido o terminado: solo VENCIDO o PARCIAL (el servidor exige período
- * explícito). PROGRAMADO y CANCELADO: ninguno.
+ * explícito). PROGRAMADO y CANCELADO: ninguno. Un mes en acuerdo no se paga directo: se paga su cuota.
  */
 export function periodosReportables(
-  periodos: readonly PeriodoCuenta[],
+  todos: readonly PeriodoCuenta[],
   estadoContrato: EstadoContratoApi,
 ): PeriodoCuenta[] {
+  const periodos = todos.filter((p) => !estaEnAcuerdo(p));
   if (estadoContrato === 'ACTIVO') return periodos.filter((p) => p.estado !== 'PAGADO');
   if (estadoContrato === 'VENCIDO' || estadoContrato === 'TERMINADO_ANTICIPADAMENTE') {
     return periodos.filter((p) => p.estado === 'VENCIDO' || p.estado === 'PARCIAL');
@@ -60,10 +65,9 @@ export function periodoInicial(
   return ordenados[0] ?? null;
 }
 
-/** Lo que falta por cubrir del período: canon menos lo ya aprobado (si no queda saldo, el canon). */
+/** Lo que falta por cubrir del período: lo que toca pagar menos lo ya aprobado (si no queda saldo, lo que toca). */
 export function montoSugerido(periodo: PeriodoCuenta): number {
-  const saldo = periodo.canonVigenteCentavos - periodo.montoAprobadoCentavos;
-  return saldo > 0 ? saldo : periodo.canonVigenteCentavos;
+  return faltaDe(periodo) || aPagarDe(periodo);
 }
 
 /** Avisos (no bloquean: el servidor no compara el monto con el canon). */
@@ -148,9 +152,12 @@ interface PagoConPeriodo {
   /** Primer día del mes que cubre. */
   periodo: string;
   periodo_cuenta: PeriodoCuentaPago | null;
+  /** Lo acordado para descontar de ese mes. Falta con un servidor viejo. */
+  descuento_del_mes_centavos?: number;
 }
 
 export interface ComparacionDePago {
+  /** Lo que toca pagar de ese mes, con su descuento. */
   canon: number;
   aprobado: number;
   /** Lo que falta por cubrir: canon vigente del período menos lo ya aprobado. */
@@ -172,16 +179,18 @@ export interface ComparacionDePago {
 export function comparacionDePago(pago: PagoConPeriodo): ComparacionDePago | null {
   const bloque = pago.periodo_cuenta;
   if (!bloque) return null;
-  const saldo = Math.max(0, bloque.canon_vigente_centavos - bloque.monto_aprobado_centavos);
+  const toca = bloque.canon_vigente_centavos - (pago.descuento_del_mes_centavos ?? 0);
+  const saldo = Math.max(0, toca - bloque.monto_aprobado_centavos);
   const aviso = avisoDeMonto(pago.monto_centavos, {
     periodo: pago.periodo,
     fechaLimite: bloque.fecha_limite,
     canonVigenteCentavos: bloque.canon_vigente_centavos,
     estado: bloque.estado,
     montoAprobadoCentavos: bloque.monto_aprobado_centavos,
+    aPagarCentavos: toca,
   });
   return {
-    canon: bloque.canon_vigente_centavos,
+    canon: toca,
     aprobado: bloque.monto_aprobado_centavos,
     saldo,
     reportado: pago.monto_centavos,

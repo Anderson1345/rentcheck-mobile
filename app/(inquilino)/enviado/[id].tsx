@@ -39,7 +39,7 @@ import {
   deLoQueCubre,
   esEfectivo,
   esperaRespuesta,
-  esSaldoAnterior,
+  esDeUnMes,
   textoMedio,
 } from '@/pagos/situacion';
 import { tipografiaV6, type TemaV6 } from '@/tema';
@@ -152,7 +152,7 @@ export default function Enviado() {
   const Quien = nombre ?? 'Tu arrendador';
   const dia = diaDePeriodo(pago.periodo);
   const reportable =
-    !esSaldoAnterior(pago) &&
+    esDeUnMes(pago) &&
     periodosReportables(cuenta.data?.periodos ?? [], contrato.estado).some(
       (p) => diaDePeriodo(p.periodo) === dia,
     );

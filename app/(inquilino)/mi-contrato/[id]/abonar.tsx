@@ -1,7 +1,7 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import type { SaldoAnterior } from '@/api/existente';
 import type { ContratoInquilinoDetalle } from '@/api/inquilino';
 import { type MedioPago, type PagoCreado, reportarPago } from '@/api/pagos';
 import { Aviso } from '@/componentes/Aviso';
@@ -14,6 +14,7 @@ import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { LineaResultado, ResultadoAccion } from '@/componentes/v6/contratos/ResultadoAccion';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
+import { ErrorDeEnvio } from '@/componentes/v6/ErrorDeEnvio';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { Copiable } from '@/componentes/v6/inquilino/Copiable';
@@ -28,20 +29,50 @@ import {
   type Quien,
 } from '@/componentes/v6/pagos/CamposDePago';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
+import { TarjetaLlave } from '@/componentes/v6/TarjetaLlave';
 import { Apoyo, Seccion } from '@/componentes/v6/Textos';
 import { useSaldoAnterior } from '@/consultas/existente';
-import { useDetalleInquilino } from '@/consultas/inquilino';
+import { useDetalleInquilino, useEstadoCuentaInquilino } from '@/consultas/inquilino';
 import { useMisPagos } from '@/consultas/pagos';
 import { useEnvio } from '@/consultas/useEnvio';
+import {
+  type CobroAparte,
+  cobroPedido,
+  cobrosAparte,
+  conceptoDe,
+  esPagoDe,
+} from '@/pagos/aparte';
 import { primerNombre } from '@/pagos/presentacion';
-import { AVISO_REEMPLAZO } from '@/pagos/reglas';
-import { esSaldoAnterior } from '@/pagos/situacion';
+import { AVISO_REEMPLAZO_APARTE } from '@/pagos/reglas';
 import { BorradorIdempotente } from '@/utilidades/borradorIdempotente';
 import type { Comprobante } from '@/utilidades/comprobante';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '@/utilidades/fechas';
 
-const TITULO = 'Abonar al saldo de antes';
+/** Qué se paga y cómo se dice en cada caso. */
+const TEXTOS: Record<
+  CobroAparte['concepto'],
+  { titulo: string; nada: string; aviso: string; volver: string }
+> = {
+  SALDO_ANTERIOR: {
+    titulo: 'Abonar al saldo de antes',
+    nada: 'No falta nada del saldo de antes',
+    aviso: 'recibe el aviso del abono',
+    volver: 'Ver el saldo de antes',
+  },
+  ARREGLO: {
+    titulo: 'Pagar tu parte del arreglo',
+    nada: 'Ese arreglo ya no está por pagar',
+    aviso: 'recibe el aviso de tu pago del arreglo',
+    volver: 'Ver mis pagos',
+  },
+  CUOTA_ACUERDO: {
+    titulo: 'Pagar la cuota',
+    nada: 'Esa cuota ya no está por pagar',
+    aviso: 'recibe el aviso de la cuota',
+    volver: 'Ver mis pagos',
+  },
+};
 
 const MEDIOS: readonly { clave: MedioPago; etiqueta: string }[] = [
   { clave: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
@@ -49,52 +80,118 @@ const MEDIOS: readonly { clave: MedioPago; etiqueta: string }[] = [
   { clave: 'EFECTIVO', etiqueta: 'Efectivo' },
 ];
 
-// Contar un abono al saldo de antes. No es de ningún mes; en efectivo la foto es opcional y falta que quien arrienda
-// diga que lo recibió.
+// Pagar algo que no es de ningún mes: el saldo de antes o, con `?cobroId=` y `?cuotaId=`, la parte de un arreglo y la cuota
+// de un acuerdo. En efectivo la foto es opcional y falta que quien arrienda diga que lo recibió.
 export default function Abonar() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, cobroId, cuotaId } = useLocalSearchParams<{
+    id: string;
+    cobroId?: string;
+    cuotaId?: string;
+  }>();
+  const concepto = cuotaId ? 'CUOTA_ACUERDO' : cobroId ? 'ARREGLO' : 'SALDO_ANTERIOR';
   return (
     <CargaContrato
       id={id}
-      titulo={TITULO}
+      titulo={TEXTOS[concepto].titulo}
       respaldo="/mi-panel"
       usar={useDetalleInquilino}
       noEncontrado={() => <ContratoNoEncontrado />}
     >
-      {(contrato) => <Carga contrato={contrato} />}
+      {(contrato) =>
+        concepto === 'SALDO_ANTERIOR' ? (
+          <DelSaldo contrato={contrato} />
+        ) : (
+          <DeLaCuenta contrato={contrato} concepto={concepto} cobroId={cobroId} cuotaId={cuotaId} />
+        )
+      }
     </CargaContrato>
   );
 }
 
-function Carga({ contrato }: { contrato: ContratoInquilinoDetalle }) {
-  const volver = useVolver('/pagos');
+function DelSaldo({ contrato }: { contrato: ContratoInquilinoDetalle }) {
   const saldo = useSaldoAnterior('inquilino', contrato.contratoId);
+  return (
+    <Carga
+      contrato={contrato}
+      concepto="SALDO_ANTERIOR"
+      que="el saldo de antes"
+      consulta={saldo}
+      cobro={
+        saldo.data === undefined
+          ? undefined
+          : saldo.data.pendiente === 0
+            ? null
+            : {
+                clave: 'SALDO',
+                concepto: 'SALDO_ANTERIOR',
+                nombre: 'Saldo de antes',
+                de: 'del saldo de antes',
+                pendiente: saldo.data.pendiente,
+              }
+      }
+    />
+  );
+}
+
+function DeLaCuenta({
+  contrato,
+  concepto,
+  ...pedido
+}: {
+  contrato: ContratoInquilinoDetalle;
+  concepto: CobroAparte['concepto'];
+  cobroId?: string;
+  cuotaId?: string;
+}) {
+  const cuenta = useEstadoCuentaInquilino(contrato.contratoId);
+  return (
+    <Carga
+      contrato={contrato}
+      concepto={concepto}
+      que="lo que falta por pagar"
+      consulta={cuenta}
+      cobro={cuenta.data ? (cobroPedido(cobrosAparte(cuenta.data), pedido) ?? null) : undefined}
+    />
+  );
+}
+
+function Carga({
+  contrato,
+  concepto,
+  que,
+  consulta,
+  cobro,
+}: {
+  contrato: ContratoInquilinoDetalle;
+  concepto: CobroAparte['concepto'];
+  que: string;
+  consulta: Pick<UseQueryResult, 'isPending' | 'error' | 'refetch'>;
+  /** `undefined`: todavía no se sabe. `null`: ya no falta nada. */
+  cobro: CobroAparte | null | undefined;
+}) {
+  const volver = useVolver('/pagos');
+  const { titulo, nada } = TEXTOS[concepto];
   // Lo que faltaba al abrir: después de enviar, el refresco no cambia el formulario por otra pantalla.
-  const [abierto, setAbierto] = useState<SaldoAnterior | null>(null);
-  if (saldo.data && !abierto) setAbierto(saldo.data);
+  const [abierto, setAbierto] = useState<CobroAparte | null | undefined>(undefined);
+  if (cobro !== undefined && abierto === undefined) setAbierto(cobro);
   if (!abierto) {
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
-        {saldo.isPending ? (
+      <Pantalla cabecera={<CabeceraTitulo titulo={titulo} onVolver={volver} />}>
+        {abierto === null ? (
+          <EstadoVacio dibujo="medalla" titulo={nada} detalle="Mira cómo va tu cuenta en Mis pagos." />
+        ) : consulta.isPending ? (
           <Esqueleto filas={3} />
         ) : (
-          <ErrorConReintento que="el saldo de antes" error={saldo.error} onReintentar={() => void saldo.refetch()} />
+          <ErrorConReintento
+            que={que}
+            error={consulta.error}
+            onReintentar={() => void consulta.refetch()}
+          />
         )}
       </Pantalla>
     );
   }
-  if (abierto.pendiente === 0) {
-    return (
-      <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
-        <EstadoVacio
-          dibujo="medalla"
-          titulo="No falta nada del saldo de antes"
-          detalle="Tu cuenta sigue solo por meses."
-        />
-      </Pantalla>
-    );
-  }
-  return <Campos contrato={contrato} saldo={abierto} onVolver={volver} />;
+  return <Campos contrato={contrato} cobro={abierto} onVolver={volver} />;
 }
 
 interface Errores {
@@ -106,19 +203,20 @@ interface Errores {
 
 function Campos({
   contrato: c,
-  saldo,
+  cobro,
   onVolver,
 }: {
   contrato: ContratoInquilinoDetalle;
-  saldo: SaldoAnterior;
+  cobro: CobroAparte;
   onVolver: () => void;
 }) {
   const router = useRouter();
+  const textos = TEXTOS[cobro.concepto];
   const envio = useEnvio('inquilino');
   const pagos = useMisPagos(c.contratoId);
   const [borrador] = useState(() => new BorradorIdempotente());
   const [hoy] = useState(() => hoyBogota());
-  const [monto, setMonto] = useState<number | null>(saldo.pendiente);
+  const [monto, setMonto] = useState<number | null>(cobro.pendiente);
   const [medio, setMedio] = useState<MedioPago>('TRANSFERENCIA');
   const [cuando, setCuando] = useState<Cuando>('HOY');
   const [otroDia, setOtroDia] = useState(hoy);
@@ -145,21 +243,28 @@ function Campos({
         acciones={
           <>
             <Boton titulo="Volver al inicio" onPress={inicio} />
-            <Boton variante="secundario" titulo="Ver el saldo de antes" onPress={onVolver} />
+            <Boton
+              variante="secundario"
+              titulo={textos.volver}
+              onPress={
+                cobro.concepto === 'SALDO_ANTERIOR' ? onVolver : () => router.dismissTo('/pagos')
+              }
+            />
           </>
         }
       >
         <LineaResultado>
-          {`${arrendador ?? 'Tu arrendador'} recibe el aviso del abono. Cuando lo apruebe, te llega el recibo y baja lo que falta.`}
+          {`${arrendador ?? 'Tu arrendador'} ${textos.aviso}. Cuando lo apruebe, te llega el recibo y baja lo que falta.`}
         </LineaResultado>
       </ResultadoAccion>
     );
   }
 
   const efectivo = medio === 'EFECTIVO';
+  const llave = c.arrendador?.llave_breb ?? null;
   const minimo = c.fecha_inicio.slice(0, 10);
   const fecha = fechaDeCuando(cuando, hoy, otroDia);
-  const porRevisar = pagos.data?.some((p) => esSaldoAnterior(p) && p.estado === 'PENDIENTE');
+  const porRevisar = pagos.data?.some((p) => esPagoDe(cobro, p) && p.estado === 'PENDIENTE');
   const limpiar = (campo: keyof Errores) => {
     setErrores((e) => ({ ...e, [campo]: undefined }));
     envio.setError(null);
@@ -168,7 +273,7 @@ function Campos({
   function enviar() {
     const nuevos: Errores = {};
     if (monto === null || monto < 1) nuevos.monto = 'Escribe cuánto abonaste.';
-    else if (monto > saldo.pendiente) nuevos.monto = 'Es más de lo que falta.';
+    else if (monto > cobro.pendiente) nuevos.monto = 'Es más de lo que falta.';
     if (fecha > hoy || fecha < minimo) {
       nuevos.fecha = `Escoge un día entre el ${formatearFechaLarga(minimo)} y hoy.`;
     }
@@ -178,7 +283,7 @@ function Campos({
     setErrores(nuevos);
     if (monto === null || Object.keys(nuevos).length > 0) return;
     const claveIdempotencia = borrador.claveParaEnvio(
-      [c.contratoId, 'SALDO_ANTERIOR', monto, fecha, medio, recibidoPor],
+      [c.contratoId, cobro.concepto, cobro.cobro_arreglo_id ?? cobro.cuota_id, monto, fecha, medio, recibidoPor],
       foto?.uri,
     );
     void envio.enviar(
@@ -186,6 +291,7 @@ function Campos({
         reportarPago({
           contratoId: c.contratoId,
           periodo: null,
+          aparte: conceptoDe(cobro),
           montoCentavos: monto,
           fechaReportada: fecha,
           comprobante: foto,
@@ -207,14 +313,14 @@ function Campos({
       testID="abonar-saldo"
       cabecera={
         <CabeceraTitulo
-          titulo={TITULO}
-          bajada={`Faltan ${centavosAPesosTexto(saldo.pendiente)}`}
+          titulo={textos.titulo}
+          bajada={`${cobro.concepto === 'SALDO_ANTERIOR' ? '' : `${cobro.nombre}. `}Faltan ${centavosAPesosTexto(cobro.pendiente)}`}
           onVolver={onVolver}
         />
       }
       pie={
         <>
-          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          <ErrorDeEnvio envio={envio} rol="inquilino" contratoId={c.contratoId} />
           <Boton
             testID="enviar-abono"
             titulo={`Enviar a ${nombreOArrendador(arrendador)}`}
@@ -226,7 +332,7 @@ function Campos({
         </>
       }
     >
-      {porRevisar ? <Aviso tono="advertencia" mensaje={AVISO_REEMPLAZO} /> : null}
+      {porRevisar ? <Aviso tono="advertencia" mensaje={AVISO_REEMPLAZO_APARTE} /> : null}
       <Grupo>
         <Seccion>¿Cómo pagaste?</Seccion>
         <BarraOpciones
@@ -242,9 +348,17 @@ function Campos({
           }}
         />
       </Grupo>
-      {!efectivo && c.datos_recaudo ? (
+      {!efectivo && (c.datos_recaudo || llave) ? (
         <Grupo>
           <Seccion>Dónde se paga</Seccion>
+          {llave ? (
+            <TarjetaLlave
+              llave={llave}
+              titular={c.arrendador.nombre}
+              ceja={`A la llave Bre-B de ${nombreOArrendador(arrendador)}`}
+            />
+          ) : null}
+          {c.datos_recaudo ? (
           <Copiable
             testID="datos-recaudo"
             texto={c.datos_recaudo}
@@ -253,6 +367,7 @@ function Campos({
             copiado="Datos copiados"
             error="No pudimos copiar los datos."
           />
+          ) : null}
         </Grupo>
       ) : null}
       <CampoDinero

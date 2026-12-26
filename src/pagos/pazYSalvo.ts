@@ -17,6 +17,8 @@ const CONOCIDOS: Record<MotivoPazYSalvo, true> = {
   DESACUERDO_ABIERTO: true,
   SALDO_ANTERIOR_PENDIENTE: true,
   PARTES_SIN_DAR: true,
+  ACUERDO_VIGENTE: true,
+  OTROS_COBROS_PENDIENTES: true,
 };
 const MOTIVOS: readonly string[] = Object.keys(CONOCIDOS);
 
@@ -63,6 +65,10 @@ export function mensajePazYSalvoNoProcede(detalles: unknown): string {
       return 'Hay un desacuerdo abierto. Primero hay que aclararlo.';
     case 'SALDO_ANTERIOR_PENDIENTE':
       return 'Todavía queda saldo de antes por pagar.';
+    case 'ACUERDO_VIGENTE':
+      return 'Hay un acuerdo de pago vigente. Sale cuando se paguen sus cuotas.';
+    case 'OTROS_COBROS_PENDIENTES':
+      return 'Falta pagar la parte de un arreglo.';
     case 'PARTES_SIN_DAR':
       return 'Falta dar o confirmar la parte de algún recibo.';
     default:
