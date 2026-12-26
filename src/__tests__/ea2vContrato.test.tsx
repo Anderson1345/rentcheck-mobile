@@ -1,8 +1,12 @@
 // EA2-V, el contrato: lo que falló contra el servidor de verdad.
+import { act } from 'react-test-renderer';
+
 import Cambiar from '../../app/(arrendador)/contrato/[id]/cambiar';
 import Contrato from '../../app/(arrendador)/contrato/[id]/index';
 import MiContrato from '../../app/(inquilino)/mi-contrato/[id]/index';
+import Terminacion from '../../app/(arrendador)/contrato/[id]/terminacion';
 import Irme from '../../app/(inquilino)/mi-contrato/[id]/irme';
+import { ErrorApi } from '../api/cliente';
 import { vaHasta } from '../contratos/presentacion';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
@@ -21,9 +25,10 @@ jest.mock(
 jest.mock('../componentes/v6/vibrar', () => ({ vibrarExito: jest.fn(), vibrarAdvertencia: jest.fn() }));
 jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimiento: () => true }));
 
-const { abrir, textos, cerrar } = caminos({
+const { abrir, textos, cerrar, tocar, nodo } = caminos({
   '/contrato/[id]': ['arrendador', Contrato],
   '/contrato/[id]/cambiar': ['arrendador', Cambiar],
+  '/contrato/[id]/terminacion': ['arrendador', Terminacion],
   '/mi-contrato/[id]': ['inquilino', MiContrato],
   '/mi-contrato/[id]/irme': ['inquilino', Irme],
 });
@@ -83,4 +88,33 @@ it('el plazo termina ese día, y no se dice que se renueva solo', async () => {
   const irme = textos(await abrir({ pathname: '/mi-contrato/[id]/irme', params: { id: 'c1' } }));
   expect(irme).toContain('Tu contrato va hasta el 15 de noviembre de 2026');
   expect(irme).not.toContain('se renueva solo');
+});
+
+describe('la solicitud de terminar cambió mientras la miraban', () => {
+  const solicitada = { ...terminacion, estado: 'SOLICITADA' as const, confirmada_por: null, confirmada_en: null, puede_confirmar: true };
+  async function aceptar(despues: object, codigo: string) {
+    let suya: object = solicitada;
+    const ruta = 'GET /contratos/c1';
+    const base = RUTAS_DE_EJEMPLO[ruta] as object;
+    servidor.cuando(ruta, () => ({ ...base, fotos_entrega: [], documentos: [], terminacion_anticipada: suya }));
+    servidor.cuando('POST /contratos/c1/confirmar-terminacion-anticipada', () => {
+      suya = despues;
+      throw new ErrorApi({ status: 409, codigo, mensaje: 'x' });
+    });
+    const raiz = await abrir({ pathname: '/contrato/[id]/terminacion', params: { id: 'c1' } });
+    const casilla = raiz.root.findAll((n) => n.props.testID === 'casilla-entiendo' && (n.props.onPress ?? n.props.onValueChange))[0];
+    await act(async () => (casilla.props.onPress ?? casilla.props.onValueChange)(true));
+    await tocar(raiz, 'boton-decision');
+    return raiz;
+  }
+  it('la retiró: lo dice y no queda nada por aceptar', async () => {
+    const raiz = await aceptar({ ...solicitada, estado: 'NINGUNA', solicitada_por: null, motivo: null, fecha_efectiva: null }, 'TERMINACION_NO_SOLICITADA');
+    expect(textos(raiz)).toContain('retiró la solicitud | El contrato sigue igual');
+    expect(nodo(raiz, 'boton-decision', 'onPress')).toBeUndefined();
+  });
+  it('ya la había aceptado desde otro celular: dice qué día termina', async () => {
+    const raiz = await aceptar(terminacion, 'TERMINACION_YA_CONFIRMADA');
+    expect(textos(raiz)).toContain('Ya estaba aceptada | El contrato termina el 15 de noviembre de 2026');
+    expect(nodo(raiz, 'boton-decision', 'onPress')).toBeUndefined();
+  });
 });

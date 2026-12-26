@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { pudoLlegar } from '@/api/cliente';
+import { esCodigo } from '@/api/errores';
 import { responderArreglo } from '@/api/mantenimiento';
 import { CampoTexto } from '@/componentes/CampoTexto';
 import { SelectorComprobante } from '@/componentes/pagos/SelectorComprobante';
@@ -27,6 +29,7 @@ export default function SigueDanado() {
 function Contar({ id, titulo, otra }: { id: string; titulo: string; otra: string }) {
   const router = useRouter();
   const envio = useEnvio('inquilino');
+  const sinRespuesta = useRef(false);
   const [texto, setTexto] = useState('');
   const [foto, setFoto] = useState<Comprobante | null>(null);
   const [error, setError] = useState<string | undefined>();
@@ -38,6 +41,15 @@ function Contar({ id, titulo, otra }: { id: string; titulo: string; otra: string
     }
     void envio.enviar(() => responderArreglo(id, 'SIGUE_DANADO', texto, foto), {
       alExito: () => router.back(),
+      atender: (falla) => {
+        if (pudoLlegar(falla)) sinRespuesta.current = true;
+        // Ya no está listo porque sí le llegó: la respuesta de antes fue la que se perdió.
+        else if (sinRespuesta.current && esCodigo(falla, 'ARREGLO_NO_RESUELTO')) {
+          router.back();
+          return true;
+        }
+        return false;
+      },
     });
   }
 
