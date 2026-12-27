@@ -7,7 +7,7 @@ import { abrirDesacuerdoPago, anotarPago, anularPago, reportarPago, resolverDesa
 import { MENSAJES_ERROR } from '../../src/api/errores';
 import { archivo, elegir } from '../archivos';
 import { activar, arrendador, clave, enDias, existente, mesHace, type Pareja, pareja } from '../personas';
-import { abrirPago, arreglo, cobroDe, type ConMeses, conTresVencidos, cuentaDe, dejarDeEscribir, ENTIENDO, errorDe, escoger, fallaDe, mientras, MILLON, ver } from './ayudas';
+import { abrirPago, arreglo, cobroDe, type ConMeses, conTresVencidos, dejarDeEscribir, ENTIENDO, errorDe, escoger, fallaDe, mientras, MILLON, ver } from './ayudas';
 
 let p: ConMeses;
 beforeAll(async () => {

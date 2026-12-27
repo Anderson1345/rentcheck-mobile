@@ -26,7 +26,7 @@ import { archivo } from '../archivos';
 import { activar, clave, contrato, enDias, mesHace, pareja, type Pareja, type Persona } from '../personas';
 import { red } from '../red';
 import { saltarADia, volverAlPresente } from '../tiempo';
-import { anotar, anotarTexto, unidadNueva } from './comun';
+import { anotar, unidadNueva } from './comun';
 
 const MILLON = 100_000_000;
 afterAll(volverAlPresente);

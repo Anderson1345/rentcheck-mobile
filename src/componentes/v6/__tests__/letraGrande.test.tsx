@@ -11,6 +11,11 @@ import { Fachada } from '../Escena';
 import { Cuadricula } from '../Listas';
 import { Opciones } from '../Opciones';
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
 const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
 const conLetra = (fontScale: number) => {
   const medidas = { width: 360, height: 740, scale: 3, fontScale };
