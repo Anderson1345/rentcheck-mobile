@@ -88,7 +88,9 @@ it('deja el escenario', async () => {
   });
 });
 afterAll(() => {
+  if (process.env.PETICIONES) require('node:fs').writeFileSync(process.env.PETICIONES, cuantas.map(([r, x]) => `| ${r} | ${x.length}: ${x.join(', ')} |`).join('\n'));
   const muchas = cuantas.filter(([, x]) => x.length > 4);
   process.stdout.write(`${cuantas.length} rutas. Más de cuatro: ${muchas.length}\n${muchas.map(([r, x]) => `${r} ${x.length}: ${x.join(', ')}`).join('\n')}\n`);
 });
-declare const process: { stdout: { write(t: string): void } };
+declare const process: { stdout: { write(t: string): void }; env: Record<string, string | undefined> };
+declare const require: (m: string) => { writeFileSync(r: string, c: string): void };
