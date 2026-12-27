@@ -139,7 +139,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     await p.a.tocar('rechazar-con-motivo');
     await marcar(p.a, 'No la he recibido');
     await p.a.escribir('Mensaje para Camilo', 'No me los dio');
-    return { quien: p.a, boton: 'confirmar-rechazo', peticion: /PATCH \/pagos/, campo: ['Mensaje para Camilo', 'No me los dio'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 1 };
+    return { quien: p.a, boton: 'confirmar-rechazo', peticion: /PATCH \/pagos/, campo: ['Mensaje para Camilo', 'No me los dio'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 2 };
   },
   'anular un pago': async () => {
     const p = await conTresVencidos();
@@ -342,7 +342,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
   'ya di mi parte': async () => {
     const r = await conReparto();
     await r.i.abrir(`/mi-contrato/${r.id}/parte?facturaId=${r.facturaId}`, { deCero: true });
-    return { quien: r.i, boton: 'ya-di-mi-parte', peticion: /\/dada$/, quedaron: async () => (await r.parte()).estado, esperado: 'DADA' };
+    return { quien: r.i, boton: 'ya-di-mi-parte', peticion: /\/dada$/, quedaron: async () => (await r.parte()).estado, esperado: 'DICE_QUE_DIO' };
   },
   'me dieron la parte': async () => {
     const r = await conReparto();

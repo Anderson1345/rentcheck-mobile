@@ -14,6 +14,7 @@ import {
 } from '../../../api/reparto';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useMisPartes, useMisReglas } from '../../../consultas/reparto';
+import { useErrorVigente } from '../../../consultas/envioVigente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { mesYAnio } from '../../../panel/presentacion';
 import {
@@ -210,6 +211,7 @@ function Detalle({
   const { contratoId, otra } = arriendo;
   const router = useRouter();
   const envio = useEnvio('inquilino');
+  const error = useErrorVigente(envio, p.estado);
   const [refrescando, setRefrescando] = useState(false);
   const [medio, setMedio] = useState<MedioPago | null>(null);
   const { factura } = p;
@@ -254,7 +256,7 @@ function Detalle({
       pie={
         !viva ? undefined : (
           <>
-            {envio.error ? <Aviso mensaje={envio.error} /> : null}
+            {error ? <Aviso mensaje={error} /> : null}
             {p.estado === 'POR_DAR' ? (
               <Boton
                 testID="ya-di-mi-parte"

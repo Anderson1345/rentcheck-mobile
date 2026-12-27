@@ -2,7 +2,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { pudoLlegar } from '../../../api/cliente';
 import {
   type FacturaServicio,
   pagarFactura,
@@ -11,6 +10,7 @@ import {
 } from '../../../api/servicios';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useAlDia } from '../../../consultas/servicios';
+import { useErrorVigente } from '../../../consultas/envioVigente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { mesYAnio } from '../../../panel/presentacion';
 import {
@@ -202,6 +202,7 @@ export function Acciones({
   const { rol, contratoId, otra } = arriendo;
   const router = useRouter();
   const envio = useEnvio(rol);
+  const error = useErrorVigente(envio, f.estado);
   const params = { facturaId: f.id, servicio: f.servicio, mes };
   const irAPagar = () => router.push(rutaArriendo(arriendo, 'pago-recibo', params));
   // Quien vive ahí solo anula lo que subió.
@@ -237,10 +238,7 @@ export function Acciones({
           />
         )
       ) : null}
-      {/* Si la respuesta se perdió pero quedó confirmado, ya se ve arriba: no se pide repetir. */}
-      {envio.error && !(pudoLlegar(envio.falla) && f.estado === 'PAGADO') ? (
-        <Aviso mensaje={envio.error} />
-      ) : null}
+      {error ? <Aviso mensaje={error} /> : null}
       {anula ? (
         <Enlace
           alInicio

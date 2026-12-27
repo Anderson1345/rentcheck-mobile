@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { MedioPago } from '../../../api/pagos';
 import { marcarParteNoRecibida, marcarParteRecibida, type Parte } from '../../../api/reparto';
+import { useErrorVigente } from '../../../consultas/envioVigente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { textoMedio } from '../../../pagos/situacion';
 import { mesYAnio } from '../../../panel/presentacion';
@@ -77,6 +78,7 @@ function Detalle({
 }) {
   const router = useRouter();
   const envio = useEnvio('arrendador');
+  const error = useErrorVigente(envio, p.estado);
   const [medio, setMedio] = useState<MedioPago | null>(null);
   const nombre = nombreDeParte(p, contratos);
   const aspecto = aspectoParte(p, 'suyo');
@@ -99,7 +101,7 @@ function Detalle({
       pie={
         !viva ? undefined : (
           <>
-            {envio.error ? <Aviso mensaje={envio.error} /> : null}
+            {error ? <Aviso mensaje={error} /> : null}
             {p.estado === 'EN_RECLAMO' && abierto ? (
               <Boton
                 testID="responder-reclamo"
