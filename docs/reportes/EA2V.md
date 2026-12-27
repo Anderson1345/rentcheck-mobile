@@ -51,7 +51,44 @@ Rama `claude/ea2-verificacion`, desde `claude/ea2-etapa-4`. Servidor: `rentcheck
 De las cuentas vacías con letra 1,6 solo se pasó el control automático de textos cortados. Los botones se tocan en las pruebas, no uno por uno en el navegador.
 
 ## b. Salida de los comandos
-> Corriendo: se completa al terminar.
+Todo el 27/12/2026, sobre el código final (ea846e2; lo que sigue son solo documentos).
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | 0 errores |
+| `npm run lint` | 0 |
+| `npx jest --silent` | 234 suites, 5004 pruebas, en verde (EA2 cerró con 4884) |
+| `npx expo-doctor` | 18 de 20. Las otras dos necesitan internet, y esta máquina no llega a los servidores de Expo |
+| `npx expo export --platform android` | Bien, 7,1 MB |
+| Contra el servidor, primera vuelta | 37 archivos, 488 pruebas, en verde |
+| Contra el servidor, segunda vuelta | 37 archivos, 488 pruebas, en verde |
+
+```
+npx jest --silent
+Test Suites: 234 passed, 234 total
+Tests:       5004 passed, 5004 total
+Time:        120.254 s, estimated 163 s
+
+npx expo-doctor
+Error: getaddrinfo ENOTFOUND exp.host
+18/20 checks passed. 2 checks failed. Possible issues detected:
+✖ Check Expo config (app.json/ app.config.js) schema
+✖ Validate packages against React Native Directory package metadata
+
+npx expo export --platform android --output-dir /tmp/exportado
+_expo/static/js/android/entry-e0c37d590536671f9ee7e4a89d5dd6fc.hbc (7.1MB)
+Exported: /tmp/exportado
+```
+
+Las pruebas contra el servidor se repartieron en tres servidores, cada uno con su base; dentro de cada uno van de a una:
+
+| Servidor | Qué corre | Primera vuelta | Segunda vuelta |
+|---|---|---|---|
+| 3000 | La plata con mala red | 126 de 126, 442 s | 126 de 126, 433 s |
+| 3001 | El resto de la plata; mapa, volumen, contrato, entrega, arreglos y avisos | 119 de 119, 199 s | 119 de 119, 182 s |
+| 3002 | Cuentas, papeles, «Mi arriendo», lugares, códigos y mala red de personas | 243 de 243, 445 s | 243 de 243, 430 s |
+
+En esas vueltas, `levantar.sh` no alcanzó a reiniciar los servidores (le faltaba un programa de esta máquina): las dos corrieron sobre el mismo servidor recién compilado y con el reloj en cero. Se corrigió después, y el humo (7 pruebas) pasó con el servidor reiniciado. El registro de los servidores solo trae los errores que las pruebas provocan.
 
 ## c. Errores de la app corregidos
 Las pruebas están en `src/__tests__/`. Las de `ea2vPlata3` y las de la revisión final se vieron fallar antes del arreglo.
