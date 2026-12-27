@@ -2,6 +2,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { pudoLlegar } from '../../../api/cliente';
 import {
   type FacturaServicio,
   pagarFactura,
@@ -236,7 +237,10 @@ export function Acciones({
           />
         )
       ) : null}
-      {envio.error ? <Aviso mensaje={envio.error} /> : null}
+      {/* Si la respuesta se perdió pero quedó confirmado, ya se ve arriba: no se pide repetir. */}
+      {envio.error && !(pudoLlegar(envio.falla) && f.estado === 'PAGADO') ? (
+        <Aviso mensaje={envio.error} />
+      ) : null}
       {anula ? (
         <Enlace
           alInicio

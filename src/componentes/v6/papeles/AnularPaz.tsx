@@ -80,7 +80,24 @@ export function PedirAnulacion({ arriendo, documentoId }: Props) {
   const volver = useVolver(rutaArriendo(arriendo, 'paz-y-salvo'));
   return (
     <Carga consulta={consulta} documentoId={documentoId} onVolver={volver}>
-      {(documento) => <Pedir arriendo={arriendo} documento={documento} onVolver={volver} />}
+      {(documento) =>
+        // Ya se pidió (desde otro teléfono, o esta vez y se perdió la respuesta): se ve cómo va, no se vuelve a llenar.
+        documento.anulacion?.estado === 'PEDIDA' ? (
+          <Pantalla
+            cabecera={
+              <CabeceraTitulo titulo={TITULO} bajada={cual(documento)} onVolver={volver} />
+            }
+          >
+            <AnulacionDeQuienArrienda
+              contratoId={arriendo.contratoId}
+              otra={arriendo.otra}
+              documento={documento}
+            />
+          </Pantalla>
+        ) : (
+          <Pedir arriendo={arriendo} documento={documento} onVolver={volver} />
+        )
+      }
     </Carga>
   );
 }

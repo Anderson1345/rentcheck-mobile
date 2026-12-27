@@ -307,6 +307,7 @@ function Vigente({
   const loPediYo = pedido !== null && (pedido === 'ARRENDADOR') === (rol === 'arrendador');
   const arrendador = rol === 'arrendador';
   const deUna = arrendador && acuerdo.con_cuota_vencida;
+  const sePuedeTerminar = pedido === null || (loPediYo && deUna);
   const pagar = toca && toca.estado !== 'EN_REVISION' ? toca : null;
   return (
     <Pantalla
@@ -414,7 +415,7 @@ function Vigente({
         onPress={() => router.push(rutaProponerAcuerdo(arriendo, acuerdo.id))}
       />
       {/* Quien arrienda y ya lo pidió no tiene que esperar si después se vence una cuota. */}
-      {pedido === null || (loPediYo && deUna) ? (
+      {sePuedeTerminar ? (
         <Enlace
           testID="terminar-acuerdo"
           titulo="Terminar el acuerdo"
@@ -422,7 +423,7 @@ function Vigente({
         />
       ) : null}
       <HojaInferior
-        visible={terminando}
+        visible={terminando && sePuedeTerminar}
         onCerrar={() => {
           if (!envio.enviando) setTerminando(false);
         }}

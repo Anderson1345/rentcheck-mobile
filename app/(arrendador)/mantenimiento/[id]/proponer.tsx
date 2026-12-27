@@ -10,9 +10,13 @@ import {
   revisarQuienPaga,
   valorDeParte,
 } from '@/componentes/v6/arreglos/CampoQuienPaga';
+import { useVolver } from '@/componentes/navegacion/useVolver';
 import { ConArregloArrendador } from '@/componentes/v6/arreglos/CargaArreglo';
 import { rutaCobroDeArreglo } from '@/componentes/v6/arreglos/QuienPaga';
+import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Formulario } from '@/componentes/v6/Formulario';
+import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useEnvio } from '@/consultas/useEnvio';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 
@@ -20,8 +24,33 @@ import { centavosAPesosTexto } from '@/utilidades/dinero';
 export default function ProponerPagarUnaParte() {
   return (
     <ConArregloArrendador titulo="Proponer quién paga">
-      {({ arreglo, otra }) => <Proponer arreglo={arreglo} otra={otra} />}
+      {({ arreglo, otra }) =>
+        (arreglo.costo_centavos ?? 0) > 0 ? (
+          <Proponer arreglo={arreglo} otra={otra} />
+        ) : (
+          <SinCosto id={arreglo.id} />
+        )
+      }
     </ConArregloArrendador>
+  );
+}
+
+/** Sin saber cuánto costó no hay qué proponer: se dice primero (o lo quitaron mientras se miraba). */
+function SinCosto({ id }: { id: string }) {
+  const router = useRouter();
+  const volver = useVolver('/mantenimiento');
+  return (
+    <Pantalla cabecera={<CabeceraTitulo titulo="¿Quién lo paga?" onVolver={volver} />}>
+      <EstadoVacio
+        dibujo="factura"
+        titulo="Falta decir cuánto costó"
+        detalle="Con el valor ya puedes proponerle una parte."
+        accion={{
+          titulo: 'Decir cuánto costó',
+          onPress: () => router.push({ pathname: '/mantenimiento/[id]/datos', params: { id } }),
+        }}
+      />
+    </Pantalla>
   );
 }
 

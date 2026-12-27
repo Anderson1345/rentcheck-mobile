@@ -1,5 +1,7 @@
 // Todo lo que se envía en la plata con el servidor apagado, cayéndose a mitad y lento (8 s): la app lo dice, no pierde lo
 // escrito, no lo hace dos veces y el botón vuelve a servir. Las piezas del guion son las de personas/red.servidor.tsx.
+import { act } from 'react-test-renderer';
+
 import { listarAcuerdos, previaDeAcuerdo, proponerAcuerdo, aceptarAcuerdo, terminarAcuerdo } from '../../src/api/acuerdos';
 import { obtenerMiSaldoAnterior, obtenerSaldoAnterior } from '../../src/api/existente';
 import { obtenerCierre } from '../../src/api/historia';
@@ -10,7 +12,7 @@ import { emitirPazYSalvo, listarPazYSalvo } from '../../src/api/recibos';
 import { confirmarReparto, crearRegla, listarMisPartes, listarReglas, obtenerReparto, reclamarParte, vistaPreviaReparto } from '../../src/api/reparto';
 import { configurarServicios, listarFacturasDeInmueble, obtenerAlDia, obtenerServicios, pagarFactura, subirFacturaServicio, type DestinoFactura, type TipoServicio } from '../../src/api/servicios';
 import { archivo, elegir } from '../archivos';
-import { anotar, hasta, marcar, tocarYa, vuelveLaSenal } from '../personas/comun';
+import { anotar, contestar, hasta, marcar, preguntas, tocarYa, vuelveLaSenal } from '../personas/comun';
 import { activar, arrendador, clave, contrato, enDias, existente, lugar, mesHace, otraUnidad, type Pareja, type Persona } from '../personas';
 import { red } from '../red';
 import { pasar } from '../telefono';
@@ -20,6 +22,10 @@ declare const process: { env: Record<string, string | undefined> };
 interface Envio {
   quien: Persona;
   boton: string;
+  /** Lo que hay que tocar otra vez para volver a ver el botón o poder usarlo. */
+  antes?: string;
+  /** El botón de la ventana del teléfono con la que se confirma. */
+  pregunta?: string;
   /** Lo que no puede salir dos veces. */
   peticion: RegExp;
   /** Un campo que tiene que seguir escrito. */
@@ -63,6 +69,9 @@ async function conReparto(repartida = true) {
   const c = await contrato(a, { unidad_id: unidad.id });
   await contrato(a, { unidad_id: segunda.id }, 'Julia Mora');
   const i = await activar(c.codigo_acceso!.codigo);
+  for (const u of [unidad, segunda]) {
+    await a.pide(() => configurarServicios(inmueble.id, u.id, [{ servicio: 'AGUA', modo: 'SE_REPARTE' }, { servicio: 'INTERNET', modo: 'SE_REPARTE' }]));
+  }
   await a.pide(() => crearRegla(inmueble.id, { servicio: 'AGUA', metodo: 'PARTES_IGUALES', participantes: [unidad, segunda].map((u) => ({ unidad_id: u.id })) }));
   const f = await subir(a, { rol: 'arrendador', inmuebleId: inmueble.id }, 'AGUA');
   if (repartida) await a.pide(async () => confirmarReparto(f.id, (await vistaPreviaReparto(f.id)).huella));
@@ -112,7 +121,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     const pago = await reportado(p, p.P[0], 'TRANSFERENCIA');
     await abrirPago(p.a, p.id, pago.id, { deCero: true });
     await p.a.tocar('Sí, ya me llegó');
-    return { quien: p.a, boton: 'confirmar-aprobar', peticion: /PATCH \/pagos/, quedaron: () => estados(p), esperado: ['APROBADO'] };
+    return { quien: p.a, antes: 'Sí, ya me llegó', boton: 'confirmar-aprobar', peticion: /PATCH \/pagos/, quedaron: () => estados(p), esperado: ['APROBADO'] };
   },
   'no aprobar': async () => {
     const p = await conTresVencidos();
@@ -128,9 +137,9 @@ const preparar: Record<string, () => Promise<Envio>> = {
     const pago = await reportado(p, p.P[0], 'EFECTIVO');
     await abrirPago(p.a, p.id, pago.id, { deCero: true });
     await p.a.tocar('rechazar-con-motivo');
-    await marcar(p.a, 'No me los dio');
+    await marcar(p.a, 'No la he recibido');
     await p.a.escribir('Mensaje para Camilo', 'No me los dio');
-    return { quien: p.a, boton: 'confirmar-rechazo', peticion: /PATCH \/pagos/, campo: ['Mensaje para Camilo', 'No me los dio'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 2 };
+    return { quien: p.a, boton: 'confirmar-rechazo', peticion: /PATCH \/pagos/, campo: ['Mensaje para Camilo', 'No me los dio'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 1 };
   },
   'anular un pago': async () => {
     const p = await conTresVencidos();
@@ -145,7 +154,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     const p = await conTresVencidos();
     const pago = await anotado(p, { periodo: p.P[0] });
     await abrirPago(p.i, p.id, pago.id, { deCero: true });
-    return { quien: p.i, boton: 'esta-bien', peticion: /\/respuesta$/, quedaron: async () => (await misPagos(p))[0].respuesta_inquilino, esperado: 'CONFIRMADO' };
+    return { quien: p.i, boton: 'esta-bien', peticion: /\/respuesta$/, quedaron: async () => (await misPagos(p))[0].respuesta_inquilino, esperado: 'CONFIRMO' };
   },
   'no fue así': async () => {
     const p = await conTresVencidos();
@@ -153,7 +162,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     await abrirPago(p.i, p.id, pago.id, { deCero: true });
     await p.i.tocar('no-fue-asi');
     await p.i.escribir('Cuenta qué pasó (opcional)', 'Fueron dos millones');
-    return { quien: p.i, boton: 'confirmar-contar', peticion: /\/respuesta$/, campo: ['Cuenta qué pasó (opcional)', 'Fueron dos millones'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 2 };
+    return { quien: p.i, boton: 'confirmar-contar', peticion: /\/respuesta$/, campo: ['Cuenta qué pasó (opcional)', 'Fueron dos millones'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 1 };
   },
   'no estoy de acuerdo con lo anulado': async () => {
     const p = await conTresVencidos();
@@ -162,7 +171,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     await abrirPago(p.i, p.id, pago.id, { deCero: true });
     await p.i.tocar('no-estoy-de-acuerdo');
     await p.i.escribir('Cuenta qué pasó (opcional)', 'No estaba repetido');
-    return { quien: p.i, boton: 'confirmar-contar', peticion: /POST .*desacuerdo/, campo: ['Cuenta qué pasó (opcional)', 'No estaba repetido'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 2 };
+    return { quien: p.i, boton: 'confirmar-contar', peticion: /POST .*desacuerdo/, campo: ['Cuenta qué pasó (opcional)', 'No estaba repetido'], quedaron: async () => (await misPagos(p))[0].desacuerdo?.versiones.length, esperado: 1 };
   },
   'corregir el saldo de antes': async () => {
     const a = await arrendador();
@@ -176,9 +185,9 @@ const preparar: Record<string, () => Promise<Envio>> = {
     const c = await existente(a, { saldo_anterior_centavos: 20_000_000 });
     const i = await activar(c.codigo_acceso!.codigo);
     await i.abrir(`/mi-contrato/${c.id}/saldo`, { deCero: true });
-    await i.tocar('No estoy de acuerdo');
+    await i.tocar('Ese saldo no es así');
     await i.escribir('Cuenta qué pasó (opcional)', 'Eran cien mil');
-    return { quien: i, boton: 'confirmar-contar', peticion: /POST .*desacuerdo/, campo: ['Cuenta qué pasó (opcional)', 'Eran cien mil'], quedaron: async () => (await i.pide(() => obtenerMiSaldoAnterior(c.id))).desacuerdo?.versiones.length, esperado: 2 };
+    return { quien: i, boton: 'confirmar-contar', peticion: /POST .*desacuerdo/, campo: ['Cuenta qué pasó (opcional)', 'Eran cien mil'], quedaron: async () => (await i.pide(() => obtenerMiSaldoAnterior(c.id))).desacuerdo?.versiones.length, esperado: 1 };
   },
   'proponer una parte del arreglo': async () => {
     const p = await conTresVencidos();
@@ -295,20 +304,21 @@ const preparar: Record<string, () => Promise<Envio>> = {
     const p = await conServicios();
     const f = await subir(p.i, { rol: 'inquilino', contratoId: p.id }, 'LUZ');
     await p.i.abrir(`/mi-contrato/${p.id}/pago-recibo?servicio=LUZ&mes=${MES}&facturaId=${f.id}`, { deCero: true });
-    return { quien: p.i, boton: 'guardar-pago-recibo', peticion: /\/pago$/, quedaron: async () => (await p.facturas()).map((x) => x.estado), esperado: ['PAGO_POR_CONFIRMAR'] };
+    return { quien: p.i, boton: 'guardar-pago-recibo', peticion: /\/pago$/, quedaron: async () => (await p.facturas()).map((x) => x.estado), esperado: ['POR_CONFIRMAR'] };
   },
   'confirmar que se pagó un recibo': async () => {
     const p = await conServicios();
     const f = await subir(p.i, { rol: 'inquilino', contratoId: p.id }, 'LUZ');
     await p.i.pide(() => pagarFactura('inquilino', p.id, f.id, enDias(0), null));
     await p.a.abrir(`/contrato/${p.id}/servicio?servicio=LUZ&mes=${MES}`, { deCero: true });
-    return { quien: p.a, boton: `confirmar-${f.id}`, peticion: /\/pago$/, quedaron: async () => (await p.facturas()).map((x) => x.estado), esperado: ['PAGADA'] };
+    return { quien: p.a, boton: `confirmar-${f.id}`, peticion: /\/pago$/, quedaron: async () => (await p.facturas()).map((x) => x.estado), esperado: ['PAGADO'] };
   },
   'anular un recibo': async () => {
     const p = await conServicios();
     const f = await subir(p.i, { rol: 'inquilino', contratoId: p.id }, 'LUZ');
     await p.a.abrir(`/contrato/${p.id}/anular-recibo?servicio=LUZ&mes=${MES}&facturaId=${f.id}`, { deCero: true });
     await marcar(p.a, 'motivo-REPETIDA');
+    await marcar(p.a, 'casilla-entiendo');
     return { quien: p.a, boton: 'Anular el recibo', peticion: /\/anular$/, quedaron: async () => (await p.facturas()).filter((x) => !x.anulada_en).length, esperado: 0 };
   },
   'decir cómo se reparte': async () => {
@@ -370,14 +380,15 @@ const preparar: Record<string, () => Promise<Envio>> = {
   'el paz y salvo': async () => {
     const p = await alDia();
     await p.a.abrir(`/contrato/${p.id}/paz-y-salvo`, { deCero: true });
-    return { quien: p.a, boton: 'Crear paz y salvo', peticion: /POST .*paz-y-salvo$/, quedaron: () => paces(p), esperado: 1 };
+    return { quien: p.a, pregunta: 'Crear', boton: 'Crear paz y salvo', peticion: /POST .*paz-y-salvo$/, quedaron: () => paces(p), esperado: 1 };
   },
   'el paz y salvo completo': async () => {
     const p = await alDia();
     await p.a.abrir(`/contrato/${p.id}/paz-completo`, { deCero: true });
     await marcar(p.a, 'llaves-no');
     await p.a.escribir('¿Cómo recibiste el lugar?', 'Limpio y pintado');
-    return { quien: p.a, boton: 'Crear paz y salvo', peticion: /POST .*paz-y-salvo$/, campo: ['¿Cómo recibiste el lugar?', 'Limpio y pintado'], quedaron: () => paces(p), esperado: 1 };
+    await marcar(p.a, 'casilla-entiendo');
+    return { quien: p.a, antes: 'casilla-entiendo', boton: 'Crear paz y salvo', peticion: /POST .*paz-y-salvo$/, campo: ['¿Cómo recibiste el lugar?', 'Limpio y pintado'], quedaron: () => paces(p), esperado: 1 };
   },
   'pedir anular el paz y salvo': async () => {
     const p = await alDia();
@@ -401,22 +412,39 @@ const boton = (e: Envio) => {
   const nodo = e.quien.raiz!.root.findAll((n) => (n.props.testID === e.boton || n.props.titulo === e.boton) && typeof n.props.onPress === 'function')[0];
   return nodo ? { ocupado: Boolean(nodo.props.cargando ?? nodo.props.enviando), apagado: Boolean(nodo.props.deshabilitado) } : null;
 };
-const DE_CONEXION = /No hay conexión|No pudimos conectar|No sabemos si|No alcanzó|No se aplicó|No se creó|Revisa tu conexión|no se repite|no se duplicará/;
+/** Lo toca, y confirma en la ventana del teléfono si pregunta; sin esperar la respuesta. */
+async function enviarYa(e: Envio, veces = 1) {
+  await tocarYa(e.quien, e.boton, veces);
+  if (!e.pregunta) return;
+  const confirmar = preguntas.at(-1)?.botones.find((b) => b.text === e.pregunta)?.onPress;
+  await act(async () => {
+    for (let v = 0; v < veces; v += 1) confirmar?.();
+  });
+}
+async function enviar(e: Envio) {
+  await e.quien.tocar(e.boton);
+  if (e.pregunta) await contestar(e.quien, e.pregunta);
+}
+const otraVez = async (e: Envio) => {
+  if (e.antes) await marcar(e.quien, e.antes);
+  await enviar(e);
+};
+const DE_CONEXION = /No hay conexión|No pudimos conectar|No sabemos si|No alcanzó|No se aplicó|No se creó|No pudimos confirmar|Revisa tu conexión|no se repite|no se duplicará/;
 const cuales = Object.keys(preparar).filter((c) => c.includes(process.env.SOLO ?? ''));
 describe.each(cuales)('%s', (cual) => {
   it('apagado: lo dice, conserva lo escrito y cuando vuelve queda una sola vez', async () => {
     const e = await preparar[cual]();
     red.apagar();
-    await tocarYa(e.quien, e.boton);
+    await enviarYa(e);
     await pasar(300);
     if (e.campo && e.quien.hayCampo(e.campo[0])) expect(e.quien.valorDe(e.campo[0])).toBe(e.campo[1]);
     await vuelveLaSenal(e.quien);
     anotar(e.quien, `${cual}, vuelve`);
     expect(e.quien.dice()).toMatch(DE_CONEXION);
     if (e.campo) expect(e.quien.valorDe(e.campo[0])).toBe(e.campo[1]);
-    if (boton(e)) expect(boton(e)).toEqual({ ocupado: false, apagado: false });
-    else await e.quien.tocar('Verificar');
-    await e.quien.tocar(e.boton);
+    if (e.quien.hayBoton('Verificar')) await e.quien.tocar('Verificar');
+    if (!e.antes) expect(boton(e)).toEqual({ ocupado: false, apagado: false });
+    await otraVez(e);
     anotar(e.quien, `${cual}, hecho`);
     expect(e.quien.dice()).not.toMatch(DE_CONEXION);
     expect(await e.quedaron()).toEqual(e.esperado);
@@ -424,12 +452,12 @@ describe.each(cuales)('%s', (cual) => {
   it('se cae después de guardarlo: queda una sola vez', async () => {
     const e = await preparar[cual]();
     red.cortarDespues(e.peticion);
-    await e.quien.tocar(e.boton);
+    await enviar(e);
     await vuelveLaSenal(e.quien);
     anotar(e.quien, `${cual}, cortado`);
     if (e.campo && e.quien.hayCampo(e.campo[0])) expect(e.quien.valorDe(e.campo[0])).toBe(e.campo[1]);
     // Si la app no lo resolvió sola, la persona hace lo que le dicen: verificar o tocar otra vez.
-    if (!e.quien.salto && DE_CONEXION.test(e.quien.dice())) await e.quien.tocar(boton(e) ? e.boton : 'Verificar');
+    if (!e.quien.salto && DE_CONEXION.test(e.quien.dice())) await (e.quien.hayBoton('Verificar') ? e.quien.tocar('Verificar') : otraVez(e));
     anotar(e.quien, `${cual}, cortado y otra vez`);
     if (!e.quien.salto) expect(e.quien.dice()).not.toMatch(DE_CONEXION);
     expect(await e.quedaron()).toEqual(e.esperado);
@@ -438,7 +466,7 @@ describe.each(cuales)('%s', (cual) => {
     const e = await preparar[cual]();
     red.olvidar();
     red.lenta(8000);
-    await tocarYa(e.quien, e.boton, 2);
+    await enviarYa(e, 2);
     await pasar(1000);
     anotar(e.quien, `${cual}, lento`);
     expect(boton(e)?.ocupado).toBe(true);

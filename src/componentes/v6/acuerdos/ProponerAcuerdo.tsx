@@ -10,6 +10,7 @@ import {
   proponerAcuerdo,
   type PropuestaDeAcuerdo,
 } from '../../../api/acuerdos';
+import { pudoLlegar } from '../../../api/cliente';
 import { esCodigo, mensajeDeErrorEnvio } from '../../../api/errores';
 import {
   aCubre,
@@ -153,7 +154,19 @@ function Armar({
   );
   const [error, setError] = useState<string | null>(null);
   const [cambio, setCambio] = useState(false);
-  const [propuesto, setPropuesto] = useState<Acuerdo | null>(null);
+  const [enviado, setEnviado] = useState<Acuerdo | null>(null);
+  const [habia] = useState(() => new Set(datos.acuerdos.map((a) => a.id)));
+  // Se perdió la respuesta pero sí llegó: la propuesta nueva ya está en la lista. Otra le llegaría repetida.
+  const propuesto =
+    enviado ??
+    (pudoLlegar(envio.falla)
+      ? (datos.acuerdos.find(
+          (a) =>
+            a.estado === 'PROPUESTO' &&
+            !habia.has(a.id) &&
+            (a.propuesto_por === 'ARRENDADOR') === (rol === 'arrendador'),
+        ) ?? null)
+      : null);
 
   const cubre = datos.se_puede_cubrir.filter((d) => d.en_acuerdo || !fuera.has(claveDeDeuda(d)));
   const cantidadQuieta = useQuieto(cantidad);
@@ -250,7 +263,7 @@ function Armar({
     void envio.enviar(
       () => proponerAcuerdo(rol, contratoId, { ...propuesta, huella: previa.huella }),
       {
-        alExito: setPropuesto,
+        alExito: setEnviado,
         atender: (falla) => {
           if (!esCodigo(falla, 'DEUDA_CAMBIO', 'NO_SE_DEBE')) return false;
           // La cuenta y la vista previa nuevas (las pide `useEnvio`) reemplazan a las que se veían; lo escogido sigue.
