@@ -124,7 +124,7 @@ export const MENSAJES_ERROR: Record<string, string> = {
     'La fecha del pago no puede ser anterior al inicio del contrato.',
   PAGO_YA_PROCESADO: 'Este pago ya fue procesado.',
   MOTIVO_REQUERIDO: 'Elige el motivo del rechazo.',
-  MENSAJE_REQUERIDO: 'Escribe un mensaje que explique el rechazo.',
+  MENSAJE_REQUERIDO: 'Escribe un mensaje que explique por qué.',
 
   // Recibos y paz y salvo (N1-A). El detalle por motivo del segundo vive en pagos/pazYSalvo.ts.
   PAGO_NO_APROBADO: 'Solo los pagos aprobados tienen recibo.',

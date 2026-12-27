@@ -1,5 +1,5 @@
 // Las fotos con mala red: sin señal se dice y se puede reintentar sin escogerla otra vez; si se perdió la respuesta, no queda
-// dos veces. Y la invitación, cuya dirección se ve una sola vez.
+// dos veces; y con el servidor lento se dice que va y sube una. Y la invitación, cuya dirección se ve una sola vez.
 import { enviarActa, listarActas, obtenerActa } from '../../src/api/entrega';
 import { obtenerFicha } from '../../src/api/ficha';
 import { obtenerInmueble } from '../../src/api/inmuebles';
@@ -8,12 +8,13 @@ import { anotarDano, crearMiArriendo, listarDanos, listarFotosPropias, obtenerMi
 import { archivo, elegir } from '../archivos';
 import { arrendador, clave, inquilino, lugar, mesHace, pareja, type Persona } from '../personas';
 import { red } from '../red';
-import { anotar, marcar, mensajes, vuelveLaSenal } from './comun';
+import { pasar } from '../telefono';
+import { anotar, hasta, marcar, mensajes, tocarYa, vuelveLaSenal } from './comun';
 
 interface Foto {
   quien: Persona;
-  /** Escoge la foto y toca lo que la manda. */
-  mandar: () => Promise<void>;
+  /** Escoge la foto y toca lo que la manda. `toque` es cómo se toca: por defecto, y se espera a que termine. */
+  mandar: (toque?: (boton: string) => Promise<unknown>) => Promise<void>;
   peticion: RegExp;
   cuantas: () => Promise<number>;
 }
@@ -32,9 +33,9 @@ const preparar: Record<string, () => Promise<Foto>> = {
     await marcar(a, 'Sala');
     return {
       quien: a,
-      mandar: async () => {
+      mandar: async (toque = (b) => a.tocar(b)) => {
         elegir('sala.jpg');
-        await a.tocar('Tomar foto');
+        await toque('Tomar foto');
       },
       peticion: /POST .*fotos-inventario/,
       cuantas: async () => (await a.pide(() => listarFotosInventario(id, 'ENTREGA'))).length,
@@ -47,9 +48,9 @@ const preparar: Record<string, () => Promise<Foto>> = {
     await marcar(a, 'Sala');
     return {
       quien: a,
-      mandar: async () => {
+      mandar: async (toque = (b) => a.tocar(b)) => {
         elegir('sala.jpg');
-        await a.tocar('Tomar foto');
+        await toque('Tomar foto');
       },
       peticion: /POST .*\/fotos$/,
       cuantas: async () => (await a.pide(() => obtenerFicha(inmueble.id, unidad.id))).fotos.length,
@@ -61,10 +62,10 @@ const preparar: Record<string, () => Promise<Foto>> = {
     await a.abrir(`/inmueble/${inmueble.id}/editar`, { deCero: true });
     return {
       quien: a,
-      mandar: async () => {
+      mandar: async (toque = (b) => a.tocar(b)) => {
         elegir('sala.jpg');
-        await a.tocar('Poner foto');
-        if (a.hayBoton('Tomar foto')) await a.tocar('Tomar foto');
+        await toque('Poner foto');
+        if (a.hayBoton('Tomar foto')) await toque('Tomar foto');
       },
       peticion: /POST .*(portada|foto)/,
       cuantas: async () => ((await a.pide(() => obtenerInmueble(inmueble.id))).foto_portada_url ? 1 : 0),
@@ -76,9 +77,9 @@ const preparar: Record<string, () => Promise<Foto>> = {
     await marcar(quien, 'Cocina');
     return {
       quien,
-      mandar: async () => {
+      mandar: async (toque = (b) => quien.tocar(b)) => {
         elegir('cocina.jpg');
-        await quien.tocar('Tomar foto');
+        await toque('Tomar foto');
       },
       peticion: /POST .*\/fotos$/,
       cuantas: async () => (await quien.pide(() => listarFotosPropias(id))).length,
@@ -90,9 +91,9 @@ const preparar: Record<string, () => Promise<Foto>> = {
     await quien.abrir(`/mi-arriendo/${id}/dano?danoId=${dano.id}`, { deCero: true });
     return {
       quien,
-      mandar: async () => {
+      mandar: async (toque = (b) => quien.tocar(b)) => {
         elegir('cocina.jpg');
-        await quien.tocar('Tomar foto');
+        await toque('Tomar foto');
       },
       peticion: /POST .*\/fotos$/,
       cuantas: async () => (await quien.pide(() => listarDanos(id)))[0].fotos.length,
@@ -110,9 +111,9 @@ const preparar: Record<string, () => Promise<Foto>> = {
     await i.tocar(`anotar-${fotos[0].id}`);
     return {
       quien: i,
-      mandar: async () => {
+      mandar: async (toque = (b) => i.tocar(b)) => {
         elegir('bano.jpg');
-        await i.tocar('Tomar foto');
+        await toque('Tomar foto');
       },
       peticion: /POST .*\/fotos$/,
       cuantas: async () => (await i.pide(() => obtenerActa('inquilino', id, acta.id))).fotos_del_inquilino.length,
@@ -127,6 +128,7 @@ async function otraVez(f: Foto) {
   if (boton) await f.quien.tocar(boton);
   else await f.mandar();
 }
+const [primera] = Object.keys(preparar);
 describe.each(Object.keys(preparar))('%s', (cual) => {
   it('sin señal lo dice, y después sube una', async () => {
     const f = await preparar[cual]();
@@ -155,6 +157,28 @@ describe.each(Object.keys(preparar))('%s', (cual) => {
     expect(f.quien.dice()).not.toMatch(LO_DICE);
     expect(await f.cuantas()).toBe(1);
   }, 60_000);
+  it('lento: dice que va, un toque de más no la repite y queda una', async () => {
+    const f = await preparar[cual]();
+    const { quien } = f;
+    red.olvidar();
+    red.lenta(cual === primera ? 8000 : 1500);
+    await f.mandar((b) => tocarYa(quien, b));
+    await pasar(300);
+    if (quien.hayBoton('Subir fotos')) await tocarYa(quien, 'Subir fotos', 2);
+    await pasar(1000);
+    anotar(quien, `${cual}, lento`);
+    expect(quien.dice()).toMatch(/Subiendo|Guardando/);
+    // Tocar otra vez mientras va, sin escoger otra: no manda nada.
+    if (quien.hayBoton('Tomar foto')) await tocarYa(quien, 'Tomar foto');
+    await hasta(quien, () => red.peticiones.some((x) => f.peticion.test(`${x.metodo} ${x.ruta}`) && x.estado !== null), 40_000);
+    red.normal();
+    await quien.calma();
+    anotar(quien, `${cual}, lento y llegó`);
+    expect(red.lineas().filter((l) => f.peticion.test(l))).toHaveLength(1);
+    expect(quien.dice()).not.toMatch(LO_DICE);
+    expect(quien.dice()).not.toMatch(/Subiendo|Guardando/);
+    expect(await f.cuantas()).toBe(1);
+  }, 90_000);
 });
 
 it('la invitación creada con la respuesta perdida: dice que ya hay una y cómo hacer otra', async () => {

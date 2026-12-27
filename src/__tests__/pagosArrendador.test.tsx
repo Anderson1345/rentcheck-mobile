@@ -1117,7 +1117,7 @@ describe('contestar que no llegó (siempre con motivo)', () => {
 
   it.each([
     ['MOTIVO_REQUERIDO', 'Elige el motivo del rechazo.'],
-    ['MENSAJE_REQUERIDO', 'Escribe un mensaje que explique el rechazo.'],
+    ['MENSAJE_REQUERIDO', 'Escribe un mensaje que explique por qué.'],
   ])('400 %s del servidor: mensaje en español', async (codigo, texto) => {
     mockPatch.mockRejectedValueOnce(new ErrorApi({ status: 400, codigo, mensaje: 'técnico' }));
     const { raiz } = await montar(<DetallePago />);

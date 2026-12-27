@@ -47,13 +47,13 @@ it('quien arrienda', async () => {
   for (const r of rutas) await medir(v.a, r);
   guardarEscenario('volumen', {
     arrendador: { de: v.a, rutas },
-    inquilino: { de: v.i, rutas: ['/mi-panel', '/alertas', `/mi-contrato/${c}/historia`, '/solicitudes'] },
+    inquilino: { de: v.i, rutas: ['/mi-panel', '/alertas', `/mi-contrato/${c}/historia`, `/mi-contrato/${c}/pagos-anotados`, '/solicitudes'] },
     solo: { de: solo, rutas: ['/mi-panel', `/mi-arriendo/${propio}/pagos`, `/mi-arriendo/${propio}/pago`, `/mi-arriendo/${propio}/invitar`] },
   });
 }, 300_000);
 it('quien vive ahí', async () => {
   const [c] = v.contratos;
-  for (const r of ['/mi-panel', '/alertas', `/mi-contrato/${c}/historia`, '/solicitudes']) await medir(v.i, r);
+  for (const r of ['/mi-panel', '/alertas', `/mi-contrato/${c}/historia`, `/mi-contrato/${c}/pagos-anotados`, '/solicitudes']) await medir(v.i, r);
   for (const r of ['/mi-panel', `/mi-arriendo/${propio}/pagos`, `/mi-arriendo/${propio}/pago`, `/mi-arriendo/${propio}/invitar`]) await medir(solo, r);
 }, 300_000);
 afterAll(() => void process.stdout.write(`${medidas.join('\n')}\n`));
