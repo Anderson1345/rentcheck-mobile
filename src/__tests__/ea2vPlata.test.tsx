@@ -302,6 +302,10 @@ describe('acuerdos', () => {
     });
     expect(textos(await abrir('/pagos'))).toContain('Falta algo que el acuerdo no cubre | agosto | Falta una parte');
     expect(textos(await abrir('/mi-panel'))).toContain('Falta algo que el acuerdo no cubre');
+    // Se le habla a quien vive ahí: no dice «Debe».
+    expect(textos(await abrir({ pathname: '/mi-contrato/[id]/mes/[periodo]', params: { id: 'c1', periodo: '2026-08' } }))).toContain(
+      'Falta una parte que el acuerdo no cubre',
+    );
     servidor.cuando('GET /contratos/c1/acuerdos', {
       se_puede_cubrir: [deudaEa2('2026-08', { en_acuerdo: true })],
       acuerdos: [acuerdoEa2({ estado: 'VIGENTE', aceptado_en: '2026-10-01T16:00:00.000Z', cuota_que_toca: 'q1' })],

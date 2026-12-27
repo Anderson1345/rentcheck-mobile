@@ -67,7 +67,7 @@ describe('un inmueble nuevo', () => {
     servidor.cuando('GET /inmuebles', () => lista);
     servidor.cuando(
       'POST /inmuebles',
-      sePierde(() => lista.push({ ...base, id: 'nuevo', direccion: 'Calle 100 # 7-21', matricula_inmobiliaria: '50C-777', ciudad: 'Bogotá' })),
+      sePierde(() => lista.push({ ...base, id: 'nuevo', direccion: 'Calle 100 # 7-21', matricula_inmobiliaria: '50C-777', ciudad: 'Bogotá', creado_en: new Date().toISOString() })),
     );
     const raiz = await abrir('/inmueble/nuevo');
     await llenar(raiz);
@@ -85,6 +85,17 @@ describe('un inmueble nuevo', () => {
     servidor.cuando('POST /inmuebles', { ...base, id: 'nuevo' });
     await tocar(raiz, 'Guardar');
     expect(navegacion.replace).toHaveBeenCalled();
+  });
+  it('sin saber cuáles tenía, uno viejo con la misma dirección no pasa por el nuevo', async () => {
+    const viejo: Inmueble = { ...base, id: 'viejo', direccion: 'Calle 100 # 7-21', matricula_inmobiliaria: '50C-777', ciudad: 'Bogotá' };
+    servidor.cuando('GET /inmuebles', new ErrorSinConexion());
+    servidor.cuando('POST /inmuebles', new ErrorSinConexion());
+    const raiz = await abrir('/inmueble/nuevo');
+    await llenar(raiz);
+    servidor.cuando('GET /inmuebles', [viejo]);
+    await tocar(raiz, 'Guardar');
+    expect(navegacion.replace).not.toHaveBeenCalled();
+    expect(servidor.hechas(`PATCH /inmuebles/viejo/unidades/${base.unidades[0].id}`)).toHaveLength(0);
   });
   it('un avalúo de más de $21 millones no sale como error', async () => {
     const raiz = await abrir('/inmueble/nuevo');

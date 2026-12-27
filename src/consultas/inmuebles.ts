@@ -74,11 +74,21 @@ function useInvalidarInmuebles() {
 const igual = (a: string | null | undefined, b: string | null | undefined) =>
   (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
 
+const RECIEN_MS = 10 * 60_000;
+/**
+ * ¿Es el que se acaba de mandar? No es de los que ya tenía; sin saber cuáles tenía, se acaba de crear. Uno viejo con la misma
+ * dirección o el mismo nombre nunca pasa por el nuevo.
+ */
+const esElNuevo = <T extends { id: string; creado_en: string }>(uno: T, deAntes: readonly T[] | undefined) =>
+  deAntes
+    ? !deAntes.some((a) => a.id === uno.id)
+    : Math.abs(Date.now() - Date.parse(uno.creado_en)) < RECIEN_MS;
+
 /**
  * Crea el inmueble y, si hay foto, la sube después. Si la foto falla el inmueble queda creado
  * (resultado con fotoSubida en false) y la lista se actualiza igual. `deAntes`: los que ya tenía.
  */
-export function useCrearInmueble(deAntes: readonly Inmueble[] = []) {
+export function useCrearInmueble(deAntes?: readonly Inmueble[]) {
   const invalidar = useInvalidarInmuebles();
   const unaVez = useSinRepetir<ResultadoCrearConFoto>();
   return useMutation({
@@ -88,7 +98,7 @@ export function useCrearInmueble(deAntes: readonly Inmueble[] = []) {
         async () => {
           const ya = (await listarInmuebles())?.find(
             (i) =>
-              !deAntes.some((a) => a.id === i.id) &&
+              esElNuevo(i, deAntes) &&
               igual(i.direccion, datos.direccion) &&
               igual(i.ciudad, datos.ciudad) &&
               igual(i.matricula_inmobiliaria, datos.matricula_inmobiliaria),
@@ -147,16 +157,16 @@ export function useCrearUnidad(inmuebleId: string) {
   const invalidar = useInvalidarInmuebles();
   const unaVez = useSinRepetir<UnidadInmueble>();
   // Las que tenía al guardar por primera vez: si se vuelve a pedir el inmueble, la que se perdió ya no es «de antes».
-  const primeras = useRef<readonly UnidadInmueble[] | null>(null);
+  const primeras = useRef<readonly UnidadInmueble[] | undefined>(undefined);
   return useMutation({
     mutationFn: (datos: DatosCrearUnidad) => {
       const antes = (primeras.current ??=
-        cliente.getQueryData<Inmueble>(clavesInmuebles.detalle(inmuebleId))?.unidades ?? []);
+        cliente.getQueryData<Inmueble>(clavesInmuebles.detalle(inmuebleId))?.unidades);
       return unaVez(
         () => crearUnidad(inmuebleId, datos),
         async () =>
           (await obtenerInmueble(inmuebleId)).unidades.find(
-            (u) => !antes.some((a) => a.id === u.id) && igual(u.nombre, datos.nombre),
+            (u) => esElNuevo(u, antes) && igual(u.nombre, datos.nombre),
           ),
       );
     },

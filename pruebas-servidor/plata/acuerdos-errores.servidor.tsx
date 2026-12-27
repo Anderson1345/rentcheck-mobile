@@ -232,7 +232,7 @@ it('un mes que debe algo por fuera del acuerdo', async () => {
   expect(i.dice()).toContain('Falta algo que el acuerdo no cubre | septiembre | Falta una parte');
   expect(i.dice()).not.toContain('Cuota vencida');
   await i.abrir(ruta(p, i, `mes/${mes.slice(0, 7)}`));
-  expect(i.dice()).toContain('Debe una parte que el acuerdo no cubre');
+  expect(i.dice()).toContain('Falta una parte que el acuerdo no cubre');
   for (const quien of [i, a]) {
     await quien.abrir(ruta(p, quien, 'acuerdo'), { deCero: true });
     expect(quien.dice()).toContain('Septiembre: faltan $400.000 que el acuerdo no cubre');

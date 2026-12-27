@@ -325,7 +325,7 @@ export function comoVaElArriendo(
         return tarde
           ? {
               dato: porFuera
-                ? 'Debe una parte que el acuerdo no cubre'
+                ? 'Falta una parte que el acuerdo no cubre'
                 : 'En un acuerdo, con una cuota vencida',
               tono: 'rojo',
             }
