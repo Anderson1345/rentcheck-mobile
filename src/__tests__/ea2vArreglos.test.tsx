@@ -1,8 +1,10 @@
 // EA2-V, arreglos: decir que sigue dañado con mala señal.
+import Detalle from '../../app/(arrendador)/mantenimiento/[id]';
 import Sigue from '../../app/(inquilino)/solicitud/[id]/sigue';
 import { ErrorApi, ErrorSinConexion } from '../api/cliente';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
+import { arregloEa2 } from '../pruebas/datosEa2';
 import { navegacion } from '../pruebas/navegacion';
 import { escribirEn, pulsar } from '../pruebas/pantallas';
 import { fijarReloj, restaurarReloj } from '../pruebas/reloj';
@@ -18,7 +20,10 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-const { abrir, textos, cerrar, espera } = caminos({ '/solicitud/[id]/sigue': ['inquilino', Sigue] });
+const { abrir, textos, cerrar, espera } = caminos({
+  '/solicitud/[id]/sigue': ['inquilino', Sigue],
+  '/mantenimiento/[id]': ['arrendador', Detalle],
+});
 const RESPONDER = 'POST /inquilino/solicitudes/s1/respuesta';
 const falta = new ErrorApi({ status: 409, codigo: 'ARREGLO_NO_RESUELTO', mensaje: 'x' });
 
@@ -67,4 +72,20 @@ it('si de verdad no está listo, lo dice', async () => {
   await tocar();
   expect(textos(raiz)).toContain('Todavía no han dicho que el arreglo quedó listo.');
   expect(navegacion.back).not.toHaveBeenCalled();
+});
+
+describe('el arreglo de quien arrienda dice desde cuándo', () => {
+  const ver = async (cambios: object) => {
+    const base = { creado_en: new Date().toISOString(), estado: 'PENDIENTE' as const };
+    servidor.cuando('GET /solicitudes-mantenimiento/s1', arregloEa2({ ...base, ...cambios }));
+    return textos(await abrir({ pathname: '/mantenimiento/[id]', params: { id: 's1' } }));
+  };
+  it('empieza con mayúscula', async () => {
+    expect(await ver({ urgencia: 'MEDIO' })).toMatch(/(^|[^,] )Hoy( |$)/);
+  });
+  it('después de «Urgente» sigue en minúscula', async () => {
+    const dice = await ver({ urgencia: 'ALTO' });
+    expect(dice).toContain('Urgente');
+    expect(dice).toContain(', hoy');
+  });
 });

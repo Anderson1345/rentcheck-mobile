@@ -6,7 +6,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { pudoLlegar } from '@/api/cliente';
 import { detalleTecnico, mensajeDeErrorFoto } from '@/api/errores';
 import type { ArchivoFoto } from '@/api/inmuebles';
-import { type Momento, subirFotoInventario } from '@/api/inventario';
+import { type FotoInventario, type Momento, subirFotoInventario } from '@/api/inventario';
 import { Aviso } from '@/componentes/Aviso';
 import { DetalleTecnico } from '@/componentes/DetalleTecnico';
 import { OpcionesFoto } from '@/componentes/inmuebles/OpcionesFoto';
@@ -45,6 +45,8 @@ interface FotoLocal {
   /** El momento que estaba elegido al agregarla: así se sube, aunque luego se mire el otro. */
   momento: Momento;
   estado: EstadoFoto;
+  /** Las que ya estaban guardadas al subirla por primera vez: si la respuesta se pierde, una nueva es esta. */
+  habia?: ReadonlySet<string>;
   error?: { mensaje: string; detalle: string | null };
 }
 
@@ -96,6 +98,8 @@ export default function InventarioContrato() {
   // Una foto en vuelo no se vuelve a enviar (no hay Idempotency-Key en el servidor).
   const enVuelo = useRef(new Set<number>());
   const procesandoCola = useRef(false);
+  /** Las guardadas que ya se sabe de cuál de la cola son. */
+  const reconocidas = useRef(new Set<string>());
 
   /** Las fotos por subir del momento que se está mirando. */
   const enCola = fotos.filter((f) => f.momento === momento);
@@ -122,24 +126,47 @@ export default function InventarioContrato() {
     ]);
   }
 
-  /** Sube UNA foto. Timeout o sin respuesta = "incierta": se recarga la lista y no se reintenta sola. */
+  const guardadas = (cual: Momento) =>
+    cliente.getQueryData<FotoInventario[]>(['inventario', id, cual]);
+
+  /** ¿Quedó, aunque la respuesta se perdió? Vuelve a pedir la lista; null si no contestó. */
+  async function quedo({ zona, momento: cual }: FotoLocal, habia: ReadonlySet<string> | undefined) {
+    await recargar(cual);
+    if (cliente.getQueryState(['inventario', id, cual])?.status !== 'success') return null;
+    const suya = habia && guardadas(cual)?.find((f) => f.zona === zona && !habia.has(f.id) && !reconocidas.current.has(f.id));
+    if (suya) reconocidas.current.add(suya.id);
+    return suya !== undefined;
+  }
+
+  /** Sube UNA foto. Timeout o sin respuesta: se mira en la lista si quedó; si no se sabe, "incierta" y no se reintenta sola. */
   async function subirUna(item: FotoLocal) {
     if (enVuelo.current.has(item.clave)) return;
     enVuelo.current.add(item.clave);
-    actualizar(item.clave, { estado: 'subiendo', error: undefined });
+    const yaMandada = item.estado === 'incierta';
+    const antes = guardadas(item.momento);
+    const habia = item.habia ?? (antes && new Set(antes.map((f) => f.id)));
+    actualizar(item.clave, { estado: 'subiendo', error: undefined, habia });
     try {
+      if (yaMandada) {
+        const llego = await quedo(item, habia);
+        if (llego !== false) {
+          actualizar(item.clave, { estado: llego ? 'subida' : 'incierta' });
+          return;
+        }
+      }
       const lista: ArchivoFoto = item.lista ?? {
         ...item.foto,
         uri: (await prepararFoto(item.foto)).uri,
         type: 'image/jpeg',
       };
       actualizar(item.clave, { lista });
-      await subirFotoInventario(id, lista, item.momento, item.zona);
+      const { id: nueva } = await subirFotoInventario(id, lista, item.momento, item.zona);
+      reconocidas.current.add(nueva);
       actualizar(item.clave, { estado: 'subida' });
     } catch (falla) {
       if (pudoLlegar(falla)) {
         actualizar(item.clave, { estado: 'incierta' });
-        await recargar(item.momento);
+        if (await quedo(item, habia)) actualizar(item.clave, { estado: 'subida' });
       } else {
         actualizar(item.clave, {
           estado: 'error',

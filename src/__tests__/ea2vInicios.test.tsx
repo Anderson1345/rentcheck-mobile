@@ -119,6 +119,20 @@ describe('varios pagos anotados', () => {
     expect(textos(raiz)).not.toContain('esos 0');
   });
 
+  it('van del mes más viejo al más nuevo, y con el año si no es de este', async () => {
+    servidor.cuando('GET /pagos/mios?contratoId=c1', [
+      anotado('x3'),
+      anotado('x1', { periodo: '2024-08-01T00:00:00.000Z' }),
+      anotado('x2', { periodo: '2026-01-01T00:00:00.000Z' }),
+    ]);
+    const raiz = await abrir({ pathname: ANOTADOS, params: { id: 'c1' } });
+    const donde = ['Agosto de 2024, $1.000.000', 'Enero, $1.000.000', 'Agosto, $1.000.000'].map((t) =>
+      textos(raiz).indexOf(t),
+    );
+    expect(donde).not.toContain(-1);
+    expect(donde).toEqual([...donde].sort((a, b) => a - b));
+  });
+
   it('si la respuesta se perdió pero quedaron confirmados, lo dice', async () => {
     servidor
       .cuando('GET /pagos/mios?contratoId=c1', [anotado('x1'), anotado('x2')])
