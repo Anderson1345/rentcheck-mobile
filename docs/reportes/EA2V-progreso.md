@@ -10,3 +10,4 @@ Estado: EN CURSO
 - 2026-12-27 01:10 UTC · Unido lo último de A y B: 4981 pruebas normales y 261 contra el servidor, en verde. Salen A y B con lo que falta: mirar las rutas en el navegador, envíos con mala red, códigos sin provocar y sus reportes.
 - 2026-12-27 01:17 UTC · Revisado el código de las dos ramas. Medidas las peticiones por pantalla con la app de EA2 y con esta. Siguen A y B; falta unir, correr todo dos veces y el reporte.
 - 2026-12-27 01:45 UTC · Unido lo último de A y B, con la palabra larga de los títulos corregida. Falta correr todo dos veces y cerrar el reporte.
+- 2026-12-27 05:58 UTC · Se retoma: la corrida anterior se cortó (último push 02:05 UTC). Falta correr todo dos veces y cerrar el reporte.
