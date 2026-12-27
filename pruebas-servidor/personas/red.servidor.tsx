@@ -108,7 +108,8 @@ describe('las pestañas', () => {
   const PESTANAS = [['a', '/panel'], ['a', '/inmuebles'], ['a', '/pagos-arrendador'], ['a', '/contratos-arrendador'], ['a', '/mas-arrendador'], ['i', '/mi-panel'], ['i', '/pagos'], ['i', '/solicitudes'], ['i', '/mas']] as const;
   it.each(PESTANAS)('%s %s: lenta y apagada', async (cual, ruta) => {
     const quien = p[cual];
-    red.lenta(8000);
+    // Se mira a los 4,2 s, con todo todavía en camino: no hace falta esperar más.
+    red.lenta(4600);
     await quien.abrir(ruta, { deCero: true, calma: false });
     await pasar(4200);
     anotar(quien, `${ruta} lenta`);
@@ -159,7 +160,7 @@ it('el expediente y cerrar la cuenta, sin señal', async () => {
   await i.abrir('/mis-datos', { deCero: true });
   await marcar(i, 'casilla-entiendo');
   await i.escribir('Tu contraseña', CONTRASENA);
-  red.lenta(8000);
+  red.lenta(1500);
   await tocarYa(i, 'boton-decision', 2);
   await pasar(1000);
   anotar(i, 'baja lenta');

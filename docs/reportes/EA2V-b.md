@@ -1,6 +1,6 @@
 # EA2-V · Agente B: personas, lugares y papeles
 
-> En curso. Se escribe según avanza; lo que no esté aquí no está comprobado.
+> Lo que no esté aquí no está comprobado. Lo que quedó sin hacer está en la sección 10.
 
 ## 1. Recorridos
 Todos son pruebas de `pruebas-servidor/personas/`, contra el servidor local y con dos cuentas.
@@ -22,7 +22,7 @@ Todos son pruebas de `pruebas-servidor/personas/`, contra el servidor local y co
 | Cartas, expediente, enlaces, avisos de cobro, documentos, historia | Los dos roles; PDF y ZIP de verdad, cancelar, el sexto en una hora, enlace repetido y anulado | Bien | Carta ya retirada (20e2b96) |
 | Pendientes de los dos inicios | Los 9 de quien vive ahí y 9 de quien arrienda: se ven, llevan a su pantalla y desaparecen | Bien | La terminación que pide quien arrienda no salía (20e2b96) |
 | Volumen | 30 contratos, 36 meses, 300 avisos y 60 arreglos | Bien | Listas por partes (58ef2d2) |
-| Mala red | Ver la sección 6 | EN CURSO | |
+| Mala red | Sección 4 | Bien | Fotos de la entrega (81b6cf8) |
 
 ## 2. Errores de la app corregidos
 La prueba normal está en `src/__tests__/`.
@@ -54,6 +54,82 @@ La prueba normal está en `src/__tests__/`.
 | Una carta retirada desde otro celular dejaba la hoja abierta con un error | No se miraba el código | 20e2b96 | ea2vPapeles |
 | Con letra grande, una opción larga se partía | Ancho igual para todas | 45c252c | letraGrande |
 | Cinco cosas distintas salían como «Ocurrió un error inesperado» | Códigos sin texto | d4f6040 | erroresEa2 |
+| Subía una foto de la entrega con mala señal, tocaba «Reintentar» y quedaba dos veces; esas fotos no se pueden quitar después de enviarla | El servidor no reconoce la repetida (sección 3); la app ahora mira si ya quedó | 81b6cf8 | ea2vFotos |
 | «hoy» en minúscula al empezar la línea de un arreglo | — | 67f536a | ea2vArreglos |
 
 ## 3. Del servidor (no se tocó)
+Las cuatro primeras se comprobaron con la petición y la respuesta de verdad.
+
+| Petición | Qué respondió | Qué se esperaba | Cómo queda en la app |
+|---|---|---|---|
+| `POST /inmuebles` dos veces, igual y con la misma `Idempotency-Key` | 201 y 201, con dos ids | El mismo inmueble | La app busca antes de repetir (6a1d99e) |
+| `POST /inmuebles/:id/unidades`, igual | Dos unidades «Apto 9» | La misma | Igual (6a1d99e) |
+| `POST /contratos/:id/fotos-inventario`, igual | Dos fotos | La misma | La app mira si quedó (81b6cf8). Si dos celulares suben a la vez a la misma zona, puede confundirlas |
+| `GET /inquilino/contratos`, con la versión 1 sin responder y la 2 `ACEPTADA` | `entregas_por_responder: { cantidad: 1 }`, con la versión 1 | 0: solo se puede responder la última | La app pide las versiones y quita la vieja (ace08e6), con una petición más |
+| `POST /pagos/:id/anular` con motivo `OTRO` y sin mensaje | 400 `MENSAJE_REQUERIDO`, el mismo código que al no aprobar un pago | Bien, pero el código sirve para varias cosas | El texto de la app habla de «el rechazo» (sección 9) |
+| `POST /contratos/:id/entrega/ENTREGA/enviar` con llaves o contadores y sin fotos | Lo acepta: `ENTREGA_VACIA` solo sale sin nada (visto en el código, no enviado) | — | La app exige una foto. No es un error: son dos reglas distintas |
+
+## 4. Mala red
+Cada envío se hizo sin servidor, perdiendo la respuesta después de guardar, y lento con dos toques. La app lo dice, conserva lo
+escrito y queda uno solo.
+- `red` (11): inmueble, unidad, ficha, corrección, prórroga, aumento, no seguir, pedir terminar, nota de un arreglo, carta, agregar un contrato. También las 9 pestañas, el expediente y cerrar la cuenta.
+- `red-papeles` (19): contrato nuevo, arriendo que ya existe, no seguir de quien arrienda, aceptar que termine, pedir un arreglo con foto, visita, cómo quedó, sigue dañado, arreglo propio, enviar la entrega, aceptarla con nota, devolución, retirar una carta, enlace privado, empezar «Mi arriendo», pago con foto, daño, tomar la invitación, decir que sí.
+- `red-fotos` (6, sin el caso lento): entrega, ficha, portada, cómo recibió el lugar, daño, la suya al responder. Y la invitación con la respuesta perdida: su dirección no se puede recuperar, y la app dice que se anule y se cree otra.
+- `cuenta-red`: entrar, crear y cerrar la cuenta.
+
+La espera de estas pruebas era de verdad: los 8 segundos de cada envío lento. En los envíos solo se mira el primer segundo, así
+que uno por archivo espera los 8 y los demás 1,5. `red` pasó de 307 s a unos 140 s (medido por partes, no entero después del último recorte). Lo que queda son los 4,2 s de cada
+pestaña y los 12 s sin señal, que sí se miran, y los 6 s de `cuenta-datos` al salir de los otros celulares.
+
+## 5. Peticiones por pantalla
+Llegando desde el Inicio, sin contar la versión de la política ni el perfil (`mapa` y `volumen`). De 105 rutas, ninguna pasa de 4 ni repite.
+
+| Pantalla | Antes | Después |
+|---|---|---|
+| Una unidad con contrato, sin pagos ni arreglos por ver | 6 (41045b3) | 4 |
+| Inicio de quien arrienda, con unidades | Una más: pedía los inmuebles (03a9047) | Sin medir aparte |
+| Un inmueble | Sin medir | 4 |
+| Avisos de quien arrienda, con 300 | Sin medir | 4: trae más páginas hasta tener varios sin leer |
+| Contrato nuevo | Sin medir | 4 |
+| Contratos | Sin medir | 2 |
+| Historia de un contrato o de un lugar | Sin medir | 3 |
+
+Abriendo la app desde cero, contando todo: el Inicio de quien arrienda pide 4 y el de quien vive ahí, 11 (7 son del contrato
+y 1 de sus anotaciones). Se puede bajar solo si el servidor junta el panel, la cuenta y el detalle.
+
+## 6. Volumen
+30 contratos con 36 meses, 300 avisos por persona, 60 arreglos y 35 pagos propios. Todo se armó en menos de 110 ms por
+pantalla en la última corrida (en este computador, no en un teléfono).
+- Las listas largas entran de a doce (58ef2d2). En Avisos se ven 20 y sigue «Cargar más».
+- Se vio completa en el navegador: nada cortado ni listas vacías de más.
+- El Inicio dice «Marta anotó 34 pagos tuyos». Esa lista con 34 no se miró; con 7, sí.
+
+## 7. Códigos
+Los de la lista pendiente se provocaron, casi todos en `errores-datos`. En su pantalla: `DOCUMENTOS_SIN_GENERAR`,
+`YA_TIENE_CONTRATO` (vuelve al paso del lugar), `NO_ENCONTRADO`, `DEMASIADOS_EXPEDIENTES`, `DEMASIADOS_PAGOS` y `DEMASIADOS_DANOS`.
+Los demás, con la función de `src/api`, comprobando el texto.
+
+No se pudieron provocar:
+
+| Código | Por qué |
+|---|---|
+| `CORREO_NO_VERIFICADO` | Solo sale con un proveedor de correo activo; aquí está apagado, como en producción |
+| `CODIGO_INVALIDO` | Con el correo apagado, verificar y restablecer responden antes `CORREO_NO_DISPONIBLE` |
+
+`SIN_AVALUO`, `UNIDAD_OCUPADA`, `FECHAS_CHOCAN`, `FECHAS_CONTRADICTORIAS` y `SUPERA_TOPE` no son errores: son avisos dentro del
+borrador de contrato del asistente. Traen su `mensaje` en español y la app lo muestra (`BorradorContratoChat`). Se vio en el código:
+aquí el asistente está apagado.
+
+## 8. En el navegador
+Todas las rutas de personas y papeles a 360, con letra 1 y 1,6: con datos, con volumen, sin sesión y con cuentas vacías. De las
+vacías se miraron las imágenes con letra 1; con 1,6, solo el control de textos cortados. Los
+botones se tocan en las pruebas, no uno por uno en el navegador. Quedan a la vista:
+- Con letra 1,6 el navegador corta «Inmuebles» y «Contratos» en la barra y el código «RC-…» en «El contrato está listo». En el teléfono esos textos se encogen (`adjustsFontSizeToFit`), que el navegador no hace.
+- «Mis contratos» sin ninguno dice «Agregar otro con código». Se entiende; no se cambió.
+
+## 9. Cambios que hacen falta en archivos compartidos
+- `src/api/errores.ts`, `MENSAJE_REQUERIDO`: de «Escribe un mensaje que explique el rechazo.» a «Escribe un mensaje que explique por qué.», porque también sale al anular. La app ya pide el mensaje antes de enviar.
+
+## 10. Lo que solo se ve en un teléfono, y lo que falta
+- En un teléfono: la barra y el código con letra 1,6 (arriba); cámara, galería y permisos; compartir por WhatsApp; el calendario; el teclado encima de los campos; avisos al celular; y las listas largas al deslizar.
+- Sin hacer: las fotos con el servidor lento, y la lista de pagos anotados con 34 en el navegador.
