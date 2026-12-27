@@ -15,7 +15,7 @@ Servidor local (`rentcheck-backend` en esta máquina, base de pruebas, dos cuent
 | Paz y salvo (`paz`) | Con deuda no sale y lleva a ella; de cánones y completo; anularlo entre los dos | En verde | «Está al día» solo si no se debe nada aparte |
 | Mapa (`mapa`) | 110 direcciones con datos de verdad: ninguna se cae, ninguna repite, ninguna pide más de 4 al abrir | En verde, con una excepción escrita (`/inmueble/[id]/regla`) | Ver (e) |
 | Códigos (`codigos-pagos`, `codigos-servicios`, `codigos-resto`) | 48 códigos y luego 23 más, con dos teléfonos a la vez o con `src/api` | En verde | Ver (b) y (f) |
-| Mala red (`red`) | 42 envíos de la plata, cada uno apagado, cortado después de llegar y lento (8 s) con dos toques: 126 pruebas | VER_RED | Ver (b): recibo, parte, reparto, acuerdo y anulación |
+| Mala red (`red`) | 42 envíos de la plata, cada uno apagado, cortado después de llegar y lento (8 s) con dos toques: 126 pruebas | En verde | Ver (b), desde dec5fdd |
 | Visor a 360, letra 1 y 1,6 | Las 114 imágenes por tamaño, miradas una por una | Sin listas vacías falsas ni botones tapados; ningún error en la consola fuera de los 409 y 404 esperados | «El arreglo costó $0»; queda una palabra que se parte (ver Pendiente) |
 
 En los 42 envíos: la app lo dice, conserva lo escrito, el botón vuelve a servir y queda uno solo en el servidor.
@@ -45,9 +45,10 @@ En los 42 envíos: la app lo dice, conserva lo escrito, el botón vuelve a servi
 | Proponía un acuerdo, se perdía la respuesta, repetía como le decían y a la otra persona le llegaban dos | El servidor crea otra cada vez, ver (c) | dec5fdd | `ea2vPlata3`, `red` |
 | Pedía terminar un acuerdo o anular un paz y salvo, sí quedaba, y la hoja o las preguntas seguían abiertas pidiendo repetir | No se miraba que ya estaba pedido | dec5fdd | `ea2vPlata3`, `red`, `codigos-resto` |
 | Proponer quién paga un arreglo sin costo decía «El arreglo costó $0» y «Mitad» de nada; si quitaban el costo mientras tanto, un error sin salida | Faltaba ese caso | dec5fdd | `ea2vPlata3`, `codigos-resto` |
+| Decía que no (a un acuerdo, a la parte de un arreglo, a «ya te la di») con el servidor lento y el que se veía enviando era «Aceptar»; al anular un paz y salvo, ninguno | Un solo «enviando» para los dos botones | 8b08b1b | `ea2vPlata3`, `red` |
 
-Las pruebas de `ea2vPlata3` se corrieron contra el código de antes de dec5fdd: 10 fallan. Las otras 2 cuidan que no se
-esconda un error de verdad ni se tome por propia la propuesta de la otra persona.
+Las 16 pruebas de `ea2vPlata3` se corrieron contra el código de antes de cada arreglo: 14 fallan. Las otras 2 cuidan que no
+se esconda un error de verdad ni se tome por propia la propuesta de la otra persona.
 
 ## (c) Del servidor
 | Petición | Respuesta | Lo que se esperaba |
