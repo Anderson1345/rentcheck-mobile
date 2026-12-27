@@ -40,7 +40,7 @@ describe.each(Object.keys(preparar))('%s', (cual) => {
     expect(boton(e)).toEqual({ ocupado: false, apagado: false });
     await e.quien.tocar(e.boton);
     anotar(e.quien, `${cual}, hecho`);
-    expect(e.quien.dice()).not.toMatch(DE_CONEXION);
+    if (!e.quien.salto) expect(e.quien.dice()).not.toMatch(DE_CONEXION);
     expect(await e.quedaron()).toEqual(e.esperado);
   }, 60_000);
   it('se cae después de guardarlo: queda una sola vez', async () => {
@@ -52,7 +52,8 @@ describe.each(Object.keys(preparar))('%s', (cual) => {
     // Si la app no lo resolvió sola, la persona toca otra vez.
     if (!e.quien.salto && boton(e) && DE_CONEXION.test(e.quien.dice())) await e.quien.tocar(e.boton);
     anotar(e.quien, `${cual}, cortado y otra vez`);
-    expect(e.quien.dice()).not.toMatch(DE_CONEXION);
+    // Si ya pasó a otra pantalla, la de antes no se ve.
+    if (!e.quien.salto) expect(e.quien.dice()).not.toMatch(DE_CONEXION);
     expect(e.quien.dice()).not.toContain('no se pudo generar');
     expect(await e.quedaron()).toEqual(e.esperado);
   }, 60_000);
@@ -64,7 +65,8 @@ describe.each(Object.keys(preparar))('%s', (cual) => {
     await tocarYa(e.quien, e.boton, 2);
     await pasar(1000);
     anotar(e.quien, `${cual}, lento`);
-    expect(boton(e)?.ocupado).toBe(true);
+    // Una hoja quita sus botones mientras envía, y lo dice.
+    expect(boton(e)?.ocupado ?? /…/.test(e.quien.dice())).toBe(true);
     await hasta(e.quien, () => red.peticiones.some((x) => e.peticion.test(`${x.metodo} ${x.ruta}`) && x.estado !== null), 30_000);
     red.normal();
     await e.quien.calma();

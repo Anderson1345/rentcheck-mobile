@@ -6,7 +6,7 @@ import { listarInmuebles, obtenerInmueble } from '../../src/api/inmuebles';
 import { obtenerFicha } from '../../src/api/ficha';
 import { crearSolicitud, obtenerSolicitud } from '../../src/api/mantenimiento';
 import { compartidos, elegir } from '../archivos';
-import { arrendador, clave, contrato, enDias, inquilino, lugar, pareja, type Pareja, type Persona, CONTRASENA } from '../personas';
+import { arrendador, clave, contrato, enDias, inquilino, lugar, pareja, type Pareja, CONTRASENA } from '../personas';
 import { red } from '../red';
 import { pasar } from '../telefono';
 import { type Envio, probarConMalaRed } from './mala-red';
