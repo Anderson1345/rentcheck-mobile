@@ -148,6 +148,7 @@ export function DetalleArreglo({ arreglo, refrescar, onVolver }: Props) {
   const otra = otraDelArreglo(arreglo);
   const nombre = inquilino.nombre ?? 'tu inquilino';
   const urgente = arreglo.urgencia === 'ALTO' && arreglo.estado !== 'RESUELTO';
+  const cuando = [ESTADO[arreglo.estado], textoHace(arreglo.creado_en)].filter(Boolean).join(', ');
   const titulo = enDosLineas(tituloDeArreglo(arreglo));
   const cabecera = {
     tema: 'durazno',
@@ -155,7 +156,7 @@ export function DetalleArreglo({ arreglo, refrescar, onVolver }: Props) {
     descripcion: 'Foto del arreglo',
     ceja: {
       fuerte: urgente ? 'Urgente' : undefined,
-      texto: [ESTADO[arreglo.estado], textoHace(arreglo.creado_en)].filter(Boolean).join(', '),
+      texto: urgente ? cuando : conMayuscula(cuando),
     },
     titulo,
     bajada: [
