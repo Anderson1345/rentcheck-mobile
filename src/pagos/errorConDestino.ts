@@ -2,6 +2,7 @@
 // lo decide el servidor; si no viene, solo queda el mensaje.
 import type { Href } from 'expo-router';
 
+import { ErrorApi } from '../api/cliente';
 import { detalleDeError, esCodigo } from '../api/errores';
 import type { RolDePago } from '../api/pagos';
 
@@ -22,6 +23,20 @@ export const rutaPagarAparte = (
   rol === 'arrendador'
     ? h('/me-pago', { contratoId, ...que })
     : h('/mi-contrato/[id]/abonar', { id: contratoId, ...que });
+
+/**
+ * Lo que un código dice mejor aquí que en el texto de siempre (`null`). Un pago por revisar lo responde quien arrienda, y
+ * quien vive ahí solo puede esperar. Unas cuotas no sirven por varias razones, y cuál es la sabe el servidor.
+ */
+export function textoSegunQuien(error: unknown, rol: RolDePago): string | null {
+  if (esCodigo(error, 'PAGO_POR_REVISAR')) {
+    return rol === 'arrendador'
+      ? 'Hay un pago por revisar de algo de esto. Respóndelo primero.'
+      : 'Hay un pago por revisar de algo de esto. Cuando lo respondan, inténtalo otra vez.';
+  }
+  if (error instanceof ErrorApi && esCodigo(error, 'CUOTAS_INVALIDAS')) return error.mensaje || null;
+  return null;
+}
 
 export function destinoDeError(
   error: unknown,

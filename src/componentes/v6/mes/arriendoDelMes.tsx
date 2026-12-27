@@ -11,8 +11,8 @@ import type { AlDia } from '../../../api/servicios';
 import { useEstadoCuenta } from '../../../consultas/contratos';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useEstadoCuentaInquilino } from '../../../consultas/inquilino';
-import { useMisPagos, usePagosDeContrato } from '../../../consultas/pagos';
-import { useRecibosDeContrato, useRecibosInquilino } from '../../../consultas/recibos';
+import { useMisPagos, useTodosLosPagosDeContrato } from '../../../consultas/pagos';
+import { useRecibosInquilino } from '../../../consultas/recibos';
 import { rutaCobrar } from '../../../inicio/cola';
 import {
   efectivoPorConfirmar,
@@ -64,24 +64,24 @@ export interface ArriendoDelMes {
 
 const delMes = (periodos: readonly PeriodoCuenta[] | undefined, mes: string) =>
   periodos?.find((p) => p.periodo.slice(0, 7) === mes) ?? null;
+type Aprobado = Pick<PagoConReciboVista, 'periodo' | 'concepto'>;
 /** Lo que no es el arriendo trae un período, pero no es de ningún mes. */
-const recibosDe = (recibos: readonly PagoConReciboVista[] | undefined, mes: string) =>
-  (recibos ?? []).filter((r) => r.periodo.slice(0, 7) === mes && esDeUnMes(r));
+const delMesQue = <T extends Aprobado>(aprobados: readonly T[] | undefined, mes: string): T[] =>
+  (aprobados ?? []).filter((r) => r.periodo.slice(0, 7) === mes && esDeUnMes(r));
 
 type Consulta = Pick<UseQueryResult, 'isLoadingError' | 'error'>;
-function loQueFallo(pagos: readonly Consulta[], recibos: Consulta): ArriendoDelMes['falla'] {
-  const dePagos = pagos.find((c) => c.isLoadingError);
-  if (dePagos) return { que: 'los pagos de este mes', error: dePagos.error };
+function loQueFallo(pagos: Consulta, recibos: Consulta): ArriendoDelMes['falla'] {
+  if (pagos.isLoadingError) return { que: 'los pagos de este mes', error: pagos.error };
   return recibos.isLoadingError ? { que: 'el recibo de este mes', error: recibos.error } : null;
 }
 const noTieneRecibo = (
   periodo: PeriodoCuenta | null,
-  { data }: { data?: readonly PagoConReciboVista[] },
+  aprobados: readonly Aprobado[] | undefined,
   mes: string,
 ): ArriendoDelMes['sinRecibo'] => {
-  if (periodo?.estado !== 'PAGADO' || !data || recibosDe(data, mes).length > 0) return null;
+  if (periodo?.estado !== 'PAGADO' || !aprobados || delMesQue(aprobados, mes).length > 0) return null;
   // Cada cuota tiene su recibo, y no es de ningún mes.
-  return data.some((r) => r.concepto === 'CUOTA_ACUERDO') ? 'CON_CUOTAS' : 'NO_APARECE';
+  return aprobados.some((r) => r.concepto === 'CUOTA_ACUERDO') ? 'CON_CUOTAS' : 'NO_APARECE';
 };
 
 function NoCoinciden({ mes, onPress }: { mes: string; onPress: () => void }) {
@@ -105,19 +105,21 @@ export function useArriendoDeQuienArrienda({ contratoId }: Arriendo, mes: string
   const cuenta = useEstadoCuenta(contratoId);
   const periodo = noExiste(cuenta.error) ? null : delMes(cuenta.data?.periodos, mes);
   const conAprobado = (periodo?.montoAprobadoCentavos ?? 0) > 0;
-  const pendientes = usePagosDeContrato(
+  const pagos = useTodosLosPagosDeContrato(
     contratoId,
-    'PENDIENTE',
-    periodo !== null && periodo.estado !== 'PAGADO',
+    periodo !== null && (periodo.estado !== 'PAGADO' || conAprobado),
   );
-  const aprobados = usePagosDeContrato(contratoId, 'APROBADO', conAprobado);
-  const recibos = useRecibosDeContrato(contratoId, conAprobado);
+  // Cada pago aprobado tiene su recibo: no hace falta pedir otra lista.
+  const aprobados = pagos.data?.filter((p) => p.estado === 'APROBADO');
   useRefrescarAlEnfocar(cuenta);
 
   const esDelMes = (p: PagoRespuesta) => p.periodo.slice(0, 7) === mes && esDeUnMes(p);
-  const porRevisar = pendientes.data?.find((p) => p.estado === 'PENDIENTE' && esDelMes(p)) ?? null;
+  const porRevisar =
+    periodo?.estado === 'PAGADO'
+      ? null
+      : (pagos.data?.find((p) => p.estado === 'PENDIENTE' && esDelMes(p)) ?? null);
   const noCoincide =
-    aprobados.data?.find((p) => esDelMes(p) && situacionDe(p) === 'EN_DESACUERDO') ?? null;
+    aprobados?.find((p) => esDelMes(p) && situacionDe(p) === 'EN_DESACUERDO') ?? null;
   const vencido = periodo !== null && estaEnMora(periodo);
   const abrirPago = (id: string) => router.push({ pathname: '/pago/[id]', params: { id } });
   const anotar = () =>
@@ -127,28 +129,27 @@ export function useArriendoDeQuienArrienda({ contratoId }: Arriendo, mes: string
     } as unknown as Href);
   return {
     // Hasta saber si hay un pago por revisar o en desacuerdo no se ofrece cobrar.
-    isPending: cuenta.isPending || pendientes.isLoading || aprobados.isLoading,
+    isPending: cuenta.isPending || pagos.isLoading,
     error: cuenta.data === undefined || noExiste(cuenta.error) ? cuenta.error : null,
-    falla: loQueFallo([pendientes, aprobados], recibos),
-    sinRecibo: noTieneRecibo(periodo, recibos, mes),
+    falla: pagos.isLoadingError ? { que: 'los pagos de este mes', error: pagos.error } : null,
+    sinRecibo: noTieneRecibo(periodo, aprobados, mes),
     periodo,
     reintentar: () =>
       Promise.all([
         cuenta.refetch(),
-        ...(pendientes.isLoadingError ? [pendientes.refetch()] : []),
-        ...(conAprobado ? [recibos.refetch(), aprobados.refetch()] : []),
+        ...(conAprobado || pagos.isLoadingError ? [pagos.refetch()] : []),
       ]),
     porRevisar,
     noCoincide,
     vencido,
     porFuera: periodo !== null && debePorFuera(periodo, cuenta.data?.acuerdo_vigente),
-    recibos: recibosDe(recibos.data, mes).map((r) => ({
-      id: r.pago_id,
-      valor: centavosAPesosTexto(r.monto_centavos),
+    recibos: delMesQue(aprobados, mes).map((p) => ({
+      id: p.id,
+      valor: centavosAPesosTexto(p.monto_centavos),
       abrir: () =>
         router.push({
           pathname: '/pago/[id]/recibo',
-          params: { id: r.pago_id },
+          params: { id: p.id },
         } as unknown as Href),
     })),
     abrirPago,
@@ -213,8 +214,8 @@ export function useArriendoDeQuienVive(
   return {
     isPending: cuenta.isPending || pagos.isLoading,
     error: cuenta.data === undefined || noExiste(cuenta.error) ? cuenta.error : null,
-    falla: loQueFallo([pagos], recibos),
-    sinRecibo: noTieneRecibo(periodo, recibos, mes),
+    falla: loQueFallo(pagos, recibos),
+    sinRecibo: noTieneRecibo(periodo, recibos.data, mes),
     periodo,
     reintentar: () =>
       Promise.all([
@@ -226,7 +227,7 @@ export function useArriendoDeQuienVive(
     noCoincide,
     vencido: periodo !== null && estaEnMora(periodo),
     porFuera: periodo !== null && debePorFuera(periodo, cuenta.data?.acuerdo_vigente),
-    recibos: recibosDe(recibos.data, mes).map((r) => ({
+    recibos: delMesQue(recibos.data, mes).map((r) => ({
       id: r.pago_id,
       valor: centavosAPesosTexto(r.monto_centavos),
       abrir: () =>

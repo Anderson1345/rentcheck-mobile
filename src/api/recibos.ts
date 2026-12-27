@@ -55,10 +55,6 @@ export const rutaReciboAnulado = (pagoId: string) => `/pagos/${id(pagoId)}/recib
 export const rutaMiReciboAnulado = (contratoId: string, pagoId: string) =>
   `/inquilino/contratos/${id(contratoId)}/pagos/${id(pagoId)}/recibo/anulado/pdf`;
 
-/** Los pagos aprobados del contrato con su recibo (o null: se emite al pedirlo con `obtenerRecibo`). */
-export const listarRecibosDeContrato = (contratoId: string) =>
-  api.get<PagoConRecibo[]>(`/contratos/${id(contratoId)}/recibos`);
-
 /** Del más reciente al más antiguo (orden del servidor). */
 export const listarPazYSalvo = (contratoId: string) =>
   api.get<PazYSalvo[]>(`/contratos/${id(contratoId)}/paz-y-salvo`);

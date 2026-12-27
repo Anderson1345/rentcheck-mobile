@@ -110,8 +110,7 @@ beforeEach(() => {
     .cuando('GET /inquilino/contratos/c1/acuerdos', { se_puede_cubrir: [], acuerdos: [] })
     .cuando('GET /contratos/c1/acuerdos/a1/documento', fallo('NO', undefined, 404))
     .cuando('GET /pagos?contratoId=c1&estado=PENDIENTE', [])
-    .cuando('GET /pagos?contratoId=c1&estado=APROBADO', [])
-    .cuando('GET /contratos/c1/recibos', []);
+    .cuando('GET /pagos?contratoId=c1', []);
   cuentas({});
 });
 afterEach(async () => {
@@ -357,7 +356,8 @@ describe('acuerdos', () => {
   it.each(['/contrato', '/mi-contrato'])('un mes pagado con cuotas no dice que falta su recibo (%s)', async (base) => {
     cuentas({ periodos: [mesEa2('2026-09', 'PAGADO'), mesEa2('2026-10', 'PENDIENTE')] });
     const recibos = [{ pago_id: 'p1', periodo: '2026-07-01T00:00:00.000Z', concepto: 'CUOTA_ACUERDO', monto_centavos: 130_000_000, recibo: null }];
-    servidor.cuando('GET /contratos/c1/recibos', recibos).cuando('GET /inquilino/contratos/c1/recibos', recibos);
+    const pagado = pagoEjemplo('p1', { estado: 'APROBADO', concepto: 'CUOTA_ACUERDO', periodo: '2026-07-01T00:00:00.000Z' });
+    servidor.cuando('GET /pagos?contratoId=c1', [pagado]).cuando('GET /inquilino/contratos/c1/recibos', recibos);
     const mio = base === '/mi-contrato' ? '/inquilino' : '';
     servidor
       .cuando(`GET ${mio}/contratos/c1/meses/2026-09/cierre`, fallo('MES_SIN_TERMINAR'))

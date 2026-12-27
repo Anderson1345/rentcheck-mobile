@@ -2,7 +2,8 @@
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
 import { obtenerEstadoCuenta, type EstadoCuenta, type PeriodoCuenta } from '../../src/api/contratos';
-import { establecerProveedorToken } from '../../src/api/cliente';
+import { ErrorApi, establecerProveedorToken } from '../../src/api/cliente';
+import { mensajeDeErrorEnvio } from '../../src/api/errores';
 import { obtenerEstadoCuentaInquilino } from '../../src/api/inquilino';
 import {
   cambiarEstadoSolicitud,
@@ -132,4 +133,15 @@ export async function conTresVencidos(): Promise<ConMeses> {
   const P = vencidos.map((x) => x.periodo.slice(0, 10));
   const m = P.map(mesDelPeriodo);
   return { ...p, P, m, M: m.map(conMayuscula), vence: vencidos.map((x) => diaYMes(x.fechaLimite)) };
+}
+
+/** Lo que la app diría si esa función de src/api falla: el código del servidor y el texto que lee la persona. */
+export async function fallaDe(quien: Persona, hacer: () => Promise<unknown>) {
+  try {
+    await quien.pide(hacer);
+  } catch (e) {
+    if (!(e instanceof ErrorApi)) throw e;
+    return { codigo: e.codigo, texto: mensajeDeErrorEnvio(e), detalles: e.detalles };
+  }
+  throw new Error('El servidor lo aceptó');
 }

@@ -1,9 +1,9 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { ErrorApi } from '@/api/cliente';
 import type { ContratoDetalle } from '@/api/contratos';
 import { resolverSaldoArrendador } from '@/api/existente';
+import { Aviso } from '@/componentes/Aviso';
 import { CampoDinero } from '@/componentes/CampoDinero';
 import { CargaContrato } from '@/componentes/contratos/AccionesContrato';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -21,6 +21,7 @@ import { Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo, Seccion } from '@/componentes/v6/Textos';
 import { useSaldoAnterior } from '@/consultas/existente';
+import { useNoHay } from '@/consultas/noHay';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useTodosLosPagosDeContrato } from '@/consultas/pagos';
 import { useEnvio } from '@/consultas/useEnvio';
@@ -49,6 +50,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
   const suyos = useTodosLosPagosDeContrato(c.id);
   const [refrescando, setRefrescando] = useState(false);
   const [cediendo, setCediendo] = useState(false);
+  const [noSeCorrigio, setNoSeCorrigio] = useState<string | null>(null);
   useRefrescarAlEnfocar(consulta);
 
   const nombre = primerNombre(c.inquilino.nombre);
@@ -59,7 +61,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
   // El servidor decide; aquí solo se deja de ofrecer cuando ya se sabe que no.
   const corregible = yaExistia(c) && !c.vinculado && (suyos.data ?? []).length === 0;
   const { data: saldo, error } = consulta;
-  const sinSaldo = saldo === undefined && error instanceof ErrorApi && error.status === 404;
+  const sinSaldo = useNoHay(consulta);
 
   if (saldo === undefined && !sinSaldo) {
     return (
@@ -73,11 +75,19 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
     );
   }
   if (corregible && (corregir || !saldo)) {
-    return <CorregirSaldo contrato={c} saldoCentavos={saldo?.inicial ?? null} onListo={volver} />;
+    return (
+      <CorregirSaldo
+        contrato={c}
+        saldoCentavos={saldo?.inicial ?? null}
+        onListo={volver}
+        onYaNoSePuede={setNoSeCorrigio}
+      />
+    );
   }
   if (!saldo) {
     return (
       <Pantalla cabecera={<CabeceraTitulo titulo={TITULO} onVolver={volver} />}>
+        {noSeCorrigio ? <Aviso mensaje={noSeCorrigio} /> : null}
         <EstadoVacio
           dibujo="carpeta"
           titulo="No hay un saldo de antes"
@@ -133,6 +143,7 @@ function Saldo({ contrato: c, corregir }: { contrato: ContratoDetalle; corregir:
           ) : undefined
         }
       >
+        {noSeCorrigio ? <Aviso mensaje={noSeCorrigio} /> : null}
         {corregible && !estaAbierto(saldo.desacuerdo) ? (
           <Fila
             testID="corregir-saldo"

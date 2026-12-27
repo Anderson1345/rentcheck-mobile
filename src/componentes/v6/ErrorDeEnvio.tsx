@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 
 import type { RolDePago } from '../../api/pagos';
 import type { useEnvio } from '../../consultas/useEnvio';
-import { destinoDeError } from '../../pagos/errorConDestino';
+import { destinoDeError, textoSegunQuien } from '../../pagos/errorConDestino';
 import { Aviso } from '../Aviso';
 import { Enlace } from './Acciones';
 
@@ -21,7 +21,7 @@ export function ErrorDeEnvio({
   const salida = destinoDeError(envio.falla, rol, contratoId);
   return (
     <>
-      <Aviso mensaje={envio.error} />
+      <Aviso mensaje={textoSegunQuien(envio.falla, rol) ?? envio.error} />
       {salida ? (
         <Enlace
           testID="ir-a-lo-del-error"

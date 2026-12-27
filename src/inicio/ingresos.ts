@@ -179,10 +179,10 @@ export function comparacionDelMes(m: MesIngreso): Comparacion | null {
   };
 }
 
-/** El promedio de los meses ya cerrados: el que va en curso lo bajaría sin razón. Con menos de dos, no hay. */
+/** El promedio de los meses ya cerrados: el que va en curso lo bajaría sin razón. Con menos de dos, o sin nada recibido, no hay. */
 export function promedioDeCerrados(meses: readonly MesIngreso[]): number | null {
   const cerrados = meses.filter((m) => !m.enCurso);
-  if (cerrados.length < 2) return null;
+  if (cerrados.length < 2 || cerrados.every((m) => m.ingresosCentavos === 0)) return null;
   return Math.round(cerrados.reduce((s, m) => s + m.ingresosCentavos, 0) / cerrados.length);
 }
 

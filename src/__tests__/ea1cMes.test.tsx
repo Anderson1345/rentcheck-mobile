@@ -146,7 +146,8 @@ const ponerCuenta = (septiembre: PeriodoCuenta['estado'], octubre: PeriodoCuenta
     servidor.cuando(`GET ${DE[rol]}/estado-cuenta`, cuenta(septiembre, octubre));
   }
 };
-const PENDIENTES = 'GET /pagos?contratoId=c1&estado=PENDIENTE';
+/** Los de quien arrienda: uno solo para todo el mes, en cualquier estado. */
+const PAGOS = 'GET /pagos?contratoId=c1';
 const abrir = (mes: string) => navegacion.reiniciar({ id: 'c1', periodo: mes });
 
 beforeEach(() => {
@@ -156,17 +157,16 @@ beforeEach(() => {
   abrir('2026-10');
   ponerCuenta('PAGADO', 'PENDIENTE');
   servidor
-    .cuando(PENDIENTES, [])
-    .cuando('GET /pagos?contratoId=c1&estado=APROBADO', [])
+    .cuando(PAGOS, [pagoEjemplo('g1', { estado: 'APROBADO', periodo: '2026-09-01T00:00:00.000Z' })])
     .cuando('GET /pagos/mios?contratoId=c1', []);
   for (const rol of ['arrendador', 'inquilino'] as const) {
     servidor
       .cuando(`GET ${DE[rol]}`, contratoDeServicios[rol])
       .cuando(`GET ${DE[rol]}/al-dia`, AL_DIA)
       .cuando(`GET ${DE[rol]}/al-dia?mes=2026-10`, AL_DIA)
-      .cuando(`GET ${DE[rol]}/meses/2026-09/cierre`, cierreEjemplo())
-      .cuando(`GET ${DE[rol]}/recibos`, [recibo('g1')]);
+      .cuando(`GET ${DE[rol]}/meses/2026-09/cierre`, cierreEjemplo());
   }
+  servidor.cuando(`GET ${DE.inquilino}/recibos`, [recibo('g1')]);
 });
 afterEach(restaurarReloj);
 
@@ -215,7 +215,7 @@ describe('un mes que va en curso', () => {
     });
     await act(async () => raiz.unmount());
 
-    servidor.cuando(PENDIENTES, [
+    servidor.cuando(PAGOS, [
       pagoEjemplo('viejo', { concepto: 'SALDO_ANTERIOR' }),
       pagoEjemplo('p7'),
     ]);
@@ -277,14 +277,13 @@ describe('un mes que va en curso', () => {
     ponerCuenta('PAGADO', 'PAGADO');
     servidor
       .cuando(`GET ${DE.arrendador}/al-dia?mes=2026-10`, alDiaEjemplo({ servicios: [servicioEjemplo()] }))
-      .cuando('GET /pagos?contratoId=c1&estado=APROBADO', [
+      .cuando(PAGOS, [
         pagoEjemplo('p8', {
           estado: 'APROBADO',
           situacion: 'EN_DESACUERDO',
           desacuerdo: desacuerdoEjemplo(),
         }),
-      ])
-      .cuando(`GET ${DE.arrendador}/recibos`, [recibo('p8', '2026-10')]);
+      ]);
     const { raiz } = await montar(<MesArrendador />);
     await espera();
     expect(textos(raiz)).toContain('$1.300.000 | No coinciden');

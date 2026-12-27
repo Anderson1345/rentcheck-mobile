@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { esCodigo, mensajeDeErrorEnvio } from '../../../api/errores';
 import { type AjusteReparto, confirmarReparto, type Reparto } from '../../../api/reparto';
+import { useContratos } from '../../../consultas/contratos';
 import { useReglas, useVistaPrevia } from '../../../consultas/reparto';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { mesYAnio } from '../../../panel/presentacion';
@@ -19,6 +20,7 @@ import { Boton } from '../Boton';
 import { CabeceraTitulo } from '../Cabeceras';
 import { ErrorConReintento } from '../ErrorConReintento';
 import { Esqueleto } from '../Esqueleto';
+import { EstadoVacio } from '../EstadoVacio';
 import { AvisoV6 } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Seccion } from '../Textos';
@@ -27,8 +29,12 @@ import { CuentaDelServidor, EditorReparto, useReposado } from './ParaRepartir';
 import { rutaCompartido, rutaRegla } from './rutas';
 
 /** Lo que se cambia solo en este recibo. Las unidades salen de la regla y de lo que ya se repartió. */
-export function useAjuste({ params, factura, reparto, contratos }: ReciboCompartido) {
-  const reglas = useReglas(params.inmuebleId ?? '');
+export function useAjuste({ params, factura, reparto }: ReciboCompartido) {
+  const consultaContratos = useContratos();
+  const contratos = consultaContratos.data;
+  // Solo hace falta para cambiar algo: hasta entonces no se pide.
+  const [abierto, setAbierto] = useState(false);
+  const reglas = useReglas(factura.inmueble_id ?? params.inmuebleId ?? '', abierto);
   const deRegla = Array.isArray(reglas.data)
     ? reglas.data.filter((r) => r.servicio === factura.servicio)
     : [];
@@ -67,6 +73,9 @@ export function useAjuste({ params, factura, reparto, contratos }: ReciboCompart
     return borradorDe(metodo, unidades, contratos, pesos);
   }
 
+  const puede = contratos !== undefined && (reparto !== null || regla !== undefined);
+  if (abierto && borrador === null && !reglas.isLoading && puede) setBorrador(inicial());
+
   const escrito = borrador ? ajusteDe(borrador) : { ajuste: null, falta: null };
   const cambiaValor = valor !== null && valor !== factura.valor_centavos;
   const falta =
@@ -79,10 +88,15 @@ export function useAjuste({ params, factura, reparto, contratos }: ReciboCompart
     setBorrador,
     valor,
     setValor,
-    abrir: () => setBorrador(inicial()),
+    abierto,
+    abrir: () => setAbierto(true),
+    /** Lo que falta para saber entre qué unidades se reparte, si no se pudo traer. */
+    fallo:
+      borrador === null
+        ? ([reglas, consultaContratos].find((c) => c.isError && c.data === undefined) ?? null)
+        : null,
     ajuste,
     falta,
-    sePuedeEditar: contratos !== undefined && (reparto !== null || regla !== undefined),
   };
 }
 
@@ -108,6 +122,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
   const { de } = textoServicio(factura.servicio);
   const cuantos = datos?.partes.filter((p) => p.contrato_id !== null).length ?? 0;
   const sinRegla = esCodigo(previa.error, 'SIN_REGLA');
+  const inmuebleId = factura.inmueble_id ?? params.inmuebleId;
   const verRecibo = () => router.replace(rutaCompartido(factura.id, null, acompanan(params)));
 
   function enviar() {
@@ -128,6 +143,18 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
     });
   }
 
+  if (factura.anulada_en) {
+    return (
+      <Pantalla cabecera={<CabeceraTitulo titulo="El recibo" onVolver={onVolver} />}>
+        <EstadoVacio
+          dibujo="recibosolo"
+          titulo="Este recibo está anulado"
+          detalle="Ya no se reparte."
+          accion={{ titulo: 'Volver', onPress: onVolver }}
+        />
+      </Pantalla>
+    );
+  }
   return (
     <Pantalla
       testID="repartir-recibo"
@@ -189,12 +216,12 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
       {previa.isError ? (
         <>
           <ErrorConReintento que="cómo queda la cuenta" error={previa.error} onReintentar={() => void previa.refetch()} />
-          {sinRegla && params.inmuebleId ? (
+          {sinRegla && inmuebleId ? (
             <Boton
               testID="decir-regla"
               variante="secundario"
               titulo="Decir cómo se reparte"
-              onPress={() => router.push(rutaRegla(params.inmuebleId!, factura.servicio))}
+              onPress={() => router.push(rutaRegla(inmuebleId, factura.servicio))}
             />
           ) : null}
         </>
@@ -221,7 +248,15 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
             }}
           />
         </Grupo>
-      ) : edicion.sePuedeEditar ? (
+      ) : edicion.fallo ? (
+        <ErrorConReintento
+          que="cómo se reparte"
+          error={edicion.fallo.error}
+          onReintentar={() => void edicion.fallo?.refetch()}
+        />
+      ) : edicion.abierto ? (
+        <Esqueleto filas={3} />
+      ) : contratos !== undefined && (reparto !== null || datos || (previa.isError && !sinRegla)) ? (
         <Enlace titulo="Cambiar algo solo en este recibo" onPress={edicion.abrir} />
       ) : null}
     </Pantalla>

@@ -157,7 +157,7 @@ function Formulario({
           onCambiar={(r) => {
             setRespuesta(r);
             envio.setError(null);
-            if (r === 'corregir' && edicion.borrador === null) edicion.abrir();
+            if (r === 'corregir') edicion.abrir();
           }}
         />
       </Grupo>
@@ -183,7 +183,15 @@ function Formulario({
                 }}
               />
             </Grupo>
-          ) : null}
+          ) : edicion.fallo ? (
+            <ErrorConReintento
+              que="cómo se reparte"
+              error={edicion.fallo.error}
+              onReintentar={() => void edicion.fallo?.refetch()}
+            />
+          ) : (
+            <Esqueleto filas={3} />
+          )}
           {datos ? (
             <Grupo>
               <Seccion>Si lo cambias, queda así</Seccion>
