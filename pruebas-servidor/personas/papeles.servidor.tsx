@@ -149,7 +149,7 @@ describe('el expediente', () => {
     }
     await quien.tocar('crear-expediente');
     anotar(quien, 'el sexto');
-    expect(red.ultima(/expediente\/zip/)?.respuesta ?? red.ultima(/expediente\/zip/)?.estado).toBeDefined();
+    expect(red.ultima(/expediente\/zip/)?.respuesta).toMatchObject({ codigo: 'DEMASIADOS_EXPEDIENTES' });
     expect(quien.dice()).toContain('Ya pediste varios en esta hora');
     await ver(quien, ruta(quien), { deCero: true });
     expect(quien.dice()).toContain('Ya pediste los de esta hora');
