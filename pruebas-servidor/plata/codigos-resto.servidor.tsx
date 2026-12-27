@@ -95,7 +95,8 @@ describe('arreglos', () => {
     ).trim();
     await p.a.abrir(`/mantenimiento/${viejo}/proponer`, { deCero: true });
     await p.a.escribir('¿Por qué se lo propones?', 'Fue un golpe');
-    await p.a.tocar('Proponérselo a Camilo');
+    // Sin contrato no se sabe el nombre de quien vive ahí.
+    await p.a.tocar('Proponérselo a tu inquilino');
     ver(p.a, 'sin contrato');
     expect(errorDe('/cobros')).toMatchObject({ codigo: 'ARREGLO_SIN_CONTRATO' });
     expect(p.a.dice()).toContain(MENSAJES_ERROR.ARREGLO_SIN_CONTRATO);

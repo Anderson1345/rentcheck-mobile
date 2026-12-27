@@ -12,7 +12,7 @@ import { emitirPazYSalvo, listarPazYSalvo } from '../../src/api/recibos';
 import { confirmarReparto, crearRegla, listarMisPartes, listarReglas, obtenerReparto, reclamarParte, vistaPreviaReparto } from '../../src/api/reparto';
 import { configurarServicios, listarFacturasDeInmueble, obtenerAlDia, obtenerServicios, pagarFactura, subirFacturaServicio, type DestinoFactura, type TipoServicio } from '../../src/api/servicios';
 import { archivo, elegir } from '../archivos';
-import { anotar, contestar, hasta, marcar, preguntas, tocarYa, vuelveLaSenal } from '../personas/comun';
+import { anotar, contestar, marcar, preguntas, tocarYa, vuelveLaSenal } from '../personas/comun';
 import { activar, arrendador, clave, contrato, enDias, existente, lugar, mesHace, otraUnidad, type Pareja, type Persona } from '../personas';
 import { red } from '../red';
 import { pasar } from '../telefono';
@@ -470,7 +470,11 @@ describe.each(cuales)('%s', (cual) => {
     await pasar(1000);
     anotar(e.quien, `${cual}, lento`);
     expect(boton(e)?.ocupado).toBe(true);
-    await hasta(e.quien, () => red.peticiones.some((x) => e.peticion.test(`${x.metodo} ${x.ruta}`) && x.estado !== null), 30_000);
+    // El envío sigue tardando lo suyo; lo que se vuelva a leer después, no.
+    red.lenta(0);
+    const llego = () => red.peticiones.some((x) => e.peticion.test(`${x.metodo} ${x.ruta}`) && x.estado !== null);
+    for (let n = 0; n < 150 && !llego(); n += 1) await pasar(200);
+    expect(llego()).toBe(true);
     red.normal();
     await e.quien.calma();
     expect(red.lineas().filter((l) => e.peticion.test(l))).toHaveLength(1);
