@@ -115,16 +115,20 @@ export async function tareasDiarias() {
   });
   if (r.status !== 200) throw new Error(`Las tareas diarias respondieron ${r.status}: ${await r.text()}`);
 }
+/** El de este servidor (docs/encargos/bk3/nube/preparar.sh): de él salen la base y el almacén. */
+export function carril(): 'a' | 'b' | 'p' {
+  const { port } = new URL(direccionLocal());
+  const suyo = ({ 3000: 'a', 3001: 'b', 3002: 'p' } as const)[port as '3000'];
+  if (!suyo) throw new Error(`No sé cuál es el carril del servidor ${port}`);
+  return suyo;
+}
 /**
  * Directo a la base de pruebas de este carril, para lo que no tiene pantalla (el IPC de un año) o tardaría mucho (volumen).
  * La cuenta es la de docs/encargos/bk3/nube/preparar.sh: solo existe en esta máquina.
  */
 export function sql(consulta: string): string {
-  const puerto = new URL(direccionLocal()).port;
-  const carril = { 3000: 'a', 3001: 'b', 3002: 'p' }[puerto as '3000'];
-  if (!carril) throw new Error(`No sé cuál es la base del servidor ${puerto}`);
   return hijo
-    .execFileSync('psql', ['-h', '127.0.0.1', '-U', 'nube', `rentcheck_test_${carril}`, '-qtA', '-v', 'ON_ERROR_STOP=1'], {
+    .execFileSync('psql', ['-h', '127.0.0.1', '-U', 'nube', `rentcheck_test_${carril()}`, '-qtA', '-v', 'ON_ERROR_STOP=1'], {
       input: consulta,
       env: { ...process.env, PGPASSWORD: 'nube' },
     })

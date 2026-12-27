@@ -9,6 +9,7 @@ import { puedeContactar } from '../../src/cobro/horario';
 import { crearSolicitud } from '../../src/api/mantenimiento';
 import { listarDocumentos } from '../../src/api/contratos';
 import { archivo, compartidos, elegir } from '../archivos';
+import { direccionLocal } from '../direccion';
 import { clave, enDias, mesHace, pareja, type Pareja, type Persona } from '../personas';
 import { red } from '../red';
 import { pasar } from '../telefono';
@@ -145,7 +146,7 @@ describe('el expediente', () => {
     // Con la pantalla abierta, otro celular pide los que quedaban.
     const quedan = Number(/Puedes pedir (\d+) más/.exec(quien.dice())?.[1]);
     for (let n = 0; n < quedan; n += 1) {
-      await mientras(quien, quien, () => red.pedir(`http://127.0.0.1:3001${rutaApi(cual)}/expediente/pdf`, { headers: { Authorization: `Bearer ${quien.controlador.obtenerToken()}` } }));
+      await mientras(quien, quien, () => red.pedir(`${direccionLocal()}${rutaApi(cual)}/expediente/pdf`, { headers: { Authorization: `Bearer ${quien.controlador.obtenerToken()}` } }));
     }
     await quien.tocar('crear-expediente');
     anotar(quien, 'el sexto');

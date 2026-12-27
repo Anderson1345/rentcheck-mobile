@@ -6,6 +6,7 @@ import { listarInmuebles, obtenerInmueble } from '../../src/api/inmuebles';
 import { obtenerFicha } from '../../src/api/ficha';
 import { crearSolicitud, obtenerSolicitud } from '../../src/api/mantenimiento';
 import { compartidos, elegir } from '../archivos';
+import { direccionLocal } from '../direccion';
 import { arrendador, clave, contrato, enDias, inquilino, lugar, pareja, type Pareja, CONTRASENA } from '../personas';
 import { red } from '../red';
 import { pasar } from '../telefono';
@@ -94,7 +95,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     const i = await inquilino();
     await i.abrir('/agregar-contrato', { deCero: true });
     await i.escribir('Código de acceso', c.codigo_acceso!.codigo);
-    return { quien: i, boton: 'Agregar', peticion: /POST .*vincular/, campo: ['Código de acceso', c.codigo_acceso!.codigo], quedaron: async () => ((await i.pide(async () => (await red.pedir(`http://127.0.0.1:3001/inquilino/contratos`, { headers: { Authorization: `Bearer ${i.controlador.obtenerToken()}` } })).json())) as unknown[]).length, esperado: 1 };
+    return { quien: i, boton: 'Agregar', peticion: /POST .*vincular/, campo: ['Código de acceso', c.codigo_acceso!.codigo], quedaron: async () => ((await i.pide(async () => (await red.pedir(`${direccionLocal()}/inquilino/contratos`, { headers: { Authorization: `Bearer ${i.controlador.obtenerToken()}` } })).json())) as unknown[]).length, esperado: 1 };
   },
 };
 

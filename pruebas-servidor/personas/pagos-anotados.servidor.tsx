@@ -1,6 +1,7 @@
 // Quien arrienda anota varios pagos que ya le hicieron; quien vive ahí dice que están bien, todos o algunos, o que no.
 import { obtenerEstadoCuenta } from '../../src/api/contratos';
 import { anotarPago, anularPago, listarMisPagos, responderPago } from '../../src/api/pagos';
+import { conMayuscula, mesDelPeriodo } from '../../src/pagos/presentacion';
 import { activar, arrendador, clave, enDias, existente, guardarEscenario, mesHace, type Pareja } from '../personas';
 import { red } from '../red';
 import { anotar, marcar, mientras, ver } from './comun';
@@ -77,8 +78,9 @@ it('confirma todos; el que ya no se puede, se dice cuál', async () => {
   await responderPago(dos.id, { respuesta: 'CONFIRMO' });
   await i.tocar('estan-bien');
   expect(i.dice()).toContain('3 pagos quedaron confirmados');
-  expect(i.dice()).toContain('Mayo, $1.000.000: Este pago ya no se puede responder. Mira cómo quedó.');
-  expect(i.dice()).toContain('Julio, $1.000.000: Este pago ya se respondió.');
+  // Los anotó en el mismo instante: el servidor los puede dar en cualquier orden.
+  expect(i.dice()).toContain(`${conMayuscula(mesDelPeriodo(uno.periodo))}, $1.000.000: Este pago ya no se puede responder. Mira cómo quedó.`);
+  expect(i.dice()).toContain(`${conMayuscula(mesDelPeriodo(dos.periodo))}, $1.000.000: Este pago ya se respondió.`);
   await ver(i, `/mi-contrato/${p.id}/pagos-anotados`);
   await ver(i, '/mi-panel', { deCero: true });
   await ver(a, '/panel', { deCero: true });
