@@ -11,3 +11,4 @@ Estado: EN CURSO
 - 2026-12-27 01:17 UTC · Revisado el código de las dos ramas. Medidas las peticiones por pantalla con la app de EA2 y con esta. Siguen A y B; falta unir, correr todo dos veces y el reporte.
 - 2026-12-27 01:45 UTC · Unido lo último de A y B, con la palabra larga de los títulos corregida. Falta correr todo dos veces y cerrar el reporte.
 - 2026-12-27 05:58 UTC · Se retoma: la corrida anterior se cortó (último push 02:05 UTC). Falta correr todo dos veces y cerrar el reporte.
+- 2026-12-27 06:12 UTC · Hecho lo que faltaba (fotos con el servidor lento, 34 pagos anotados, un texto). Normales: 5004 en verde. Corren las dos vueltas finales contra el servidor; después, solo la sección b del reporte.
