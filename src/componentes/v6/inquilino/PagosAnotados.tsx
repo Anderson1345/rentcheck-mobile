@@ -10,10 +10,10 @@ import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useMisPagos } from '../../../consultas/pagos';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { comoSePago } from '../../../pagos/desacuerdo';
-import { esperaRespuesta, tituloDeLoQueCubre } from '../../../pagos/situacion';
+import { esDeUnMes, esperaRespuesta, tituloDeLoQueCubre } from '../../../pagos/situacion';
 import { plural } from '../../../panel/presentacion';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
-import { formatearFechaLarga } from '../../../utilidades/fechas';
+import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
@@ -29,8 +29,14 @@ import { Casilla } from '../Opciones';
 import { Pantalla } from '../Pantalla';
 import type { Arriendo } from '../servicios/ConArriendo';
 
-const nombreDe = (p: PagoRespuesta) =>
-  `${tituloDeLoQueCubre(p)}, ${centavosAPesosTexto(p.monto_centavos)}`;
+/** Con el año si no es de este: con tres años anotados hay tres eneros. */
+const nombreDe = (p: PagoRespuesta) => {
+  const anio = p.periodo.slice(0, 4);
+  const deOtroAnio = esDeUnMes(p) && anio !== hoyBogota().slice(0, 4);
+  return `${tituloDeLoQueCubre(p)}${deOtroAnio ? ` de ${anio}` : ''}, ${centavosAPesosTexto(p.monto_centavos)}`;
+};
+/** Del mes más viejo al más nuevo. */
+const porMes = (a: PagoRespuesta, b: PagoRespuesta) => a.periodo.localeCompare(b.periodo);
 
 export function PagosAnotados({ arriendo }: { arriendo: Arriendo }) {
   const { contratoId, otra } = arriendo;
@@ -79,7 +85,7 @@ export function PagosAnotados({ arriendo }: { arriendo: Arriendo }) {
     );
   }
 
-  const pagos = consulta.data?.filter(esperaRespuesta);
+  const pagos = consulta.data?.filter(esperaRespuesta).sort(porMes);
   const marcados = (pagos ?? []).filter((p) => !quitados.has(p.id));
   const marcar = (id: string, si: boolean) =>
     setQuitados((antes) => {
