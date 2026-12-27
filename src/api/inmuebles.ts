@@ -94,7 +94,15 @@ export async function crearInmuebleConFoto(
   foto?: ArchivoFoto,
   tipo?: TipoUnidad,
 ): Promise<ResultadoCrearConFoto> {
-  const creado = await crearInmueble(datos);
+  return completarInmueble(await crearInmueble(datos), foto, tipo);
+}
+
+/** Lo que sigue cuando el inmueble ya existe: el tipo de su unidad y la foto. */
+export async function completarInmueble(
+  creado: Inmueble,
+  foto?: ArchivoFoto,
+  tipo?: TipoUnidad,
+): Promise<ResultadoCrearConFoto> {
   // El servidor crea la unidad como apartamento o local: una casa o un parqueadero se dice después. Si no se puede, el
   // inmueble queda y el tipo se cambia en sus datos.
   const principal = creado.unidades?.at(0);

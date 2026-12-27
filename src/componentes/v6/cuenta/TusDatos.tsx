@@ -2,13 +2,14 @@
 // cuenta. Es un componente y no solo una ruta: también se abre desde la puerta de la política, sin navegar.
 import { useState } from 'react';
 
-import { cerrarCuenta, cerrarOtrasSesiones, obtenerMisDatos } from '../../../api/cuenta';
+import { cerrarOtrasSesiones, obtenerMisDatos } from '../../../api/cuenta';
 import { ErrorApi } from '../../../api/cliente';
 import { esCodigo, mensajeDeError } from '../../../api/errores';
 import { useIaActiva } from '../../../consultas/capacidades';
 import { usePoliticaVigente } from '../../../consultas/politica';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { borrarLoGuardado } from '../../../cuenta/borrarLoGuardado';
+import { cerrarla } from '../../../cuenta/cerrarla';
 import { useLectorIa } from '../../../preferencias/lectorIa';
 import { useSesion } from '../../../sesion/SesionProvider';
 import type { RolSesion } from '../../../sesion/tipos';
@@ -75,7 +76,7 @@ function LectorDeComprobantes() {
 }
 
 export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
-  const { cerrarSesion, renovarToken } = useSesion();
+  const { cerrarSesion, renovarToken, usuario } = useSesion();
   const politica = usePoliticaVigente().data;
   const [descargando, setDescargando] = useState(false);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'peligro'; texto: string } | null>(null);
@@ -126,7 +127,7 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
     setVigentes([]);
     void cierre.enviar(
       async () => {
-        await cerrarCuenta(contrasena);
+        await cerrarla(rol, usuario?.correo ?? null, contrasena);
         await borrarLoGuardado();
         await cerrarSesion('CUENTA_CERRADA');
       },

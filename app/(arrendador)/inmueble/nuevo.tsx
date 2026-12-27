@@ -8,10 +8,11 @@ import { armarCuerpoCrear } from '@/inmuebles/esquemas';
 
 export default function NuevoInmueble() {
   const router = useRouter();
-  const crear = useCrearInmueble();
   // El último que agregó. Se toma al abrir: si la lista llega después, no cambia lo que se está escribiendo.
-  const memoria = useInmueblesEnMemoria()?.at(0);
-  const [otro] = useState(memoria);
+  const memoria = useInmueblesEnMemoria();
+  const [deAntes] = useState(memoria);
+  const otro = deAntes?.at(0);
+  const crear = useCrearInmueble(deAntes);
 
   return (
     <FormularioInmueble

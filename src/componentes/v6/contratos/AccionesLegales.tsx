@@ -317,6 +317,31 @@ export function ConfirmarTerminacion({
       ? [{ dibujo: 'monedas', cuando: 'Lo que se debe', que: 'Sigue pendiente' } as const]
       : []),
   ];
+  // Cambió mientras se miraba: la retiró, o ya se aceptó desde otro celular. No queda nada que aceptar.
+  if (t && t.estado !== 'SOLICITADA' && accion.fase === 'inactivo') {
+    return (
+      <Pantalla
+        cabecera={
+          <CabeceraMomento
+            tema="durazno"
+            titulo={t.estado === 'NINGUNA' ? `${nombre} retiró la solicitud` : 'Ya estaba aceptada'}
+            bajada={
+              t.estado === 'NINGUNA'
+                ? 'El contrato sigue igual'
+                : fecha
+                  ? `El contrato termina el ${fecha}`
+                  : unidad
+            }
+            dibujo="caja"
+            onVolver={volver}
+          />
+        }
+        pie={<Boton titulo="Volver al contrato" onPress={volver} />}
+      >
+        {null}
+      </Pantalla>
+    );
+  }
   return (
     <Marco
       titulo={`${nombre} quiere ${pideInquilino ? 'irse' : 'terminar'} antes`}

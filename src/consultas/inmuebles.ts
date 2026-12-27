@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 
 import { marcarPortadaCambiada } from '../inmuebles/claveImagen';
 import {
@@ -7,6 +8,7 @@ import {
   type ArchivoFoto,
   type Inmueble,
   crearUnidad,
+  completarInmueble,
   crearInmuebleConFoto,
   type DatosActualizarInmueble,
   type DatosActualizarUnidad,
@@ -17,11 +19,14 @@ import {
   listarInmuebles,
   obtenerInmueble,
   quitarFotoPortada,
+  type ResultadoCrearConFoto,
   subirFotoPortada,
   subirFotoUnidad,
   type TipoUnidad,
+  type UnidadInmueble,
 } from '../api/inmuebles';
 import { clavesPanel } from './panel';
+import { useBorrarUnaVez, useSinRepetir } from './sinRepetir';
 
 /**
  * Las URLs firmadas de las portadas expiran en 1 hora: los datos se consideran viejos a los 2
@@ -66,15 +71,31 @@ function useInvalidarInmuebles() {
   return () => cliente.invalidateQueries({ queryKey: clavesInmuebles.todos });
 }
 
+const igual = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+
 /**
  * Crea el inmueble y, si hay foto, la sube después. Si la foto falla el inmueble queda creado
- * (resultado con fotoSubida en false) y la lista se actualiza igual.
+ * (resultado con fotoSubida en false) y la lista se actualiza igual. `deAntes`: los que ya tenía.
  */
-export function useCrearInmueble() {
+export function useCrearInmueble(deAntes: readonly Inmueble[] = []) {
   const invalidar = useInvalidarInmuebles();
+  const unaVez = useSinRepetir<ResultadoCrearConFoto>();
   return useMutation({
     mutationFn: ({ datos, foto, tipo }: { datos: DatosCrearInmueble; foto?: ArchivoFoto; tipo?: TipoUnidad }) =>
-      crearInmuebleConFoto(datos, foto, tipo),
+      unaVez(
+        () => crearInmuebleConFoto(datos, foto, tipo),
+        async () => {
+          const ya = (await listarInmuebles())?.find(
+            (i) =>
+              !deAntes.some((a) => a.id === i.id) &&
+              igual(i.direccion, datos.direccion) &&
+              igual(i.ciudad, datos.ciudad) &&
+              igual(i.matricula_inmobiliaria, datos.matricula_inmobiliaria),
+          );
+          return ya && completarInmueble(ya, foto, tipo);
+        },
+      ),
     onSuccess: invalidar,
   });
 }
@@ -122,9 +143,23 @@ export function useQuitarPortada(id: string) {
 }
 
 export function useCrearUnidad(inmuebleId: string) {
+  const cliente = useQueryClient();
   const invalidar = useInvalidarInmuebles();
+  const unaVez = useSinRepetir<UnidadInmueble>();
+  // Las que tenía al guardar por primera vez: si se vuelve a pedir el inmueble, la que se perdió ya no es «de antes».
+  const primeras = useRef<readonly UnidadInmueble[] | null>(null);
   return useMutation({
-    mutationFn: (datos: DatosCrearUnidad) => crearUnidad(inmuebleId, datos),
+    mutationFn: (datos: DatosCrearUnidad) => {
+      const antes = (primeras.current ??=
+        cliente.getQueryData<Inmueble>(clavesInmuebles.detalle(inmuebleId))?.unidades ?? []);
+      return unaVez(
+        () => crearUnidad(inmuebleId, datos),
+        async () =>
+          (await obtenerInmueble(inmuebleId)).unidades.find(
+            (u) => !antes.some((a) => a.id === u.id) && igual(u.nombre, datos.nombre),
+          ),
+      );
+    },
     onSuccess: invalidar,
   });
 }
@@ -138,9 +173,10 @@ export function useActualizarUnidad(inmuebleId: string, unidadId: string) {
 }
 
 export function useEliminarUnidad(inmuebleId: string, unidadId: string) {
+  const borrarUnaVez = useBorrarUnaVez();
   const invalidar = useInvalidarInmuebles();
   return useMutation({
-    mutationFn: () => eliminarUnidad(inmuebleId, unidadId),
+    mutationFn: () => borrarUnaVez(() => eliminarUnidad(inmuebleId, unidadId)),
     // Sin esperar el refresco: la pantalla de la unidad vuelve al detalle de inmediato y no llega a
     // pedir una unidad que ya no existe.
     onSuccess: () => {
@@ -170,9 +206,10 @@ export function useSubirFotoUnidad(inmuebleId: string, unidadId: string) {
  * la lista.
  */
 export function useEliminarInmueble(inmuebleId: string) {
+  const borrarUnaVez = useBorrarUnaVez();
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: () => eliminarInmueble(inmuebleId),
+    mutationFn: () => borrarUnaVez(() => eliminarInmueble(inmuebleId)),
     onSuccess: () => {
       cliente.removeQueries({ queryKey: clavesInmuebles.detalle(inmuebleId) });
       return cliente.invalidateQueries({ queryKey: clavesInmuebles.lista });
