@@ -100,6 +100,8 @@ function Cobro({
   const router = useRouter();
   const envio = useEnvio(rol);
   const [entiendo, setEntiendo] = useState(false);
+  /** Lo que se está enviando: solo ese botón dice que va. */
+  const [respondi, setRespondi] = useState<'ACEPTO' | 'NO_ACEPTO'>('ACEPTO');
   const consultaCuenta = useCuenta(rol, arreglo.contrato_id);
   const cuenta = consultaCuenta.data;
   const valor = centavosAPesosTexto(cobro.valor_centavos);
@@ -109,7 +111,8 @@ function Cobro({
   const pideQuitarLaOtra = quitar !== null && (quitar === 'ARRENDADOR') !== (rol === 'arrendador');
   const porResponder = cobro.estado === 'PROPUESTO' && !mio;
 
-  const responder = (respuesta: 'ACEPTO' | 'NO_ACEPTO') =>
+  const responder = (respuesta: 'ACEPTO' | 'NO_ACEPTO') => {
+    setRespondi(respuesta);
     void envio.enviar(
       () =>
         pideQuitarLaOtra
@@ -117,6 +120,7 @@ function Cobro({
           : responderCobro(rol, arreglo.id, cobro.id, respuesta),
       { alExito: () => router.back() },
     );
+  };
 
   const decision = (aceptar: string) => (
     <>
@@ -125,14 +129,17 @@ function Cobro({
         marcada={entiendo}
         onMarcar={setEntiendo}
         titulo={aceptar}
-        enviando={envio.enviando}
+        enviando={envio.enviando && respondi === 'ACEPTO'}
+        bloqueado={envio.enviando && respondi === 'NO_ACEPTO'}
         onConfirmar={() => responder('ACEPTO')}
       />
       <Boton
         testID="no-acepto"
         variante="secundario"
         titulo="No estoy de acuerdo"
-        deshabilitado={envio.enviando}
+        cargando={envio.enviando && respondi === 'NO_ACEPTO'}
+        tituloCargando="Enviando…"
+        deshabilitado={envio.enviando && respondi === 'ACEPTO'}
         onPress={() => responder('NO_ACEPTO')}
       />
     </>

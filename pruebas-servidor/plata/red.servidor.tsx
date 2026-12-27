@@ -219,7 +219,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     await dejarDeEscribir(p.i);
     elegir('papel.pdf');
     await p.i.tocar('Subir PDF');
-    return { quien: p.i, boton: 'Pedírselo a Marta', peticion: /POST .*descuento/, campo: ['Lo que dice la factura', '200.000'], quedaron: async () => (await cobroDe(p.a, id)).estado, esperado: 'PROPUESTO' };
+    return { quien: p.i, boton: 'Pedírselo a Marta', peticion: /POST .*\/cobros$/, campo: ['Lo que dice la factura', '200.000'], quedaron: async () => (await cobroDe(p.a, id)).estado, esperado: 'PROPUESTO' };
   },
   'pedir que ya no se descuente': async () => {
     const p = await conTresVencidos();

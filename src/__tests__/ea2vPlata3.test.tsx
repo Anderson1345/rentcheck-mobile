@@ -1,8 +1,10 @@
 // EA2-V, tercera parte: los envíos de la plata que sí llegan al servidor pero pierden la respuesta. La pantalla vuelve a
 // leer y dice cómo quedó, en vez de pedir que se repita. Cada prueba falló antes de su arreglo.
 import AcuerdoInquilino from '../../app/(inquilino)/mi-contrato/[id]/acuerdo';
+import AnularPazInquilino from '../../app/(inquilino)/mi-contrato/[id]/anular-paz';
 import PagoRecibo from '../../app/(inquilino)/mi-contrato/[id]/pago-recibo';
 import MiParte from '../../app/(inquilino)/mi-contrato/[id]/parte';
+import CobroInquilino from '../../app/(inquilino)/solicitud/[id]/cobro';
 import AnularPaz from '../../app/(arrendador)/contrato/[id]/anular-paz';
 import ProponerAcuerdo from '../../app/(arrendador)/contrato/[id]/proponer-acuerdo';
 import Servicio from '../../app/(arrendador)/contrato/[id]/servicio';
@@ -13,7 +15,7 @@ import { ErrorTimeout } from '../api/cliente';
 import type { AcuerdosDelContrato } from '../api/acuerdos';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
-import { acuerdoEa2, arregloEa2, deudaEa2, fallo, previaEa2 } from '../pruebas/datosEa2';
+import { acuerdoEa2, arregloEa2, arregloInquilinoEa2, cobroEa2, deudaEa2, fallo, previaEa2 } from '../pruebas/datosEa2';
 import { facturaCompartida, miParteEjemplo, parteEjemplo, previaEjemplo, repartoEjemplo } from '../pruebas/datosReparto';
 import { alDiaEjemplo, contratoDeServicios, facturaEjemplo, servicioEjemplo } from '../pruebas/datosServicios';
 import { navegacion } from '../pruebas/navegacion';
@@ -41,6 +43,8 @@ const { abrir, tocar, textos, cerrar, espera } = caminos({
   '/mi-contrato/[id]/acuerdo': ['inquilino', AcuerdoInquilino],
   '/mi-contrato/[id]/pago-recibo': ['inquilino', PagoRecibo],
   '/mi-contrato/[id]/parte': ['inquilino', MiParte],
+  '/mi-contrato/[id]/anular-paz': ['inquilino', AnularPazInquilino],
+  '/solicitud/[id]/cobro': ['inquilino', CobroInquilino],
   '/contrato/[id]/anular-paz': ['arrendador', AnularPaz],
   '/contrato/[id]/proponer-acuerdo': ['arrendador', ProponerAcuerdo],
   '/contrato/[id]/servicio': ['arrendador', Servicio],
@@ -232,5 +236,62 @@ describe('proponer quién paga un arreglo', () => {
     await pulsar(raiz, 'Proponérselo a Julián');
     await espera();
     expect(textos(raiz)).toContain('Falta decir cuánto costó');
+  });
+});
+
+describe('decir que no, con el servidor lento: el que va es ese botón, no «Aceptar»', () => {
+  const nunca = () => new Promise(() => undefined);
+  const van = (raiz: Awaited<ReturnType<typeof abrir>>, testID: string) =>
+    raiz.root.findAll((n) => n.props.testID === testID && n.props.cargando === true).length > 0;
+
+  it('un acuerdo', async () => {
+    servidor
+      .cuando('GET /inquilino/contratos/c1/acuerdos', { se_puede_cubrir: [], acuerdos: [acuerdoEa2()] })
+      .cuando('POST /inquilino/contratos/c1/acuerdos/vista-previa', previaEa2({ iguales: { cantidad: 3, primera: '2026-10-20' } }))
+      .cuando('POST /inquilino/contratos/c1/acuerdos/a1/no-aceptar', nunca);
+    const raiz = await abrir({ pathname: '/mi-contrato/[id]/acuerdo', params: { id: 'c1' } });
+    await tocar(raiz, 'casilla-entiendo');
+    await tocar(raiz, 'no-acepto');
+    expect(van(raiz, 'no-acepto')).toBe(true);
+    expect(van(raiz, 'boton-decision')).toBe(false);
+    expect(textos(raiz)).toContain('Enviando…');
+  });
+
+  it('la parte de un recibo', async () => {
+    servidor
+      .cuando('GET /facturas-servicio/r1/reparto', repartoEjemplo({ partes: [parteEjemplo({ estado: 'DICE_QUE_DIO', dicha_en: '2026-10-01T15:00:00.000Z' })] }))
+      .cuando('POST /partes-factura/p1/no-recibida', nunca);
+    const raiz = await abrir({ pathname: '/recibo-compartido/[id]/parte', params: { id: 'r1', contratoId: 'c1' } });
+    await tocar(raiz, 'no-me-llego');
+    expect(van(raiz, 'no-me-llego')).toBe(true);
+    expect(van(raiz, 'si-me-la-dio')).toBe(false);
+  });
+
+  it('la parte de un arreglo', async () => {
+    servidor
+      .cuando('GET /inquilino/solicitudes/s1', arregloInquilinoEa2({ estado: 'RESUELTO', cobros: [cobroEa2()] }))
+      .cuando('POST /inquilino/solicitudes/s1/cobros/k1/respuesta', nunca);
+    const raiz = await abrir({ pathname: '/solicitud/[id]/cobro', params: { id: 's1', cobroId: 'k1' } });
+    await tocar(raiz, 'no-acepto');
+    expect(van(raiz, 'no-acepto')).toBe(true);
+    expect(van(raiz, 'boton-decision')).toBe(false);
+  });
+
+  it('anular un paz y salvo: antes ninguno decía nada', async () => {
+    servidor
+      .cuando('GET /inquilino/contratos/c1/paz-y-salvo', [
+        {
+          id: 'ps1', etiqueta: 'PS-000045', fecha_corte: '2026-09-30', emitido_en: '2026-09-30T15:00:00.000Z', url_firmada: null, hash_sha256: 'abc',
+          codigo_verificacion: 'PS45', url_verificacion: 'https://b.test/v/PS45', anulado: false, alcance: 'CANONES', grupos: null,
+          anulacion: { estado: 'PEDIDA', motivo: 'DATO_EQUIVOCADO', mensaje: null, pedida_en: '2026-10-01T15:00:00.000Z', cerrada_en: null },
+        },
+      ])
+      .cuando('POST /inquilino/contratos/c1/paz-y-salvo/ps1/responder-anulacion', nunca);
+    const raiz = await abrir({ pathname: '/mi-contrato/[id]/anular-paz', params: { id: 'c1', documentoId: 'ps1' } });
+    await tocar(raiz, 'casilla-entiendo');
+    await tocar(raiz, 'acepto-anular');
+    expect(van(raiz, 'acepto-anular')).toBe(true);
+    expect(van(raiz, 'no-acepto')).toBe(false);
+    expect(textos(raiz)).toContain('Enviando…');
   });
 });
