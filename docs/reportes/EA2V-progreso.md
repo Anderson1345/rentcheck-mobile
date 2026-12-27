@@ -7,3 +7,4 @@ Estado: EN CURSO
 - 2026-12-26 19:57 UTC · Se retoma: la corrida anterior se cortó (último push 17:48 UTC).
 - 2026-12-26 20:14 UTC · Unido lo de A y B (plata, personas y papeles). 4943 pruebas normales y 101 contra el servidor, en verde. Salen otra vez A y B con lo que falta.
 - 2026-12-27 00:57 UTC · Se retoma: la corrida anterior se cortó (último push 20:57 UTC, en las ramas de A y B).
+- 2026-12-27 01:10 UTC · Unido lo último de A y B: 4981 pruebas normales y 261 contra el servidor, en verde. Salen A y B con lo que falta: mirar las rutas en el navegador, envíos con mala red, códigos sin provocar y sus reportes.
