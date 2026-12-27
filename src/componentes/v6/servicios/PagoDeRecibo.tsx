@@ -2,6 +2,7 @@
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
+import { pudoLlegar } from '../../../api/cliente';
 import {
   anularFactura,
   type FacturaServicio,
@@ -66,8 +67,11 @@ export function PagarRecibo({ factura, rol, contratoId, otra, onVolver, volverA 
   const [comprobante, setComprobante] = useState<Comprobante | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [listo, setListo] = useState<FacturaServicio | null>(null);
+  const [antes] = useState(factura.estado);
+  // Se perdió la respuesta pero sí quedó: el recibo ya cambió. Se dice cómo quedó, no se pide otra vez.
+  const quedo = listo ?? (pudoLlegar(envio.falla) && factura.estado !== antes ? factura : null);
 
-  if (listo) return <Listo factura={listo} otra={otra} onVolver={onVolver} volverA={volverA} />;
+  if (quedo) return <Listo factura={quedo} otra={otra} onVolver={onVolver} volverA={volverA} />;
   if (factura.anulada_en) return <YaNoSePuede titulo="Este recibo está anulado" onVolver={onVolver} />;
   if (factura.estado === 'PAGADO') {
     return <YaNoSePuede titulo="Ya está anotado que se pagó" onVolver={onVolver} />;

@@ -196,11 +196,14 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
   const [entiendo, setEntiendo] = useState(false);
+  /** Lo que se está enviando es un «no»: solo ese botón dice que va. */
+  const [digoNo, setDigoNo] = useState(false);
   /** La cuenta ya no es la de la propuesta, o la primera cuota se pasó: hay que proponer otra. */
   const [vieja, setVieja] = useState<'DEUDA' | 'FECHA' | null>(null);
   const { valor, salvo } = valorDeCuotas(acuerdo.cuotas);
   const otroPlazo = () => router.push(rutaProponerAcuerdo(arriendo, acuerdo.id));
-  const aceptar = () =>
+  const aceptar = () => {
+    setDigoNo(false);
     void envio.enviar(() => aceptarAcuerdo(rol, contratoId, acuerdo.id), {
       atender: (falla) => {
         if (esCodigo(falla, 'DEUDA_CAMBIO')) setVieja('DEUDA');
@@ -209,6 +212,7 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
         return true;
       },
     });
+  };
   return (
     <Pantalla
       testID="responder-acuerdo"
@@ -238,7 +242,8 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
               marcada={entiendo}
               onMarcar={setEntiendo}
               titulo="Aceptar"
-              enviando={envio.enviando}
+              enviando={envio.enviando && !digoNo}
+              bloqueado={envio.enviando && digoNo}
               onConfirmar={aceptar}
             />
             <Boton
@@ -252,12 +257,15 @@ function Responder({ arriendo, acuerdo, onVolver }: Props) {
               testID="no-acepto"
               variante="secundario"
               titulo="No aceptar"
-              deshabilitado={envio.enviando}
-              onPress={() =>
+              cargando={envio.enviando && digoNo}
+              tituloCargando="Enviando…"
+              deshabilitado={envio.enviando && !digoNo}
+              onPress={() => {
+                setDigoNo(true);
                 void envio.enviar(() => noAceptarAcuerdo(rol, contratoId, acuerdo.id), {
                   alExito: onVolver,
-                })
-              }
+                });
+              }}
             />
           </>
         )
@@ -300,6 +308,8 @@ function Vigente({
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
   const [entiendo, setEntiendo] = useState(false);
+  /** Lo que se está enviando es un «no»: solo ese botón dice que va. */
+  const [digoNo, setDigoNo] = useState(false);
   const [terminando, setTerminando] = useState(false);
   const pagadas = acuerdo.cuotas.filter((c) => c.estado === 'PAGADO').length;
   const toca = acuerdo.cuotas.find((c) => c.id === acuerdo.cuota_que_toca) ?? null;
@@ -307,6 +317,7 @@ function Vigente({
   const loPediYo = pedido !== null && (pedido === 'ARRENDADOR') === (rol === 'arrendador');
   const arrendador = rol === 'arrendador';
   const deUna = arrendador && acuerdo.con_cuota_vencida;
+  const sePuedeTerminar = pedido === null || (loPediYo && deUna);
   const pagar = toca && toca.estado !== 'EN_REVISION' ? toca : null;
   return (
     <Pantalla
@@ -327,19 +338,24 @@ function Vigente({
               marcada={entiendo}
               onMarcar={setEntiendo}
               titulo="Aceptar terminarlo"
-              enviando={envio.enviando}
-              onConfirmar={() =>
-                void envio.enviar(() => responderTerminar(rol, contratoId, acuerdo.id, 'ACEPTO'))
-              }
+              enviando={envio.enviando && !digoNo}
+              bloqueado={envio.enviando && digoNo}
+              onConfirmar={() => {
+                setDigoNo(false);
+                void envio.enviar(() => responderTerminar(rol, contratoId, acuerdo.id, 'ACEPTO'));
+              }}
             />
             <Boton
               testID="seguir-con-el-acuerdo"
               variante="secundario"
               titulo="Seguir con el acuerdo"
-              deshabilitado={envio.enviando}
-              onPress={() =>
-                void envio.enviar(() => responderTerminar(rol, contratoId, acuerdo.id, 'NO_ACEPTO'))
-              }
+              cargando={envio.enviando && digoNo}
+              tituloCargando="Enviando…"
+              deshabilitado={envio.enviando && !digoNo}
+              onPress={() => {
+                setDigoNo(true);
+                void envio.enviar(() => responderTerminar(rol, contratoId, acuerdo.id, 'NO_ACEPTO'));
+              }}
             />
           </>
         ) : pagar ? (
@@ -414,7 +430,7 @@ function Vigente({
         onPress={() => router.push(rutaProponerAcuerdo(arriendo, acuerdo.id))}
       />
       {/* Quien arrienda y ya lo pidió no tiene que esperar si después se vence una cuota. */}
-      {pedido === null || (loPediYo && deUna) ? (
+      {sePuedeTerminar ? (
         <Enlace
           testID="terminar-acuerdo"
           titulo="Terminar el acuerdo"
@@ -422,7 +438,7 @@ function Vigente({
         />
       ) : null}
       <HojaInferior
-        visible={terminando}
+        visible={terminando && sePuedeTerminar}
         onCerrar={() => {
           if (!envio.enviando) setTerminando(false);
         }}

@@ -7,6 +7,7 @@ import { esCodigo, mensajeDeErrorEnvio } from '../../../api/errores';
 import { type AjusteReparto, confirmarReparto, type Reparto } from '../../../api/reparto';
 import { useContratos } from '../../../consultas/contratos';
 import { useReglas, useVistaPrevia } from '../../../consultas/reparto';
+import { useErrorVigente } from '../../../consultas/envioVigente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { mesYAnio } from '../../../panel/presentacion';
 import { ajusteDe, type BorradorReparto, borradorDe, textoMetodo } from '../../../servicios/reparto';
@@ -116,6 +117,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
   const { params, factura, reparto, contratos } = recibo;
   const router = useRouter();
   const envio = useEnvio('arrendador');
+  const error = useErrorVigente(envio, reparto?.version ?? null);
   const edicion = useAjuste(recibo);
   const { previa, alDia } = usePreviaDe(factura.id, edicion.ajuste);
   const datos = previa.data;
@@ -167,7 +169,7 @@ export function Repartir({ recibo, onVolver }: { recibo: ReciboCompartido; onVol
       }
       pie={
         <>
-          {envio.error ? <Aviso mensaje={envio.error} /> : null}
+          {error ? <Aviso mensaje={error} /> : null}
           {datos && !datos.cambia && alDia ? (
             <Boton
               testID="ya-repartido"

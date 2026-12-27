@@ -80,7 +80,24 @@ export function PedirAnulacion({ arriendo, documentoId }: Props) {
   const volver = useVolver(rutaArriendo(arriendo, 'paz-y-salvo'));
   return (
     <Carga consulta={consulta} documentoId={documentoId} onVolver={volver}>
-      {(documento) => <Pedir arriendo={arriendo} documento={documento} onVolver={volver} />}
+      {(documento) =>
+        // Ya se pidió (desde otro teléfono, o esta vez y se perdió la respuesta): se ve cómo va, no se vuelve a llenar.
+        documento.anulacion?.estado === 'PEDIDA' ? (
+          <Pantalla
+            cabecera={
+              <CabeceraTitulo titulo={TITULO} bajada={cual(documento)} onVolver={volver} />
+            }
+          >
+            <AnulacionDeQuienArrienda
+              contratoId={arriendo.contratoId}
+              otra={arriendo.otra}
+              documento={documento}
+            />
+          </Pantalla>
+        ) : (
+          <Pedir arriendo={arriendo} documento={documento} onVolver={volver} />
+        )
+      }
     </Carga>
   );
 }
@@ -283,6 +300,8 @@ function Responder({
   const { contratoId, otra } = arriendo;
   const envio = useEnvio('inquilino');
   const [entiendo, setEntiendo] = useState(false);
+  /** Lo que se está enviando: solo ese botón dice que va. */
+  const [respondi, setRespondi] = useState<'ACEPTO' | 'NO_ACEPTO'>('ACEPTO');
   const pedida = documento.anulacion?.estado === 'PEDIDA' ? documento.anulacion : null;
   const { abrir, trabajando, vista } = useArchivoFirmado({
     descripcion: 'Paz y salvo',
@@ -319,10 +338,12 @@ function Responder({
       </Pantalla>
     );
   }
-  const responder = (respuesta: 'ACEPTO' | 'NO_ACEPTO') =>
+  const responder = (respuesta: 'ACEPTO' | 'NO_ACEPTO') => {
+    setRespondi(respuesta);
     void envio.enviar(() => responderAnulacion(contratoId, documento.id, respuesta), {
       alExito: onVolver,
     });
+  };
   return (
     <Pantalla
       testID="responder-anulacion"
@@ -349,14 +370,18 @@ function Responder({
             testID="no-acepto"
             variante="secundario"
             titulo="No aceptar"
-            deshabilitado={envio.enviando}
+            cargando={envio.enviando && respondi === 'NO_ACEPTO'}
+            tituloCargando="Enviando…"
+            deshabilitado={envio.enviando && respondi === 'ACEPTO'}
             onPress={() => responder('NO_ACEPTO')}
           />
           <Boton
             testID="acepto-anular"
             variante="secundario"
             titulo="Aceptar que se anule"
-            deshabilitado={!entiendo || envio.enviando}
+            cargando={envio.enviando && respondi === 'ACEPTO'}
+            tituloCargando="Enviando…"
+            deshabilitado={!entiendo || (envio.enviando && respondi === 'NO_ACEPTO')}
             onPress={() => responder('ACEPTO')}
           />
         </>

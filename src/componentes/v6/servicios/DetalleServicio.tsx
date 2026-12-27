@@ -10,6 +10,7 @@ import {
 } from '../../../api/servicios';
 import { useRefrescarAlEnfocar } from '../../../consultas/enfoque';
 import { useAlDia } from '../../../consultas/servicios';
+import { useErrorVigente } from '../../../consultas/envioVigente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { mesYAnio } from '../../../panel/presentacion';
 import {
@@ -201,6 +202,7 @@ export function Acciones({
   const { rol, contratoId, otra } = arriendo;
   const router = useRouter();
   const envio = useEnvio(rol);
+  const error = useErrorVigente(envio, f.estado);
   const params = { facturaId: f.id, servicio: f.servicio, mes };
   const irAPagar = () => router.push(rutaArriendo(arriendo, 'pago-recibo', params));
   // Quien vive ahí solo anula lo que subió.
@@ -236,7 +238,7 @@ export function Acciones({
           />
         )
       ) : null}
-      {envio.error ? <Aviso mensaje={envio.error} /> : null}
+      {error ? <Aviso mensaje={error} /> : null}
       {anula ? (
         <Enlace
           alInicio

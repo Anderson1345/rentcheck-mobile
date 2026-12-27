@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { MedioPago } from '../../../api/pagos';
 import { marcarParteNoRecibida, marcarParteRecibida, type Parte } from '../../../api/reparto';
+import { useErrorVigente } from '../../../consultas/envioVigente';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { textoMedio } from '../../../pagos/situacion';
 import { mesYAnio } from '../../../panel/presentacion';
@@ -77,13 +78,19 @@ function Detalle({
 }) {
   const router = useRouter();
   const envio = useEnvio('arrendador');
+  const error = useErrorVigente(envio, p.estado);
+  /** Lo que se está enviando es que no llegó: solo ese botón dice que va. */
+  const [digoNo, setDigoNo] = useState(false);
   const [medio, setMedio] = useState<MedioPago | null>(null);
   const nombre = nombreDeParte(p, contratos);
   const aspecto = aspectoParte(p, 'suyo');
   const cuenta = cuentaDeParte(p);
   const abierto = reclamoAbierto(p.reclamos);
   const viva = factura.anulada_en === null;
-  const recibida = () => void envio.enviar(() => marcarParteRecibida(p.id, medio ?? undefined));
+  const recibida = () => {
+    setDigoNo(false);
+    void envio.enviar(() => marcarParteRecibida(p.id, medio ?? undefined));
+  };
 
   return (
     <Pantalla
@@ -99,7 +106,7 @@ function Detalle({
       pie={
         !viva ? undefined : (
           <>
-            {envio.error ? <Aviso mensaje={envio.error} /> : null}
+            {error ? <Aviso mensaje={error} /> : null}
             {p.estado === 'EN_RECLAMO' && abierto ? (
               <Boton
                 testID="responder-reclamo"
@@ -118,7 +125,8 @@ function Detalle({
                 <Boton
                   testID="si-me-la-dio"
                   titulo="Sí, me la dio"
-                  cargando={envio.enviando}
+                  cargando={envio.enviando && !digoNo}
+                  deshabilitado={envio.enviando && digoNo}
                   tituloCargando="Guardando…"
                   onPress={recibida}
                 />
@@ -127,8 +135,13 @@ function Detalle({
                   variante="secundario"
                   titulo="No me ha llegado"
                   detalle={`Le avisamos a ${nombre}`}
-                  deshabilitado={envio.enviando}
-                  onPress={() => void envio.enviar(() => marcarParteNoRecibida(p.id))}
+                  cargando={envio.enviando && digoNo}
+                  tituloCargando="Guardando…"
+                  deshabilitado={envio.enviando && !digoNo}
+                  onPress={() => {
+                    setDigoNo(true);
+                    void envio.enviar(() => marcarParteNoRecibida(p.id));
+                  }}
                 />
               </>
             ) : p.estado === 'POR_DAR' ? (
