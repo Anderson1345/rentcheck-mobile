@@ -727,7 +727,7 @@ describe('errores de aprobar y rechazar, por código', () => {
   it('MOTIVO_REQUERIDO y MENSAJE_REQUERIDO', () => {
     expect(mensajeDeErrorAccion(api(400, 'MOTIVO_REQUERIDO'))).toBe('Elige el motivo del rechazo.');
     expect(mensajeDeErrorAccion(api(400, 'MENSAJE_REQUERIDO'))).toBe(
-      'Escribe un mensaje que explique el rechazo.',
+      'Escribe un mensaje que explique por qué.',
     );
   });
 });

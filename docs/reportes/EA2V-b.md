@@ -1,6 +1,6 @@
 # EA2-V · Agente B: personas, lugares y papeles
 
-> Lo que no esté aquí no está comprobado. Lo que quedó sin hacer está en la sección 10.
+> Lo que no esté aquí no está comprobado.
 
 ## 1. Recorridos
 Todos son pruebas de `pruebas-servidor/personas/`, contra el servidor local y con dos cuentas.
@@ -66,7 +66,7 @@ Las cuatro primeras se comprobaron con la petición y la respuesta de verdad.
 | `POST /inmuebles/:id/unidades`, igual | Dos unidades «Apto 9» | La misma | Igual (6a1d99e) |
 | `POST /contratos/:id/fotos-inventario`, igual | Dos fotos | La misma | La app mira si quedó (81b6cf8). Si dos celulares suben a la vez a la misma zona, puede confundirlas |
 | `GET /inquilino/contratos`, con la versión 1 sin responder y la 2 `ACEPTADA` | `entregas_por_responder: { cantidad: 1 }`, con la versión 1 | 0: solo se puede responder la última | La app pide las versiones y quita la vieja (ace08e6), con una petición más |
-| `POST /pagos/:id/anular` con motivo `OTRO` y sin mensaje | 400 `MENSAJE_REQUERIDO`, el mismo código que al no aprobar un pago | Bien, pero el código sirve para varias cosas | El texto de la app habla de «el rechazo» (sección 9) |
+| `POST /pagos/:id/anular` con motivo `OTRO` y sin mensaje | 400 `MENSAJE_REQUERIDO`, el mismo código que al no aprobar un pago | Bien, pero el código sirve para varias cosas | El texto de la app sirve para los dos (sección 9) |
 | `POST /contratos/:id/entrega/ENTREGA/enviar` con llaves o contadores y sin fotos | Lo acepta: `ENTREGA_VACIA` solo sale sin nada (visto en el código, no enviado) | — | La app exige una foto. No es un error: son dos reglas distintas |
 
 ## 4. Mala red
@@ -74,7 +74,7 @@ Cada envío se hizo sin servidor, perdiendo la respuesta después de guardar, y 
 escrito y queda uno solo.
 - `red` (11): inmueble, unidad, ficha, corrección, prórroga, aumento, no seguir, pedir terminar, nota de un arreglo, carta, agregar un contrato. También las 9 pestañas, el expediente y cerrar la cuenta.
 - `red-papeles` (19): contrato nuevo, arriendo que ya existe, no seguir de quien arrienda, aceptar que termine, pedir un arreglo con foto, visita, cómo quedó, sigue dañado, arreglo propio, enviar la entrega, aceptarla con nota, devolución, retirar una carta, enlace privado, empezar «Mi arriendo», pago con foto, daño, tomar la invitación, decir que sí.
-- `red-fotos` (6, sin el caso lento): entrega, ficha, portada, cómo recibió el lugar, daño, la suya al responder. Y la invitación con la respuesta perdida: su dirección no se puede recuperar, y la app dice que se anule y se cree otra.
+- `red-fotos` (6): entrega, ficha, portada, cómo recibió el lugar, daño, la suya al responder. Y la invitación con la respuesta perdida: su dirección no se puede recuperar, y la app dice que se anule y se cree otra.
 - `cuenta-red`: entrar, crear y cerrar la cuenta.
 
 La espera de estas pruebas era de verdad: los 8 segundos de cada envío lento. En los envíos solo se mira el primer segundo, así
@@ -102,7 +102,7 @@ y 1 de sus anotaciones). Se puede bajar solo si el servidor junta el panel, la c
 pantalla en la última corrida (en este computador, no en un teléfono).
 - Las listas largas entran de a doce (58ef2d2). En Avisos se ven 20 y sigue «Cargar más».
 - Se vio completa en el navegador: nada cortado ni listas vacías de más.
-- El Inicio dice «Marta anotó 34 pagos tuyos». Esa lista con 34 no se miró; con 7, sí.
+- El Inicio dice «Marta anotó 34 pagos tuyos». Esa lista, con 34, se miró en el navegador con letra 1 y 1,6: se lee bien.
 
 ## 7. Códigos
 Los de la lista pendiente se provocaron, casi todos en `errores-datos`. En su pantalla: `DOCUMENTOS_SIN_GENERAR`,
@@ -127,9 +127,8 @@ botones se tocan en las pruebas, no uno por uno en el navegador. Quedan a la vis
 - Con letra 1,6 el navegador corta «Inmuebles» y «Contratos» en la barra y el código «RC-…» en «El contrato está listo». En el teléfono esos textos se encogen (`adjustsFontSizeToFit`), que el navegador no hace.
 - «Mis contratos» sin ninguno dice «Agregar otro con código». Se entiende; no se cambió.
 
-## 9. Cambios que hacen falta en archivos compartidos
-- `src/api/errores.ts`, `MENSAJE_REQUERIDO`: de «Escribe un mensaje que explique el rechazo.» a «Escribe un mensaje que explique por qué.», porque también sale al anular. La app ya pide el mensaje antes de enviar.
+## 9. Cambios que hacían falta en archivos compartidos
+- `src/api/errores.ts`, `MENSAJE_REQUERIDO`: hecho en 6960faa.
 
-## 10. Lo que solo se ve en un teléfono, y lo que falta
+## 10. Lo que solo se ve en un teléfono
 - En un teléfono: la barra y el código con letra 1,6 (arriba); cámara, galería y permisos; compartir por WhatsApp; el calendario; el teclado encima de los campos; avisos al celular; y las listas largas al deslizar.
-- Sin hacer: las fotos con el servidor lento, y la lista de pagos anotados con 34 en el navegador.

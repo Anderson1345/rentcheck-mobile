@@ -43,8 +43,8 @@ Rama `claude/ea2-verificacion`, desde `claude/ea2-etapa-4`. Servidor: `rentcheck
 | Avisos | Los 59 tipos llevan a una pantalla que existe; vencimiento, aumento, mora y prórroga con las tareas diarias y el reloj adelantado | Bien | Los sin leer de más atrás (16ba7b9, a9283d7) |
 | Cartas, expediente, enlaces, avisos de cobro, documentos, historia | Los dos roles; PDF y ZIP de verdad, cancelar, el sexto en una hora, enlace repetido y anulado | Bien | Carta ya retirada (20e2b96) |
 | Pendientes de los dos inicios | Los 9 de quien vive ahí y 9 de quien arrienda: se ven, llevan a su pantalla y desaparecen | Bien | La terminación que pide quien arrienda no salía (20e2b96) |
-| Volumen | 30 contratos, 36 meses, 300 avisos y 60 arreglos | Bien | Listas por partes (58ef2d2) |
-| Mala red | Sección 4 | Bien | Fotos de la entrega (81b6cf8) |
+| Volumen | 30 contratos, 36 meses, 300 avisos, 60 arreglos y 34 pagos anotados | Bien | Listas por partes (58ef2d2) |
+| Mala red (`red`, `red-papeles`, `red-fotos`, `cuenta-red`) | 30 envíos y 6 clases de foto: sin señal, con la respuesta perdida y lentos con un toque de más | Bien | Fotos de la entrega (81b6cf8) |
 | **En el navegador** | | | |
 | Todas las rutas a 360 | Letra 1 y 1,6, con datos, con volumen, sin sesión y con cuentas vacías | Sin listas vacías falsas ni botones tapados | «El arreglo costó $0», «administración» partida, pagos en desorden |
 
@@ -79,7 +79,7 @@ Las pruebas están en `src/__tests__/`. Las de `ea2vPlata3` y las de la revisió
 | Un recibo sin repartir se desarmaba al volver a pedirlo; uno anulado se seguía ofreciendo | Al volver a pedirlo, el «no hay reparto» se olvidaba un momento | 5cc8740 | `ea2vPlata2`, `codigos-servicios` |
 | Anotaba que pagó un recibo, se perdía la respuesta y la app le pedía un comprobante obligatorio, aunque ya había quedado | La pantalla pasaba a «Agrega el comprobante» con el error de antes | dec5fdd | `ea2vPlata3`, `red` |
 | Confirmaba que se pagó un recibo, daba su parte, la recibía o repartía: todo quedaba bien, pero seguía «No sabemos si quedó guardado. Puedes intentarlo otra vez», ya sin botón | El error no miraba que la cosa ya había cambiado | dec5fdd, 671db0b | `ea2vPlata3`, `red` |
-| Proponía un acuerdo, se perdía la respuesta, repetía como le decían y a la otra persona le llegaban dos | El servidor crea otra cada vez, ver (c) | dec5fdd | `ea2vPlata3`, `red` |
+| Proponía un acuerdo, se perdía la respuesta, repetía como le decían y a la otra persona le llegaban dos | El servidor crea otra cada vez, ver (d) | dec5fdd | `ea2vPlata3`, `red` |
 | Pedía terminar un acuerdo o anular un paz y salvo, sí quedaba, y la hoja o las preguntas seguían abiertas pidiendo repetir | No se miraba que ya estaba pedido | dec5fdd | `ea2vPlata3`, `red`, `codigos-resto` |
 | Proponer quién paga un arreglo sin costo decía «El arreglo costó $0» y «Mitad» de nada; si quitaban el costo mientras tanto, un error sin salida | Faltaba ese caso | dec5fdd | `ea2vPlata3`, `codigos-resto` |
 | Decía que no (a un acuerdo, a la parte de un arreglo, a «ya te la di») con el servidor lento y el que se veía enviando era «Aceptar»; al anular un paz y salvo, ninguno | Un solo «enviando» para los dos botones | 8b08b1b | `ea2vPlata3`, `red` |
@@ -97,7 +97,7 @@ Las pruebas están en `src/__tests__/`. Las de `ea2vPlata3` y las de la revisió
 | Con la terminación aceptada, el contrato seguía diciendo la fecha vieja y que se renovaba solo | Se leía `fecha_fin` | b47ba41 | ea2vContrato |
 | Otro celular retiró o aceptó la solicitud de terminar, y la app seguía ofreciendo aceptarla | No se miraba el código que respondió | e128484 | ea2vContrato |
 | Corregía, perdía la señal, corregía otra vez, y la app decía que falló el PDF | El primer intento ya lo había guardado | 4ff9037 | ea2vContrato |
-| El Inicio pedía responder una entrega ya respondida | El servidor cuenta las versiones viejas (sección 3) | ace08e6 | ea2vInicios |
+| El Inicio pedía responder una entrega ya respondida | El servidor cuenta las versiones viejas (sección d) | ace08e6 | ea2vInicios |
 | Decía que sigue dañado con mala señal, repetía y leía «Todavía no han dicho que el arreglo quedó listo» | El primero sí había llegado | e128484 | ea2vArreglos |
 | «Estás al día» en Avisos con avisos sin leer | Los sin leer estaban en la página siguiente | 16ba7b9, a9283d7 | ea2vAvisos |
 | Los contratos por decidir salían dos veces en el Inicio | Se comparaban solo los cinco que nombra el Panel | a9283d7 | ea2vInicios |
@@ -106,13 +106,13 @@ Las pruebas están en `src/__tests__/`. Las de `ea2vPlata3` y las de la revisió
 | Creaba la cuenta con mala señal y después no podía entrar ni crearla | El correo o el código ya estaban usados por ese mismo intento | e47772a | ea2vCuenta |
 | Cerraba la cuenta con mala señal y la app decía que no | La sesión ya no servía | e47772a | ea2vCuenta |
 | Quien entró sin código no podía cambiar su nombre | La app le exigía un celular | e47772a | ea2vCuenta |
-| Un inmueble o una unidad quedaban dos veces | El servidor no reconoce el repetido (sección 3); la app ahora busca antes de repetir | 6a1d99e, a5d251a | ea2vLugares |
+| Un inmueble o una unidad quedaban dos veces | El servidor no reconoce el repetido (sección d); la app ahora busca antes de repetir | 6a1d99e, a5d251a | ea2vLugares |
 | Borrar otra vez lo ya borrado decía que no existe | Respuesta perdida | 6a1d99e | ea2vLugares |
 | Un avalúo de más de $21 millones se leía como error | El campo usaba el tope de los arriendos | 6a1d99e | ea2vLugares |
 | Le pedían terminar antes y el Inicio no lo decía | Faltaba ese pendiente | 20e2b96 | ea2vPapeles |
 | Una carta retirada desde otro celular dejaba la hoja abierta con un error | No se miraba el código | 20e2b96 | ea2vPapeles |
 | Cinco cosas distintas salían como «Ocurrió un error inesperado» | Códigos sin texto | d4f6040 | erroresEa2 |
-| Subía una foto de la entrega con mala señal, tocaba «Reintentar» y quedaba dos veces; esas fotos no se pueden quitar después de enviarla | El servidor no reconoce la repetida (sección 3); la app ahora mira si ya quedó | 81b6cf8 | ea2vFotos |
+| Subía una foto de la entrega con mala señal, tocaba «Reintentar» y quedaba dos veces; esas fotos no se pueden quitar después de enviarla | El servidor no reconoce la repetida (sección d); la app ahora mira si ya quedó | 81b6cf8 | ea2vFotos |
 | «hoy» en minúscula al empezar la línea de un arreglo | — | 67f536a | ea2vArreglos |
 
 **En la revisión final**
@@ -132,7 +132,7 @@ Todas se comprobaron con la petición y la respuesta de verdad.
 | `POST /inmuebles`, `POST /inmuebles/:id/unidades` y `POST /contratos/:id/fotos-inventario` dos veces, igual y con la misma `Idempotency-Key` | 201 y 201, con dos ids | El mismo registro | Busca si ya quedó antes de repetir. Si dos celulares suben fotos a la vez a la misma zona, puede confundirlas |
 | `GET /inquilino/contratos`, con la versión 1 de la entrega sin responder y la 2 `ACEPTADA` | `entregas_por_responder: { cantidad: 1 }`, con la versión 1 | 0: solo se puede responder la última | Quita la vieja, con una petición más |
 | `POST /inquilino/contratos/:id/facturas-servicio` con `numero_factura: "G-1"` | `numero_factura: "G1"` | Que se vea como la persona lo escribió. Sirve para reconocer repetidas; bastaría guardar aparte el escrito | Muestra `G1` |
-| `POST /pagos/:id/anular` con motivo `OTRO` y sin mensaje | 400 `MENSAJE_REQUERIDO`, el mismo código que al no aprobar | Un código por caso | El texto habla del «rechazo»; no se llega a ver, porque la app pide el mensaje antes |
+| `POST /pagos/:id/anular` con motivo `OTRO` y sin mensaje | 400 `MENSAJE_REQUERIDO`, el mismo código que al no aprobar | Un código por caso | El texto ya sirve para los dos casos («Escribe un mensaje que explique por qué»); no se llega a ver, porque la app pide el mensaje antes |
 
 **Lo que ayudaría a pedir menos:** los servicios de todas las unidades de un inmueble en una sola respuesta, y el panel, la cuenta y el detalle de quien vive ahí juntos (sección e).
 
@@ -171,7 +171,7 @@ De lo más importante a lo menos, con dos cuentas de prueba:
 7. **Listas largas** al deslizar, y el calendario al escoger una fecha.
 
 ## g. Qué falta y dudas
-- **Sin hacer:** las fotos con el servidor lento (sin servidor y con la respuesta perdida, sí).
+- **Los pagos anotados se arman todos a la vez**, aunque sean 34: vienen marcados y el botón dice «Están bien todos», así que hay que poder verlos. Se arma en 121 ms.
 - **Sin ver:** el asistente, el correo y los avisos al celular estaban apagados en el servidor local.
 - `npx expo-doctor`: 18 de 20. Las otras dos necesitan internet; conviene repetirlo en el PC.
 - **Duda 1:** ¿el servidor puede aceptar `Idempotency-Key` en acuerdos, inmuebles, unidades y fotos de la entrega? Es lo que más protegería con mala señal.
