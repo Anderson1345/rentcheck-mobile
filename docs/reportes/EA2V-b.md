@@ -78,7 +78,7 @@ escrito y queda uno solo.
 - `cuenta-red`: entrar, crear y cerrar la cuenta.
 
 La espera de estas pruebas era de verdad: los 8 segundos de cada envío lento. En los envíos solo se mira el primer segundo, así
-que uno por archivo espera los 8 y los demás 1,5. `red` pasó de 307 s a unos 140 s (medido por partes, no entero después del último recorte). Lo que queda son los 4,2 s de cada
+que uno por archivo espera los 8 y los demás 1,5. `red` pasó de 307 s a 131 s. Lo que queda son los 4,2 s de cada
 pestaña y los 12 s sin señal, que sí se miran, y los 6 s de `cuenta-datos` al salir de los otros celulares.
 
 ## 5. Peticiones por pantalla
