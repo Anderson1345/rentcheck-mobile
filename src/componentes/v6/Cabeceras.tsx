@@ -66,13 +66,20 @@ export function CabeceraTitulo({ titulo, bajada, ...barra }: PropsTitulo) {
   return (
     <View style={[estilos.blanca, { paddingTop }]}>
       <Barra {...barra} />
-      <Text accessibilityRole="header" style={estilos.titulo}>
+      <Text
+        accessibilityRole="header"
+        maxFontSizeMultiplier={conPalabraLarga(titulo) ? 1.4 : undefined}
+        style={estilos.titulo}
+      >
         {titulo}
       </Text>
       {bajada ? <Text style={estilos.bajada}>{bajada}</Text> : null}
     </View>
   );
 }
+
+/** Una palabra tan larga como «administración» no cabe en un renglón de 360 con la letra muy grande, y se partiría. */
+const conPalabraLarga = (titulo: string) => /\S{14,}/.test(titulo);
 
 interface PropsCifra extends PropsBarra {
   /** «Te deben». */
@@ -149,7 +156,11 @@ export function CabeceraMomento({
         <View style={[estilos.conDibujo, dibujo || foto ? estilos.altoDibujo : null]}>
           <View style={estilos.textos}>
             <Ceja ceja={ceja} />
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={estilos.titulo}>
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={conPalabraLarga(titulo) ? 1 : 1.3}
+              style={estilos.titulo}
+            >
               {titulo}
             </Text>
             {bajada ? <Text style={[estilos.bajada, estilos.sobreColor]}>{bajada}</Text> : null}

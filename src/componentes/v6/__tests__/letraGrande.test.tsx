@@ -6,6 +6,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Aviso } from '../../Aviso';
 import { BotonDoble } from '../Acciones';
 import { cabenLasPalabras } from '../cabenEnBarra';
+import { CabeceraMomento, CabeceraTitulo } from '../Cabeceras';
 import { Fachada } from '../Escena';
 import { Cuadricula } from '../Listas';
 import { Opciones } from '../Opciones';
@@ -101,6 +102,16 @@ it('con letra grande, el botón doble son dos botones enteros, uno debajo del ot
   expect(estiloDe(raiz, 'Comprobar')).toMatchObject({ borderWidth: 2 });
   expect(estiloDe(raiz, 'Comprobar').flex).toBeUndefined();
   expect(StyleSheet.flatten((raiz.toJSON() as unknown as { props: { style: ViewStyle } }).props.style)).toEqual({ gap: 8 });
+});
+
+it('un título con «administración» crece menos, para que no se parta; los demás crecen como siempre', () => {
+  const crece = (raiz: ReactTestRenderer) =>
+    raiz.root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'header')[0].props
+      .maxFontSizeMultiplier;
+  expect(crece(montar(<CabeceraTitulo titulo="Administración" />))).toBe(1.4);
+  expect(crece(montar(<CabeceraTitulo titulo="Luz" />))).toBeUndefined();
+  expect(crece(montar(<CabeceraMomento tema="durazno" titulo="¿Quién paga la administración?" />))).toBe(1);
+  expect(crece(montar(<CabeceraMomento tema="durazno" titulo="¿Quién paga la luz?" />))).toBe(1.3);
 });
 
 it('un aviso dentro de algo centrado ocupa el ancho: si no, su texto quedaría en cero', () => {
