@@ -6,11 +6,11 @@ import { ErrorApi } from '../api/cliente';
 import { esCodigo } from '../api/errores';
 import { clavesConversaciones } from './clavesPortal';
 
-export const useContratoLleno = (id: string) =>
+export const useContratoLleno = (id: string, habilitada = true) =>
   useQuery({
     queryKey: clavesConversaciones.contratoLleno(id),
     queryFn: () => obtenerContratoLleno(id),
-    enabled: id !== '',
+    enabled: id !== '' && habilitada,
   });
 
 /** De esta conversación ya salió uno: cuál. */

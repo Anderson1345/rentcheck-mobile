@@ -33,10 +33,11 @@ export const ConContratoLleno = (props: Props) => (
 
 function Carga({ id, mudanza, children }: Props) {
   const volver = useVolver(rutaCharla('arrendador', id));
-  const lleno = useContratoLleno(id);
-  const { borrador } = useBorradorContrato();
   // Lo que haya al abrir: si después se vuelve a pedir, lo que la persona lleva escrito no cambia.
   const [inicial, setInicial] = useState<BorradorGuardado | null>(null);
+  // Con eso basta: al crearlo no hace falta preguntar otra vez (ya diría que salió un contrato).
+  const lleno = useContratoLleno(id, inicial === null);
+  const { borrador } = useBorradorContrato();
   if (!inicial && borrador !== undefined && lleno.data) {
     const nuevo = borradorDeConversacion(lleno.data, { mudanza, hoy: hoyBogota() });
     setInicial(borrador && origenDe(borrador) === origenDe(nuevo) ? borrador : nuevo);
