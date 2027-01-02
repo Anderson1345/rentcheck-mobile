@@ -57,7 +57,7 @@ export default function ContratoCreado() {
 
   const acceso = contrato.codigo_acceso;
   const expirado = acceso ? codigoExpirado(acceso.expira_en) : false;
-  const porConversacion = conversacion !== undefined && !contrato.vinculado;
+  const porConversacion = conversacion !== undefined;
   const vigente = acceso && !expirado && !porConversacion ? acceso : null;
   const nombre = contrato.inquilino.nombre;
   const primero = [...(cuenta.data?.periodos ?? [])].sort((a, b) =>
@@ -72,7 +72,9 @@ export default function ContratoCreado() {
           titulo="El contrato está listo"
           bajada={
             porConversacion
-              ? `${primerNombre(nombre)} ya lo puede leer y aceptar en la conversación.`
+              ? contrato.vinculado
+                ? `${primerNombre(nombre)} ya lo aceptó.`
+                : `${primerNombre(nombre)} ya lo puede leer y aceptar en la conversación.`
               : vigente
                 ? `Mándale el código a ${primerNombre(nombre)} para que entre a verlo.`
                 : `Es el de ${nombre}, para ${contrato.unidad.nombre}.`

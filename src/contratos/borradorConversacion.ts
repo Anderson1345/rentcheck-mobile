@@ -10,7 +10,7 @@ import type { OcupacionUnidad } from './ocupacion';
 import type { Inmueble } from '../api/inmuebles';
 
 const laMayor = (...fechas: (string | null | undefined)[]): string =>
-  fechas.filter((f): f is string => Boolean(f)).reduce((a, b) => (compararFechas(a, b) >= 0 ? a : b), '');
+  fechas.filter((f): f is string => Boolean(f)).sort(compararFechas).at(-1) ?? '';
 
 /** Lo que falta, como se le dice a la persona. Lo que va junto en el formulario sale una sola vez. */
 const FALTA: Record<ContratoLleno['faltan'][number], string> = {

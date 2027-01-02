@@ -189,6 +189,7 @@ function PorAceptar({ contrato, charla: { cabeza }, volver }: Props & { contrato
       testID="aceptar-contrato"
       cabecera={
         <CabeceraMomento tema="ambarSuave" recta titulo={`${Quien} te hizo el contrato`} onVolver={volver}>
+          <View style={estilos.papel}>
           <Folio
             paso={PASO_NUEVO.FECHAS}
             datos={{
@@ -207,6 +208,7 @@ function PorAceptar({ contrato, charla: { cabeza }, volver }: Props & { contrato
               },
             }}
           />
+          </View>
         </CabeceraMomento>
       }
       pie={
@@ -236,6 +238,7 @@ function PorAceptar({ contrato, charla: { cabeza }, volver }: Props & { contrato
         <Boton
           testID="leerlo"
           variante="secundario"
+          icono="ver"
           titulo={yaLoLeyo ? 'Leerlo otra vez' : 'Leerlo completo'}
           tituloCargando="Abriendo el contrato…"
           cargando={abriendo}
@@ -272,4 +275,8 @@ function PorAceptar({ contrato, charla: { cabeza }, volver }: Props & { contrato
   );
 }
 
-const estilos = StyleSheet.create({ leer: { gap: 10 } });
+const estilos = StyleSheet.create({
+  leer: { gap: 10 },
+  // La sombra del papel no pasa de la franja.
+  papel: { overflow: 'hidden' },
+});

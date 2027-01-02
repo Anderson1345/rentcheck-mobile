@@ -9,10 +9,10 @@ import { useReducirMovimiento } from './useReducirMovimiento';
 /** principal: uno por pantalla. secundario: lo demás. rojo: solo efecto legal o rechazo. */
 export type VarianteBotonV6 = 'principal' | 'secundario' | 'rojo';
 
-/** Las únicas acciones que llevan ícono: crear, llamar, escribir, foto, copiar, compartir, avisar y agendar. */
+/** Las únicas acciones que llevan ícono: crear, llamar, escribir, foto, copiar, compartir, avisar, agendar y leer. */
 export type IconoDeBoton = Extract<
   NombreIconoV6,
-  'mas' | 'telefono' | 'whatsapp' | 'camara' | 'copiar' | 'compartir' | 'campana' | 'agendar'
+  'mas' | 'telefono' | 'whatsapp' | 'camara' | 'copiar' | 'compartir' | 'campana' | 'agendar' | 'ver'
 >;
 
 export interface PropsBotonV6 {

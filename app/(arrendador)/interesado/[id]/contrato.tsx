@@ -103,6 +103,7 @@ function CasiLleno({
           titulo={suyo ? `El contrato de ${nombre} quedó a medias` : `El contrato de ${nombre} va casi lleno`}
           onVolver={volver}
         >
+          <View style={estilos.papel}>
           <Folio
             entero
             paso={PASO_NUEVO.PAGA}
@@ -115,6 +116,7 @@ function CasiLleno({
               valores,
             }}
           />
+          </View>
         </CabeceraMomento>
       }
       pie={<Boton titulo={suyo ? 'Seguir donde iba' : 'Completar'} deshabilitado={borrador === undefined} onPress={alTocar} />}
@@ -167,4 +169,8 @@ function CasiLleno({
   );
 }
 
-const estilos = StyleSheet.create({ botones: { gap: 12 } });
+const estilos = StyleSheet.create({
+  botones: { gap: 12 },
+  // La sombra del papel no pasa de la franja.
+  papel: { overflow: 'hidden' },
+});
