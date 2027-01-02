@@ -4,10 +4,12 @@ import { type Capacidades, obtenerCapacidades } from '../api/auth';
 
 const TODO_APAGADO: Capacidades = { verificacion_correo: false, recuperacion_contrasena: false };
 
+export const claveCapacidades = ['capacidades'] as const;
+
 // Una sola consulta (y una sola caché) para las capacidades del servidor.
 function useConsultaCapacidades() {
   return useQuery({
-    queryKey: ['capacidades'],
+    queryKey: claveCapacidades,
     queryFn: obtenerCapacidades,
     staleTime: 5 * 60_000,
     retry: false,
@@ -22,6 +24,19 @@ export function useIaActiva(): boolean {
   const { data } = useConsultaCapacidades();
   return typeof data === 'object' && data !== null && data.ia?.activa === true;
 }
+
+/** `cargando`: todavía no se sabe. `apagado`: el servidor no lo tiene, lo apagó o no contestó algo que se entienda. */
+export type EstadoPortal = 'cargando' | 'activo' | 'apagado' | 'sin-respuesta';
+
+/** ¿Hay portal? Si no viene o es false, nada del portal se nota (R32). */
+export function useEstadoPortal(): EstadoPortal {
+  const { data, isPending } = useConsultaCapacidades();
+  if (typeof data === 'object' && data !== null) return data.portal?.activo === true ? 'activo' : 'apagado';
+  return isPending ? 'cargando' : 'sin-respuesta';
+}
+
+/** Para las entradas al portal: solo salen cuando se sabe que está activo. */
+export const usePortalActivo = (): boolean => useEstadoPortal() === 'activo';
 
 /**
  * Qué funciones dependen del proveedor de correo (verificación y recuperación de contraseña).

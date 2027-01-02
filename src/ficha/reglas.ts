@@ -38,6 +38,7 @@ const CAMPOS: Record<keyof DatosFicha, true> = {
   ocupantes_maximos: true,
   acepta_mascotas: true,
   piso: true,
+  ascensor: true,
   amoblado: true,
   parqueadero: true,
   administracion: true,
@@ -92,9 +93,14 @@ export function cambiosDeFicha(antes: DatosFicha, valores: ValoresFicha): Cambio
   return cambios;
 }
 
-/** ¿Este dato es de este lugar? Lo que no aplica llega vacío y sin pedirse. */
+/**
+ * ¿Este dato es de este lugar? Lo que no aplica llega vacío y sin pedirse. El ascensor nunca se pide: va con el piso, y un
+ * servidor de antes no lo conoce.
+ */
 export const aplica = (ficha: Ficha, campo: keyof DatosFicha): boolean =>
-  ficha.datos[campo] !== null || ficha.faltan.includes(campo);
+  campo === 'ascensor'
+    ? ficha.datos.ascensor !== undefined && aplica(ficha, 'piso')
+    : ficha.datos[campo] !== null || ficha.faltan.includes(campo);
 
 /** Cuántas respuestas faltan, sin contar las fotos (que tienen su propia fila). */
 export const respuestasQueFaltan = (faltan: readonly FaltaDeFicha[]): number =>

@@ -39,6 +39,7 @@ type Destino =
   | 'PARTE'
   | 'ACUERDO'
   | 'PAPELES'
+  | 'ANUNCIO'
   | null;
 
 const ENTRADA: Record<TipoEntradaHistoria, readonly [NombreDibujo, Destino]> = {
@@ -122,6 +123,20 @@ const ENTRADA: Record<TipoEntradaHistoria, readonly [NombreDibujo, Destino]> = {
   SOPORTE_GUARDADO: ['sobre', 'PAPELES'],
   SOPORTE_RETIRADO: ['sobre', 'PAPELES'],
   EXPEDIENTE_PEDIDO: ['carpeta', null],
+  COBRO_ARREGLO_PERDONADO: ['monedas', 'ARREGLO'],
+  ANUNCIO_PUBLICADO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_CAMBIADO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_PAUSADO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_ACTIVADO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_CONFIRMADO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_OCULTO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_REVISADO: ['letrero', 'ANUNCIO'],
+  ANUNCIO_CERRADO: ['letrero', 'ANUNCIO'],
+  CONVERSACION_ABIERTA: ['mensajes', 'ANUNCIO'],
+  CONVERSACION_CERRADA: ['mensajes', 'ANUNCIO'],
+  WHATSAPP_COMPARTIDO: ['celular', 'ANUNCIO'],
+  VISITA_PROPUESTA: ['calendario', 'ANUNCIO'],
+  VISITA_CAMBIO_ESTADO: ['calendario', 'ANUNCIO'],
 };
 
 /** Uno que esta versión no conoce se cuenta igual: el texto es del servidor. */
@@ -188,6 +203,10 @@ export function destinoDeEntrada(
       return contrato('/cartas');
     case 'PAZ':
       return contrato('/paz-y-salvo');
+    case 'ANUNCIO':
+      return suyo && inmuebleId
+        ? ruta('/inmueble/[id]/unidad/[unidadId]', { id: inmuebleId, unidadId })
+        : null;
     case 'ENLACES':
       return suyo ? ruta('/enlaces') : null;
     case 'CONTRATO':

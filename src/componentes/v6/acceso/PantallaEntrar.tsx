@@ -12,6 +12,7 @@ import { validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente, limpiarCodigoPendiente } from '@/sesion/codigoPendiente';
 import { guardarCorreoEnCurso, tomarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { type DatosLogin, esquemaLogin } from '@/sesion/esquemas';
+import { useSeguirDondeIba } from '@/portal/seguir';
 import { useSesion } from '@/sesion/SesionProvider';
 import type { RolSesion } from '@/sesion/tipos';
 
@@ -47,6 +48,7 @@ export function PantallaEntrar({ rol: rolInicial, codigoVinculo }: Props) {
   const router = useRouter();
   const volver = useVolver('/');
   const { aviso, iniciarSesion } = useSesion();
+  const seguirDondeIba = useSeguirDondeIba();
   const [rol, setRol] = useState<RolSesion>(rolInicial);
   const [correoInicial] = useState(tomarCorreoEnCurso);
   const codigoPendiente = useCodigoPendiente(codigoVinculo, rol === 'inquilino');
@@ -72,11 +74,13 @@ export function PantallaEntrar({ rol: rolInicial, codigoVinculo }: Props) {
     handleSubmit(async (datos) => {
       setFallo(null);
       try {
-        await iniciarSesion(
+        const respuesta =
           rol === 'arrendador'
             ? await iniciarSesionArrendador(datos.correo, datos.contrasena)
-            : await iniciarSesionInquilino(datos.correo, datos.contrasena),
-        );
+            : await iniciarSesionInquilino(datos.correo, datos.contrasena);
+        // Si iba a guardar o a preguntar, vuelve ahí.
+        seguirDondeIba();
+        await iniciarSesion(respuesta);
         // Al iniciar sesión, GruposPorSesion (redirectTo + rutaInicioPorRol) lleva solo al inicio del rol.
       } catch (error) {
         setFallo({

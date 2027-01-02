@@ -27,6 +27,7 @@ import { useAcuerdos, usePreviaDeAcuerdo } from '../../../consultas/acuerdos';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { sumarMeses } from '../../../contratos/fechasContrato';
 import { conMayuscula } from '../../../pagos/presentacion';
+import { BorradorIdempotente } from '../../../utilidades/borradorIdempotente';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { formatearFechaLarga, hoyBogota } from '../../../utilidades/fechas';
 import { useQuieto } from '../../../utilidades/useQuieto';
@@ -121,6 +122,7 @@ function Armar({
   const { rol, contratoId, otra } = arriendo;
   const envio = useEnvio(rol);
   const [hoy] = useState(() => hoyBogota());
+  const [borrador] = useState(() => new BorradorIdempotente());
   // De uno que ya va, solo lo que falta por pagar.
   const [deBase] = useState(() => (base ? cuotasPorPagar(base, hoy) : []));
   const iguales = comoIguales(deBase);
@@ -260,8 +262,9 @@ function Armar({
     }
     setError(null);
     setCambio(false);
+    const cuerpo = { ...propuesta, huella: previa.huella };
     void envio.enviar(
-      () => proponerAcuerdo(rol, contratoId, { ...propuesta, huella: previa.huella }),
+      () => proponerAcuerdo(rol, contratoId, cuerpo, borrador.claveDe(cuerpo)),
       {
         alExito: setEnviado,
         atender: (falla) => {

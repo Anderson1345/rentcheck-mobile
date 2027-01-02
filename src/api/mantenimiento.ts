@@ -43,7 +43,11 @@ export type SolicitudArrendador = ConServidorViejo<
 
 export type SeguimientoArreglo = components['schemas']['SeguimientoArregloDto'];
 export type TipoSeguimiento = components['schemas']['TipoSeguimientoArreglo'];
-export type CobroArreglo = components['schemas']['CobroArregloDto'];
+/** Perdonar lo que faltaba llegó con el portal. */
+export type CobroArreglo = ConServidorViejo<
+  components['schemas']['CobroArregloDto'],
+  'perdonado_centavos' | 'perdonado_en'
+>;
 export type FranjaVisita = components['schemas']['FranjaVisita'];
 export type RespuestaDeLaParte = components['schemas']['RespuestaDeLaParte'];
 export type VistaPreviaDescuento = components['schemas']['VistaPreviaDescuentoDto'];

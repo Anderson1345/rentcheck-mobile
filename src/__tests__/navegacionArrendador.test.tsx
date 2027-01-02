@@ -460,7 +460,7 @@ describe('guardias reales: quién entra a las rutas del arrendador', () => {
 });
 
 describe('barra inferior del inquilino (layouts reales)', () => {
-  it('4 pestañas con "Inicio" activa; las rutas son las claves de PESTANAS_INQUILINO', async () => {
+  it('sin portal: 4 pestañas con "Inicio" activa; las rutas son las claves de PESTANAS_INQUILINO', async () => {
     const m = await montar(INQUILINO(), ['(inquilino)', '(pestanas)', 'mi-panel']);
     const { PESTANAS_INQUILINO } = jest.requireActual<
       typeof import('../componentes/navegacion/configuracion')
@@ -468,7 +468,10 @@ describe('barra inferior del inquilino (layouts reales)', () => {
 
     expect(m.etiquetasTabs()).toEqual(['Inicio', 'Mis pagos', 'Arreglos', 'Cuenta']);
     expect(m.pestana('Inicio').props).toMatchObject({ accessibilityState: { selected: true } });
-    expect(mockNombresTabs).toEqual(PESTANAS_INQUILINO.map((p) => p.clave));
+    // Las del portal existen, pero sin portal no salen en la barra (EA3, R32).
+    const delPortal = ['buscar-arriendo', 'guardados', 'mensajes'];
+    expect(mockNombresTabs.filter((n) => !delPortal.includes(n))).toEqual(PESTANAS_INQUILINO.map((p) => p.clave));
+    expect(mockNombresTabs).toEqual(expect.arrayContaining(delPortal));
 
     await m.rt.act(async () => m.pestana('Mis pagos').props.onPress());
     expect(mockNavegar).toHaveBeenCalledWith('pagos');

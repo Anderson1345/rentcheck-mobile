@@ -125,7 +125,7 @@ describe.each([
     'crear unidad',
     () => h.crearU.mutateAsync({ nombre: 'L' }),
     () => mockCrearUnidad,
-    ['i1', { nombre: 'L' }],
+    ['i1', { nombre: 'L' }, expect.any(String)],
   ],
   [
     'editar unidad',

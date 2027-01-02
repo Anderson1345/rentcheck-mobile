@@ -38,6 +38,8 @@ export const archivo = <T extends string = 'image/jpeg'>(nombre: Ejemplo = 'sala
 });
 
 interface Subida {
+  /** 0: el cuerpo es el archivo, tal cual (src/api/multipart.ts). */
+  uploadType?: number;
   httpMethod?: string;
   fieldName?: string;
   mimeType?: string;
@@ -46,6 +48,10 @@ interface Subida {
 }
 async function subir(url: string, uri: string, o: Subida, avisar?: (p: object) => void) {
   const contenido = fs.readFileSync(enDisco(uri));
+  if (o.uploadType === 0) {
+    const r = await red.pedir(url, { method: o.httpMethod, headers: o.headers, body: contenido as unknown as BodyInit });
+    return { status: r.status, body: await r.text(), headers: {} };
+  }
   const formulario = new deNode.FormData();
   for (const [k, v] of Object.entries(o.parameters ?? {})) formulario.append(k, v);
   // El teléfono manda el nombre que tiene el archivo en el disco, no el que dice la app.
@@ -98,6 +104,26 @@ export const sistemaDeArchivos = () => ({
   copyAsync: async ({ from, to }: { from: string; to: string }) => fs.copyFileSync(enDisco(from), enDisco(to)),
   makeDirectoryAsync: async (uri: string) => fs.mkdirSync(enDisco(uri), { recursive: true }),
   deleteAsync: async (uri: string) => fs.rmSync(enDisco(uri), { force: true, recursive: true }),
+});
+
+/** Lo que usa la app del módulo nuevo de archivos: leer, escribir y borrar en la memoria del teléfono. */
+export const archivosNuevos = () => ({
+  Paths: { cache: `file://${carpeta()}/cache` },
+  File: class {
+    readonly uri: string;
+    constructor(...partes: string[]) {
+      this.uri = partes.join('/');
+    }
+    get exists() {
+      return fs.existsSync(enDisco(this.uri));
+    }
+    bytes = async () => new Uint8Array(fs.readFileSync(enDisco(this.uri)));
+    write(contenido: Uint8Array) {
+      fs.mkdirSync(enDisco(this.uri).replace(/\/[^/]*$/, ''), { recursive: true });
+      fs.writeFileSync(enDisco(this.uri), contenido);
+    }
+    delete = () => fs.rmSync(enDisco(this.uri), { force: true });
+  },
 });
 
 /** Lo que la persona compartió, con su contenido: la app lo borra del teléfono al terminar. */

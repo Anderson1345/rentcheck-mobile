@@ -88,6 +88,8 @@ export interface Capacidades {
   recuperacion_contrasena: boolean;
   /** ia.activa: hay un proveedor de IA configurado en el servidor (sin él, no se ofrece el asistente). */
   ia?: { activa: boolean };
+  /** Falta con un servidor que no tiene portal. */
+  portal?: { activo: boolean };
 }
 
 export interface RespuestaValidarCodigo {

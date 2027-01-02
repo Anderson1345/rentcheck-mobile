@@ -318,10 +318,13 @@ describe('Inventario: subida', () => {
     await agregar(raiz, FOTOS[0]);
     const antes = mockGet.mock.calls.length;
     await pulsar(raiz, 'Subir fotos');
-    expect(mockSubir).toHaveBeenCalledWith('/contratos/c1/fotos-inventario', 'foto', FOTOS[0], {
-      momento: 'ENTREGA',
-      zona: 'Sala',
-    });
+    expect(mockSubir).toHaveBeenCalledWith(
+      '/contratos/c1/fotos-inventario',
+      'foto',
+      FOTOS[0],
+      { momento: 'ENTREGA', zona: 'Sala' },
+      { encabezados: { 'Idempotency-Key': expect.any(String) } },
+    );
     expect(mockGet.mock.calls.length).toBeGreaterThan(antes);
     // Toda foto que se sube va reducida (B9).
     expect(mockReducir).toHaveBeenCalledWith('file:///cache/foto1.jpg');

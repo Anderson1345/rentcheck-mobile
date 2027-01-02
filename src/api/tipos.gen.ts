@@ -241,7 +241,7 @@ export interface paths {
         head?: never;
         /**
          * Actualizar el perfil del arrendador autenticado
-         * @description Actualiza solo los campos recibidos (nombre, telefono, cedula, llave_breb). `llave_breb` se recorta; null o vacío la borra; con valor debe tener de 3 a 60 caracteres sin espacios ni caracteres de control (400 LLAVE_BREB_INVALIDA). No permite cambiar el correo ni la contraseña.
+         * @description Actualiza solo los campos recibidos (nombre, telefono, cedula, llave_breb, matricula_arrendador). `llave_breb` se recorta; null o vacío la borra; con valor debe tener de 3 a 60 caracteres sin espacios ni caracteres de control (400 LLAVE_BREB_INVALIDA). No permite cambiar el correo ni la contraseña.
          */
         patch: operations["ArrendadorController_actualizarPerfil"];
         trace?: never;
@@ -703,7 +703,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Agregar una foto a la ficha (hasta 20) */
+        /**
+         * Agregar una foto a la ficha (hasta 20)
+         * @description A la foto y a la miniatura se les quitan los datos de ubicación al llegar; la orientación queda igual.
+         */
         post: operations["FichaController_subirFoto"];
         delete?: never;
         options?: never;
@@ -745,7 +748,7 @@ export interface paths {
         delete: operations["FichaController_retirarFoto"];
         options?: never;
         head?: never;
-        /** Cambiar el espacio de una foto o si se muestra */
+        /** Cambiar el espacio de una foto, si se muestra, o si sale una tomada con alguien viviendo ahí */
         patch: operations["FichaController_actualizarFoto"];
         trace?: never;
     };
@@ -882,7 +885,7 @@ export interface paths {
         put?: never;
         /**
          * Crear un contrato
-         * @description Cuerpo opcional `confirmar_supera_tope` (boolean): en vivienda, si el canon supera el tope legal calculado con el avalúo del inmueble, el contrato se rechaza con 409 CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true`. Sin avalúo no hay tope y nada cambia.
+         * @description Cuerpo opcional `confirmar_supera_tope` (boolean): en vivienda, si el canon supera el tope legal calculado con el avalúo del inmueble, el contrato se rechaza con 409 CANON_SUPERA_TOPE_LEGAL salvo que se envíe `true`. Sin avalúo no hay tope y nada cambia. Si la unidad tiene un anuncio, se cierra: las demás conversaciones quedan en «Ya se arrendó» y sus visitas se cancelan. Con `conversacion_id` (opcional), quien preguntó puede verlo y aceptarlo desde esa conversación, sin escribir el código.
          */
         post: operations["ContratoController_crear"];
         delete?: never;
@@ -2149,7 +2152,7 @@ export interface paths {
         put?: never;
         /**
          * Cerrar la cuenta y borrar los datos personales
-         * @description Borra nombre, correo, teléfono, cédula, contraseña y foto de la cédula de la cuenta. Conserva contratos, pagos, recibos, el registro de cambios y los PDF. No se puede deshacer. Quien vive en arriendo puede hacerlo con un contrato activo (se le avisa a quien arrienda); quien arrienda, no.
+         * @description Borra nombre, correo, teléfono, cédula, contraseña y foto de la cédula de la cuenta. Conserva contratos, pagos, recibos, el registro de cambios y los PDF. No se puede deshacer. Quien vive en arriendo puede hacerlo con un contrato activo (se le avisa a quien arrienda); quien arrienda, no. Lo del portal se cierra primero: los anuncios se quitan, las conversaciones se cierran, las visitas se cancelan y se borran los mensajes que escribió, lo que guardó y a quién bloqueó.
          */
         post: operations["CuentaController_darDeBaja"];
         delete?: never;
@@ -3808,7 +3811,7 @@ export interface paths {
         head?: never;
         /**
          * Completar o corregir un daño
-         * @description Por ejemplo, cuándo quedó arreglado.
+         * @description Por ejemplo, cuándo quedó arreglado. Lo que no llega queda como estaba; null quita `avisado_el` o `arreglado_el`.
          */
         patch: operations["MiArriendoController_editarDano"];
         trace?: never;
@@ -3922,7 +3925,7 @@ export interface paths {
         put?: never;
         /**
          * Anular la invitación
-         * @description La dirección deja de abrir de inmediato.
+         * @description La dirección deja de abrir de inmediato. Si alguien ya la había tomado, se le avisa.
          */
         post: operations["MiArriendoController_anularInvitacion"];
         delete?: never;
@@ -4259,6 +4262,26 @@ export interface paths {
          * @description Solo quien la hizo.
          */
         post: operations["CobroArregloArrendadorController_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solicitudes-mantenimiento/{id}/cobros/{cobroId}/perdonar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Perdonar lo que falta de un cobro aceptado
+         * @description Solo quien arrienda y con `entiendo: true`: no se puede deshacer. Queda PERDONADO, con cuánto en `perdonado_centavos`. Lo ya pagado se queda pagado, con su recibo. No suma en Ingresos y deja de bloquear el paz y salvo. Si después se anula un pago de ese cobro, ese valor vuelve a deberse y lo perdonado sigue perdonado.
+         */
+        post: operations["CobroArregloArrendadorController_perdonar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4885,6 +4908,1042 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inmuebles/{inmuebleId}/unidades/{unidadId}/anuncio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El anuncio de una unidad, si lo hay, y qué falta para publicar */
+        get: operations["AnuncioDeUnidadController_ver"];
+        put?: never;
+        /**
+         * Publicar la unidad
+         * @description El precio, las fotos y los datos salen siempre de la ficha. A las fotos viejas se les quitan antes los datos de ubicación; las que no se puedan quedan en `fotos_que_no_salen`.
+         */
+        post: operations["AnuncioDeUnidadController_publicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inmuebles/{inmuebleId}/unidades/{unidadId}/anuncio/vista-previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El anuncio tal como lo ve quien busca, aunque no esté publicado
+         * @description El mismo cuerpo público, con lo que haya hoy en la ficha. Sin publicar, `codigo` viene vacío.
+         */
+        get: operations["AnuncioDeUnidadController_vistaPrevia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis anuncios, con cuántas personas preguntaron y cuántas esperan respuesta
+         * @description Primero los que no se han cerrado y, en cada grupo, los más nuevos. Hasta 200.
+         */
+        get: operations["AnuncioController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar el título o la descripción
+         * @description Solo cambia lo que viene; `null` o vacío lo borra.
+         */
+        patch: operations["AnuncioController_cambiar"];
+        trace?: never;
+    };
+    "/anuncios/{id}/pausar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dejar de mostrarlo por ahora */
+        post: operations["AnuncioController_pausar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios/{id}/activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Volver a mostrar uno pausado
+         * @description También dice que sigue libre: empieza otra vez los 15 días.
+         */
+        post: operations["AnuncioController_activar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios/{id}/sigue-libre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar que sigue libre
+         * @description Empieza otra vez los 15 días que se ve sin confirmar.
+         */
+        post: operations["AnuncioController_sigueLibre"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios/{id}/quitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quitar el anuncio
+         * @description No se deshace. Cierra sus conversaciones, cancela las visitas pendientes y le avisa a cada persona.
+         */
+        post: operations["AnuncioController_quitar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios/{id}/letrero.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El letrero «Se arrienda» para imprimir
+         * @description Una hoja carta en blanco y negro con un código QR que abre la página del anuncio. Sin celular, nombre ni dirección. Se hace al pedirlo y no se guarda.
+         */
+        get: operations["LetreroController_letrero"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/anuncios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar anuncios, sin cuenta
+         * @description De a 20, cada uno con una sola foto. Si alguien publica mientras se pasa de página, nada se repite ni se salta. Si a un anuncio le cambian el precio en medio y se está ordenando por precio, ese (y ningún otro) puede salir dos veces o no salir.
+         */
+        get: operations["PortalController_buscar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/zonas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ciudades, localidades y barrios con anuncios, y cuántos
+         * @description Primero los que más tienen.
+         */
+        get: operations["PortalController_zonas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/comparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dos anuncios y cuánto cambia el total al mes
+         * @description Cada uno con una sola foto. No dice cuál es mejor.
+         */
+        get: operations["PortalController_comparar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/anuncios/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un anuncio con todas sus fotos
+         * @description La sesión es opcional (el mismo encabezado `Authorization` de siempre): con la de quien busca, `contigo` dice si lo guardó y si ya hay conversación. Una vencida o cerrada es como no tenerla.
+         */
+        get: operations["PortalController_detalle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/guardados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los anuncios que guardé, el último primero
+         * @description Uno que ya no se ve sigue en la lista, con `aviso` y sin `anuncio`.
+         */
+        get: operations["GuardadosController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/guardados/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Guardar un anuncio
+         * @description Guardarlo dos veces no hace nada.
+         */
+        post: operations["GuardadosController_guardar"];
+        /**
+         * Quitar un anuncio de los guardados
+         * @description Quitar uno que no estaba no hace nada.
+         */
+        delete: operations["GuardadosController_quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/busquedas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis búsquedas guardadas, la primera primero */
+        get: operations["BusquedasController_listar"];
+        put?: never;
+        /**
+         * «Avísame»: guardar una búsqueda
+         * @description Los mismos filtros de `GET /portal/anuncios`. No avisa lo que ya estaba publicado: para eso está buscar. Hasta 5 por persona, encendidas o no; guardar otra vez lo mismo deja una sola. Llegan como mucho 5 avisos de estos al día; lo que pase de ahí sale al día siguiente, todo en un aviso.
+         */
+        post: operations["BusquedasController_guardar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/busquedas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar una búsqueda */
+        delete: operations["BusquedasController_borrar"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar una búsqueda, apagarla o encenderla
+         * @description Lo que no llega queda como estaba y `null` quita ese filtro. Al cambiar los filtros o volver a encenderla, solo avisa lo que salga desde ese momento.
+         */
+        patch: operations["BusquedasController_cambiar"];
+        trace?: never;
+    };
+    "/anuncios/{id}/demanda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuántas personas buscan algo como este anuncio
+         * @description Personas distintas con una búsqueda guardada y encendida en la que este anuncio cumple todo lo que pidieron: zona, valor al mes con todo, y lo demás. Nunca dice quiénes. Con menos de 3 no dice cuántas, para que nadie quede señalado.
+         */
+        get: operations["DemandaController_demanda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/anuncios/{codigo}/historia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La historia del lugar, sin cuenta
+         * @description Arriendos que terminaron y arreglos resueltos, solo de este lugar. Sale de los registros: quien arrienda no la puede cambiar. No dice quién vivió ahí, ni valores, atrasos o desacuerdos, ni si un arriendo terminó antes de tiempo.
+         */
+        get: operations["HistoriaController_delAnuncio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/entender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * «Dilo con tus palabras»: de un texto a los filtros
+         * @description No busca ni guarda nada: la persona revisa los filtros y decide. Las reglas del servidor entienden lo más común; la IA solo ayuda con lo que falte, si está encendida, y sin ella responde igual. Nunca trae un valor que la persona no escribió.
+         */
+        post: operations["EntenderController_entenderTexto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/anuncios/{codigo}/preguntar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preguntar por un anuncio
+         * @description Abre la conversación con quien arrienda, que ve el primer nombre y lo que se cuenta aquí. Una por persona y anuncio.
+         */
+        post: operations["PreguntarController_preguntar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis conversaciones
+         * @description Quienes preguntaron por tus anuncios: por anuncio, el más nuevo primero, y en cada uno por orden de llegada. De a 30.
+         */
+        get: operations["ConversacionController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Una conversación con sus mensajes
+         * @description Sin parámetros, los últimos 30. Con `cursor`, los de más atrás. Con `despues_de`, hasta 100 de los que llegaron después de ese: para refrescar sin volver a cargar todo. Leerla no la marca como leída.
+         */
+        get: operations["ConversacionController_ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/mensajes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escribir un mensaje
+         * @description No se puede cambiar ni borrar después. A la otra persona le llega un solo aviso hasta que lea, no uno por mensaje.
+         */
+        post: operations["ConversacionController_escribir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/leida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar leída
+         * @description Si no queda nada por leer, los avisos de esta conversación también quedan leídos.
+         */
+        post: operations["ConversacionController_marcarLeida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compartir mi WhatsApp en esta conversación
+         * @description La otra persona ve el celular que tengas en tu cuenta. Solo el tuyo y solo aquí. No se puede deshacer. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionController_compartirWhatsapp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar la conversación
+         * @description Se puede seguir leyendo, no escribir, y no se vuelve a abrir. La visita que estaba en pie se cancela. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionController_cerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/visitas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proponer una visita
+         * @description Proponer otra vez reemplaza la anterior, aunque ya estuviera confirmada, y se le avisa a quien busca. Quien busca no ve quién recibe hasta que confirme. `visita.con_otra_visita` dice a cuáles horarios ya tienes otra.
+         */
+        post: operations["ConversacionController_proponer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/visitas/{visitaId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar la visita
+         * @description Propuesta o confirmada, cualquiera de los dos. Quien busca deja de ver la dirección. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionController_cancelarVisita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/visitas/{visitaId}/no-vino": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decir que no vino
+         * @description Solo quien arrienda, con la visita confirmada y después de la hora. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionController_noVino"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis conversaciones
+         * @description Los lugares por los que preguntaste: el del último mensaje, primero. De a 30.
+         */
+        get: operations["ConversacionInquilinoController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Una conversación con sus mensajes
+         * @description Sin parámetros, los últimos 30. Con `cursor`, los de más atrás. Con `despues_de`, hasta 100 de los que llegaron después de ese: para refrescar sin volver a cargar todo. Leerla no la marca como leída.
+         */
+        get: operations["ConversacionInquilinoController_ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/mensajes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escribir un mensaje
+         * @description No se puede cambiar ni borrar después. A la otra persona le llega un solo aviso hasta que lea, no uno por mensaje.
+         */
+        post: operations["ConversacionInquilinoController_escribir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/leida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar leída
+         * @description Si no queda nada por leer, los avisos de esta conversación también quedan leídos.
+         */
+        post: operations["ConversacionInquilinoController_marcarLeida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compartir mi WhatsApp en esta conversación
+         * @description La otra persona ve el celular que tengas en tu cuenta. Solo el tuyo y solo aquí. No se puede deshacer. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionInquilinoController_compartirWhatsapp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar la conversación
+         * @description Se puede seguir leyendo, no escribir, y no se vuelve a abrir. La visita que estaba en pie se cancela. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionInquilinoController_cerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/visitas/{visitaId}/escoger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escoger un horario y confirmar la visita
+         * @description Desde aquí, y solo mientras siga confirmada, `visita.lugar` dice la dirección, cómo se llama el lugar y quién recibe. Repetir el mismo horario no hace nada.
+         */
+        post: operations["ConversacionInquilinoController_escoger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/visitas/{visitaId}/ninguno-sirve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decir que ningún horario sirve
+         * @description Quien arrienda puede proponer otros. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionInquilinoController_ningunoSirve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/visitas/{visitaId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar la visita
+         * @description Propuesta o confirmada, cualquiera de los dos. Quien busca deja de ver la dirección. Repetirlo no hace nada.
+         */
+        post: operations["ConversacionInquilinoController_cancelarVisita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/contrato-lleno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El contrato para esta persona, con lo que ya se sabe
+         * @description No crea nada. `contrato` son los campos de `POST /contratos` que ya se saben, con su `conversacion_id`; `faltan`, los que hay que llenar.
+         */
+        get: operations["ContratoLlenoController_lleno"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/contrato": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El contrato que te hicieron en esta conversación
+         * @description El PDF completo y lo esencial, antes de aceptarlo. Los datos para pagar no van aquí: solo están en el PDF. Si hay algo mal, no se responde nada: se sigue escribiendo en la conversación.
+         */
+        get: operations["ContratoPorAceptarController_ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/aceptar-contrato": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar el contrato, sin escribir el código
+         * @description Con la cédula que dice el contrato. Queda en tu cuenta y el código de acceso ya no sirve. Repetirlo no hace nada.
+         */
+        post: operations["ContratoPorAceptarController_aceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/anuncios/{codigo}/reportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reportar un anuncio (quien busca)
+         * @description Uno por persona y anuncio: repetirlo antes de que se revise cambia el motivo del que ya hizo (200). Quien publicó no se entera de quién fue.
+         */
+        post: operations["ReportarController_reportar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/anuncios/{id}/explicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contar tu versión de un anuncio en revisión
+         * @description Una sola vez en cada revisión; `revision.puede_explicar` del anuncio dice si todavía se puede. No se puede cambiar después.
+         */
+        post: operations["ExplicacionController_explicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversaciones/{id}/bloqueo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bloquear a la otra persona
+         * @description Ninguna de las dos le puede escribir a la otra, en ninguna conversación. A la otra persona no se le dice. Repetirlo no hace nada.
+         */
+        post: operations["BloqueoArrendadorController_bloquear"];
+        /**
+         * Quitar el bloqueo que tú pusiste
+         * @description Solo el tuyo: si la otra persona también bloqueó, siguen sin poder escribirse. Sin bloqueo no hace nada.
+         */
+        delete: operations["BloqueoArrendadorController_quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bloqueos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A quién bloqueaste
+         * @description Solo los que pusiste tú, el último primero. Nunca dice si alguien te bloqueó. Un bloqueo dura hasta que lo quites, aunque la conversación ya se haya borrado.
+         */
+        get: operations["BloqueoArrendadorController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bloqueos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quitar uno de la lista de quienes bloqueaste
+         * @description Si la otra persona también bloqueó, siguen sin poder escribirse.
+         */
+        delete: operations["BloqueoArrendadorController_quitarUno"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/conversaciones/{id}/bloqueo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bloquear a la otra persona
+         * @description Ninguna de las dos le puede escribir a la otra, en ninguna conversación. A la otra persona no se le dice. Repetirlo no hace nada.
+         */
+        post: operations["BloqueoInquilinoController_bloquear"];
+        /**
+         * Quitar el bloqueo que tú pusiste
+         * @description Solo el tuyo: si la otra persona también bloqueó, siguen sin poder escribirse. Sin bloqueo no hace nada.
+         */
+        delete: operations["BloqueoInquilinoController_quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/bloqueos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A quién bloqueaste
+         * @description Solo los que pusiste tú, el último primero. Nunca dice si alguien te bloqueó. Un bloqueo dura hasta que lo quites, aunque la conversación ya se haya borrado.
+         */
+        get: operations["BloqueoInquilinoController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquilino/bloqueos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quitar uno de la lista de quienes bloqueaste
+         * @description Si la otra persona también bloqueó, siguen sin poder escribirse.
+         */
+        delete: operations["BloqueoInquilinoController_quitarUno"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/anuncios/{codigo}/bloqueo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bloquear a la otra persona
+         * @description Ninguna de las dos le puede escribir a la otra, en ninguna conversación. A la otra persona no se le dice. Repetirlo no hace nada.
+         */
+        post: operations["BloqueoPorAnuncioController_bloquear"];
+        /**
+         * Quitar el bloqueo que tú pusiste
+         * @description Solo el tuyo: si la otra persona también bloqueó, siguen sin poder escribirse. Sin bloqueo no hace nada.
+         */
+        delete: operations["BloqueoPorAnuncioController_quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5012,6 +6071,13 @@ export interface components {
              */
             activa: boolean;
         };
+        CapacidadPortalDto: {
+            /**
+             * @description false solo si el servidor lo tiene apagado (PORTAL_ACTIVO=no): entonces sus rutas responden 404.
+             * @example true
+             */
+            activo: boolean;
+        };
         CapacidadesDto: {
             /**
              * @description true solo si hay un proveedor de correo configurado (CORREO_PROVEEDOR distinto de desactivado).
@@ -5024,6 +6090,8 @@ export interface components {
              */
             recuperacion_contrasena: boolean;
             ia: components["schemas"]["CapacidadIaDto"];
+            /** @description Buscar y publicar lugares en arriendo (BK3). */
+            portal: components["schemas"]["CapacidadPortalDto"];
         };
         ReenviarVerificacionDto: {
             /**
@@ -5079,6 +6147,8 @@ export interface components {
             creado_en: string;
             cedula: string | null;
             llave_breb: string | null;
+            /** @description Matrícula de arrendador (Ley 820 de 2003, art. 28), si la escribió. RentCheck no la comprueba. */
+            matricula_arrendador: string | null;
             /** @description Todavía no ha aceptado la versión vigente de la política. No bloquea nada. */
             requiere_aceptar_politica: boolean;
         };
@@ -5093,6 +6163,12 @@ export interface components {
              * @example 3001234567
              */
             llave_breb?: string | null;
+            /**
+             * @description Matrícula de arrendador. La ley la pide a quien pasa de cinco contratos de vivienda (Ley 820 de 2003, art. 28);
+             *     conviene consultarlo en la alcaldía. RentCheck no la comprueba. `null` o vacío la borra.
+             * @example 20270145
+             */
+            matricula_arrendador?: string | null;
         };
         RecaudoPanelDto: {
             /**
@@ -5668,14 +6744,14 @@ export interface components {
             pendientes: components["schemas"]["PendientesPanelDto"];
         };
         /** @enum {string} */
-        TipoAlerta: "AJUSTE_IPC_PENDIENTE" | "INQUILINO_EN_MORA" | "CONTRATO_PROXIMO_A_VENCER" | "RECORDATORIO_PAGO_PROXIMO" | "SOLICITUD_MANTENIMIENTO_SIN_ATENDER" | "TERMINACION_ANTICIPADA_SOLICITADA" | "TERMINACION_ANTICIPADA_CANCELADA" | "TERMINACION_ANTICIPADA_CONFIRMADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "CONTRATO_PRORROGADO_AUTOMATICAMENTE" | "CONTRATO_VINCULADO_POR_INQUILINO" | "PAGO_APROBADO" | "PAGO_RECHAZADO" | "PAGO_ANULADO" | "SOLICITUD_MANTENIMIENTO_CREADA" | "MANTENIMIENTO_CAMBIO_ESTADO" | "PRORROGA_APLICADA" | "INCREMENTO_APLICADO" | "PAGO_ANOTADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_NUEVA_VERSION" | "DESACUERDO_RESUELTO" | "INQUILINO_CERRO_CUENTA" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_CAMBIO" | "PARTE_DICHA" | "PARTE_RESPONDIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESPONDIDO" | "CONTRATO_POR_DECIDIR" | "PAGO_REPORTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RESPONDIDA" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ENTREGA_SIN_RESPONDER" | "ACUERDO_PROPUESTO" | "ACUERDO_RESPONDIDO" | "ACUERDO_RETIRADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "ACUERDO_TERMINADO" | "ACUERDO_CUMPLIDO" | "CUOTA_POR_VENCER" | "CUOTA_VENCIDA" | "INVITACION_ARRIENDO_MARCADA" | "INVITACION_ARRIENDO_TOMADA" | "INVITACION_ARRIENDO_RESPONDIDA";
+        TipoAlerta: "AJUSTE_IPC_PENDIENTE" | "INQUILINO_EN_MORA" | "CONTRATO_PROXIMO_A_VENCER" | "RECORDATORIO_PAGO_PROXIMO" | "SOLICITUD_MANTENIMIENTO_SIN_ATENDER" | "TERMINACION_ANTICIPADA_SOLICITADA" | "TERMINACION_ANTICIPADA_CANCELADA" | "TERMINACION_ANTICIPADA_CONFIRMADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "CONTRATO_PRORROGADO_AUTOMATICAMENTE" | "CONTRATO_VINCULADO_POR_INQUILINO" | "PAGO_APROBADO" | "PAGO_RECHAZADO" | "PAGO_ANULADO" | "SOLICITUD_MANTENIMIENTO_CREADA" | "MANTENIMIENTO_CAMBIO_ESTADO" | "PRORROGA_APLICADA" | "INCREMENTO_APLICADO" | "PAGO_ANOTADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_NUEVA_VERSION" | "DESACUERDO_RESUELTO" | "INQUILINO_CERRO_CUENTA" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_CAMBIO" | "PARTE_DICHA" | "PARTE_RESPONDIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESPONDIDO" | "CONTRATO_POR_DECIDIR" | "PAGO_REPORTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RESPONDIDA" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ENTREGA_SIN_RESPONDER" | "ACUERDO_PROPUESTO" | "ACUERDO_RESPONDIDO" | "ACUERDO_RETIRADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "ACUERDO_TERMINADO" | "ACUERDO_CUMPLIDO" | "CUOTA_POR_VENCER" | "CUOTA_VENCIDA" | "INVITACION_ARRIENDO_MARCADA" | "INVITACION_ARRIENDO_TOMADA" | "INVITACION_ARRIENDO_RESPONDIDA" | "COBRO_ARREGLO_PERDONADO" | "INVITACION_ARRIENDO_ANULADA" | "ANUNCIO_POR_CONFIRMAR" | "ANUNCIO_EN_REVISION" | "ANUNCIO_REVISADO" | "ANUNCIO_ARRENDADO" | "BUSQUEDA_CON_ANUNCIOS" | "CONVERSACION_NUEVA" | "CONVERSACION_CERRADA" | "MENSAJE_NUEVO" | "WHATSAPP_COMPARTIDO" | "VISITA_PROPUESTA" | "VISITA_RESPONDIDA" | "VISITA_CANCELADA" | "VISITA_HOY" | "CONTRATO_PARA_ACEPTAR";
         /** @enum {string} */
-        TipoRecursoAlerta: "PAGO" | "SOLICITUD_MANTENIMIENTO" | "PERIODO" | "CONTRATO";
+        TipoRecursoAlerta: "PAGO" | "SOLICITUD_MANTENIMIENTO" | "PERIODO" | "CONTRATO" | "CONVERSACION" | "ANUNCIO";
         AlertaRecursoDto: {
             /** @example PAGO */
             tipo: components["schemas"]["TipoRecursoAlerta"];
             /**
-             * @description Id del recurso: el pago, la solicitud de mantenimiento o el contrato. Es null en `PERIODO` (un
+             * @description Id del recurso: el pago, la solicitud de mantenimiento, el contrato, la conversación o el anuncio. Es null en `PERIODO` (un
              *     período no tiene id propio: se abre con `contrato_id` + `periodo`).
              */
             id: string | null;
@@ -5738,7 +6814,7 @@ export interface components {
             listo: true;
         };
         /** @enum {string} */
-        GrupoAviso: "PAGOS" | "URGENTE" | "VENCIMIENTOS" | "ARREGLOS" | "CONTRATO";
+        GrupoAviso: "PAGOS" | "URGENTE" | "VENCIMIENTOS" | "ARREGLOS" | "CONTRATO" | "MENSAJES";
         PreferenciaDto: {
             grupo: components["schemas"]["GrupoAviso"];
             activo: boolean;
@@ -5779,6 +6855,11 @@ export interface components {
              * @example Chapinero
              */
             barrio?: string | null;
+            /**
+             * @description Localidad del inmueble; en Bogotá, una de las 20 (`GET /portal/zonas`). null (o texto vacío) borra el valor.
+             * @example Suba
+             */
+            localidad?: string | null;
         };
         CrearInmuebleDto: {
             /**
@@ -5801,6 +6882,11 @@ export interface components {
              * @example Chapinero
              */
             barrio?: string | null;
+            /**
+             * @description Localidad del inmueble; en Bogotá, una de las 20 (`GET /portal/zonas`). null (o texto vacío) borra el valor.
+             * @example Suba
+             */
+            localidad?: string | null;
             direccion: string;
             ciudad: string;
             /** @description Obligatorio si la unidad principal es residencial (regla 6). */
@@ -5861,6 +6947,8 @@ export interface components {
             respaldo_pedido: "CODEUDOR" | "POLIZA" | "NINGUNO" | null;
             /** Format: date */
             disponible_desde: string | null;
+            /** @description No sale en `faltan`. */
+            ascensor: boolean | null;
         };
         FotoFichaDto: {
             id: string;
@@ -5871,6 +6959,12 @@ export interface components {
             tomada_en: string;
             /** @description URL firmada; null si el archivo no está disponible. */
             foto_url: string | null;
+            /** @description La pequeña, si la app la mandó. URL firmada; null si no hay o no está disponible. */
+            miniatura_url: string | null;
+            /** @description Se tomó durante un contrato: muestra las cosas de quien vivía ahí y no sale sola en el anuncio. */
+            con_alguien_viviendo: boolean;
+            /** @description Quien arrienda la vio y dijo que sí puede salir. */
+            mostrar_habitada: boolean;
         };
         FichaUnidadDto: {
             unidad_id: string;
@@ -5907,6 +7001,8 @@ export interface components {
             respaldo_pedido?: "CODEUDOR" | "POLIZA" | "NINGUNO" | null;
             /** Format: date */
             disponible_desde?: string | null;
+            /** @description Se puede decir, pero no se exige: nunca sale en `faltan`. */
+            ascensor?: boolean | null;
         };
         OrdenarFotosFichaDto: {
             /** @description Todas las fotos de la ficha, en el orden que deben quedar. */
@@ -5915,6 +7011,11 @@ export interface components {
         ActualizarFotoFichaDto: {
             espacio?: string;
             visible?: boolean;
+            /**
+             * @description La foto se tomó con alguien viviendo ahí (`con_alguien_viviendo`) y quien arrienda, después de verla, dice si puede
+             *     salir en el anuncio. En una foto que no es de esas, true responde 409 `FOTO_SIN_NADIE_VIVIENDO`.
+             */
+            mostrar_habitada?: boolean;
         };
         /** @enum {string} */
         TipoPlantillaContrato: "VIVIENDA_URBANA_LEY_820" | "LOCAL_COMERCIAL" | "PARQUEADERO";
@@ -6362,6 +7463,7 @@ export interface components {
             titulo: string | null;
             total: number;
             pagado: number;
+            perdonado: number;
             pendiente: number;
             /** Format: date-time */
             desde: string;
@@ -6503,6 +7605,12 @@ export interface components {
              *     (D-23: se advierte y se pide confirmación explícita; no se bloquea).
              */
             confirmar_supera_tope?: boolean;
+            /**
+             * Format: uuid
+             * @description La conversación de donde sale, si es de esta unidad y sigue abierta: quien preguntó puede verlo y aceptarlo desde ahí,
+             *     sin escribir el código.
+             */
+            conversacion_id?: string;
         };
         SolicitarTerminacionAnticipadaDto: {
             motivo: string;
@@ -7201,7 +8309,7 @@ export interface components {
             respuesta: components["schemas"]["RespuestaDeLaParte"];
         };
         /** @enum {string} */
-        TipoHecho: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RETIRADA" | "ANULACION_PAZ_Y_SALVO_NO_ACEPTADA" | "PAZ_Y_SALVO_ANULADO" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_DATOS_CAMBIADOS" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_QUEDO_BIEN" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ACUERDO_PROPUESTO" | "ACUERDO_CAMBIO_ESTADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "AVISO_COBRO_ABIERTO" | "SOPORTE_GUARDADO" | "SOPORTE_RETIRADO" | "EXPEDIENTE_PEDIDO";
+        TipoHecho: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RETIRADA" | "ANULACION_PAZ_Y_SALVO_NO_ACEPTADA" | "PAZ_Y_SALVO_ANULADO" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_DATOS_CAMBIADOS" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_QUEDO_BIEN" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ACUERDO_PROPUESTO" | "ACUERDO_CAMBIO_ESTADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "AVISO_COBRO_ABIERTO" | "SOPORTE_GUARDADO" | "SOPORTE_RETIRADO" | "EXPEDIENTE_PEDIDO" | "COBRO_ARREGLO_PERDONADO" | "ANUNCIO_PUBLICADO" | "ANUNCIO_CAMBIADO" | "ANUNCIO_PAUSADO" | "ANUNCIO_ACTIVADO" | "ANUNCIO_CONFIRMADO" | "ANUNCIO_OCULTO" | "ANUNCIO_REVISADO" | "ANUNCIO_CERRADO" | "CONVERSACION_ABIERTA" | "CONVERSACION_CERRADA" | "WHATSAPP_COMPARTIDO" | "VISITA_PROPUESTA" | "VISITA_CAMBIO_ESTADO";
         /**
          * @description Quién lo hizo. SISTEMA: lo hizo RentCheck solo (tareas diarias, emisión de un recibo).
          * @enum {string}
@@ -7337,6 +8445,8 @@ export interface components {
             tiene_foto_de_cedula: boolean;
             /** @description Solo quien arrienda. */
             llave_breb: string | null;
+            /** @description Solo quien arrienda, si la escribió. */
+            matricula_arrendador: string | null;
             /** Format: date-time */
             creada_en: string;
         };
@@ -7589,7 +8699,7 @@ export interface components {
             creado_en: string;
         };
         /** @enum {string} */
-        EstadoCobroArreglo: "PROPUESTO" | "ACEPTADO" | "NO_ACEPTADO" | "RETIRADO";
+        EstadoCobroArreglo: "PROPUESTO" | "ACEPTADO" | "NO_ACEPTADO" | "RETIRADO" | "PERDONADO";
         MiCobroDeArregloDto: {
             valor_centavos: number;
             motivo: string | null;
@@ -7598,6 +8708,9 @@ export interface components {
             propuesto_por: components["schemas"]["RolSolicitante"];
             /** Format: date-time */
             creado_en: string;
+            /** Format: date-time */
+            perdonado_en: string | null;
+            perdonado_centavos: number | null;
         };
         /** @enum {string} */
         UrgenciaMantenimiento: "BAJO" | "MEDIO" | "ALTO";
@@ -7697,6 +8810,150 @@ export interface components {
             /** Format: date-time */
             resuelta_en: string | null;
         };
+        /** @enum {string} */
+        EstadoAnuncio: "PUBLICADO" | "PAUSADO" | "CERRADO";
+        /** @enum {string} */
+        MotivoCierreAnuncio: "SE_ARRENDO" | "LO_QUITO" | "REPORTES";
+        MiAnuncioDto: {
+            /** @example K7M2QX9A */
+            codigo: string;
+            unidad: string;
+            /** @description Lo que escribiste, si escribiste algo. */
+            titulo: string | null;
+            descripcion: string | null;
+            estado: components["schemas"]["EstadoAnuncio"];
+            /** Format: date-time */
+            publicado_en: string;
+            /**
+             * Format: date-time
+             * @description La última vez que dijiste que seguía libre.
+             */
+            confirmado_en: string;
+            /** Format: date-time */
+            cerrado_en: string | null;
+            motivo_cierre: components["schemas"]["MotivoCierreAnuncio"] | null;
+            /** @description Tu versión, si el anuncio estuvo en revisión y la contaste. */
+            explicacion: string | null;
+        };
+        MiAnuncioGuardadoDto: {
+            /** @example K7M2QX9A */
+            codigo: string;
+            /** Format: date-time */
+            guardado_en: string;
+        };
+        FiltrosGuardadosDto: {
+            tipo: components["schemas"]["TipoUnidad"] | null;
+            /** @example Bogotá */
+            ciudad: string | null;
+            /**
+             * @example [
+             *       "Suba",
+             *       "Niza"
+             *     ]
+             */
+            zonas: string[];
+            /** @example 200000000 */
+            maximo_centavos: number | null;
+            mascotas: boolean | null;
+            amoblado: boolean | null;
+            parqueadero: boolean | null;
+            sin_codeudor: boolean | null;
+            ascensor: boolean | null;
+            con_historia: boolean | null;
+            /** @example 2 */
+            habitaciones_minimas: number | null;
+        };
+        /** @enum {string} */
+        FrecuenciaBusqueda: "APENAS_SALGA" | "UNA_VEZ_AL_DIA";
+        MiAnuncioAvisadoDto: {
+            /** @example K7M2QX9A */
+            codigo: string;
+            /** Format: date-time */
+            avisado_en: string;
+        };
+        MiBusquedaDto: {
+            /** @description Sirven tal cual en `GET /portal/anuncios`, sin los que están en null. */
+            filtros: components["schemas"]["FiltrosGuardadosDto"];
+            frecuencia: components["schemas"]["FrecuenciaBusqueda"];
+            activa: boolean;
+            /** Format: date-time */
+            creado_en: string;
+            anuncios_avisados: components["schemas"]["MiAnuncioAvisadoDto"][];
+        };
+        /** @enum {string} */
+        EstadoConversacion: "ABIERTA" | "CERRADA";
+        /** @enum {string} */
+        MotivoCierreConversacion: "SE_ARRENDO" | "ANUNCIO_QUITADO" | "LA_CERRO_QUIEN_ARRIENDA" | "LA_CERRO_QUIEN_BUSCA" | "CUENTA_CERRADA";
+        /** @enum {string} */
+        MascotaPresentacion: "NO" | "GATO" | "PERRO" | "OTRA";
+        /** @enum {string} */
+        CodeudorPresentacion: "SI" | "NO" | "LO_BUSCO";
+        PresentacionDto: {
+            /** @example 2 */
+            personas: number | null;
+            mascota: components["schemas"]["MascotaPresentacion"] | null;
+            codeudor: components["schemas"]["CodeudorPresentacion"] | null;
+            /** @example 2027-03-01 */
+            mudanza_desde: string | null;
+        };
+        MiMensajeDto: {
+            texto: string;
+            /** Format: date-time */
+            creado_en: string;
+        };
+        /** @enum {string} */
+        EstadoVisita: "PROPUESTA" | "CONFIRMADA" | "NINGUNO_SIRVE" | "CANCELADA" | "REEMPLAZADA" | "NO_VINO";
+        MiVisitaDto: {
+            estado: components["schemas"]["EstadoVisita"];
+            /** Format: date-time */
+            propuesta_en: string;
+            horarios: string[];
+            /** Format: date-time */
+            escogido: string | null;
+            /** @description Solo de una visita confirmada. */
+            direccion: string | null;
+            /** @description Quién recibe. Solo quien arrienda, que fue quien lo escribió. */
+            recibe: string | null;
+        };
+        MiConversacionDto: {
+            /**
+             * @description El del anuncio.
+             * @example K7M2QX9A
+             */
+            codigo: string;
+            estado: components["schemas"]["EstadoConversacion"];
+            motivo_cierre: components["schemas"]["MotivoCierreConversacion"] | null;
+            /** Format: date-time */
+            creado_en: string;
+            /** Format: date-time */
+            cerrada_en: string | null;
+            termino_en_contrato: boolean;
+            /** @description Lo que contaste al preguntar. Null para quien arrienda: es de la otra persona. */
+            presentacion: components["schemas"]["PresentacionDto"] | null;
+            /** Format: date-time */
+            compartiste_whatsapp_en: string | null;
+            /** @description Los que escribiste tú. */
+            mensajes: components["schemas"]["MiMensajeDto"][];
+            /** @description Lo que escribió la otra persona es suyo: aquí solo va cuántos. */
+            mensajes_de_la_otra_persona: number;
+            visitas: components["schemas"]["MiVisitaDto"][];
+        };
+        /** @enum {string} */
+        MotivoReporteAnuncio: "PIDE_PLATA_ANTES" | "NO_EXISTE" | "YA_SE_ARRENDO" | "ME_TRATO_MAL" | "OTRO";
+        MiReporteHechoDto: {
+            motivo: components["schemas"]["MotivoReporteAnuncio"];
+            texto: string | null;
+            /** Format: date-time */
+            creado_en: string;
+            /** @example K7M2QX9A */
+            codigo: string;
+        };
+        MiBloqueoDto: {
+            /** @example Hermenegildo */
+            nombre: string;
+            /** Format: date-time */
+            desde: string;
+        };
         MiAvisoDto: {
             mensaje: string;
             /** Format: date-time */
@@ -7721,6 +8978,18 @@ export interface components {
             mi_arriendo: components["schemas"]["MiArriendoPropioDto"][];
             /** @description Las invitaciones que tomó quien arrienda. Vacío para quien vive en arriendo. */
             invitaciones_tomadas: components["schemas"]["MiInvitacionTomadaDto"][];
+            /** @description Los que publicó quien arrienda. */
+            anuncios: components["schemas"]["MiAnuncioDto"][];
+            /** @description Los anuncios que guardó quien busca. */
+            guardados: components["schemas"]["MiAnuncioGuardadoDto"][];
+            /** @description Lo que pidió que le avisen a quien busca. */
+            busquedas: components["schemas"]["MiBusquedaDto"][];
+            /** @description Las de los anuncios, con lo que escribió y sus visitas. */
+            conversaciones: components["schemas"]["MiConversacionDto"][];
+            /** @description Los anuncios que reportó quien busca. */
+            reportes_que_hiciste: components["schemas"]["MiReporteHechoDto"][];
+            /** @description A quién bloqueó esta cuenta. Nunca dice si alguien la bloqueó. */
+            bloqueos: components["schemas"]["MiBloqueoDto"][];
             avisos: components["schemas"]["MiAvisoDto"][];
             /** @description En cuántos celulares recibe avisos. */
             celulares_con_avisos: number;
@@ -8253,7 +9522,7 @@ export interface components {
          * @description Un tipo de hecho, o PAGOS_A_TIEMPO: varios meses seguidos en una sola entrada.
          * @enum {string}
          */
-        TipoEntradaHistoria: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RETIRADA" | "ANULACION_PAZ_Y_SALVO_NO_ACEPTADA" | "PAZ_Y_SALVO_ANULADO" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_DATOS_CAMBIADOS" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_QUEDO_BIEN" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ACUERDO_PROPUESTO" | "ACUERDO_CAMBIO_ESTADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "AVISO_COBRO_ABIERTO" | "SOPORTE_GUARDADO" | "SOPORTE_RETIRADO" | "EXPEDIENTE_PEDIDO" | "PAGOS_A_TIEMPO";
+        TipoEntradaHistoria: "PAGO_REPORTADO" | "PAGO_REEMPLAZADO" | "PAGO_APROBADO" | "PAGO_NO_APROBADO" | "CONTRATO_CREADO" | "CONTRATO_VINCULADO" | "CONTRATO_CORREGIDO" | "CONTRATO_ACTIVADO" | "CONTRATO_VENCIDO" | "CONTRATO_CANCELADO" | "CONTRATO_TERMINADO" | "INCREMENTO_APLICADO" | "PRORROGA_APLICADA" | "AVISO_NO_RENOVACION_DADO" | "AVISO_NO_RENOVACION_CANCELADO" | "TERMINACION_SOLICITADA" | "TERMINACION_CONFIRMADA" | "TERMINACION_CANCELADA" | "ARREGLO_PEDIDO" | "ARREGLO_CAMBIO_ESTADO" | "FOTO_INVENTARIO_AGREGADA" | "RECIBO_EMITIDO" | "PAZ_Y_SALVO_EMITIDO" | "CODIGO_ACCESO_REGENERADO" | "PAGO_ANOTADO" | "PAGO_RESPONDIDO" | "PAGO_ANULADO" | "DESACUERDO_ABIERTO" | "DESACUERDO_VERSION_AGREGADA" | "DESACUERDO_RESUELTO" | "SALDO_ANTERIOR_CORREGIDO" | "CONTRATO_APORTADO" | "ENLACE_CREADO" | "ENLACE_ANULADO" | "CUENTA_CERRADA" | "FICHA_CAMBIADA" | "FOTO_FICHA_AGREGADA" | "FOTO_FICHA_CAMBIADA" | "FOTO_FICHA_RETIRADA" | "SERVICIO_CONFIGURADO" | "FACTURA_SUBIDA" | "FACTURA_PAGO_ANOTADO" | "FACTURA_PAGO_CONFIRMADO" | "FACTURA_ANULADA" | "FACTURA_VALOR_CORREGIDO" | "REGLA_REPARTO_CAMBIADA" | "PARTE_ENVIADA" | "PARTE_DADA" | "PARTE_RECIBIDA" | "PARTE_NO_RECIBIDA" | "PARTE_RECLAMADA" | "RECLAMO_RESUELTO" | "CIERRE_ACEPTADO" | "ANULACION_PAZ_Y_SALVO_PEDIDA" | "ANULACION_PAZ_Y_SALVO_RETIRADA" | "ANULACION_PAZ_Y_SALVO_NO_ACEPTADA" | "PAZ_Y_SALVO_ANULADO" | "ARREGLO_ANOTADO" | "ARREGLO_VISITA" | "ARREGLO_DATOS_CAMBIADOS" | "ARREGLO_SEGUIMIENTO" | "ARREGLO_QUEDO_BIEN" | "ARREGLO_REABIERTO" | "COBRO_ARREGLO_PROPUESTO" | "COBRO_ARREGLO_RESPONDIDO" | "COBRO_ARREGLO_RETIRADO" | "DESCUENTO_QUITAR_PEDIDO" | "DESCUENTO_QUITAR_RESPONDIDO" | "ENTREGA_ENVIADA" | "ENTREGA_RESPONDIDA" | "ACUERDO_PROPUESTO" | "ACUERDO_CAMBIO_ESTADO" | "ACUERDO_TERMINAR_PEDIDO" | "ACUERDO_TERMINAR_NO_ACEPTADO" | "AVISO_COBRO_ABIERTO" | "SOPORTE_GUARDADO" | "SOPORTE_RETIRADO" | "EXPEDIENTE_PEDIDO" | "COBRO_ARREGLO_PERDONADO" | "ANUNCIO_PUBLICADO" | "ANUNCIO_CAMBIADO" | "ANUNCIO_PAUSADO" | "ANUNCIO_ACTIVADO" | "ANUNCIO_CONFIRMADO" | "ANUNCIO_OCULTO" | "ANUNCIO_REVISADO" | "ANUNCIO_CERRADO" | "CONVERSACION_ABIERTA" | "CONVERSACION_CERRADA" | "WHATSAPP_COMPARTIDO" | "VISITA_PROPUESTA" | "VISITA_CAMBIO_ESTADO" | "PAGOS_A_TIEMPO";
         PagosAgrupadosDto: {
             cantidad: number;
             /** @example 2026-03 */
@@ -8879,11 +10148,11 @@ export interface components {
              * Format: date
              * @description Qué día le avisó a quien arrienda.
              */
-            avisado_el?: string;
+            avisado_el?: string | null;
             /** @description Cómo le avisó: por WhatsApp, en persona… */
             avisado_como?: string;
             /** Format: date */
-            arreglado_el?: string;
+            arreglado_el?: string | null;
         };
         EditarDanoPropioDto: {
             que_paso?: string;
@@ -8891,11 +10160,11 @@ export interface components {
              * Format: date
              * @description Qué día le avisó a quien arrienda.
              */
-            avisado_el?: string;
+            avisado_el?: string | null;
             /** @description Cómo le avisó: por WhatsApp, en persona… */
             avisado_como?: string;
             /** Format: date */
-            arreglado_el?: string;
+            arreglado_el?: string | null;
         };
         SubirFotoDeDanoDto: Record<string, never>;
         SubirFotoPropiaDto: {
@@ -9286,8 +10555,12 @@ export interface components {
             cerrado_en: string | null;
             /** @description Lo que costó el arreglo. Solo con LO_PAGA_EL_INQUILINO; null en los demás. */
             costo_centavos: number | null;
-            /** @description Pagos aprobados de este cobro. */
+            /** @description Pagos aprobados de este cobro y lo que le abonaron las cuotas de un acuerdo. */
             pagado_centavos: number;
+            /** @description Lo que quien arrienda perdonó; 0 si nada. En PERDONADO, pagado + perdonado = valor. */
+            perdonado_centavos: number;
+            /** Format: date-time */
+            perdonado_en: string | null;
             /** @description 0 si no está aceptado: no se debe. */
             pendiente_centavos: number;
             /** @description Con SE_LE_DESCUENTA: sin responder, cómo quedaría si se acepta hoy; aceptado, lo que quedó. */
@@ -9533,6 +10806,10 @@ export interface components {
             valor_centavos: number;
             /** @description Lo lee quien vive ahí antes de responder. */
             motivo: string;
+        };
+        PerdonarCobroDto: {
+            /** @enum {boolean} */
+            entiendo: true;
         };
         VistaPreviaDescuentoDto: {
             valor_centavos: number;
@@ -10173,6 +11450,1035 @@ export interface components {
             ia: components["schemas"]["UsoDeIaDto"];
             base: components["schemas"]["BaseEstimacionDto"];
         };
+        /**
+         * @description VISIBLE no basta para que se vea: mira `se_ve` y `no_se_ve_por`.
+         * @enum {string}
+         */
+        SituacionAnuncio: "VISIBLE" | "PAUSADO" | "POR_CONFIRMAR" | "EN_REVISION" | "CERRADO";
+        /**
+         * @description Lo que cambió en el lugar y no lo deja ver. Vacío si el lugar está en orden.
+         * @enum {string}
+         */
+        RazonNoSeVe: "FICHA_INCOMPLETA" | "SIN_FOTOS_PARA_MOSTRAR" | "UNIDAD_OCUPADA";
+        FotoPublicaDto: {
+            /** @description Dirección que vence; null si el archivo no está disponible. */
+            url: string | null;
+            /** @description La pequeña. Si no hay, es la misma de `url`. */
+            miniatura_url: string | null;
+        };
+        /**
+         * @description CON_UBICACION: trae los datos de dónde se tomó. Se le quitan al publicar; si el anuncio ya está publicado, es que no se pudo y conviene subirla otra vez.
+         * @enum {string}
+         */
+        RazonFotoNoSale: "ESCONDIDA" | "CON_ALGUIEN_VIVIENDO" | "CON_UBICACION";
+        FotoQueNoSaleDto: {
+            id: string;
+            /** @example Sala */
+            espacio: string;
+            /** @description CON_UBICACION: trae los datos de dónde se tomó. Se le quitan al publicar; si el anuncio ya está publicado, es que no se pudo y conviene subirla otra vez. */
+            razon: components["schemas"]["RazonFotoNoSale"];
+        };
+        /** @enum {string} */
+        ConceptoDelMes: "ARRIENDO" | "ADMINISTRACION" | "SERVICIOS";
+        /** @enum {string} */
+        OrigenDato: "DECLARADO" | "ESTIMADO" | "REGISTRO";
+        RenglonDelMesDto: {
+            concepto: components["schemas"]["ConceptoDelMes"];
+            /**
+             * @description Cero si ya va en el arriendo o si no hay. Lo que nadie ha respondido no lleva renglón.
+             * @example 18000000
+             */
+            valor_centavos: number;
+            /** @description Ya va en el valor del arriendo: no suma aparte. */
+            incluido: boolean;
+            origen: components["schemas"]["OrigenDato"];
+        };
+        TotalDelMesDto: {
+            /**
+             * @description Arriendo, administración si va aparte y servicios si no van incluidos.
+             * @example 165000000
+             */
+            total_centavos: number;
+            renglones: components["schemas"]["RenglonDelMesDto"][];
+        };
+        RevisionDelAnuncioDto: {
+            /** Format: date-time */
+            desde: string;
+            /** @description Lo que ya escribió quien publicó para contar su versión. Se escribe una sola vez. */
+            explicacion: string | null;
+            puede_explicar: boolean;
+        };
+        AnuncioPropioDto: {
+            id: string;
+            /** @example K7M2QX9A */
+            codigo: string;
+            inmueble_id: string;
+            unidad_id: string;
+            /** @description Cómo le dice quien arrienda. No sale en el anuncio. */
+            unidad_nombre: string;
+            /** @description VISIBLE no basta para que se vea: mira `se_ve` y `no_se_ve_por`. */
+            situacion: components["schemas"]["SituacionAnuncio"];
+            /** @description Si alguien que busca lo encuentra en este momento. */
+            se_ve: boolean;
+            /** @description Lo que cambió en el lugar y no lo deja ver. Vacío si el lugar está en orden. */
+            no_se_ve_por: components["schemas"]["RazonNoSeVe"][];
+            /**
+             * @description El que se muestra: el escrito o el armado.
+             * @example Apartamento de 2 habitaciones
+             */
+            titulo: string;
+            /** @description Null si nadie escribió uno. */
+            titulo_escrito: string | null;
+            descripcion: string | null;
+            /** @description La primera que sale; null si ninguna. */
+            foto: components["schemas"]["FotoPublicaDto"] | null;
+            /** @description Fotos de la ficha que no salen en el anuncio, y por qué. */
+            fotos_que_no_salen: components["schemas"]["FotoQueNoSaleDto"][];
+            al_mes: components["schemas"]["TotalDelMesDto"];
+            /** @example 2027-03-01 */
+            libre_desde: string | null;
+            /** Format: date-time */
+            publicado_en: string;
+            /**
+             * Format: date-time
+             * @description La última vez que quien arrienda dijo que sigue libre.
+             */
+            confirmado_en: string;
+            /**
+             * Format: date-time
+             * @description Cuándo deja de verse si nadie confirma; null si está pausado o cerrado.
+             */
+            vence_en: string | null;
+            /** Format: date-time */
+            cerrado_en: string | null;
+            motivo_cierre: components["schemas"]["MotivoCierreAnuncio"] | null;
+            /** @description Null si nadie lo está revisando. */
+            revision: components["schemas"]["RevisionDelAnuncioDto"] | null;
+            /** @description Cuántas personas han preguntado. */
+            preguntaron: number;
+            /** @description Cuántas escribieron de últimas y esperan que les respondan. */
+            esperan_respuesta: number;
+        };
+        /**
+         * @description Lo que falta para poder publicar.
+         * @enum {string}
+         */
+        FaltaParaPublicar: "metros_cuadrados" | "numero_habitaciones" | "numero_banos" | "ocupantes_maximos" | "acepta_mascotas" | "piso" | "amoblado" | "parqueadero" | "administracion" | "administracion_centavos" | "servicios_incluidos" | "servicios_estimado_centavos" | "respaldo_pedido" | "disponible_desde" | "fotos" | "canon_base_centavos" | "foto_para_mostrar" | "matricula_arrendador";
+        AnuncioDeUnidadDto: {
+            /** @description El que está sin cerrar; null si no hay. */
+            anuncio: components["schemas"]["AnuncioPropioDto"] | null;
+            /** @description Lo que falta para poder publicar. */
+            faltan: components["schemas"]["FaltaParaPublicar"][];
+            /** @description Hay un contrato en curso sin salida segura, o uno por empezar: 409 `UNIDAD_OCUPADA` al publicar. */
+            ocupada: boolean;
+            /**
+             * @description Lo que diría el anuncio; null si ya está libre o si está ocupada.
+             * @example 2027-03-01
+             */
+            libre_desde: string | null;
+            /** @description Qué decirle a quien arrienda cuando falta `matricula_arrendador`; null si no falta. */
+            aviso_matricula: string | null;
+            /** @description Fotos de la ficha que no salen en el anuncio, y por qué. */
+            fotos_que_no_salen: components["schemas"]["FotoQueNoSaleDto"][];
+        };
+        /** @enum {string} */
+        Parqueadero: "NO_TIENE" | "INCLUIDO" | "APARTE";
+        /** @enum {string} */
+        AdministracionUnidad: "NO_HAY" | "INCLUIDA" | "APARTE";
+        /** @enum {string} */
+        RespaldoPedido: "CODEUDOR" | "POLIZA" | "NINGUNO";
+        AnuncioPublicoDto: {
+            /**
+             * @description Vacío solo en la vista previa de algo que no se ha publicado.
+             * @example K7M2QX9A
+             */
+            codigo: string;
+            /**
+             * @description El que escribió quien publicó o uno armado con los datos.
+             * @example Apartamento de 2 habitaciones
+             */
+            titulo: string;
+            descripcion: string | null;
+            tipo: components["schemas"]["TipoUnidad"];
+            /** @example Bogotá */
+            ciudad: string;
+            /** @example Suba */
+            localidad: string | null;
+            /** @example Niza */
+            barrio: string | null;
+            fotos: components["schemas"]["FotoPublicaDto"][];
+            metros_cuadrados: number | null;
+            numero_habitaciones: number | null;
+            numero_banos: number | null;
+            piso: number | null;
+            ascensor: boolean | null;
+            acepta_mascotas: boolean | null;
+            amoblado: boolean | null;
+            parqueadero: components["schemas"]["Parqueadero"] | null;
+            administracion: components["schemas"]["AdministracionUnidad"] | null;
+            servicios_incluidos: boolean | null;
+            respaldo_pedido: components["schemas"]["RespaldoPedido"] | null;
+            /**
+             * @description Desde qué día se puede vivir ahí; null si ya está libre.
+             * @example 2027-03-01
+             */
+            libre_desde: string | null;
+            al_mes: components["schemas"]["TotalDelMesDto"];
+            /** @description Solo en vivienda, y siempre true: la ley no deja pedir depósito (Ley 820 de 2003, art. 16). */
+            sin_deposito?: boolean;
+            /**
+             * @description El primer nombre de quien arrienda. Nada más de esa persona.
+             * @example Rosalba
+             */
+            arrienda: string;
+        };
+        TextosDelAnuncioDto: {
+            /** @description Sin título se arma uno con la ficha («Apartamento de 2 habitaciones»). Sin celular, correo, página web ni dirección (400 `TEXTO_CON_DATOS`). */
+            titulo?: string | null;
+            /** @description Con la misma regla del título. */
+            descripcion?: string | null;
+        };
+        /** @enum {string} */
+        OrdenBusqueda: "NUEVOS" | "PRECIO" | "TAMANO";
+        PaginaDeAnunciosDto: {
+            /** @description Hasta 20, cada uno con una sola foto. */
+            items: components["schemas"]["AnuncioPublicoDto"][];
+            /**
+             * @description Cuántos hay en total con estos filtros.
+             * @example 34
+             */
+            cantidad: number;
+            /** @description null si no hay más. */
+            siguiente_cursor: string | null;
+            /** @description Solo si no salió nada y se puso un máximo: el más barato que cumple todo lo demás. Con su `al_mes.total_centavos` se puede ofrecer subir el máximo. null si tampoco hay. */
+            mas_barato: components["schemas"]["AnuncioPublicoDto"] | null;
+        };
+        CiudadConAnunciosDto: {
+            /** @example Bogotá */
+            nombre: string;
+            /** @example 12 */
+            anuncios: number;
+        };
+        ZonaConAnunciosDto: {
+            /** @example Suba */
+            nombre: string;
+            /** @example 12 */
+            anuncios: number;
+            /** @example Bogotá */
+            ciudad: string;
+        };
+        ZonasDto: {
+            /** @description Todas las que tienen anuncios, aunque se haya pedido una. */
+            ciudades: components["schemas"]["CiudadConAnunciosDto"][];
+            /** @description En Bogotá van siempre las 20, aunque alguna no tenga anuncios. En las demás ciudades, solo las que tienen. */
+            localidades: components["schemas"]["ZonaConAnunciosDto"][];
+            barrios: components["schemas"]["ZonaConAnunciosDto"][];
+        };
+        ComparacionDto: {
+            a: components["schemas"]["AnuncioPublicoDto"];
+            b: components["schemas"]["AnuncioPublicoDto"];
+            /**
+             * @description Cuánto cambia el total al mes entre los dos, siempre positivo. Cuál cuesta más se ve en `al_mes`.
+             * @example 15000000
+             */
+            diferencia_centavos: number;
+        };
+        ContigoDto: {
+            guardado: boolean;
+            /** @description La conversación que ya tienes por este anuncio, si la hay. */
+            conversacion_id: string | null;
+        };
+        AnuncioDetalleDto: {
+            /**
+             * @description Vacío solo en la vista previa de algo que no se ha publicado.
+             * @example K7M2QX9A
+             */
+            codigo: string;
+            /**
+             * @description El que escribió quien publicó o uno armado con los datos.
+             * @example Apartamento de 2 habitaciones
+             */
+            titulo: string;
+            descripcion: string | null;
+            tipo: components["schemas"]["TipoUnidad"];
+            /** @example Bogotá */
+            ciudad: string;
+            /** @example Suba */
+            localidad: string | null;
+            /** @example Niza */
+            barrio: string | null;
+            fotos: components["schemas"]["FotoPublicaDto"][];
+            metros_cuadrados: number | null;
+            numero_habitaciones: number | null;
+            numero_banos: number | null;
+            piso: number | null;
+            ascensor: boolean | null;
+            acepta_mascotas: boolean | null;
+            amoblado: boolean | null;
+            parqueadero: components["schemas"]["Parqueadero"] | null;
+            administracion: components["schemas"]["AdministracionUnidad"] | null;
+            servicios_incluidos: boolean | null;
+            respaldo_pedido: components["schemas"]["RespaldoPedido"] | null;
+            /**
+             * @description Desde qué día se puede vivir ahí; null si ya está libre.
+             * @example 2027-03-01
+             */
+            libre_desde: string | null;
+            al_mes: components["schemas"]["TotalDelMesDto"];
+            /** @description Solo en vivienda, y siempre true: la ley no deja pedir depósito (Ley 820 de 2003, art. 16). */
+            sin_deposito?: boolean;
+            /**
+             * @description El primer nombre de quien arrienda. Nada más de esa persona.
+             * @example Rosalba
+             */
+            arrienda: string;
+            /** @description null sin sesión, o con la de quien arrienda. */
+            contigo: components["schemas"]["ContigoDto"] | null;
+        };
+        /** @enum {string} */
+        EstadoGuardado: "VISIBLE" | "YA_SE_ARRENDO" | "NO_DISPONIBLE";
+        AnuncioGuardadoDto: {
+            /** @example K7M2QX9A */
+            codigo: string;
+            /** Format: date-time */
+            guardado_en: string;
+            estado: components["schemas"]["EstadoGuardado"];
+            /**
+             * @description «Ya se arrendó» o «Ahora no está disponible»; null si se puede ver.
+             * @example Ya se arrendó
+             */
+            aviso: string | null;
+            /** @example Apartamento de 2 habitaciones */
+            titulo: string;
+            tipo: components["schemas"]["TipoUnidad"];
+            /** @example Bogotá */
+            ciudad: string;
+            /** @example Suba */
+            localidad: string | null;
+            /** @example Niza */
+            barrio: string | null;
+            /** @description Con una sola foto. null si ahora no se puede ver. */
+            anuncio: components["schemas"]["AnuncioPublicoDto"] | null;
+        };
+        SiEstaGuardadoDto: {
+            /** @example K7M2QX9A */
+            codigo: string;
+            guardado: boolean;
+        };
+        AnuncioAvisadoDto: {
+            /**
+             * Format: uuid
+             * @description El mismo `recurso.id` de la alerta `BUSQUEDA_CON_ANUNCIOS`.
+             */
+            anuncio_id: string;
+            /**
+             * @description Para abrirlo con `GET /portal/anuncios/:codigo`.
+             * @example K7M2QX9A
+             */
+            codigo: string;
+            /** Format: date-time */
+            avisado_en: string;
+        };
+        BusquedaGuardadaDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Sirven tal cual en `GET /portal/anuncios`, sin los que están en null. */
+            filtros: components["schemas"]["FiltrosGuardadosDto"];
+            frecuencia: components["schemas"]["FrecuenciaBusqueda"];
+            activa: boolean;
+            /**
+             * Format: date-time
+             * @description Solo avisa lo que salga después. Se mueve al cambiar los filtros o al volver a encenderla.
+             */
+            desde: string;
+            /** Format: date-time */
+            creado_en: string;
+            /** @description Los últimos 20 que ya le avisamos por esta búsqueda, el más reciente primero. Alguno puede ya no estar disponible. */
+            avisados: components["schemas"]["AnuncioAvisadoDto"][];
+        };
+        GuardarBusquedaDto: {
+            tipo?: components["schemas"]["TipoUnidad"] | null;
+            /**
+             * @description Sin importar tildes ni mayúsculas.
+             * @example Bogotá
+             */
+            ciudad?: string | null;
+            /**
+             * @description Barrios o localidades, con el nombre completo (los de `GET /portal/zonas`); basta con que case uno. En la dirección se repite: `zonas=Suba&zonas=Niza`.
+             * @example [
+             *       "Suba",
+             *       "Niza"
+             *     ]
+             */
+            zonas?: string[];
+            /**
+             * @description Lo máximo al mes con todo (`al_mes.total_centavos`).
+             * @example 200000000
+             */
+            maximo_centavos?: number | null;
+            /** @description `true`: aceptan mascotas. `false`: no aceptan. Si da igual, no lo mandes. */
+            mascotas?: boolean | null;
+            /** @description `true`: con muebles. `false`: sin muebles. */
+            amoblado?: boolean | null;
+            /** @description `true`: tiene, incluido o aparte. `false`: no tiene. */
+            parqueadero?: boolean | null;
+            /** @description `true`: no piden codeudor. `false`: sí piden. */
+            sin_codeudor?: boolean | null;
+            /** @description `true`: tiene. `false`: no tiene. Si nadie lo ha dicho, no sale en ninguno de los dos. */
+            ascensor?: boolean | null;
+            /** @description `true`: el lugar tiene arriendos terminados o arreglos resueltos en RentCheck. `false`: no tiene. */
+            con_historia?: boolean | null;
+            /** @example 2 */
+            habitaciones_minimas?: number | null;
+            /** @description `APENAS_SALGA`: un aviso cuando se publica, se activa o baja de precio uno así. `UNA_VEZ_AL_DIA`: todo lo de ayer en un solo aviso. */
+            frecuencia: components["schemas"]["FrecuenciaBusqueda"];
+        };
+        CambiarBusquedaDto: {
+            tipo?: components["schemas"]["TipoUnidad"] | null;
+            /**
+             * @description Sin importar tildes ni mayúsculas.
+             * @example Bogotá
+             */
+            ciudad?: string | null;
+            /**
+             * @description Barrios o localidades, con el nombre completo (los de `GET /portal/zonas`); basta con que case uno. En la dirección se repite: `zonas=Suba&zonas=Niza`.
+             * @example [
+             *       "Suba",
+             *       "Niza"
+             *     ]
+             */
+            zonas?: string[];
+            /**
+             * @description Lo máximo al mes con todo (`al_mes.total_centavos`).
+             * @example 200000000
+             */
+            maximo_centavos?: number | null;
+            /** @description `true`: aceptan mascotas. `false`: no aceptan. Si da igual, no lo mandes. */
+            mascotas?: boolean | null;
+            /** @description `true`: con muebles. `false`: sin muebles. */
+            amoblado?: boolean | null;
+            /** @description `true`: tiene, incluido o aparte. `false`: no tiene. */
+            parqueadero?: boolean | null;
+            /** @description `true`: no piden codeudor. `false`: sí piden. */
+            sin_codeudor?: boolean | null;
+            /** @description `true`: tiene. `false`: no tiene. Si nadie lo ha dicho, no sale en ninguno de los dos. */
+            ascensor?: boolean | null;
+            /** @description `true`: el lugar tiene arriendos terminados o arreglos resueltos en RentCheck. `false`: no tiene. */
+            con_historia?: boolean | null;
+            /** @example 2 */
+            habitaciones_minimas?: number | null;
+            /** @description `APENAS_SALGA`: un aviso cuando se publica, se activa o baja de precio uno así. `UNA_VEZ_AL_DIA`: todo lo de ayer en un solo aviso. */
+            frecuencia?: components["schemas"]["FrecuenciaBusqueda"];
+            /** @description `false` la apaga: sigue guardada, pero no avisa. */
+            activa?: boolean;
+        };
+        DemandaDto: {
+            /** @description `true` si son menos de 3 personas, o ninguna: no se dice cuál de las dos. */
+            sin_datos: boolean;
+            /**
+             * @description null cuando `sin_datos` es `true`.
+             * @example 7
+             */
+            personas: number | null;
+            /** @example 7 personas buscan algo así. */
+            texto: string;
+        };
+        ArriendoTerminadoDto: {
+            /**
+             * @description El mes en que terminó.
+             * @example 2026-08
+             */
+            mes: string;
+            /**
+             * @description Cuántos meses completos duró; menos de uno cuenta como 1.
+             * @example 14
+             */
+            meses: number;
+            /** @description `true`: terminó con un paz y salvo que sigue vigente. `null`: no hay, y eso NO dice que se debiera algo (casi siempre es que nadie lo pidió). Con `null` no digas nada. */
+            con_paz_y_salvo: boolean | null;
+            /** @example REGISTRO */
+            origen: components["schemas"]["OrigenDato"];
+        };
+        /**
+         * @description De qué fue. `OTRO` si no se reconoce. Lo que se escribió nunca sale.
+         * @enum {string}
+         */
+        TemaDeArreglo: "AGUA" | "LUZ" | "GAS" | "HUMEDAD" | "PUERTAS" | "PINTURA" | "ELECTRODOMESTICOS" | "OTRO";
+        ArregloResueltoDto: {
+            /**
+             * @description El mes en que quedó resuelto; null si no se guardó cuándo.
+             * @example 2026-05
+             */
+            mes: string | null;
+            /**
+             * @description En cuántos días se resolvió; 0 es el mismo día. null si no se sabe, o si lo anotó después quien arrienda: ahí las fechas son su palabra y no un registro.
+             * @example 3
+             */
+            dias: number | null;
+            /** @description De qué fue. `OTRO` si no se reconoce. Lo que se escribió nunca sale. */
+            tema: components["schemas"]["TemaDeArreglo"];
+            /** @example REGISTRO */
+            origen: components["schemas"]["OrigenDato"];
+        };
+        QuienArriendaDto: {
+            /** @description Comprobó su correo con un código. */
+            correo_comprobado: boolean;
+            /**
+             * @description En cuántos días resuelve en promedio lo que le piden, en todos sus lugares. null con menos de 3 arreglos.
+             * @example 4
+             */
+            dias_promedio_en_resolver: number | null;
+            /**
+             * @description Cuántos arriendos, de todos sus lugares, terminaron con paz y salvo. null si no hay ninguno: no digas cero.
+             * @example 2
+             */
+            arriendos_con_paz_y_salvo: number | null;
+            /** @example REGISTRO */
+            origen: components["schemas"]["OrigenDato"];
+        };
+        HistoriaDelLugarDto: {
+            /** @description `true`: el lugar todavía no tiene nada que contar y las dos listas van vacías. Es lo contrario del filtro `con_historia`. */
+            sin_datos: boolean;
+            /** @description Los de este lugar, el último primero. Hasta 50. */
+            arriendos: components["schemas"]["ArriendoTerminadoDto"][];
+            /** @description Los de este lugar que ya quedaron resueltos, el último primero. Hasta 50. */
+            arreglos: components["schemas"]["ArregloResueltoDto"][];
+            quien_arrienda: components["schemas"]["QuienArriendaDto"];
+        };
+        EntenderDto: {
+            /** @example Apartamento en Suba de 2 habitaciones, hasta un millón y medio, que acepten perro */
+            texto: string;
+        };
+        FiltrosPortalDto: {
+            tipo?: components["schemas"]["TipoUnidad"] | null;
+            /**
+             * @description Sin importar tildes ni mayúsculas.
+             * @example Bogotá
+             */
+            ciudad?: string | null;
+            /**
+             * @description Barrios o localidades, con el nombre completo (los de `GET /portal/zonas`); basta con que case uno. En la dirección se repite: `zonas=Suba&zonas=Niza`.
+             * @example [
+             *       "Suba",
+             *       "Niza"
+             *     ]
+             */
+            zonas?: string[];
+            /**
+             * @description Lo máximo al mes con todo (`al_mes.total_centavos`).
+             * @example 200000000
+             */
+            maximo_centavos?: number | null;
+            /** @description `true`: aceptan mascotas. `false`: no aceptan. Si da igual, no lo mandes. */
+            mascotas?: boolean | null;
+            /** @description `true`: con muebles. `false`: sin muebles. */
+            amoblado?: boolean | null;
+            /** @description `true`: tiene, incluido o aparte. `false`: no tiene. */
+            parqueadero?: boolean | null;
+            /** @description `true`: no piden codeudor. `false`: sí piden. */
+            sin_codeudor?: boolean | null;
+            /** @description `true`: tiene. `false`: no tiene. Si nadie lo ha dicho, no sale en ninguno de los dos. */
+            ascensor?: boolean | null;
+            /** @description `true`: el lugar tiene arriendos terminados o arreglos resueltos en RentCheck. `false`: no tiene. */
+            con_historia?: boolean | null;
+            /** @example 2 */
+            habitaciones_minimas?: number | null;
+        };
+        IaUsadaDto: {
+            /** @description `true` si además de las reglas del servidor ayudó la IA. */
+            usada: boolean;
+        };
+        EntendidoDto: {
+            /**
+             * @description Solo lo que se entendió; lo demás no viene. Muéstralos para que la persona los revise antes de buscar o guardar.
+             * @example {
+             *       "tipo": "APARTAMENTO",
+             *       "zonas": [
+             *         "Suba"
+             *       ],
+             *       "habitaciones_minimas": 2,
+             *       "maximo_centavos": 150000000,
+             *       "mascotas": true
+             *     }
+             */
+            filtros: components["schemas"]["FiltrosPortalDto"];
+            /**
+             * @description Hasta 10 pedazos, con las palabras de la persona: lo que no se entendió, no tiene filtro o se puede leer de dos formas. Tampoco hay filtros sobre las personas.
+             * @example [
+             *       "cerca a un parque"
+             *     ]
+             */
+            no_entendido: string[];
+            ia: components["schemas"]["IaUsadaDto"];
+        };
+        PreguntarDto: {
+            /**
+             * @description Cuántas personas van a vivir.
+             * @example 2
+             */
+            personas: number;
+            mascota: components["schemas"]["MascotaPresentacion"];
+            codeudor: components["schemas"]["CodeudorPresentacion"];
+            /**
+             * Format: date
+             * @description Desde qué día se mudaría: de hoy a un año.
+             * @example 2027-03-01
+             */
+            mudanza_desde: string;
+            /** @example Hola, ¿todavía está libre? */
+            mensaje: string;
+        };
+        MensajeDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Lo escribió quien mira. */
+            mio: boolean;
+            /** @example ¿Puedo ir a verlo el sábado? */
+            texto: string;
+            /** @description Quien lo escribió cerró su cuenta: `texto` dice «Mensaje borrado». */
+            borrado: boolean;
+            /** Format: date-time */
+            creado_en: string;
+        };
+        /**
+         * @description Lo que te toca hacer a ti.
+         * @enum {string}
+         */
+        QueTocaConversacion: "ACEPTAR_CONTRATO" | "ESCOGER_HORARIO" | "PROPONER_OTRO_HORARIO" | "RESPONDER" | "IR_A_LA_VISITA" | "ESPERAR" | "NADA";
+        ContratoUnidoDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoContrato"];
+            /**
+             * Format: date-time
+             * @description null mientras quien preguntó no lo haya aceptado. Desde ahí, ya es un arriendo suyo en `/inquilino/contratos/:id`.
+             */
+            aceptado_en: string | null;
+        };
+        AnuncioDeQuienBuscaDto: {
+            /** @example K7M2QX9A */
+            codigo: string;
+            /**
+             * @description Si no es VISIBLE, no hay foto ni valor.
+             * @enum {string}
+             */
+            estado: "VISIBLE" | "YA_SE_ARRENDO" | "NO_DISPONIBLE";
+            /** @example null */
+            aviso: string | null;
+            /** @example Apartamento de 2 habitaciones */
+            titulo: string;
+            tipo: components["schemas"]["TipoUnidad"];
+            /** @example Bogotá */
+            ciudad: string;
+            /** @example Suba */
+            localidad: string | null;
+            /** @example Niza */
+            barrio: string | null;
+            /** @description Pequeña y con dirección que vence. */
+            foto_url: string | null;
+            /**
+             * @description Al mes, con todo.
+             * @example 165000000
+             */
+            total_centavos: number | null;
+            /**
+             * @description El primer nombre de quien arrienda, o «Cuenta cerrada».
+             * @example Rosalba
+             */
+            arrienda: string;
+        };
+        LugarDeLaVisitaDto: {
+            /** @example Calle 1 # 2-3 */
+            direccion: string;
+            /** @example Bogotá */
+            ciudad: string;
+            /**
+             * @description Cómo llama al lugar quien lo arrienda.
+             * @example Apto 301
+             */
+            nombre: string;
+            /** @example Rosalba, o el portero si no estoy */
+            recibe: string | null;
+        };
+        VisitaDeQuienBuscaDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoVisita"];
+            /** @description Los que se propusieron, en orden. Alguno puede haber pasado ya. */
+            horarios: string[];
+            /** Format: date-time */
+            escogido: string | null;
+            /** @description null si no está cancelada. */
+            cancelada_por_ti: boolean | null;
+            /** @description Solo con la visita CONFIRMADA. En cualquier otro estado es null, también si estuvo confirmada y se canceló. */
+            lugar: components["schemas"]["LugarDeLaVisitaDto"] | null;
+        };
+        ConversacionDeQuienBuscaDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoConversacion"];
+            motivo_cierre: components["schemas"]["MotivoCierreConversacion"] | null;
+            /** Format: date-time */
+            cerrada_en: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo preguntó.
+             */
+            creado_en: string;
+            ultimo_mensaje: components["schemas"]["MensajeDto"] | null;
+            /** @example 2 */
+            sin_leer: number;
+            /** @description Lo que te toca hacer a ti. */
+            toca: components["schemas"]["QueTocaConversacion"];
+            /** @description El contrato que salió de esta conversación. null si no hay o si se canceló. */
+            contrato: components["schemas"]["ContratoUnidoDto"] | null;
+            /** @description Solo el bloqueo que pusiste tú. Se pone y se quita en `.../bloqueo`. */
+            la_bloqueaste: boolean;
+            /** @description Dejaste ver tu WhatsApp en esta conversación. */
+            compartiste_whatsapp: boolean;
+            /**
+             * @description El de la otra persona, si lo compartió aquí.
+             * @example null
+             */
+            whatsapp: string | null;
+            anuncio: components["schemas"]["AnuncioDeQuienBuscaDto"];
+            /** @description Lo que contaste al preguntar. */
+            presentacion: components["schemas"]["PresentacionDto"];
+            /** @description La última que te propusieron. */
+            visita: components["schemas"]["VisitaDeQuienBuscaDto"] | null;
+        };
+        AnuncioDeQuienArriendaDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example K7M2QX9A */
+            codigo: string;
+            /** @example Apartamento de 2 habitaciones */
+            titulo: string;
+            /** Format: uuid */
+            unidad_id: string;
+            /** @example Apto 301 */
+            unidad: string;
+        };
+        QuienBuscaDto: {
+            /** @example 2 */
+            personas: number | null;
+            mascota: components["schemas"]["MascotaPresentacion"] | null;
+            codeudor: components["schemas"]["CodeudorPresentacion"] | null;
+            /** @example 2027-03-01 */
+            mudanza_desde: string | null;
+            /**
+             * @description El primer nombre, o «Cuenta cerrada». Lo demás es null solo si cerró su cuenta.
+             * @example Hermenegildo
+             */
+            nombre: string;
+        };
+        VisitaDeQuienArriendaDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoVisita"];
+            /** @description Los que se propusieron, en orden. Alguno puede haber pasado ya. */
+            horarios: string[];
+            /** Format: date-time */
+            escogido: string | null;
+            /** @description null si no está cancelada. */
+            cancelada_por_ti: boolean | null;
+            /** @example Rosalba */
+            recibe: string | null;
+            /** @description De los horarios de esta visita, a cuáles ya tienes otra visita confirmada a la misma hora. Se permite; es para que lo sepas. */
+            con_otra_visita: string[];
+        };
+        ConversacionDeQuienArriendaDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoConversacion"];
+            motivo_cierre: components["schemas"]["MotivoCierreConversacion"] | null;
+            /** Format: date-time */
+            cerrada_en: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo preguntó.
+             */
+            creado_en: string;
+            ultimo_mensaje: components["schemas"]["MensajeDto"] | null;
+            /** @example 2 */
+            sin_leer: number;
+            /** @description Lo que te toca hacer a ti. */
+            toca: components["schemas"]["QueTocaConversacion"];
+            /** @description El contrato que salió de esta conversación. null si no hay o si se canceló. */
+            contrato: components["schemas"]["ContratoUnidoDto"] | null;
+            /** @description Solo el bloqueo que pusiste tú. Se pone y se quita en `.../bloqueo`. */
+            la_bloqueaste: boolean;
+            /** @description Dejaste ver tu WhatsApp en esta conversación. */
+            compartiste_whatsapp: boolean;
+            /**
+             * @description El de la otra persona, si lo compartió aquí.
+             * @example null
+             */
+            whatsapp: string | null;
+            anuncio: components["schemas"]["AnuncioDeQuienArriendaDto"];
+            quien_busca: components["schemas"]["QuienBuscaDto"];
+            /** @description La última que propusiste. */
+            visita: components["schemas"]["VisitaDeQuienArriendaDto"] | null;
+        };
+        PaginaDeQuienArriendaDto: {
+            /** @description Por anuncio, el más nuevo primero, y en cada uno por orden de llegada. */
+            items: components["schemas"]["ConversacionDeQuienArriendaDto"][];
+            /** @description null si no hay más. */
+            siguiente_cursor: string | null;
+        };
+        DetalleDeQuienArriendaDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoConversacion"];
+            motivo_cierre: components["schemas"]["MotivoCierreConversacion"] | null;
+            /** Format: date-time */
+            cerrada_en: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo preguntó.
+             */
+            creado_en: string;
+            ultimo_mensaje: components["schemas"]["MensajeDto"] | null;
+            /** @example 2 */
+            sin_leer: number;
+            /** @description Lo que te toca hacer a ti. */
+            toca: components["schemas"]["QueTocaConversacion"];
+            /** @description El contrato que salió de esta conversación. null si no hay o si se canceló. */
+            contrato: components["schemas"]["ContratoUnidoDto"] | null;
+            /** @description Solo el bloqueo que pusiste tú. Se pone y se quita en `.../bloqueo`. */
+            la_bloqueaste: boolean;
+            /** @description Dejaste ver tu WhatsApp en esta conversación. */
+            compartiste_whatsapp: boolean;
+            /**
+             * @description El de la otra persona, si lo compartió aquí.
+             * @example null
+             */
+            whatsapp: string | null;
+            anuncio: components["schemas"]["AnuncioDeQuienArriendaDto"];
+            quien_busca: components["schemas"]["QuienBuscaDto"];
+            /** @description La última que propusiste. */
+            visita: components["schemas"]["VisitaDeQuienArriendaDto"] | null;
+            /** @description Del más viejo al más nuevo. */
+            mensajes: components["schemas"]["MensajeDto"][];
+            /** @description Para pedir los de más atrás con `cursor`; null si no hay. Con `despues_de` siempre es null. */
+            siguiente_cursor: string | null;
+            /** @description Con `despues_de`: quedaron más nuevos sin traer; vuelve a pedir desde el último. */
+            hay_mas_nuevos: boolean;
+            /** @description Alguien habló de anticipo, separar, consignar o una billetera y todavía no hay contrato: muestra «No pagues nada antes de firmar». */
+            aviso_no_pagues: boolean;
+        };
+        EscribirMensajeDto: {
+            /** @example ¿Puedo ir a verlo el sábado? */
+            texto: string;
+        };
+        MarcarLeidaDto: {
+            /**
+             * Format: uuid
+             * @description El último mensaje que se alcanzó a ver: los que llegaron después siguen sin leer. Sin él, queda leída toda.
+             */
+            hasta?: string;
+        };
+        ProponerVisitaDto: {
+            /**
+             * @description De 1 a 3 horarios distintos, con zona horaria, de una hora en adelante y hasta 30 días. Los segundos se quitan.
+             * @example [
+             *       "2027-03-06T10:00:00-05:00",
+             *       "2027-03-07T15:30:00-05:00"
+             *     ]
+             */
+            horarios: string[];
+            /**
+             * @description Quién recibe. Quien busca lo ve solo con la visita confirmada.
+             * @example Rosalba, o el portero si no estoy
+             */
+            recibe: string;
+        };
+        PaginaDeQuienBuscaDto: {
+            /** @description La del último mensaje, primero. */
+            items: components["schemas"]["ConversacionDeQuienBuscaDto"][];
+            /** @description null si no hay más. */
+            siguiente_cursor: string | null;
+        };
+        DetalleDeQuienBuscaDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoConversacion"];
+            motivo_cierre: components["schemas"]["MotivoCierreConversacion"] | null;
+            /** Format: date-time */
+            cerrada_en: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo preguntó.
+             */
+            creado_en: string;
+            ultimo_mensaje: components["schemas"]["MensajeDto"] | null;
+            /** @example 2 */
+            sin_leer: number;
+            /** @description Lo que te toca hacer a ti. */
+            toca: components["schemas"]["QueTocaConversacion"];
+            /** @description El contrato que salió de esta conversación. null si no hay o si se canceló. */
+            contrato: components["schemas"]["ContratoUnidoDto"] | null;
+            /** @description Solo el bloqueo que pusiste tú. Se pone y se quita en `.../bloqueo`. */
+            la_bloqueaste: boolean;
+            /** @description Dejaste ver tu WhatsApp en esta conversación. */
+            compartiste_whatsapp: boolean;
+            /**
+             * @description El de la otra persona, si lo compartió aquí.
+             * @example null
+             */
+            whatsapp: string | null;
+            anuncio: components["schemas"]["AnuncioDeQuienBuscaDto"];
+            /** @description Lo que contaste al preguntar. */
+            presentacion: components["schemas"]["PresentacionDto"];
+            /** @description La última que te propusieron. */
+            visita: components["schemas"]["VisitaDeQuienBuscaDto"] | null;
+            /** @description Del más viejo al más nuevo. */
+            mensajes: components["schemas"]["MensajeDto"][];
+            /** @description Para pedir los de más atrás con `cursor`; null si no hay. Con `despues_de` siempre es null. */
+            siguiente_cursor: string | null;
+            /** @description Con `despues_de`: quedaron más nuevos sin traer; vuelve a pedir desde el último. */
+            hay_mas_nuevos: boolean;
+            /** @description Alguien habló de anticipo, separar, consignar o una billetera y todavía no hay contrato: muestra «No pagues nada antes de firmar». */
+            aviso_no_pagues: boolean;
+        };
+        EscogerHorarioDto: {
+            /**
+             * Format: date-time
+             * @description Uno de los `horarios` de esa visita, tal como llegó.
+             * @example 2027-03-06T15:00:00.000Z
+             */
+            horario: string;
+        };
+        PersonaDelContratoLlenoDto: {
+            /**
+             * @description Solo el primer nombre, que es el que se ve en la conversación. El completo lo escribe quien arrienda.
+             * @example Hermenegildo
+             */
+            nombre: string | null;
+            /**
+             * @description null si no lo ha compartido en la conversación.
+             * @example 3167778899
+             */
+            telefono: string | null;
+        };
+        CuerpoDelContratoLlenoDto: {
+            /** Format: uuid */
+            conversacion_id: string;
+            /** Format: uuid */
+            unidad_id: string;
+            tipo_plantilla: components["schemas"]["TipoPlantillaContrato"];
+            /**
+             * @description El arriendo de la ficha. null si está en cero.
+             * @example 120000000
+             */
+            canon_centavos: number | null;
+            inquilino_nuevo: components["schemas"]["PersonaDelContratoLlenoDto"];
+        };
+        ContratoLlenoDto: {
+            /** @description Los campos de `POST /contratos` que ya se saben. */
+            contrato: components["schemas"]["CuerpoDelContratoLlenoDto"];
+            /** @description Lo que hay que preguntar o escribir antes de enviarlo. `nombre_completo` y `telefono` van en `inquilino_nuevo`, igual que `cedula`. */
+            faltan: ("nombre_completo" | "cedula" | "telefono" | "canon_centavos" | "dia_pago" | "forma_pago" | "datos_recaudo" | "fecha_inicio" | "fecha_fin")[];
+        };
+        DocumentoPorAceptarDto: {
+            /**
+             * @description Se devuelve en `documento_version` al aceptar: dice cuál fue la que se vio.
+             * @example 1
+             */
+            version: number;
+            /** Format: date-time */
+            generado_en: string;
+            /** @description El PDF completo, con dirección que vence. null si el archivo no está disponible en este momento. */
+            url_firmada: string | null;
+        };
+        ContratoPorAceptarDto: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoContrato"];
+            /**
+             * Format: date-time
+             * @description null mientras quien preguntó no lo haya aceptado. Desde ahí, ya es un arriendo suyo en `/inquilino/contratos/:id`.
+             */
+            aceptado_en: string | null;
+            tipo_plantilla: components["schemas"]["TipoPlantillaContrato"];
+            /** @example 120000000 */
+            canon_centavos: number;
+            /** @example null */
+            deposito_centavos: number | null;
+            /** @example 5 */
+            dia_pago: number;
+            /** @example 2027-03-01 */
+            fecha_inicio: string;
+            /** @example 2028-02-29 */
+            fecha_fin: string;
+            /** @description null mientras se prepara, también después de una corrección: todavía no se puede aceptar. */
+            documento: components["schemas"]["DocumentoPorAceptarDto"] | null;
+        };
+        AceptarContratoDto: {
+            /**
+             * @description Tiene que ser la del contrato. Con puntos o sin ellos da lo mismo.
+             * @example 1.032.456.789
+             */
+            cedula: string;
+            /**
+             * @description La persona dijo que lo leyó completo y está de acuerdo.
+             * @enum {boolean}
+             */
+            entiendo: true;
+            /**
+             * @description La `documento.version` que se vio. Si el contrato se corrigió después, responde CONTRATO_CAMBIO.
+             * @example 1
+             */
+            documento_version?: number;
+        };
+        ReportarAnuncioDto: {
+            /** @example PIDE_PLATA_ANTES */
+            motivo: components["schemas"]["MotivoReporteAnuncio"];
+            /**
+             * @description Qué pasó. Solo lo lee quien revisa.
+             * @example Me pidió un adelanto para apartarlo sin dejarme verlo.
+             */
+            texto?: string | null;
+        };
+        ReporteHechoDto: {
+            motivo: components["schemas"]["MotivoReporteAnuncio"];
+            texto: string | null;
+            /** Format: date-time */
+            creado_en: string;
+        };
+        ExplicarAnuncioDto: {
+            /**
+             * @description Tu versión. Solo la lee quien revisa y no se puede cambiar.
+             * @example El lugar es mío y nunca pido plata antes del contrato.
+             */
+            texto: string;
+        };
+        BloqueoDto: {
+            /**
+             * @description Si TÚ la tienes bloqueada. Nunca dice si la otra persona te bloqueó.
+             * @example true
+             */
+            bloqueado: boolean;
+        };
+        BloqueoPropioDto: {
+            /**
+             * Format: uuid
+             * @description Para quitarlo con `DELETE .../bloqueos/:id`.
+             */
+            id: string;
+            /**
+             * @description El primer nombre, «Quien arrienda» o «Quien busca» si no escribió uno, o «Cuenta cerrada».
+             * @example Hermenegildo
+             */
+            nombre: string;
+            /** Format: date-time */
+            desde: string;
+            /**
+             * Format: uuid
+             * @description La última conversación entre los dos. null si nunca hablaron o si ya se borró por vieja.
+             */
+            conversacion_id: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -10434,7 +12740,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Qué funciones ofrece el servidor: { verificacion_correo, recuperacion_contrasena, ia: { activa } }. */
+            /** @description Qué funciones ofrece el servidor: { verificacion_correo, recuperacion_contrasena, ia: { activa }, portal: { activo } }. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11686,6 +13992,11 @@ export interface operations {
                      * @description JPEG o PNG.
                      */
                     foto: string;
+                    /**
+                     * Format: binary
+                     * @description La misma foto en pequeño, para las listas: JPEG o PNG de hasta 100 KB. Sin ella se usa la grande.
+                     */
+                    miniatura?: string;
                     /** @description Sala, cocina, baño… */
                     espacio: string;
                     /** @default true */
@@ -11723,6 +14034,13 @@ export interface operations {
             };
             /** @description LIMITE_DE_FOTOS. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CARGA_DEMASIADO_GRANDE: la foto pasa de 10 MB o la miniatura de 100 KB. */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11841,6 +14159,13 @@ export interface operations {
             };
             /** @description La unidad o la foto no existe. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description FOTO_SIN_NADIE_VIVIENDO: `mostrar_habitada` en una foto que ya puede salir. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12155,14 +14480,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description La unidad o el inquilino no pertenecen al arrendador. */
+            /** @description La unidad, el inquilino o la conversación no existen o no pertenecen al arrendador. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description La unidad ya tiene un contrato activo, o CANON_SUPERA_TOPE_LEGAL (vivienda cuyo canon supera el tope legal calculado con el avalúo del inmueble; `detalles` trae `tope_centavos` y `canon_centavos`; se repite con `confirmar_supera_tope: true`). */
+            /** @description La unidad ya tiene un contrato activo, o CANON_SUPERA_TOPE_LEGAL (vivienda cuyo canon supera el tope legal calculado con el avalúo del inmueble; `detalles` trae `tope_centavos` y `canon_centavos`; se repite con `confirmar_supera_tope: true`). Con `conversacion_id`: NO_PUEDES_ESCRIBIR (está cerrada o ya no se le puede escribir a esa persona), CONVERSACION_DE_OTRA_UNIDAD o CONVERSACION_CON_CONTRATO (`detalles.contrato_id`). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12373,7 +14698,7 @@ export interface operations {
                     "application/json": components["schemas"]["VistaPreviaIncrementoDto"];
                 };
             };
-            /** @description PORCENTAJE_SUPERIOR_AL_IPC (vivienda) o parámetro inválido (VALIDACION). */
+            /** @description PORCENTAJE_SUPERIOR_AL_IPC (vivienda), CANON_SUPERA_MAXIMO o parámetro inválido (VALIDACION). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12463,7 +14788,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PORCENTAJE_SUPERIOR_AL_IPC (vivienda) o cuerpo inválido (VALIDACION). */
+            /** @description PORCENTAJE_SUPERIOR_AL_IPC (vivienda), CANON_SUPERA_MAXIMO o cuerpo inválido (VALIDACION). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12911,6 +15236,21 @@ export interface operations {
                      */
                     periodo?: string;
                     /**
+                     * @description SALDO_ANTERIOR: abona al saldo de antes. ARREGLO: paga un cobro aparte y pide `cobro_arreglo_id`. CUOTA_ACUERDO: paga una cuota de un acuerdo y pide `cuota_id`. En los tres, `periodo` no se tiene en cuenta. Sin él, CANON.
+                     * @enum {string}
+                     */
+                    concepto?: "CANON" | "SALDO_ANTERIOR" | "ARREGLO" | "CUOTA_ACUERDO";
+                    /**
+                     * Format: uuid
+                     * @description Solo con `concepto: ARREGLO`: el de `otros_cobros` que se paga.
+                     */
+                    cobro_arreglo_id?: string;
+                    /**
+                     * Format: uuid
+                     * @description Solo con `concepto: CUOTA_ACUERDO`: la `cuota_que_toca` del acuerdo vigente. Se puede pagar en partes.
+                     */
+                    cuota_id?: string;
+                    /**
                      * Format: binary
                      * @description Comprobante de pago (JPEG, PNG o PDF). Obligatorio salvo con `medio: EFECTIVO`.
                      */
@@ -12937,7 +15277,7 @@ export interface operations {
                     "application/json": components["schemas"]["PagoCreadoDto"];
                 };
             };
-            /** @description Datos del formulario inválidos, fecha_reportada anterior al inicio del contrato (FECHA_REPORTADA_ANTERIOR_A_INICIO), periodo que no corresponde a ningún período del contrato (PERIODO_INVALIDO) o Idempotency-Key con formato inválido (IDEMPOTENCY_KEY_INVALIDA). */
+            /** @description Datos del formulario inválidos (VALIDACION), fecha_reportada anterior al inicio del contrato (FECHA_REPORTADA_ANTERIOR_A_INICIO), periodo que no corresponde a ningún período del contrato (PERIODO_INVALIDO), COBRO_INVALIDO (`cobro_arreglo_id` va si, y solo si, `concepto` es ARREGLO), CUOTA_INVALIDA (`cuota_id` va si, y solo si, `concepto` es CUOTA_ACUERDO) o Idempotency-Key con formato inválido (IDEMPOTENCY_KEY_INVALIDA). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12951,7 +15291,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description El contrato ya no está activo y el período indicado no quedó pendiente al cierre (CONTRATO_NO_ACTIVO), no hay períodos pendientes (SIN_PERIODOS_PENDIENTES), o el período indicado ya está pagado (PERIODO_YA_PAGADO). */
+            /** @description El contrato ya no está activo y el período indicado no quedó pendiente al cierre (CONTRATO_NO_ACTIVO), no hay períodos pendientes (SIN_PERIODOS_PENDIENTES), o el período indicado ya está pagado (PERIODO_YA_PAGADO). MES_EN_ACUERDO (eso ya se paga en un acuerdo; `detalles.cuota_id` es la cuota que toca, o null). Con SALDO_ANTERIOR: SIN_SALDO_ANTERIOR o SUPERA_EL_SALDO (`detalles.pendiente_centavos`). Con ARREGLO: SIN_COBRO_POR_PAGAR (no está aceptado o ya se perdonó) o SUPERA_EL_COBRO (`detalles.pendiente_centavos`). Con CUOTA_ACUERDO: SIN_CUOTA_POR_PAGAR, CUOTA_ANTERIOR_PENDIENTE (`detalles.cuota_id` es la que hay que completar primero) o SUPERA_LA_CUOTA (`detalles.pendiente_centavos`). Si algo cambió al mismo tiempo: PAGO_YA_PROCESADO (el reporte anterior se resolvió mientras tanto) o SOLICITUD_EN_PROCESO (la misma Idempotency-Key sigue en curso). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13238,7 +15578,7 @@ export interface operations {
                     "application/json": components["schemas"]["PagoRespuestaDto"];
                 };
             };
-            /** @description VALIDACION (también una fecha futura), FECHA_REPORTADA_ANTERIOR_A_INICIO, PERIODO_INVALIDO o IDEMPOTENCY_KEY_INVALIDA. */
+            /** @description VALIDACION (también una fecha futura), FECHA_REPORTADA_ANTERIOR_A_INICIO, PERIODO_INVALIDO, COBRO_INVALIDO (`cobro_arreglo_id` va si, y solo si, `concepto` es ARREGLO), CUOTA_INVALIDA (`cuota_id` va si, y solo si, `concepto` es CUOTA_ACUERDO) o IDEMPOTENCY_KEY_INVALIDA. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13252,7 +15592,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description SIN_SALDO_ANTERIOR o SUPERA_EL_SALDO (con `concepto: SALDO_ANTERIOR`; `detalles.pendiente_centavos`), SIN_COBRO_POR_PAGAR o SUPERA_EL_COBRO (con `concepto: ARREGLO`; `detalles.pendiente_centavos`), PAGO_POR_REVISAR (el mes tiene un reporte sin resolver; `detalles.pago_id`), POSIBLE_PAGO_DUPLICADO (ya hay uno aprobado del mismo mes y valor o, si no se dijo el mes, del mismo día y valor; `detalles.pago_id`; se repite con `confirmar_duplicado: true`), PERIODO_YA_PAGADO, SIN_PERIODOS_PENDIENTES, CONTRATO_NO_ACTIVO o SOLICITUD_EN_PROCESO. */
+            /** @description MES_EN_ACUERDO (eso ya se paga en un acuerdo; `detalles.cuota_id` es la cuota que toca, o null). Con SALDO_ANTERIOR: SIN_SALDO_ANTERIOR o SUPERA_EL_SALDO (`detalles.pendiente_centavos`). Con ARREGLO: SIN_COBRO_POR_PAGAR (no está aceptado o ya se perdonó) o SUPERA_EL_COBRO (`detalles.pendiente_centavos`). Con CUOTA_ACUERDO: SIN_CUOTA_POR_PAGAR, CUOTA_ANTERIOR_PENDIENTE (`detalles.cuota_id` es la que hay que completar primero) o SUPERA_LA_CUOTA (`detalles.pendiente_centavos`). Además: PAGO_POR_REVISAR (el mes tiene un reporte sin resolver; `detalles.pago_id`), POSIBLE_PAGO_DUPLICADO (ya hay uno aprobado del mismo mes y valor o, si no se dijo el mes, del mismo día y valor; `detalles.pago_id`; se repite con `confirmar_duplicado: true`), PERIODO_YA_PAGADO, SIN_PERIODOS_PENDIENTES, CONTRATO_NO_ACTIVO o SOLICITUD_EN_PROCESO. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14997,7 +17337,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description DOCUMENTOS_SIN_GENERAR: no se pudo hacer un recibo o documento que faltaba. La cuenta sigue abierta. */
+            /** @description DOCUMENTOS_SIN_GENERAR: no se pudo hacer un recibo o documento que faltaba. La cuenta sigue abierta. CUENTA_OCUPADA: algo se estaba guardando a la vez; se puede intentar de nuevo. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -20290,6 +22630,53 @@ export interface operations {
             };
         };
     };
+    CobroArregloArrendadorController_perdonar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cobroId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerdonarCobroDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleSolicitudArrendadorDto"];
+                };
+            };
+            /** @description VALIDACION (también sin `entiendo`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El arreglo o la propuesta no existe o no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PAGO_POR_REVISAR (`detalles.pago_id`), COBRO_EN_ACUERDO, NADA_POR_PERDONAR o ARREGLO_SIN_CONTRATO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CobroArregloArrendadorController_quitar: {
         parameters: {
             query?: never;
@@ -21413,6 +23800,2233 @@ export interface operations {
             };
             /** @description Más de 20 por minuto. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioDeUnidadController_ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inmuebleId: string;
+                unidadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioDeUnidadDto"];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioDeUnidadController_publicar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido devuelve el mismo anuncio con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                inmuebleId: string;
+                unidadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextosDelAnuncioDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"];
+                };
+            };
+            /** @description VALIDACION, o TEXTO_CON_DATOS: `detalles.campos` dice en qué campo y qué trae (CELULAR, CORREO, WEB, DIRECCION). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_YA_PUBLICADO (`detalles.anuncio_id`), UNIDAD_OCUPADA, ANUNCIO_INCOMPLETO (`detalles.faltan`, `aviso_matricula` y `fotos_que_no_salen`), ANUNCIO_EN_REVISION (el anterior de la unidad todavía se está revisando) o SOLICITUD_EN_PROCESO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioDeUnidadController_vistaPrevia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inmuebleId: string;
+                unidadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPublicoDto"];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"][];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioController_cambiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextosDelAnuncioDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"];
+                };
+            };
+            /** @description VALIDACION, SIN_CAMPOS o TEXTO_CON_DATOS. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_CERRADO: ya se cerró; se puede publicar otro. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioController_pausar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_CERRADO: ya se cerró; se puede publicar otro. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioController_activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_CERRADO: ya se cerró; se puede publicar otro, UNIDAD_OCUPADA o ANUNCIO_INCOMPLETO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioController_sigueLibre: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_CERRADO: ya se cerró; se puede publicar otro, ANUNCIO_PAUSADO (se activa) o UNIDAD_OCUPADA. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnuncioController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioPropioDto"];
+                };
+            };
+            /** @description La unidad o el anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LetreroController_letrero: {
+        parameters: {
+            query?: {
+                /** @description Si lleva el total al mes. Impreso no cambia: si cambias el arriendo, imprime otro. */
+                precio?: "si" | "no";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_CERRADO, o ANUNCIO_INCOMPLETO (`detalles.faltan`) si se pide el precio y falta algo de la ficha para saber el total. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PortalController_buscar: {
+        parameters: {
+            query?: {
+                tipo?: components["schemas"]["TipoUnidad"];
+                /** @description Sin importar tildes ni mayúsculas. */
+                ciudad?: string | null;
+                /** @description Barrios o localidades, con el nombre completo (los de `GET /portal/zonas`); basta con que case uno. En la dirección se repite: `zonas=Suba&zonas=Niza`. */
+                zonas?: string[];
+                /** @description Lo máximo al mes con todo (`al_mes.total_centavos`). */
+                maximo_centavos?: number | null;
+                /** @description `true`: aceptan mascotas. `false`: no aceptan. Si da igual, no lo mandes. */
+                mascotas?: boolean | null;
+                /** @description `true`: con muebles. `false`: sin muebles. */
+                amoblado?: boolean | null;
+                /** @description `true`: tiene, incluido o aparte. `false`: no tiene. */
+                parqueadero?: boolean | null;
+                /** @description `true`: no piden codeudor. `false`: sí piden. */
+                sin_codeudor?: boolean | null;
+                /** @description `true`: tiene. `false`: no tiene. Si nadie lo ha dicho, no sale en ninguno de los dos. */
+                ascensor?: boolean | null;
+                /** @description `true`: el lugar tiene arriendos terminados o arreglos resueltos en RentCheck. `false`: no tiene. */
+                con_historia?: boolean | null;
+                habitaciones_minimas?: number | null;
+                /** @description `NUEVOS`: los últimos publicados primero. `PRECIO`: de menor a mayor, al mes con todo. `TAMANO`: de mayor a menor. */
+                orden?: components["schemas"]["OrdenBusqueda"];
+                /** @description El `siguiente_cursor` de la página anterior, con los mismos filtros y el mismo orden. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaDeAnunciosDto"];
+                };
+            };
+            /** @description VALIDACION, o CURSOR_INVALIDO: el cursor está dañado o es de otro orden; se empieza desde el principio. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: más de 60 por minuto desde la misma dirección. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PortalController_zonas: {
+        parameters: {
+            query?: {
+                /** @description Solo las localidades y los barrios de esta ciudad. Sin ella, los de todas. */
+                ciudad?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonasDto"];
+                };
+            };
+            /** @description DEMASIADAS_SOLICITUDES: más de 30 por minuto desde la misma dirección. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PortalController_comparar: {
+        parameters: {
+            query: {
+                /** @description Código de uno. */
+                a: string;
+                /** @description Código del otro. */
+                b: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparacionDto"];
+                };
+            };
+            /** @description ANUNCIOS_IGUALES. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ENCONTRADO: no existe, ya no se ve o el portal está apagado; la respuesta es la misma. `detalles.codigos` dice cuáles. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: más de 30 por minuto desde la misma dirección. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PortalController_detalle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioDetalleDto"];
+                };
+            };
+            /** @description ANUNCIO_ARRENDADO: ya se arrendó. NO_ENCONTRADO: no existe, ya no se ve o el portal está apagado; la respuesta es la misma. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: más de 60 por minuto desde la misma dirección. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuardadosController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnuncioGuardadoDto"][];
+                };
+            };
+        };
+    };
+    GuardadosController_guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiEstaGuardadoDto"];
+                };
+            };
+            /** @description NO_ENCONTRADO: no existe o ya no se ve. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MAXIMO_DE_GUARDADOS: hasta 100 (`detalles.maximo`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GuardadosController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiEstaGuardadoDto"];
+                };
+            };
+        };
+    };
+    BusquedasController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusquedaGuardadaDto"][];
+                };
+            };
+        };
+    };
+    BusquedasController_guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarBusquedaDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusquedaGuardadaDto"];
+                };
+            };
+            /** @description VALIDACION (datos inválidos o campos de más), BUSQUEDA_SIN_FILTROS (no se escogió nada) o LUGAR_CON_DATOS (un lugar trae una dirección o un celular). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MAXIMO_DE_BUSQUEDAS: ya hay 5 (`detalles.maximo`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusquedasController_borrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ENCONTRADO: no existe o no es tuya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BusquedasController_cambiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambiarBusquedaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusquedaGuardadaDto"];
+                };
+            };
+            /** @description SIN_CAMPOS (no llegó nada), VALIDACION (datos inválidos o campos de más), BUSQUEDA_SIN_FILTROS (no se escogió nada) o LUGAR_CON_DATOS (un lugar trae una dirección o un celular). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ENCONTRADO: no existe o no es tuya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DemandaController_demanda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandaDto"];
+                };
+            };
+            /** @description NO_ENCONTRADO: no existe o no es tuyo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HistoriaController_delAnuncio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoriaDelLugarDto"];
+                };
+            };
+            /** @description Lo mismo que el anuncio. ANUNCIO_ARRENDADO: ya se arrendó. NO_ENCONTRADO: no existe, ya no se ve o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: más de 60 por minuto desde la misma dirección. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EntenderController_entenderTexto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntenderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntendidoDto"];
+                };
+            };
+            /** @description VALIDACION: sin texto, con más de 300 letras o campos de más. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: más de 20 por minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PreguntarController_preguntar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido devuelve lo mismo, sin repetirlo, con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreguntarDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description VALIDACION o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_ENCONTRADO: no existe, ya no se ve o no se le puede preguntar. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YA_PREGUNTASTE: `detalles.conversacion_id` y `detalles.estado` (ABIERTA o CERRADA) dicen cuál es la que ya hay. LA_BLOQUEASTE: hay que quitar primero el bloqueo que uno mismo puso. SOLICITUD_EN_PROCESO: la misma clave sigue en proceso. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA: la misma clave con otro contenido. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MAXIMO_DE_CONVERSACIONES: hasta 10 abiertas. MAXIMO_DE_PREGUNTAS_HOY: hasta 5 nuevas al día. DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_listar: {
+        parameters: {
+            query?: {
+                estado?: "ABIERTA" | "CERRADA";
+                /** @description El `siguiente_cursor` de la anterior. */
+                cursor?: string;
+                /** @description Solo las de este anuncio. */
+                anuncio_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaDeQuienArriendaDto"];
+                };
+            };
+            /** @description VALIDACION o CURSOR_INVALIDO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_ver: {
+        parameters: {
+            query?: {
+                /** @description El `siguiente_cursor` de la respuesta anterior: trae los mensajes de más atrás. */
+                cursor?: string;
+                /** @description El id del último mensaje que ya se tiene: trae solo los que llegaron después. No va con `cursor`. */
+                despues_de?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeQuienArriendaDto"];
+                };
+            };
+            /** @description CURSOR_INVALIDO: `cursor` o `despues_de` no es un mensaje de esta conversación. VALIDACION: vienen los dos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_escribir: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido devuelve lo mismo, sin repetirlo, con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscribirMensajeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensajeDto"];
+                };
+            };
+            /** @description VALIDACION o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. SOLICITUD_EN_PROCESO: la misma clave sigue en proceso. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA: la misma clave con otro contenido. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_marcarLeida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcarLeidaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienArriendaDto"];
+                };
+            };
+            /** @description VALIDACION: `hasta` no es un mensaje de esta conversación. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_compartirWhatsapp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienArriendaDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. SIN_CELULAR: tu cuenta no tiene celular. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_cerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienArriendaDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_proponer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProponerVisitaDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienArriendaDto"];
+                };
+            };
+            /** @description VALIDACION, o HORARIOS_INVALIDOS: repetidos, antes de una hora o después de 30 días. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_cancelarVisita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                visitaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienArriendaDto"];
+                };
+            };
+            /** @description La visita no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VISITA_YA_PASO: ya pasó la hora. VISITA_YA_CAMBIO: se reemplazó o ya se había respondido otra cosa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionController_noVino: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                visitaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienArriendaDto"];
+                };
+            };
+            /** @description La visita no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VISITA_SIN_PASAR: todavía no es la hora. VISITA_YA_CAMBIO: no está confirmada. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_listar: {
+        parameters: {
+            query?: {
+                estado?: "ABIERTA" | "CERRADA";
+                /** @description El `siguiente_cursor` de la anterior. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaDeQuienBuscaDto"];
+                };
+            };
+            /** @description VALIDACION o CURSOR_INVALIDO. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_ver: {
+        parameters: {
+            query?: {
+                /** @description El `siguiente_cursor` de la respuesta anterior: trae los mensajes de más atrás. */
+                cursor?: string;
+                /** @description El id del último mensaje que ya se tiene: trae solo los que llegaron después. No va con `cursor`. */
+                despues_de?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeQuienBuscaDto"];
+                };
+            };
+            /** @description CURSOR_INVALIDO: `cursor` o `despues_de` no es un mensaje de esta conversación. VALIDACION: vienen los dos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_escribir: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia (8 a 128 caracteres [A-Za-z0-9_-]). Misma clave y mismo contenido devuelve lo mismo, sin repetirlo, con `Idempotent-Replayed: true`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscribirMensajeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensajeDto"];
+                };
+            };
+            /** @description VALIDACION o IDEMPOTENCY_KEY_INVALIDA. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. SOLICITUD_EN_PROCESO: la misma clave sigue en proceso. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IDEMPOTENCY_KEY_REUTILIZADA: la misma clave con otro contenido. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_marcarLeida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcarLeidaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description VALIDACION: `hasta` no es un mensaje de esta conversación. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_compartirWhatsapp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. SIN_CELULAR: tu cuenta no tiene celular. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_cerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_escoger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                visitaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscogerHorarioDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La visita no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. VISITA_YA_CAMBIO: se reemplazó, se canceló o ya se respondió. HORARIO_NO_PROPUESTO: no es de los que propusieron. HORARIO_YA_PASO: ya pasó. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_ningunoSirve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                visitaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description La visita no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. VISITA_YA_CAMBIO: se reemplazó, se canceló o ya se confirmó. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ConversacionInquilinoController_cancelarVisita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                visitaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversacionDeQuienBuscaDto"];
+                };
+            };
+            /** @description La visita no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VISITA_YA_PASO: ya pasó la hora. VISITA_YA_CAMBIO: se reemplazó o ya se había respondido otra cosa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContratoLlenoController_lleno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContratoLlenoDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NO_PUEDES_ESCRIBIR: la conversación está cerrada o, por cualquier otra razón, ya no se le puede escribir a esa persona. CONVERSACION_CON_CONTRATO: ya salió uno de aquí; `detalles.contrato_id` dice cuál. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContratoPorAceptarController_ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContratoPorAceptarDto"];
+                };
+            };
+            /** @description SIN_CONTRATO: no hay contrato, se canceló o ya lo tomó otra cuenta. NO_ENCONTRADO: la conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContratoPorAceptarController_aceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AceptarContratoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContratoPorAceptarDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description SIN_CONTRATO: no hay contrato, se canceló o ya lo tomó otra cuenta. NO_ENCONTRADO: la conversación no existe o es de otras personas, o el portal está apagado. Con el mensaje «Código de acceso no válido»: la cédula no es la del contrato, o el contrato no puede quedar en esta cuenta; cuenta como intento fallido. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTRATO_CAMBIO: se corrigió después de `documento_version`; hay que verlo otra vez. CONTRATO_SIN_DOCUMENTO: el PDF todavía no está listo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEMASIADOS_INTENTOS: cinco fallidos seguidos, juntos con los de escribir un código; espera 15 minutos. DEMASIADAS_SOLICITUDES: espera un minuto. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportarController_reportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportarAnuncioDto"];
+            };
+        };
+        responses: {
+            /** @description Ya lo había reportado: queda con lo nuevo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteHechoDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteHechoDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay un anuncio con ese código, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description REPORTE_YA_REVISADO: esta persona ya lo reportó y ya se revisó. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExplicacionController_explicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplicarAnuncioDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionDelAnuncioDto"];
+                };
+            };
+            /** @description VALIDACION. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El anuncio no existe o es de otra persona, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ANUNCIO_SIN_REVISION, EXPLICACION_YA_ENVIADA o ANUNCIO_CERRADO. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoArrendadorController_bloquear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoArrendadorController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "bloqueado": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoArrendadorController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoPropioDto"][];
+                };
+            };
+            /** @description El portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoArrendadorController_quitarUno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "bloqueado": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description El bloqueo no existe, ya se quitó o no lo pusiste tú, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoInquilinoController_bloquear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoInquilinoController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "bloqueado": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description La conversación no existe o es de otras personas, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoInquilinoController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoPropioDto"][];
+                };
+            };
+            /** @description El portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoInquilinoController_quitarUno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "bloqueado": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description El bloqueo no existe, ya se quitó o no lo pusiste tú, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoPorAnuncioController_bloquear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description No hay un anuncio con ese código, o el portal está apagado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BloqueoPorAnuncioController_quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "bloqueado": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BloqueoDto"];
+                };
+            };
+            /** @description No hay un anuncio con ese código, o el portal está apagado. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

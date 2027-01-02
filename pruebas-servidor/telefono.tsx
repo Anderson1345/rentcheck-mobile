@@ -82,6 +82,7 @@ export class Telefono {
         ? jest.requireActual<{ default: ComponentType }>(`../app/${destino.grupo}/(pestanas)/_layout`).default
         : null,
       nombre: destino.partes.at(-1) ?? 'index',
+      grupo: destino.grupo,
       camino: `/${destino.partes.map((p) => (p.startsWith('[') ? destino.params[p.slice(1, -1)] : p)).join('/')}`,
       params: destino.params,
       saltos: [],

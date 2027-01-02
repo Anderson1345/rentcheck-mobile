@@ -34,7 +34,13 @@ export const proponerAcuerdo = (
   rol: RolDePago,
   contratoId: string,
   propuesta: PropuestaDeAcuerdo,
-) => api.post<Acuerdo>(base(rol, contratoId), propuesta);
+  clave?: string,
+) =>
+  api.post<Acuerdo>(
+    base(rol, contratoId),
+    propuesta,
+    ...(clave ? [{ encabezados: { 'Idempotency-Key': clave } }] : []),
+  );
 
 export const aceptarAcuerdo = (rol: RolDePago, contratoId: string, acuerdoId: string) =>
   api.post<Acuerdo>(`${uno(rol, contratoId, acuerdoId)}/aceptar`, { entiendo: true });

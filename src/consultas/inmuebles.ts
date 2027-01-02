@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import { marcarPortadaCambiada } from '../inmuebles/claveImagen';
 import {
@@ -25,6 +25,7 @@ import {
   type TipoUnidad,
   type UnidadInmueble,
 } from '../api/inmuebles';
+import { BorradorIdempotente } from '../utilidades/borradorIdempotente';
 import { clavesPanel } from './panel';
 import { useBorrarUnaVez, useSinRepetir } from './sinRepetir';
 
@@ -91,10 +92,11 @@ const esElNuevo = <T extends { id: string; creado_en: string }>(uno: T, deAntes:
 export function useCrearInmueble(deAntes?: readonly Inmueble[]) {
   const invalidar = useInvalidarInmuebles();
   const unaVez = useSinRepetir<ResultadoCrearConFoto>();
+  const [borrador] = useState(() => new BorradorIdempotente());
   return useMutation({
     mutationFn: ({ datos, foto, tipo }: { datos: DatosCrearInmueble; foto?: ArchivoFoto; tipo?: TipoUnidad }) =>
       unaVez(
-        () => crearInmuebleConFoto(datos, foto, tipo),
+        () => crearInmuebleConFoto(datos, foto, tipo, borrador.claveDe(datos)),
         async () => {
           const ya = (await listarInmuebles())?.find(
             (i) =>
@@ -156,6 +158,7 @@ export function useCrearUnidad(inmuebleId: string) {
   const cliente = useQueryClient();
   const invalidar = useInvalidarInmuebles();
   const unaVez = useSinRepetir<UnidadInmueble>();
+  const [borrador] = useState(() => new BorradorIdempotente());
   // Las que tenía al guardar por primera vez: si se vuelve a pedir el inmueble, la que se perdió ya no es «de antes».
   const primeras = useRef<readonly UnidadInmueble[] | undefined>(undefined);
   return useMutation({
@@ -163,7 +166,7 @@ export function useCrearUnidad(inmuebleId: string) {
       const antes = (primeras.current ??=
         cliente.getQueryData<Inmueble>(clavesInmuebles.detalle(inmuebleId))?.unidades);
       return unaVez(
-        () => crearUnidad(inmuebleId, datos),
+        () => crearUnidad(inmuebleId, datos, borrador.claveDe(datos)),
         async () =>
           (await obtenerInmueble(inmuebleId)).unidades.find(
             (u) => esElNuevo(u, antes) && igual(u.nombre, datos.nombre),

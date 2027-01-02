@@ -6,6 +6,8 @@ import { MENSAJES_ERROR } from '../errores';
 /** Se nombran en la descripción de un error, pero viajan en `detalles` o son valores de otra cosa. */
 const NO_SON_CODIGOS = new Set([
   'DEUDA_VENCIDA',
+  // El concepto de un pago, nombrado en la explicación.
+  'CUOTA_ACUERDO',
   'PAGO_EN_REVISION',
   'ESTADO_CONTRATO',
   'DESACUERDO_ABIERTO',

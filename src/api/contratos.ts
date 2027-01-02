@@ -200,7 +200,8 @@ export interface EstadoCuenta {
   saldo_a_favor_centavos?: number;
 }
 
-export type OtroCobro = components['schemas']['OtroCobroDto'];
+/** Lo perdonado llegó con el portal. */
+export type OtroCobro = ConServidorViejo<components['schemas']['OtroCobroDto'], 'perdonado'>;
 export type AcuerdoVigente = components['schemas']['AcuerdoVigenteDto'];
 export type CuotaConEstado = components['schemas']['CuotaConEstadoDto'];
 

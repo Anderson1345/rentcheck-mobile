@@ -6,6 +6,7 @@ import { Modal } from 'react-native';
 
 import { aceptarPolitica } from '../../../api/cuenta';
 import { esCodigo, esRutaDesconocida } from '../../../api/errores';
+import { usePortalActivo } from '../../../consultas/capacidades';
 import { usePoliticaVigente } from '../../../consultas/politica';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { useSesion } from '../../../sesion/SesionProvider';
@@ -57,6 +58,7 @@ function Puerta({ rol, alAceptar }: { rol: RolSesion; alAceptar: () => void }) {
   const [enDatos, setEnDatos] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const politica = consulta.data;
+  const conPortal = usePortalActivo();
 
   return (
     <Modal
@@ -117,6 +119,13 @@ function Puerta({ rol, alAceptar }: { rol: RolSesion; alAceptar: () => void }) {
             titulo="Para qué"
             texto="Para llevar tus arriendos y sus cuentas. No vendemos tus datos ni los usamos para publicidad."
           />
+          {conPortal ? (
+            <AvisoV6
+              dibujo="letrero"
+              titulo="Qué ve cualquiera en un anuncio"
+              texto="Las fotos, los datos del lugar, el barrio y el primer nombre de quien arrienda. Nunca la dirección ni el celular."
+            />
+          ) : null}
           <AvisoV6
             dibujo="reloj"
             titulo="Por cuánto tiempo"

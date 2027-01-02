@@ -19,18 +19,20 @@ export interface FotoInventario {
   foto_unidad_id?: string | null;
 }
 
-/** Sin Idempotency-Key ni restricción de estado del contrato: el cliente evita los duplicados. */
+/** Sin restricción de estado del contrato. Un servidor de antes no mira la clave: el cliente también evita los duplicados. */
 export const subirFotoInventario = (
   contratoId: string,
   foto: ArchivoFoto,
   momento: Momento,
   zona: string,
+  clave?: string,
 ) =>
   api.subirArchivo<FotoInventario>(
     `/contratos/${encodeURIComponent(contratoId)}/fotos-inventario`,
     'foto',
     foto,
     { momento, zona },
+    ...(clave ? [{ encabezados: { 'Idempotency-Key': clave } }] : []),
   );
 
 export const listarFotosInventario = (contratoId: string, momento: Momento) =>

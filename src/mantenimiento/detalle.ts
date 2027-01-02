@@ -163,6 +163,7 @@ function deCobro(c: CobroArreglo, rol: RolArreglo, otra: string): HechoDelArregl
     ACEPTADO: mio ? `${conMayuscula(otra)} aceptó` : 'Aceptaste',
     NO_ACEPTADO: mio ? `${conMayuscula(otra)} no estuvo de acuerdo` : 'No estuviste de acuerdo',
     RETIRADO: seQuitoLoQueFaltaba(c) ? 'Ya no se descuenta' : 'Se retiró',
+    PERDONADO: rol === 'arrendador' ? 'Perdonaste lo que faltaba' : `${conMayuscula(otra)} te perdonó lo que faltaba`,
   }[c.estado] ?? 'Se cerró';
   return [
     propuesta,

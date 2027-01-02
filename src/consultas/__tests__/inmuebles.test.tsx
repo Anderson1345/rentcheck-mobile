@@ -111,7 +111,7 @@ describe('consultas de inmuebles', () => {
     });
     await esperar();
 
-    expect(mockCrearConFoto).toHaveBeenCalledWith(DATOS, FOTO, undefined);
+    expect(mockCrearConFoto).toHaveBeenCalledWith(DATOS, FOTO, undefined, expect.any(String));
     expect(mockListar).toHaveBeenCalledTimes(2);
     expect(mockObtener).toHaveBeenCalledTimes(2);
   });
@@ -121,7 +121,7 @@ describe('consultas de inmuebles', () => {
     await act(async () => {
       await actual.crear.mutateAsync({ datos: DATOS });
     });
-    expect(mockCrearConFoto).toHaveBeenCalledWith(DATOS, undefined, undefined);
+    expect(mockCrearConFoto).toHaveBeenCalledWith(DATOS, undefined, undefined, expect.any(String));
   });
 
   it('crear con la foto fallida: devuelve el inmueble con fotoSubida=false y recarga la lista igual', async () => {

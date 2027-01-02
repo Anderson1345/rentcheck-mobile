@@ -557,6 +557,8 @@ describe('Nueva unidad', () => {
       numero_banos: 1,
       ocupantes_maximos: 4,
       acepta_mascotas: true,
+    }, {
+      encabezados: { 'Idempotency-Key': expect.any(String) },
     });
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -593,6 +595,8 @@ describe('Nueva unidad', () => {
       uso_permitido: 'COMERCIAL',
       canon_base_centavos: 300_000_000,
       acepta_mascotas: false,
+    }, {
+      encabezados: { 'Idempotency-Key': expect.any(String) },
     });
   });
 
@@ -1012,6 +1016,8 @@ describe('Duplicar unidad (R2-A)', () => {
       numero_banos: 2,
       ocupantes_maximos: 4,
       acepta_mascotas: true,
+    }, {
+      encabezados: { 'Idempotency-Key': expect.any(String) },
     });
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -1054,6 +1060,8 @@ describe('Duplicar unidad (R2-A)', () => {
       uso_permitido: 'COMERCIAL',
       canon_base_centavos: 250_000_000,
       acepta_mascotas: false,
+    }, {
+      encabezados: { 'Idempotency-Key': expect.any(String) },
     });
   });
 

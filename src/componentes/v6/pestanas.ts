@@ -25,3 +25,27 @@ export const PESTANAS_V6_INQUILINO: De<ClaveInquilino> = [
   { clave: 'solicitudes', etiqueta: 'Arreglos', dibujo: DIBUJOS.herramientas },
   { clave: 'mas', etiqueta: 'Cuenta', dibujo: DIBUJOS.cedula },
 ];
+
+/** Las pestañas del portal, en el grupo de quien vive ahí o busca. */
+export type ClavePortal = 'buscar-arriendo' | 'guardados' | 'mensajes';
+
+const BUSCAR: PestanaV6 & { clave: ClavePortal } = {
+  clave: 'buscar-arriendo',
+  etiqueta: 'Buscar',
+  dibujo: DIBUJOS.lupa,
+};
+
+/** Quien vive en arriendo, con el portal activo: las de siempre y Buscar. */
+export const PESTANAS_V6_VIVE: De<ClaveInquilino | ClavePortal> = [
+  ...PESTANAS_V6_INQUILINO.slice(0, 3),
+  BUSCAR,
+  ...PESTANAS_V6_INQUILINO.slice(3),
+];
+
+/** La cuenta sin contrato ni «Mi arriendo». */
+export const PESTANAS_V6_BUSCA: De<ClaveInquilino | ClavePortal> = [
+  BUSCAR,
+  { clave: 'guardados', etiqueta: 'Guardados', dibujo: DIBUJOS.corazon },
+  { clave: 'mensajes', etiqueta: 'Mensajes', dibujo: DIBUJOS.mensajes },
+  ...PESTANAS_V6_INQUILINO.slice(3),
+];

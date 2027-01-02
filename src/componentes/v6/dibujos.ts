@@ -25,6 +25,7 @@ export const DIBUJOS = {
   cocina: require('../../../assets/v6/cocina.webp'),
   contador: require('../../../assets/v6/contador.webp'),
   contrato: require('../../../assets/v6/contrato.webp'),
+  corazon: require('../../../assets/v6/corazon.webp'),
   cuaderno: require('../../../assets/v6/cuaderno.webp'),
   edificio: require('../../../assets/v6/edificio.webp'),
   enlace: require('../../../assets/v6/enlace.webp'),
@@ -46,9 +47,12 @@ export const DIBUJOS = {
   letrero: require('../../../assets/v6/letrero.webp'),
   llave: require('../../../assets/v6/llave.webp'),
   local: require('../../../assets/v6/local.webp'),
+  lupa: require('../../../assets/v6/lupa.webp'),
   medalla: require('../../../assets/v6/medalla.webp'),
+  mensajes: require('../../../assets/v6/mensajes.webp'),
   monedas: require('../../../assets/v6/monedas.webp'),
   parqueadero: require('../../../assets/v6/parqueadero.webp'),
+  pin: require('../../../assets/v6/pin.webp'),
   portal: require('../../../assets/v6/portal.webp'),
   puerta: require('../../../assets/v6/puerta.webp'),
   recibo: require('../../../assets/v6/recibo.webp'),
@@ -68,6 +72,7 @@ export type NombreDibujo = keyof typeof DIBUJOS;
 /** Las escenas: varios objetos juntos, para lo primero de una pantalla (`EscenaMomento`). */
 export const ESCENAS = {
   arreglo: require('../../../assets/v6/e_arreglo.webp'),
+  buscar: require('../../../assets/v6/e_buscar.webp'),
   calma: require('../../../assets/v6/e_calma.webp'),
   cobrar: require('../../../assets/v6/e_cobrar.webp'),
   decidir: require('../../../assets/v6/e_decidir.webp'),

@@ -79,6 +79,7 @@ const DE_UNA_INVITACION: ReadonlySet<string> = new Set<Alerta['tipo']>([
  * Rutas de cada rol (los dos grupos no pueden compartir URL, por eso los nombres distintos):
  *  - arrendador: /pago/[id], /mantenimiento/[id], /contrato/[id]/estado-cuenta, /contrato/[id], /contrato/[id]/saldo;
  *  - de los recibos que se reparten: /pagos-arrendador y /mi-contrato/[id]/partes;
+ *  - del portal: /interesado/[id] y /mi-anuncio/[id]; /charla/[id], /charla/[id]/contrato y /mis-busquedas;
  *  - inquilino: /mi-contrato/[id]/estado-cuenta, /pagos, /solicitud/[id], /mi-contrato/[id], /mi-contrato/[id]/saldo.
  * Las alertas de pago del inquilino llevan al estado de cuenta del contrato (o, sin contrato, a la
  * pestaña Pagos), salvo las que piden mirar ese pago (`ABREN_EL_PAGO`).
@@ -90,6 +91,8 @@ export function destinoDeAlerta(
   facturaId?: string | null,
 ): Href | null {
   if (!recurso) {
+    // Salió más de un lugar parecido.
+    if (tipo === 'BUSQUEDA_CON_ANUNCIOS') return '/mis-busquedas' as Href;
     if (!tipo || !DE_UNA_INVITACION.has(tipo)) return null;
     return (rol === 'arrendador' ? '/invitaciones' : '/mis-arriendos') as Href;
   }
@@ -174,6 +177,20 @@ export function destinoDeAlerta(
         ? { pathname: '/contrato/[id]', params: { id } }
         : { pathname: '/mi-contrato/[id]', params: { id } };
     }
+
+    case 'CONVERSACION': {
+      if (!id) return null;
+      if (rol === 'arrendador') return { pathname: '/interesado/[id]', params: { id } } as unknown as Href;
+      const pantalla = tipo === 'CONTRATO_PARA_ACEPTAR' ? '/contrato' : '';
+      return { pathname: `/charla/[id]${pantalla}`, params: { id } } as unknown as Href;
+    }
+
+    case 'ANUNCIO':
+      if (!id) return null;
+      // Quien busca recibe el id, no el código: «Mis búsquedas» sabe cuál es y lo abre.
+      return (rol === 'arrendador'
+        ? { pathname: '/mi-anuncio/[id]', params: { id } }
+        : { pathname: '/mis-busquedas', params: { anuncio: id } }) as unknown as Href;
 
     default:
       // Un tipo de recurso nuevo del servidor: informativa hasta que la app lo conozca.

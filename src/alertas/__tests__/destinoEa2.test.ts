@@ -4,7 +4,9 @@ import { destinoDeAlerta } from '../destino';
 import { PRESENTACION_ALERTA } from '../presentacion';
 
 const NUEVOS = (Object.keys(PRESENTACION_ALERTA) as TipoAlerta[]).filter((t) =>
-  /^(ANULACION_PAZ|ARREGLO_|COBRO_|DESCUENTO_|ENTREGA_|ACUERDO_|CUOTA_|INVITACION_)/.test(t),
+  /^(ANULACION_PAZ|ARREGLO_|COBRO_|DESCUENTO_|ENTREGA_|ACUERDO_|CUOTA_|INVITACION_)/.test(t) &&
+  // Estos dos llegaron con el portal (ver destinoEa3.test.ts).
+  !['COBRO_ARREGLO_PERDONADO', 'INVITACION_ARRIENDO_ANULADA'].includes(t),
 );
 const contrato: RecursoAlerta = { tipo: 'CONTRATO', id: 'c1', contrato_id: 'c1' };
 const arreglo: RecursoAlerta = { tipo: 'SOLICITUD_MANTENIMIENTO', id: 's1', contrato_id: null };

@@ -44,8 +44,15 @@ export const esquemaRegistro = z.object({
   contrasena: esquemaContrasenaNueva,
 });
 
-/** Quien vive en arriendo y no tiene código. */
-export const esquemaRegistroInquilino = esquemaRegistro.omit({ telefono: true });
+/** Quien vive en arriendo y no tiene código, o busca uno. El celular es opcional: nadie lo ve hasta que lo comparta. */
+export const esquemaRegistroInquilino = esquemaRegistro.omit({ telefono: true }).extend({
+  telefono: z
+    .string()
+    .trim()
+    .refine((valor) => valor === '' || (TELEFONO.test(valor) && valor.replace(/\D/g, '').length >= 7), {
+      message: 'Escribe un teléfono válido.',
+    }),
+});
 
 export type DatosRegistroInquilino = z.infer<typeof esquemaRegistroInquilino>;
 export type DatosLogin = z.infer<typeof esquemaLogin>;

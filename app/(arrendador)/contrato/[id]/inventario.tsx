@@ -33,11 +33,14 @@ import { useFotosInventario } from '@/consultas/inventario';
 import { validarZona, type ZonaChip } from '@/contratos/zonas';
 import { primerNombre } from '@/pagos/presentacion';
 import { prepararFoto } from '@/utilidades/comprobante';
+import { generarClaveIdempotencia } from '@/utilidades/idempotencia';
 
 type EstadoFoto = 'pendiente' | 'subiendo' | 'subida' | 'error' | 'incierta';
 
 interface FotoLocal {
   clave: number;
+  /** La misma en todos los intentos. */
+  idempotencia: string;
   foto: ArchivoFoto;
   /** Ya reducida: al reintentar va la misma. */
   lista?: ArchivoFoto;
@@ -95,7 +98,7 @@ export default function InventarioContrato() {
   const [fotos, setFotos] = useState<FotoLocal[]>([]);
   const [procesando, setProcesando] = useState(false);
   const siguienteClave = useRef(1);
-  // Una foto en vuelo no se vuelve a enviar (no hay Idempotency-Key en el servidor).
+  // Una foto en vuelo no se vuelve a enviar: un servidor de antes no mira la Idempotency-Key.
   const enVuelo = useRef(new Set<number>());
   const procesandoCola = useRef(false);
   /** Las guardadas que ya se sabe de cuál de la cola son. */
@@ -122,7 +125,14 @@ export default function InventarioContrato() {
     if (zona === null) return;
     setFotos((actuales) => [
       ...actuales,
-      { clave: siguienteClave.current++, foto, zona, momento, estado: 'pendiente' },
+      {
+        clave: siguienteClave.current++,
+        idempotencia: generarClaveIdempotencia(),
+        foto,
+        zona,
+        momento,
+        estado: 'pendiente',
+      },
     ]);
   }
 
@@ -160,7 +170,7 @@ export default function InventarioContrato() {
         type: 'image/jpeg',
       };
       actualizar(item.clave, { lista });
-      const { id: nueva } = await subirFotoInventario(id, lista, item.momento, item.zona);
+      const { id: nueva } = await subirFotoInventario(id, lista, item.momento, item.zona, item.idempotencia);
       reconocidas.current.add(nueva);
       actualizar(item.clave, { estado: 'subida' });
     } catch (falla) {

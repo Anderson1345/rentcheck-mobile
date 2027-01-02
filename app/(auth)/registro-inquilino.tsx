@@ -11,11 +11,13 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { AceptarPolitica, usePoliticaAlCrear } from '@/componentes/v6/acceso/AceptarPolitica';
 import { useEnvioExclusivo } from '@/componentes/v6/acceso/useEnvioExclusivo';
 import { Enlace } from '@/componentes/v6/Acciones';
-import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { CabeceraMomento, CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
 import { Pantalla } from '@/componentes/v6/Pantalla';
+import { leerPendiente, textoParaLaCuenta } from '@/portal/pendiente';
+import { useSeguirDondeIba } from '@/portal/seguir';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { useCrearCuenta } from '@/sesion/crearCuenta';
 import { type DatosRegistroInquilino, esquemaRegistroInquilino } from '@/sesion/esquemas';
@@ -27,8 +29,15 @@ export default function RegistroInquilino() {
   const router = useRouter();
   const volver = useVolver('/');
   const { iniciarSesion } = useSesion();
+  const seguirDondeIba = useSeguirDondeIba();
+  // Si venía de preguntar o de guardar un lugar, lo dice, y después sigue ahí.
+  const [pendiente] = useState(leerPendiente);
+  const textos = pendiente
+    ? textoParaLaCuenta(pendiente)
+    : { titulo: 'Crea tu cuenta', bajada: 'Después agregas tu contrato con el código' };
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const correo = useRef<TextInputInstance>(null);
+  const celular = useRef<TextInputInstance>(null);
   const contrasena = useRef<TextInputInstance>(null);
   const {
     control,
@@ -36,7 +45,7 @@ export default function RegistroInquilino() {
     formState: { errors, isSubmitting },
   } = useForm<DatosRegistroInquilino>({
     resolver: zodResolver(esquemaRegistroInquilino),
-    defaultValues: { nombre: '', correo: '', contrasena: '' },
+    defaultValues: { nombre: '', correo: '', telefono: '', contrasena: '' },
   });
 
   const politica = usePoliticaAlCrear();
@@ -44,13 +53,19 @@ export default function RegistroInquilino() {
 
   const alEnviar = useEnvioExclusivo(async () => {
     const lista = politica.revisar();
-    await handleSubmit(async (datos) => {
+    await handleSubmit(async ({ telefono, ...datos }) => {
       const { version } = politica;
       if (!lista || version === null) return;
       setErrorServidor(null);
       try {
         const respuesta = await crearCuenta(
-          () => registrarInquilino({ ...datos, acepta_politica: true, politica_version: version }),
+          () =>
+            registrarInquilino({
+              ...datos,
+              ...(telefono ? { telefono } : {}),
+              acepta_politica: true,
+              politica_version: version,
+            }),
           () => iniciarSesionInquilino(datos.correo, datos.contrasena),
           datos.correo,
         );
@@ -60,6 +75,7 @@ export default function RegistroInquilino() {
           router.replace({ pathname: '/verifica-correo', params: { rol: 'inquilino' } });
           return;
         }
+        seguirDondeIba();
         await iniciarSesion(respuesta);
       } catch (error) {
         const cambio = esCodigo(error, 'POLITICA_DESACTUALIZADA');
@@ -72,7 +88,7 @@ export default function RegistroInquilino() {
   // Sin la política (servidor dormido, sin conexión o uno viejo) no hay con qué crear la cuenta.
   if (politica.version === null) {
     return (
-      <Pantalla cabecera={<CabeceraTitulo titulo="Crea tu cuenta" onVolver={volver} />}>
+      <Pantalla cabecera={<CabeceraTitulo titulo={textos.titulo} onVolver={volver} />}>
         {politica.consulta.isFetching ? (
           <Esqueleto filas={3} />
         ) : (
@@ -89,8 +105,12 @@ export default function RegistroInquilino() {
 
   return (
     <Formulario
-      titulo="Crea tu cuenta"
-      bajada="Después agregas tu contrato con el código"
+      {...textos}
+      cabecera={
+        pendiente
+          ? (alVolver) => <CabeceraMomento tema="ambar" dibujo="lupa" {...textos} onVolver={alVolver} />
+          : undefined
+      }
       respaldo="/"
       accion={{
         titulo: 'Crear mi cuenta',
@@ -136,10 +156,32 @@ export default function RegistroInquilino() {
               autoComplete="email"
               textContentType="emailAddress"
               returnKeyType="next"
-              onSubmitEditing={() => contrasena.current?.focus()}
+              onSubmitEditing={() => (pendiente ? celular : contrasena).current?.focus()}
             />
           )}
         />
+        {pendiente ? (
+          <Controller
+            control={control}
+            name="telefono"
+            render={({ field }) => (
+              <CampoTexto
+                etiqueta="Celular"
+                valor={field.value}
+                onCambio={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.telefono?.message}
+                ayuda="Opcional. Nadie lo ve hasta que tú lo compartas."
+                inputRef={celular}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                returnKeyType="next"
+                onSubmitEditing={() => contrasena.current?.focus()}
+              />
+            )}
+          />
+        ) : null}
         <Controller
           control={control}
           name="contrasena"

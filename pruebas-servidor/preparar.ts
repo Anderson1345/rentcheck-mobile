@@ -7,6 +7,7 @@ import { limpiarPrueba } from '../src/pruebas/limpieza';
 direccionLocal();
 
 jest.mock('expo-file-system/legacy', () => jest.requireActual('./archivos').sistemaDeArchivos());
+jest.mock('expo-file-system', () => jest.requireActual('./archivos').archivosNuevos());
 jest.mock('expo-sharing', () => jest.requireActual('./archivos').compartir());
 jest.mock('expo-image-picker', () => jest.requireActual('./archivos').selectorDeFotos());
 jest.mock('expo-document-picker', () => jest.requireActual('./archivos').selectorDeArchivos());

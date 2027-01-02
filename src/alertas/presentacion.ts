@@ -9,7 +9,7 @@ export interface PresentacionAlerta {
 }
 
 /**
- * Cómo se ve cada tipo de alerta. `Record<TipoAlerta, …>` exige los 59 valores: si el backend agrega
+ * Cómo se ve cada tipo de alerta. `Record<TipoAlerta, …>` exige todos los valores: si el backend agrega
  * uno y se regeneran los tipos, la compilación falla hasta que se le dé presentación.
  */
 export const PRESENTACION_ALERTA: Record<TipoAlerta, PresentacionAlerta> = {
@@ -72,6 +72,22 @@ export const PRESENTACION_ALERTA: Record<TipoAlerta, PresentacionAlerta> = {
   INVITACION_ARRIENDO_MARCADA: { dibujo: 'sobre', titulo: 'Respondieron tu invitación' },
   INVITACION_ARRIENDO_TOMADA: { dibujo: 'cedula', titulo: '¿Es quien te arrienda?' },
   INVITACION_ARRIENDO_RESPONDIDA: { dibujo: 'sobre', titulo: 'Respondieron lo que enviaste' },
+  INVITACION_ARRIENDO_ANULADA: { dibujo: 'sobre', titulo: 'Anularon la invitación' },
+  COBRO_ARREGLO_PERDONADO: { dibujo: 'monedas', titulo: 'Ya no debes ese arreglo' },
+  ANUNCIO_POR_CONFIRMAR: { dibujo: 'letrero', titulo: '¿Sigue libre?' },
+  ANUNCIO_EN_REVISION: { dibujo: 'letrero', titulo: 'Tu anuncio está en revisión' },
+  ANUNCIO_REVISADO: { dibujo: 'letrero', titulo: 'Ya revisamos tu anuncio' },
+  ANUNCIO_ARRENDADO: { dibujo: 'llave', titulo: 'Ese lugar ya se arrendó' },
+  BUSQUEDA_CON_ANUNCIOS: { dibujo: 'lupa', titulo: 'Hay algo como lo que buscas' },
+  CONVERSACION_NUEVA: { dibujo: 'mensajes', titulo: 'Preguntaron por tu anuncio' },
+  CONVERSACION_CERRADA: { dibujo: 'mensajes', titulo: 'Se cerró una conversación' },
+  MENSAJE_NUEVO: { dibujo: 'mensajes', titulo: 'Te escribieron' },
+  WHATSAPP_COMPARTIDO: { dibujo: 'celular', titulo: 'Te compartió su WhatsApp' },
+  VISITA_PROPUESTA: { dibujo: 'calendario', titulo: 'Te proponen una visita' },
+  VISITA_RESPONDIDA: { dibujo: 'calendario_ok', titulo: 'Respondieron por la visita' },
+  VISITA_CANCELADA: { dibujo: 'calendario_x', titulo: 'Se canceló la visita' },
+  VISITA_HOY: { dibujo: 'calendario', titulo: 'Hoy es la visita' },
+  CONTRATO_PARA_ACEPTAR: { dibujo: 'contrato', titulo: 'Tu contrato está listo' },
 };
 
 const GENERICA: PresentacionAlerta = {

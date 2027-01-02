@@ -11,6 +11,9 @@ import { v6 } from '../../tema';
  * llega a una ruta que no le toca: iniciar sesión → /panel o /mi-panel; cerrar sesión (o sesión vencida) → la
  * bienvenida. Sin él, Expo Router usa como destino la ruta del primer grupo permitido ("/(arrendador)"), que
  * no tiene pantalla propia, y se ve +not-found (RP13-A). El destino sale siempre de `rutaInicioPorRol`.
+ *
+ * «(portal)» es público: buscar y ver un anuncio no piden sesión, y quien arrienda también puede abrir uno desde un enlace
+ * (EA3, R33). Lo que necesita cuenta está en el grupo de cada rol.
  */
 export function GruposPorSesion({ estado }: { estado: EstadoSesion }) {
   const inicio = rutaInicioPorRol(estado);
@@ -25,6 +28,7 @@ export function GruposPorSesion({ estado }: { estado: EstadoSesion }) {
       <Stack.Protected guard={estado === 'inquilino'} redirectTo={inicio}>
         <Stack.Screen name="(inquilino)" />
       </Stack.Protected>
+      <Stack.Screen name="(portal)" />
     </Stack>
   );
 }

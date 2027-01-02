@@ -87,32 +87,33 @@ beforeEach(() => {
   mockFuentes.listas = true;
 });
 
+// «(portal)» es público (EA3): buscar y ver un anuncio abren con cualquier sesión y sin ella.
 describe('layout raíz: rutas protegidas por rol', () => {
   it('sin sesión: solo existe (auth) — ni (arrendador) ni (inquilino)', async () => {
-    expect(await montar(null)).toEqual(['(auth)']);
+    expect(await montar(null)).toEqual(['(auth)', '(portal)']);
   });
 
   it('arrendador: solo (arrendador)', async () => {
     const visibles = await montar(GUARDADA({ id: 'a1', exp: LEJANO }, 'arrendador'));
-    expect(visibles).toEqual(['(arrendador)']);
+    expect(visibles).toEqual(['(arrendador)', '(portal)']);
   });
 
   it('inquilino: solo (inquilino); no puede entrar a las rutas del arrendador', async () => {
     const visibles = await montar(GUARDADA({ inquilinoId: 'i1', exp: LEJANO }, 'inquilino'));
-    expect(visibles).toEqual(['(inquilino)']);
+    expect(visibles).toEqual(['(inquilino)', '(portal)']);
     expect(visibles).not.toContain('(arrendador)');
   });
 
   it('el rol sale del token: un rol guardado distinto del del token no abre la pantalla de ese rol', async () => {
     // El almacén dice "arrendador" pero el token es de inquilino: se descarta la sesión.
     const visibles = await montar(GUARDADA({ inquilinoId: 'i1', exp: LEJANO }, 'arrendador'));
-    expect(visibles).toEqual(['(auth)']);
+    expect(visibles).toEqual(['(auth)', '(portal)']);
     expect(mockLlavero.size).toBe(0);
   });
 
   it('token vencido al arrancar: vuelve a (auth) y se borra lo guardado', async () => {
     const visibles = await montar(GUARDADA({ id: 'a1', exp: 1 }, 'arrendador'));
-    expect(visibles).toEqual(['(auth)']);
+    expect(visibles).toEqual(['(auth)', '(portal)']);
     expect(mockLlavero.size).toBe(0);
   });
 });
@@ -121,7 +122,7 @@ describe('layout raíz: splash', () => {
   it('se oculta cuando la sesión terminó de cargar (con sesión guardada ya muestra la pantalla del rol)', async () => {
     const visibles = await montar(GUARDADA({ id: 'a1', exp: LEJANO }, 'arrendador'));
     expect(mockOcultarSplash).toHaveBeenCalledTimes(1);
-    expect(visibles).toEqual(['(arrendador)']);
+    expect(visibles).toEqual(['(arrendador)', '(portal)']);
   });
 
   it('no se oculta, ni se pinta nada, mientras la fuente no esté lista', async () => {

@@ -57,12 +57,16 @@ export interface Inmueble {
 export type DatosCrearUnidad = components['schemas']['CrearUnidadDto'];
 export type DatosActualizarUnidad = components['schemas']['ActualizarUnidadDto'];
 
+const conClave = (clave: string | undefined) => (clave ? [{ encabezados: { 'Idempotency-Key': clave } }] : []);
+
 export const listarInmuebles = () => api.get<Inmueble[]>('/inmuebles');
 
 export const obtenerInmueble = (id: string) =>
   api.get<Inmueble>(`/inmuebles/${encodeURIComponent(id)}`);
 
-export const crearInmueble = (datos: DatosCrearInmueble) => api.post<Inmueble>('/inmuebles', datos);
+/** Con la misma clave no se crea dos veces. Un servidor de antes no la mira: la app además comprueba si ya quedó. */
+export const crearInmueble = (datos: DatosCrearInmueble, clave?: string) =>
+  api.post<Inmueble>('/inmuebles', datos, ...conClave(clave));
 
 /** Solo los campos recibidos (el servidor deja el resto como está). */
 export const actualizarInmueble = (id: string, cambios: DatosActualizarInmueble) =>
@@ -93,8 +97,9 @@ export async function crearInmuebleConFoto(
   datos: DatosCrearInmueble,
   foto?: ArchivoFoto,
   tipo?: TipoUnidad,
+  clave?: string,
 ): Promise<ResultadoCrearConFoto> {
-  return completarInmueble(await crearInmueble(datos), foto, tipo);
+  return completarInmueble(await crearInmueble(datos, clave), foto, tipo);
 }
 
 /** Lo que sigue cuando el inmueble ya existe: el tipo de su unidad y la foto. */
@@ -119,8 +124,8 @@ export async function completarInmueble(
 const rutaUnidades = (inmuebleId: string) =>
   `/inmuebles/${encodeURIComponent(inmuebleId)}/unidades`;
 
-export const crearUnidad = (inmuebleId: string, datos: DatosCrearUnidad) =>
-  api.post<UnidadInmueble>(rutaUnidades(inmuebleId), datos);
+export const crearUnidad = (inmuebleId: string, datos: DatosCrearUnidad, clave?: string) =>
+  api.post<UnidadInmueble>(rutaUnidades(inmuebleId), datos, ...conClave(clave));
 
 /** Solo los campos que cambian. */
 export const actualizarUnidad = (

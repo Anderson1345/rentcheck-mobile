@@ -319,6 +319,57 @@ export const MENSAJES_ERROR: Record<string, string> = {
   PROPUESTA_YA_NO_VALE: 'Lo que te propusieron ya no se puede hacer. Pídele que lo envíe otra vez.',
   PAGO_NO_COMPARTIDO: 'Uno de esos pagos ya no está compartido. Abre la invitación otra vez.',
   YA_TIENE_CONTRATO: 'Ese lugar ya tiene un contrato en esas fechas. Escoge otro.',
+
+  // ---- EA3 ----
+  // Publicar
+  ANUNCIO_YA_PUBLICADO: 'Este lugar ya tiene un anuncio publicado.',
+  UNIDAD_OCUPADA: 'Podrás publicarlo cuando el arriendo tenga fecha de salida.',
+  ANUNCIO_INCOMPLETO: 'Falta algo para poder publicar. Mira qué es y complétalo.',
+  ANUNCIO_EN_REVISION: 'Estamos revisando el anuncio anterior. Te avisamos apenas terminemos.',
+  ANUNCIO_CERRADO: 'Este anuncio ya se cerró. Puedes publicar otro.',
+  ANUNCIO_PAUSADO: 'Este anuncio está en pausa. Actívalo para que se vuelva a ver.',
+  ANUNCIO_SIN_REVISION: 'Este anuncio ya no está en revisión. Mira cómo quedó.',
+  EXPLICACION_YA_ENVIADA: 'Ya enviaste tu versión. Solo se puede una vez.',
+  TEXTO_CON_DATOS: 'El texto trae un dato que no va en el anuncio. Quítalo para seguir.',
+  FOTO_SIN_NADIE_VIVIENDO: 'Esa foto ya sale en el anuncio.',
+
+  // Buscar y guardar
+  ANUNCIO_ARRENDADO: 'Ese lugar ya se arrendó.',
+  CURSOR_INVALIDO: 'La lista cambió. La cargamos desde el principio.',
+  ANUNCIOS_IGUALES: 'Escoge dos lugares distintos para comparar.',
+  MAXIMO_DE_GUARDADOS: 'Ya guardaste muchos lugares. Quita alguno para guardar otro.',
+  BUSQUEDA_SIN_FILTROS: 'Di al menos una cosa de lo que buscas.',
+  LUGAR_CON_DATOS: 'Escribe solo el barrio o la localidad, sin dirección ni celular.',
+  MAXIMO_DE_BUSQUEDAS: 'Puedes tener hasta 5 búsquedas. Borra alguna para agregar otra.',
+
+  // Conversar y visitar
+  YA_PREGUNTASTE: 'Ya preguntaste por este lugar. Sigue en esa conversación.',
+  LA_BLOQUEASTE: 'Bloqueaste a esta persona. Quita el bloqueo para escribirle.',
+  MAXIMO_DE_CONVERSACIONES: 'Tienes muchas conversaciones abiertas. Cierra alguna para empezar otra.',
+  MAXIMO_DE_PREGUNTAS_HOY: 'Ya preguntaste por varios lugares hoy. Mañana puedes preguntar por otros.',
+  // Puede ser un bloqueo: nunca se dice por qué.
+  NO_PUEDES_ESCRIBIR: 'Ya no se puede escribir en esta conversación.',
+  SIN_CELULAR: 'Tu cuenta no tiene celular. Agrégalo en tu perfil para compartirlo.',
+  HORARIOS_INVALIDOS: 'Escoge horarios distintos, de una hora en adelante y hasta 30 días.',
+  VISITA_YA_PASO: 'La hora de esa visita ya pasó.',
+  VISITA_YA_CAMBIO: 'La visita cambió mientras tanto. Mira cómo está ahora.',
+  VISITA_SIN_PASAR: 'Todavía no es la hora de la visita.',
+  HORARIO_NO_PROPUESTO: 'Ese horario ya no está. Mira los que hay ahora.',
+  HORARIO_YA_PASO: 'Ese horario ya pasó. Pide otro.',
+
+  // Del anuncio al contrato
+  CONVERSACION_CON_CONTRATO: 'De esta conversación ya salió un contrato.',
+  CONVERSACION_DE_OTRA_UNIDAD: 'Esa conversación es de otro lugar. Revisa cuál escogiste.',
+  SIN_CONTRATO: 'Ya no hay un contrato por aceptar en esta conversación.',
+  CONTRATO_CAMBIO: 'El contrato cambió desde que lo viste. Léelo otra vez antes de aceptar.',
+  CONTRATO_SIN_DOCUMENTO: 'El contrato se está preparando. Inténtalo de nuevo en un momento.',
+
+  // Reportar, arreglos y cuenta
+  REPORTE_YA_REVISADO: 'Ya revisamos tu reporte de este anuncio.',
+  COBRO_EN_ACUERDO: 'Ese cobro se está pagando en un acuerdo. Mira cómo va el acuerdo.',
+  NADA_POR_PERDONAR: 'De ese cobro ya no falta nada. Mira cómo quedó.',
+  CANON_SUPERA_MAXIMO: 'Ese arriendo es demasiado alto. Revisa si está bien escrito.',
+  CUENTA_OCUPADA: 'Algo se estaba guardando al mismo tiempo. Inténtalo de nuevo.',
 };
 
 export const MENSAJE_AUN_NO_DISPONIBLE =

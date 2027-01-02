@@ -82,6 +82,11 @@ export default function LayoutInquilino() {
           <Stack.Screen name="solicitud/[id]/agregar" options={{ headerShown: false }} />
           <Stack.Screen name="solicitud/[id]/sigue" options={{ headerShown: false }} />
           <Stack.Screen name="solicitud/[id]/descuento" options={{ headerShown: false }} />
+          <Stack.Screen name="mis-busquedas" options={{ headerShown: false }} />
+          <Stack.Screen name="mis-bloqueados" options={{ headerShown: false }} />
+          <Stack.Screen name="charla/[id]/index" options={{ headerShown: false }} />
+          <Stack.Screen name="charla/[id]/visita" options={{ headerShown: false }} />
+          <Stack.Screen name="charla/[id]/contrato" options={{ headerShown: false }} />
           <Stack.Screen name="solicitud/[id]/cobro" options={{ headerShown: false }} />
         </Stack>
       </ContratoSeleccionadoProvider>

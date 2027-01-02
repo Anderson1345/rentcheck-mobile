@@ -28,6 +28,7 @@ const GRUPOS: Record<RolAvisos, Record<GrupoAviso, TextoGrupo>> = {
     },
     ARREGLOS: { dibujo: 'herramientas', titulo: 'Arreglos', detalle: 'Novedades de un arreglo' },
     CONTRATO: { dibujo: 'contrato', titulo: 'Contrato', detalle: 'Cambios en un contrato' },
+    MENSAJES: { dibujo: 'mensajes', titulo: 'Mensajes', detalle: 'Preguntan por tu anuncio o responden una visita' },
   },
   inquilino: {
     PAGOS: {
@@ -47,6 +48,11 @@ const GRUPOS: Record<RolAvisos, Record<GrupoAviso, TextoGrupo>> = {
     },
     URGENTE: { dibujo: 'alerta', titulo: 'Algo urgente', detalle: 'Lo que no da espera' },
     VENCIMIENTOS: { dibujo: 'calendario', titulo: 'Se vence algo', detalle: 'Fechas del contrato' },
+    MENSAJES: {
+      dibujo: 'mensajes',
+      titulo: 'Mensajes',
+      detalle: 'Te responden, hay una visita o sale un lugar como el que buscas',
+    },
   },
 };
 

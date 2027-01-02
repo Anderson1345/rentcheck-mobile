@@ -14,6 +14,11 @@ export type CampoBorrador = string | number | boolean | null | undefined;
  * entre reintentos) y tras un envío exitoso (`reiniciar`).
  */
 export class BorradorIdempotente {
+  /** La clave de un envío sin archivo, por lo que dice su cuerpo. */
+  claveDe(cuerpo: unknown): string {
+    return this.claveParaEnvio([JSON.stringify(cuerpo)], null);
+  }
+
   private actual: { huella: string; clave: string } | null = null;
 
   constructor(private readonly generar: () => string = () => generarClaveIdempotencia()) {}

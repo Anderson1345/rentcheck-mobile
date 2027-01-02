@@ -11,6 +11,7 @@ import { AceptarPolitica, usePoliticaAlCrear } from '@/componentes/v6/acceso/Ace
 import { useEnvioExclusivo } from '@/componentes/v6/acceso/useEnvioExclusivo';
 import { Enlace } from '@/componentes/v6/Acciones';
 import { Formulario, GrupoCampos } from '@/componentes/v6/Formulario';
+import { useSeguirDondeIba } from '@/portal/seguir';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
 import { useCrearCuenta } from '@/sesion/crearCuenta';
 import { type DatosRegistro, esquemaRegistro } from '@/sesion/esquemas';
@@ -19,6 +20,7 @@ import { useSesion } from '@/sesion/SesionProvider';
 export default function RegistroArrendador() {
   const router = useRouter();
   const { iniciarSesion } = useSesion();
+  const seguirDondeIba = useSeguirDondeIba();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const correo = useRef<TextInputInstance>(null);
   const telefono = useRef<TextInputInstance>(null);
@@ -52,6 +54,7 @@ export default function RegistroArrendador() {
           router.replace({ pathname: '/verifica-correo', params: { rol: 'arrendador' } });
           return;
         }
+        seguirDondeIba();
         await iniciarSesion(respuesta);
       } catch (error) {
         const cambio = esCodigo(error, 'POLITICA_DESACTUALIZADA');

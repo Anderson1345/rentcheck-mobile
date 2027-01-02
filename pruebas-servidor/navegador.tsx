@@ -41,9 +41,12 @@ const GRUPO: Record<RolSesion | 'anonimo', string> = {
   inquilino: '(inquilino)',
   anonimo: '(auth)',
 };
-/** Todas las rutas de un rol, como las escribe la app: «/contrato/[id]/acuerdo». */
+/** Buscar y ver un anuncio abren con cualquier sesión y sin ella. */
+const PUBLICO = '(portal)';
+const esDe = (rol: RolSesion | 'anonimo') => (a: Archivo) => a.grupo === GRUPO[rol] || a.grupo === PUBLICO;
+/** Todas las rutas de un rol, como las escribe la app: «/contrato/[id]/acuerdo». Las públicas son de todos. */
 export const rutasDe = (rol: RolSesion | 'anonimo') =>
-  archivos.filter((a) => a.grupo === GRUPO[rol]).map((a) => `/${a.partes.join('/')}`).sort();
+  archivos.filter(esDe(rol)).map((a) => `/${a.partes.join('/')}`).sort();
 
 const esVariable = (p: string) => p.startsWith('[');
 
@@ -53,7 +56,7 @@ export function resolver(rol: RolSesion | 'anonimo', href: Href) {
   const [camino, consulta = ''] = pathname.split('?');
   const partes = camino.split('/').filter((p) => p && !p.startsWith('('));
   const candidatos = archivos
-    .filter((a) => a.grupo === GRUPO[rol] && a.partes.length === partes.length)
+    .filter((a) => esDe(rol)(a) && a.partes.length === partes.length)
     .filter((a) => a.partes.every((p, i) => p === partes[i] || esVariable(p)))
     // Primero la que coincide con más palabras fijas: «nuevo» antes que «[id]».
     .sort((a, b) => b.partes.filter((p, i) => p === partes[i]).length - a.partes.filter((p, i) => p === partes[i]).length);
@@ -78,6 +81,7 @@ export const actual = {
   pantalla: null as ReactNode,
   pestanas: null as ComponentType | null,
   nombre: '',
+  grupo: '',
   camino: '/',
   params: {} as Record<string, string>,
   saltos: [] as Salto[],
@@ -98,6 +102,8 @@ const router = {
 };
 
 const Nada = () => null;
+const pestanasDe = (grupo: string) =>
+  archivos.filter((a) => a.pestana && a.grupo === grupo).map((a) => a.partes[0]);
 function Pila() {
   const { pestanas: Pestanas, pantalla } = actual;
   return Pestanas ? <Pestanas /> : <>{pantalla}</>;
@@ -107,7 +113,11 @@ function Fichas({ tabBar }: { tabBar?: (p: unknown) => ReactNode }) {
     <>
       {actual.pantalla}
       {tabBar?.({
-        state: { index: 0, routes: [{ name: actual.nombre, key: actual.nombre }] },
+        state: {
+          index: 0,
+          // La que se ve va de primera; las demás del mismo grupo también existen.
+          routes: [actual.nombre, ...pestanasDe(actual.grupo).filter((n) => n !== actual.nombre)].map((n) => ({ name: n, key: n })),
+        },
         navigateToTab: (n: string) => router.push(`/${n}`),
       })}
     </>

@@ -13,6 +13,8 @@ interface Props {
   titulo: string;
   bajada?: string;
   respaldo: Href;
+  /** Otra cabecera, cuando el formulario empieza por lo que la persona quería hacer. */
+  cabecera?: (volver: () => void) => ReactNode;
   /** La acción principal, fija abajo. */
   accion: {
     titulo: string;
@@ -39,6 +41,7 @@ export function Formulario({
   titulo,
   bajada,
   respaldo,
+  cabecera,
   accion,
   enviando = false,
   error,
@@ -51,7 +54,7 @@ export function Formulario({
   return (
     <Pantalla
       guardado={guardado}
-      cabecera={<CabeceraTitulo titulo={titulo} bajada={bajada} onVolver={volver} />}
+      cabecera={cabecera?.(volver) ?? <CabeceraTitulo titulo={titulo} bajada={bajada} onVolver={volver} />}
       pie={
         <>
           {error ? (

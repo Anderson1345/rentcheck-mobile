@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 
 import { ErrorApi, pudoLlegar } from '../api/cliente';
 import { mensajeDeErrorEnvio } from '../api/errores';
+import { clavesAnuncios, clavesConversaciones, clavesPortal } from './clavesPortal';
 import { clavesContratos } from './contratos';
 import { clavesInmuebles } from './inmuebles';
 import { clavesInquilino } from './inquilino';
@@ -12,8 +13,14 @@ import { clavesSolicitudes } from './mantenimiento';
 
 /** Todo lo que puede mostrar lo que cambió. El Panel se refresca solo (ver cliente-consultas.ts). */
 export const RAICES: Record<'arrendador' | 'inquilino', readonly QueryKey[]> = {
-  arrendador: [clavesContratos.todos, clavesInmuebles.todos, clavesSolicitudes.todos],
-  inquilino: [clavesInquilino.todos],
+  arrendador: [
+    clavesContratos.todos,
+    clavesInmuebles.todos,
+    clavesSolicitudes.todos,
+    clavesAnuncios.todos,
+    clavesConversaciones.todos,
+  ],
+  inquilino: [clavesInquilino.todos, clavesPortal.mio, clavesConversaciones.todos],
 };
 
 /** Vuelve a pedir lo que está a la vista del rol y marca como viejo el resto. */

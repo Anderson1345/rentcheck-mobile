@@ -9,6 +9,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { type Conexion, conexionDeLaApp, FallaDeRed } from './conexion';
+import { armarFormulario, type FormularioArmado, type ParteDeFormulario } from './multipart';
 import {
   MENSAJE_FOTO_GRANDE,
   MENSAJE_FOTO_ILEGIBLE,
@@ -264,6 +265,8 @@ export interface OpcionesCliente {
   /** Lee existencia y tamaño de un archivo local; por defecto getInfoAsync. */
   infoImpl?: InfoArchivoImpl;
   descargarImpl?: DescargarImpl;
+  /** Junta dos archivos en un solo cuerpo; por defecto, en un archivo del teléfono. */
+  armarImpl?: typeof armarFormulario;
 }
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -299,6 +302,8 @@ export interface OpcionesSubida {
   alProgreso?: (enviados: number, totales: number) => void;
   /** Para que la persona cancele el envío: aborta la subida y lanza ErrorCancelado. */
   senal?: AbortSignal;
+  /** Otro archivo en el mismo envío (la miniatura de una foto). Si no se puede armar, el principal se sube sin él. */
+  otro?: ParteDeFormulario;
 }
 
 /** Una respuesta 2xx con su estado HTTP (p. ej. 201 "se creó" frente a 200 "ya existía"). */
@@ -396,6 +401,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
   const conexion = opciones.conexion ?? conexionDeLaApp;
   const subirImpl = opciones.subirImpl ?? subirNativo;
   const infoImpl = opciones.infoImpl ?? infoNativa;
+  const armarImpl = opciones.armarImpl ?? armarFormulario;
   const descargarImpl =
     opciones.descargarImpl ?? descargarDelTelefono;
   const alRecibir401 =
@@ -696,7 +702,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     else delete encabezados.Authorization;
     // Sin Content-Type: el cargador lo calcula con el boundary.
     delete encabezados['Content-Type'];
-    const opcionesSubida: FileSystem.FileSystemUploadOptions = {
+    let opcionesSubida: FileSystem.FileSystemUploadOptions = {
       httpMethod: 'POST',
       uploadType: FileSystem.FileSystemUploadType.MULTIPART,
       fieldName: campo,
@@ -704,6 +710,19 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       headers: encabezados,
       ...(extras && Object.keys(extras).length > 0 ? { parameters: extras } : {}),
     };
+
+    let uri = archivo.uri;
+    const armado: FormularioArmado | null = opciones?.otro
+      ? await armarImpl(extras ?? {}, [{ campo, archivo }, opciones.otro]).catch(() => null)
+      : null;
+    if (armado) {
+      uri = armado.uri;
+      opcionesSubida = {
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+        headers: { ...encabezados, 'Content-Type': armado.tipoContenido },
+      };
+    }
 
     let cancelar: (() => Promise<void>) | null = null;
     let temporizador: ReturnType<typeof setTimeout> | undefined;
@@ -732,8 +751,8 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
     try {
       respuesta = await Promise.race([
         alProgreso
-          ? subirImpl(url, archivo.uri, opcionesSubida, registrar, alProgreso)
-          : subirImpl(url, archivo.uri, opcionesSubida, registrar),
+          ? subirImpl(url, uri, opcionesSubida, registrar, alProgreso)
+          : subirImpl(url, uri, opcionesSubida, registrar),
         vencimiento,
         cancelacion,
       ]);
@@ -741,6 +760,7 @@ export function crearClienteApi(opciones: OpcionesCliente = {}): ClienteApi {
       if (causa instanceof ErrorTimeout || causa instanceof ErrorCancelado) throw causa;
       throw new ErrorSinConexion(causa);
     } finally {
+      armado?.borrar();
       clearTimeout(temporizador);
       if (alCancelar) opciones?.senal?.removeEventListener('abort', alCancelar);
     }

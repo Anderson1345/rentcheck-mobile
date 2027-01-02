@@ -3,6 +3,7 @@
 
 import type { RespuestaAutenticacion } from '../api/auth';
 import { limpiarAsistente } from '../asistente/memoria';
+import { olvidarPendiente } from '../portal/pendiente';
 import type { AlmacenSesion } from './almacen';
 import { limpiarCodigoPendiente } from './codigoPendiente';
 import { decodificarToken, estaVencido } from './jwt';
@@ -95,6 +96,8 @@ export function crearControladorSesion({
     token = null;
     // Un código de activación pendiente no debe sobrevivir a la sesión que se cierra.
     limpiarCodigoPendiente();
+    // Ni lo que iba a hacer en el portal.
+    olvidarPendiente();
     // La conversación con el asistente y sus borradores son de quien tenía la sesión.
     limpiarAsistente();
     publicar({ estado: 'anonimo', usuario: null, aviso });
@@ -138,7 +141,11 @@ export function crearControladorSesion({
     async iniciarSesion(respuesta) {
       const datos = datosDeRespuesta(respuesta, ahora());
       // Solo el inquilino vincula contratos con un código: en otra sesión no debe quedar pendiente.
-      if (datos.rol === 'arrendador') limpiarCodigoPendiente();
+      // Y solo quien busca pregunta, guarda o reporta.
+      if (datos.rol === 'arrendador') {
+        limpiarCodigoPendiente();
+        olvidarPendiente();
+      }
       token = datos.token;
       limpiarAsistente();
       publicar({ estado: datos.rol, usuario: datos.usuario, aviso: null });

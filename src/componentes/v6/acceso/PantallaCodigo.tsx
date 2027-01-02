@@ -14,6 +14,7 @@ import {
 import { ErrorApi } from '@/api/cliente';
 import { esCodigo, mensajeDeError, mensajeDeErrorActivacion, MENSAJES_ERROR } from '@/api/errores';
 import { primerNombre } from '@/pagos/presentacion';
+import { useSeguirDondeIba } from '@/portal/seguir';
 import { formatearCodigoEscrito, normalizarCodigo, validarCodigo } from '@/sesion/codigo';
 import { guardarCodigoPendiente } from '@/sesion/codigoPendiente';
 import { guardarCorreoEnCurso } from '@/sesion/correoEnCurso';
@@ -244,6 +245,7 @@ function PasoCuenta({
   const router = useRouter();
   const entrar = useEntrarConCodigo(codigo);
   const { iniciarSesion } = useSesion();
+  const seguirDondeIba = useSeguirDondeIba();
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const contrasena = useRef<TextInputInstance>(null);
   const confirmacion = useRef<TextInputInstance>(null);
@@ -282,6 +284,7 @@ function PasoCuenta({
           router.replace({ pathname: '/verifica-correo', params: { rol: 'inquilino' } });
           return;
         }
+        seguirDondeIba();
         await iniciarSesion(respuesta);
       } catch (error) {
         if (error instanceof ErrorApi && error.codigo === 'REQUIERE_INICIO_SESION') {

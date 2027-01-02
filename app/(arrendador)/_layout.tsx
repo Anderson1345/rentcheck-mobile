@@ -118,6 +118,20 @@ export default function LayoutArrendador() {
         <Stack.Screen name="contrato/[id]/cambiar" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/como-termina" options={{ headerShown: false }} />
         <Stack.Screen name="contrato/[id]/inventario" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/publicar" options={{ headerShown: false }} />
+        <Stack.Screen name="inmueble/[id]/unidad/[unidadId]/vista-previa" options={{ headerShown: false }} />
+        <Stack.Screen name="mis-anuncios" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-anuncio/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-anuncio/[id]/publicado" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-anuncio/[id]/compartir" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-anuncio/[id]/letrero" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-anuncio/[id]/textos" options={{ headerShown: false }} />
+        <Stack.Screen name="mi-anuncio/[id]/quitar" options={{ headerShown: false }} />
+        <Stack.Screen name="interesados" options={{ headerShown: false }} />
+        <Stack.Screen name="interesado/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="interesado/[id]/proponer" options={{ headerShown: false }} />
+        <Stack.Screen name="interesado/[id]/visita" options={{ headerShown: false }} />
+        <Stack.Screen name="bloqueados" options={{ headerShown: false }} />
         <Stack.Screen
           name="contrato/[id]/creado"
           options={{ headerShown: false, gestureEnabled: false }}

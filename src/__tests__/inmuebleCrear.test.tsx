@@ -223,6 +223,8 @@ describe('Crear inmueble: validación local', () => {
       ciudad: 'Bogotá',
       matricula_inmobiliaria: '50C-1234567',
       uso_unidad_principal: 'COMERCIAL',
+    }, {
+      encabezados: { 'Idempotency-Key': expect.any(String) },
     });
   });
 
@@ -252,6 +254,8 @@ describe('Crear inmueble: validación local', () => {
       matricula_inmobiliaria: '50C-1234567',
       uso_unidad_principal: 'RESIDENCIAL',
       estrato: 4,
+    }, {
+      encabezados: { 'Idempotency-Key': expect.any(String) },
     });
     expect(mockSubir).not.toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith({

@@ -1,13 +1,19 @@
 // La ficha de una unidad (BK1-B): sus datos y las fotos por espacio. Las URLs de las fotos caducan.
 
 import { api, type ArchivoSubida } from './cliente';
+import type { ConServidorViejo } from './compatibilidad';
 import type { FotoInventario } from './inventario';
 import type { components } from './tipos.gen';
 
 type Esquemas = components['schemas'];
-export type Ficha = Esquemas['FichaUnidadDto'];
-export type DatosFicha = Esquemas['DatosFichaDto'];
-export type FotoFicha = Esquemas['FotoFichaDto'];
+/** El ascensor llegó con el portal. */
+export type DatosFicha = ConServidorViejo<Esquemas['DatosFichaDto'], 'ascensor'>;
+/** La miniatura y si salió con alguien viviendo ahí llegaron con el portal. */
+export type FotoFicha = ConServidorViejo<
+  Esquemas['FotoFichaDto'],
+  'miniatura_url' | 'con_alguien_viviendo' | 'mostrar_habitada'
+>;
+export type Ficha = Omit<Esquemas['FichaUnidadDto'], 'datos' | 'fotos'> & { datos: DatosFicha; fotos: FotoFicha[] };
 export type CambiosFicha = Esquemas['ActualizarFichaDto'];
 export type FaltaDeFicha = Ficha['faltan'][number];
 
@@ -26,13 +32,18 @@ export const subirFotoFicha = (
   foto: ArchivoSubida,
   espacio: string,
   clave: string,
+  /** Solo con un servidor que la conozca: uno de antes rechaza el envío. */
+  miniatura?: ArchivoSubida | null,
 ) =>
   api.subirArchivo<FotoFicha>(
     `${base(inmuebleId, unidadId)}/fotos`,
     'foto',
     foto,
     { espacio },
-    { encabezados: { 'Idempotency-Key': clave } },
+    {
+      encabezados: { 'Idempotency-Key': clave },
+      ...(miniatura ? { otro: { campo: 'miniatura', archivo: miniatura } } : {}),
+    },
   );
 
 /** Todas las fotos de la ficha, en el orden nuevo. 409 FOTOS_DESACTUALIZADAS si cambiaron. */

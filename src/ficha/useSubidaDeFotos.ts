@@ -6,8 +6,10 @@ import { type ArchivoSubida, pudoLlegar } from '../api/cliente';
 import { mensajeDeErrorFoto } from '../api/errores';
 import { subirFotoFicha } from '../api/ficha';
 import type { ArchivoFoto } from '../api/inmuebles';
+import { usePortalActivo } from '../consultas/capacidades';
 import { prepararFoto } from '../utilidades/comprobante';
 import { generarClaveIdempotencia } from '../utilidades/idempotencia';
+import { hacerMiniatura } from '../utilidades/miniatura';
 
 export interface FotoPorSubir {
   clave: number;
@@ -17,6 +19,8 @@ export interface FotoPorSubir {
   idempotencia: string;
   /** La foto ya reducida: el servidor compara los bytes, así que no se vuelve a preparar. */
   lista?: ArchivoSubida;
+  /** Su copia pequeña, también la misma en todos los intentos; null: no se pudo hacer. */
+  miniatura?: ArchivoSubida | null;
   estado: 'pendiente' | 'subiendo' | 'error' | 'incierta';
   error?: string;
 }
@@ -26,6 +30,8 @@ export function useSubidaDeFotos(
   unidadId: string,
   alTerminar: () => Promise<unknown>,
 ) {
+  // La miniatura llegó con el portal: un servidor sin él no la recibe.
+  const conMiniatura = usePortalActivo();
   const [cola, setCola] = useState<FotoPorSubir[]>([]);
   const siguiente = useRef(1);
   const turno = useRef<Promise<void>>(Promise.resolve());
@@ -39,13 +45,16 @@ export function useSubidaDeFotos(
     cambiar(item.clave, { estado: 'subiendo', error: undefined });
     try {
       const lista = item.lista ?? { ...(await prepararFoto(item.foto)), name: 'ficha.jpg' };
-      cambiar(item.clave, { lista });
+      const miniatura =
+        item.miniatura !== undefined ? item.miniatura : conMiniatura ? await hacerMiniatura(lista) : null;
+      cambiar(item.clave, { lista, miniatura });
       await subirFotoFicha(
         inmuebleId,
         unidadId,
         lista,
         item.espacio,
         item.idempotencia,
+        miniatura,
       );
       await alTerminar();
       quitar(item.clave);

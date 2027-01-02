@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { ErrorApi, ErrorCancelado, esFallaDeConexion } from '../api/cliente';
 import { conexionDeLaApp } from '../api/conexion';
+import { claveCapacidades } from './capacidades';
 import { clavesPanel } from './panel';
 
 const MAX_REINTENTOS = 2;
@@ -29,6 +30,10 @@ function alimentaAlPanel(clave: readonly unknown[]): boolean {
   );
 }
 
+/** Las raíces de clavesPortal.ts. */
+const DEL_PORTAL: ReadonlySet<string> = new Set(['portal', 'anuncios', 'conversaciones']);
+const PORTAL_RECIEN_MS = 20_000;
+
 export function crearClienteDeConsultas(): QueryClient {
   const cliente = new QueryClient({
     defaultOptions: {
@@ -53,6 +58,16 @@ export function crearClienteDeConsultas(): QueryClient {
     ) {
       void cliente.invalidateQueries({ queryKey: clavesPanel.todos }, { cancelRefetch: false });
     }
+  });
+
+  // Un 404 en algo del portal puede ser que lo apagaron con la app abierta (R32): se vuelve a preguntar si sigue activo, sin
+  // insistir. Las pantallas lo dicen solas (ConPortal).
+  cliente.getQueryCache().subscribe((evento) => {
+    if (evento.type !== 'updated' || evento.action.type !== 'error') return;
+    const { error } = evento.action;
+    if (!DEL_PORTAL.has(String(evento.query.queryKey[0])) || !(error instanceof ErrorApi) || error.status !== 404) return;
+    const ultima = cliente.getQueryState(claveCapacidades)?.dataUpdatedAt ?? 0;
+    if (Date.now() - ultima > PORTAL_RECIEN_MS) void cliente.invalidateQueries({ queryKey: claveCapacidades });
   });
 
   // Se había acabado la espera y volvió el servidor, o la red: lo que está a la vista y falló por eso se pide solo.

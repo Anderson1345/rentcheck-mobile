@@ -178,12 +178,12 @@ function FormularioFicha({
       onCambiar={onCambiar}
     />
   );
-  const siNo = (campo: 'acepta_mascotas' | 'amoblado', pregunta: string): Pregunta => ({
+  const siNo = (campo: 'acepta_mascotas' | 'amoblado' | 'ascensor', pregunta: string): Pregunta => ({
     campo,
     pregunta,
-    respuesta: v[campo] === null ? null : v[campo] ? 'Sí' : 'No',
+    respuesta: v[campo] == null ? null : v[campo] ? 'Sí' : 'No',
     abrir: (cerrar) =>
-      barra(pregunta, campo, SI_O_NO, claveDe(v[campo]), (valor) => {
+      barra(pregunta, campo, SI_O_NO, claveDe(v[campo] ?? null), (valor) => {
         poner(campo, valor === 'si');
         cerrar();
       }),
@@ -197,6 +197,7 @@ function FormularioFicha({
     numero('numero_habitaciones', 'Habitaciones'),
     numero('numero_banos', 'Baños'),
     numero('piso', 'Piso'),
+    siNo('ascensor', '¿Hay ascensor?'),
     {
       campo: 'administracion',
       pregunta: 'Administración',
@@ -315,7 +316,7 @@ function FormularioFicha({
     faltaban.has(campo) ||
     (campo === 'administracion' && faltaban.has('administracion_centavos')) ||
     (campo === 'servicios_incluidos' && faltaban.has('servicios_estimado_centavos'));
-  const suyas = preguntas.filter((p) => aplica(ficha, p.campo) && !seRespondeEnDatos(ficha, p.campo));
+  const suyas = preguntas.filter((p) => aplica(ficha, p.campo) && !(p.campo !== 'ascensor' && seRespondeEnDatos(ficha, p.campo)));
   const enOrden = [...suyas.filter(falta), ...suyas.filter((p) => !falta(p))];
   const cuantas = faltanAntesDeArrendar(ficha).length;
 

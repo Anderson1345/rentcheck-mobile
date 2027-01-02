@@ -280,10 +280,11 @@ describe('con el servidor despierto', () => {
     ['contratos', 4],
     ['cuentaArrendador', 2],
     // Una más desde EA2: si alguien tomó su invitación, también espera su respuesta aquí.
-    ['miPanel', 9],
-    ['misPagos', 5],
-    ['arreglos', 3],
-    ['cuentaInquilino', 2],
+    // Y una más en las cuatro desde EA3: las pestañas preguntan si hay portal (GET /auth/capacidades, cada 5 minutos).
+    ['miPanel', 10],
+    ['misPagos', 6],
+    ['arreglos', 4],
+    ['cuentaInquilino', 3],
   ] as const)('%s: %d peticiones, sin preguntar ni esperar', async (destino, cuantas) => {
     const { raiz } = await abrirApp(DESTINOS[destino], { despierto: true });
     await pasar(1);
