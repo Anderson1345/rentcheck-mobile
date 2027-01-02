@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { ContratoInquilinoResumen, PanelContratoInquilino } from '../api/inquilino';
 import type { MiArriendoResumen } from '../api/miArriendo';
 import { estaCerrado } from '../componentes/v6/inquilino/formato';
-import { usePortalActivo } from '../consultas/capacidades';
+import { useEstadoPortal } from '../consultas/capacidades';
 import { usePanelInquilino } from '../consultas/inquilino';
 import { useMisArriendos } from '../consultas/miArriendo';
 import { useContratoSeleccionado } from './ContratoSeleccionado';
@@ -49,14 +49,17 @@ export function juegoDe({
 }
 
 export function useJuegoDePestanas(): { juego: JuegoDePestanas; seSabe: boolean } {
-  const portal = usePortalActivo();
+  const estadoPortal = useEstadoPortal();
+  const portal = estadoPortal === 'activo';
+  // Mientras no contesta no se sabe si hay portal: la pantalla que se abrió desde un aviso no se cambia por otra.
+  const seSabePortal = portal || estadoPortal === 'apagado';
   const { lista, contratoId } = useContratoSeleccionado();
   const contratos = lista.data;
   const todosTerminaron = portal && contratos !== undefined && !contratos.some(quedaAlgo);
   const conContratos = todosTerminaron && contratos.length > 0;
   const panel = usePanelInquilino(contratoId ?? '', conContratos && contratoId !== null);
   const propios = useMisArriendos(todosTerminaron);
-  const ahora = juegoDe({
+  const ahora = !seSabePortal ? null : juegoDe({
     portal,
     contratos,
     panelDelUltimo: conContratos && panel.isPending ? 'pendiente' : panel.data,

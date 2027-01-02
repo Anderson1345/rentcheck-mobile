@@ -6,6 +6,8 @@ import Galeria from '../../../../app/(auth)/galeria-v6';
 import Bienvenida from '../../../../app/(auth)/index';
 
 const mockPush = jest.fn();
+// La bienvenida pregunta si hay portal; aquí no hay consultas.
+jest.mock('../../../consultas/capacidades', () => ({ usePortalActivo: () => false }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   Redirect: ({ href }: { href: string }) => {
