@@ -41,7 +41,15 @@ export function SobrePortal({ children }: { children: ReactNode }) {
   const apagado = useEstadoPortal() === 'apagado';
   return (
     <View style={estilos.todo}>
-      {children}
+      {/* Lo de debajo no se ve, no se toca y el lector de pantalla no lo dice. */}
+      <View
+        style={estilos.todo}
+        pointerEvents={apagado ? 'none' : 'auto'}
+        accessibilityElementsHidden={apagado}
+        importantForAccessibility={apagado ? 'no-hide-descendants' : 'auto'}
+      >
+        {children}
+      </View>
       {apagado ? (
         <View style={estilos.encima} accessibilityViewIsModal>
           <PortalNoDisponible />
