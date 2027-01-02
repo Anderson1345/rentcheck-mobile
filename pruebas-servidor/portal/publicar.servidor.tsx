@@ -265,7 +265,7 @@ describe('con alguien viviendo ahí', () => {
     await a.abrir(enUnidad(u, 'publicar'), { deCero: true });
     expect(a.salto).toEqual({ como: 'redirect', a: enUnidad(u, 'vista-previa') });
     await a.seguir();
-    expect(a.dice()).toContain('Libre desde el');
+    expect(a.dice()).toContain('Libre el ');
     await a.tocar('publicar');
     const [nuevo] = await anunciosDe(a, u.unidadId);
     expect(nuevo.se_ve).toBe(true);

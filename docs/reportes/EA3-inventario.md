@@ -21,7 +21,7 @@ Lo que no está en esta tabla sigue igual que en `EA2-inventario.md`.
 | Cuenta de quien busca | «Mis búsquedas»; con contrato, al final, en texto subrayado | Igual |
 | Unidad libre | El botón negro es «Publicar anuncio» o «Ver mi anuncio»; «Ya tengo a quién arrendarle» y «Ya le arriendo a alguien» siguen ahí | Igual |
 | El lugar (unidad ocupada con fecha de salida) | «Publicar anuncio», al final | Igual |
-| Inmuebles | «Ver mis anuncios», al final, solo si hay alguno | Igual |
+| Inmuebles | «Mis anuncios», al final, solo si hay alguno | Igual |
 | Fotos de la ficha | Escoger las que no salen en el anuncio; cada foto sube con su miniatura | Sube sola |
 | Datos del inmueble y de la ficha | Localidad y ascensor | No salen |
 | Mi perfil (quien arrienda) | Matrícula de arrendador | No sale |
