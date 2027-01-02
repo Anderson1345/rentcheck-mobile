@@ -18,7 +18,7 @@ import { primerNombre } from '@/pagos/presentacion';
 /** Los datos de una unidad, ya respondidos. Las fotos están en Fotos, y lo que incluye, en su propia página. */
 export default function DatosDeLaUnidad() {
   const router = useRouter();
-  const { id, unidadId } = useLocalSearchParams<{ id: string; unidadId: string }>();
+  const { id, unidadId, campo } = useLocalSearchParams<{ id: string; unidadId: string; campo?: string }>();
   const actualizar = useActualizarUnidad(id, unidadId);
   const eliminar = useEliminarUnidad(id, unidadId);
   const contratos = useContratos().data;
@@ -47,6 +47,7 @@ export default function DatosDeLaUnidad() {
               contrato && {
                 quien: primerNombre(contrato.inquilino.nombre),
                 canonCentavos: contrato.canon_centavos,
+                conPrecio: campo === 'canon',
               }
             }
             onEditarInmueble={() =>

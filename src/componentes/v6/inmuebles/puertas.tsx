@@ -51,12 +51,19 @@ export function usePuertaArreglos(
   };
 }
 
-/** Fotos y Datos, con cuántas respuestas faltan. */
-export function usePuertasDelLugar(inmuebleId: string, unidad: UnidadInmueble): readonly [DatosPuerta, DatosPuerta] {
+/**
+ * Fotos y Datos, con cuántas respuestas faltan. `yaSeSabe`: lo que dijo el anuncio, que trae lo mismo y ahorra pedir la
+ * ficha; null, todavía viene en camino.
+ */
+export function usePuertasDelLugar(
+  inmuebleId: string,
+  unidad: UnidadInmueble,
+  yaSeSabe?: number | null,
+): readonly [DatosPuerta, DatosPuerta] {
   const router = useRouter();
-  const consulta = useFicha(inmuebleId, unidad.id);
+  const consulta = useFicha(inmuebleId, unidad.id, yaSeSabe === undefined);
   useRefrescarAlEnfocar(consulta);
-  const faltan = esFicha(consulta.data) ? respuestasQueFaltan(consulta.data.faltan) : null;
+  const faltan = yaSeSabe ?? (esFicha(consulta.data) ? respuestasQueFaltan(consulta.data.faltan) : null);
   const falta = faltan === null ? (unidadPorCompletar(unidad) ? 'Faltan datos' : null) : faltan > 0 ? textoFaltan(faltan) : null;
   return [
     {

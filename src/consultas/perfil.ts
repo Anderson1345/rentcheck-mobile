@@ -7,6 +7,7 @@ import {
   obtenerPerfil,
   subirFotoCedula,
 } from '../api/perfil';
+import { clavesAnuncios } from './clavesPortal';
 
 /** Máximo permitido: 5 min. La URL firmada de la cédula dura 1 hora y solo vive en memoria. */
 export const STALE_TIME_PERFIL_MS = 2 * 60_000;
@@ -25,7 +26,11 @@ export function useActualizarPerfil() {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: (cambios: DatosActualizarPerfil) => actualizarPerfil(cambios),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: clavePerfil }),
+    onSuccess: () => {
+      // La matrícula de arrendador es una de las cosas que faltan para publicar.
+      void cliente.invalidateQueries({ queryKey: clavesAnuncios.todos });
+      return cliente.invalidateQueries({ queryKey: clavePerfil });
+    },
   });
 }
 

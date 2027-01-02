@@ -7,13 +7,15 @@ import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { AvisoSinConexion } from '@/componentes/v6/AvisoSinConexion';
 import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
-import { Pildora } from '@/componentes/v6/Acciones';
+import { Enlace, Pildora } from '@/componentes/v6/Acciones';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { TarjetaInmueble } from '@/componentes/v6/inmuebles/TarjetaInmueble';
 import { BarraOpciones } from '@/componentes/v6/Opciones';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { PorTandas } from '@/componentes/v6/PorTandas';
+import { useMisAnuncios } from '@/consultas/anuncios';
+import { usePortalActivo } from '@/consultas/capacidades';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
@@ -27,6 +29,7 @@ import {
   senalDeInmueble,
   unidadesConEstado,
 } from '@/inmuebles/presentacion';
+import { RUTA_MIS_ANUNCIOS } from '@/portal/rutas';
 
 /** Con pocos inmuebles se ven todos de una; los filtros sirven cuando ya no caben a la vista. */
 const MINIMO_PARA_FILTRAR = 4;
@@ -51,6 +54,8 @@ export default function Inmuebles() {
   const [refrescando, setRefrescando] = useState(false);
   const [elegido, setFiltro] = useState<FiltroInmuebles>('TODOS');
   useRefrescarAlEnfocar(consulta);
+  const portal = usePortalActivo();
+  const hayAnuncios = (useMisAnuncios(portal && (data?.length ?? 0) > 0).data?.length ?? 0) > 0;
 
   async function arrastrar() {
     setRefrescando(true);
@@ -166,6 +171,9 @@ export default function Inmuebles() {
               </PorTandas>
             </View>
           )}
+          {portal && hayAnuncios ? (
+            <Enlace testID="mis-anuncios" titulo="Mis anuncios" onPress={() => router.push(RUTA_MIS_ANUNCIOS)} />
+          ) : null}
         </>
       )}
     </Pantalla>

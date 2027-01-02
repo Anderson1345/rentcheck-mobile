@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 
+import { esBogota } from '../anuncio/localidades';
 import type { DatosActualizarInmueble, DatosCrearInmueble } from '../api/inmuebles';
 import { hoyBogota } from '../utilidades/fechas';
 
@@ -31,6 +32,9 @@ const campos = {
       'Escribe un año entre 2000 y el actual.',
     )
     .default(''),
+  /** Para el anuncio: opcionales, y solo se preguntan con el portal activo. */
+  barrio: z.string().trim().max(100, 'Escribe solo el nombre del barrio.').optional(),
+  localidad: z.string().trim().optional(),
 };
 
 /** El año de hoy en Bogotá («2026»): el servidor no acepta un avalúo de un año futuro. */
@@ -79,6 +83,8 @@ export function armarCuerpoCrear(datos: DatosFormularioCrear): DatosCrearInmuebl
   }
   if (datos.avaluoCentavos !== null) cuerpo.avaluo_catastral_centavos = datos.avaluoCentavos;
   if (datos.avaluoAnio !== '') cuerpo.avaluo_anio = Number(datos.avaluoAnio);
+  if (datos.barrio) cuerpo.barrio = datos.barrio;
+  if (datos.localidad && esBogota(datos.ciudad)) cuerpo.localidad = datos.localidad;
   return cuerpo;
 }
 
@@ -101,5 +107,11 @@ export function camposCambiados(
     cambios.avaluo_catastral_centavos = nuevos.avaluoCentavos;
   }
   if (nuevos.avaluoAnio !== original.avaluoAnio) cambios.avaluo_anio = anioDe(nuevos.avaluoAnio);
+  const barrio = nuevos.barrio ?? '';
+  if (barrio !== (original.barrio ?? '').trim()) cambios.barrio = barrio === '' ? null : barrio;
+  // Al pasar de Bogotá a otra ciudad, la localidad que tenía deja de ser cierta.
+  const seFue = esBogota(original.ciudad) && !esBogota(nuevos.ciudad);
+  const localidad = seFue ? '' : (nuevos.localidad ?? '');
+  if (localidad !== (original.localidad ?? '').trim()) cambios.localidad = localidad === '' ? null : localidad;
   return cambios;
 }
