@@ -232,7 +232,9 @@ it('las dos cuentas ven el mismo contrato', async () => {
   const [c] = await a.pide(listarContratos);
   await ver(a, `/contrato/${c.id}`);
   const deA = await a.pide(() => obtenerEstadoCuenta(c.id));
-  expect(deA.periodos.map((x) => x.estado)).toEqual(['VENCIDO', 'PARCIAL', 'PARCIAL', 'VENCIDO', 'PENDIENTE']);
+  // Se paga el 5: antes de ese día el mes de hoy está pendiente y el que viene no ha salido.
+  const yaPasoElDia = Number(enDias(0).slice(8)) > 5;
+  expect(deA.periodos.map((x) => x.estado)).toEqual(['VENCIDO', 'PARCIAL', 'PARCIAL', ...(yaPasoElDia ? ['VENCIDO'] : []), 'PENDIENTE']);
 });
 
 describe('otras salidas', () => {

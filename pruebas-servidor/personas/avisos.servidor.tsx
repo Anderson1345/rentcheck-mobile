@@ -78,7 +78,7 @@ it('mora, terminación pedida y prórroga sola', async () => {
 }, 300_000);
 
 /** El resto de los avisos, con los mismos datos que les pone el servidor (contrato, arreglo o pago): aquí importa a dónde llevan. */
-it('los 59 tipos llevan a una pantalla que existe', async () => {
+it('los tipos de siempre llevan a una pantalla que existe', async () => {
   await a.entrar();
   await i.entrar();
   const pago = await a.pide(() =>
@@ -87,8 +87,10 @@ it('los 59 tipos llevan a una pantalla que existe', async () => {
   const [arreglo] = await a.pide(() => listarSolicitudes());
   const deQuien = (columna: string, persona: Persona) =>
     `(select id from "${columna === 'arrendador_id' ? 'Arrendador' : 'Inquilino'}" where correo = '${persona.correo}')`;
-  const tipos = sql(`select unnest(enum_range(null::"TipoAlerta"))`).trim().split('\n');
-  expect(tipos).toHaveLength(59);
+  const todos = sql(`select unnest(enum_range(null::"TipoAlerta"))`).trim().split('\n');
+  // Los del portal llevan otro recurso: se prueban con los suyos (portal/avisos.servidor.tsx).
+  const tipos = todos.filter((t) => !/^(ANUNCIO|BUSQUEDA|CONVERSACION|MENSAJE|WHATSAPP|VISITA)_|^CONTRATO_PARA_ACEPTAR/.test(t));
+  expect([todos.length, tipos.length]).toEqual(todos.includes('ANUNCIO_ARRENDADO') ? [75, 61] : [59, 59]);
   for (const [columna, persona] of [['arrendador_id', a], ['inquilino_id', i]] as const) {
     sql(`delete from "Alerta" where ${columna} = ${deQuien(columna, persona)}`);
     for (const lote of [tipos.slice(0, 20), tipos.slice(20, 40), tipos.slice(40)]) {
