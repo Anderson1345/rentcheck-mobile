@@ -153,7 +153,7 @@ export function Reportar() {
           </>
         }
       >
-        {listo ? <AvisoV6 dibujo="bandera" titulo="Tu reporte quedó" texto={LO_REVISA} /> : null}
+        {listo ? <AvisoV6 dibujo="lupa" titulo="Tu reporte quedó" texto={LO_REVISA} /> : null}
       </Pantalla>
     );
   }
@@ -164,7 +164,7 @@ export function Reportar() {
         cabecera={
           <CabeceraMomento
             tema={listo === 'enviado' ? 'menta' : 'gris'}
-            dibujo="bandera"
+            dibujo="lupa"
             titulo={listo === 'enviado' ? 'Recibimos tu reporte' : 'Ya revisamos tu reporte'}
             bajada={listo === 'enviado' ? LO_REVISA : 'De este anuncio no puedes enviar otro'}
             onVolver={volver}

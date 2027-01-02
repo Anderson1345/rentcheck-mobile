@@ -10,7 +10,7 @@ import { useEnvio } from '../../../consultas/useEnvio';
 import { aQuien } from '../../../portal/cuidado';
 import { rutaAnuncio } from '../../../portal/rutas';
 import { Aviso } from '../../Aviso';
-import { Fila } from '../Listas';
+import { Enlace } from '../Acciones';
 import { ConfirmarBloqueo } from './ConfirmarBloqueo';
 
 export interface PropsCuidado {
@@ -69,9 +69,9 @@ export function CuidadoEnLaCharla({ rol, conversacionId, codigo, nombre, bloquea
   return (
     <>
       {rol === 'inquilino' ? (
-        <Fila
+        <Enlace
+          alInicio
           testID="reportar-anuncio"
-          dibujo="bandera"
           titulo="Reportar el anuncio"
           onPress={() => {
             cerrar();
@@ -80,20 +80,15 @@ export function CuidadoEnLaCharla({ rol, conversacionId, codigo, nombre, bloquea
         />
       ) : null}
       {bloqueada ? (
-        <Fila
+        <Enlace
+          alInicio
           testID="quitar-bloqueo"
-          dibujo="candado"
-          titulo={envio.enviando ? 'Un momento…' : 'Quitar el bloqueo'}
-          detalle={`Bloqueaste a ${quien}`}
-          onPress={envio.enviando ? undefined : () => dejar(false)}
+          titulo={envio.enviando ? 'Un momento…' : `Quitar el bloqueo a ${quien}`}
+          deshabilitado={envio.enviando}
+          onPress={() => dejar(false)}
         />
       ) : (
-        <Fila
-          testID="pedir-bloqueo"
-          dibujo="candado"
-          titulo={`Bloquear a ${quien}`}
-          onPress={() => setConfirmando(true)}
-        />
+        <Enlace alInicio testID="pedir-bloqueo" titulo={`Bloquear a ${quien}`} onPress={() => setConfirmando(true)} />
       )}
       {envio.error ? <Aviso mensaje={envio.error} /> : null}
     </>

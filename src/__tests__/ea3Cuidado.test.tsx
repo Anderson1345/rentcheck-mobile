@@ -265,7 +265,7 @@ describe('en el menú del chat', () => {
   it('quita el bloqueo; si la respuesta se pierde pero quedó, el menú se cierra al saberlo', async () => {
     borde.cuando(`DELETE ${delRol('inquilino')}`, { bloqueado: false });
     const { raiz, cerrar, cambiar } = await montar({ bloqueada: true });
-    expect(dice(raiz)).toContain('Bloqueaste a Rodrigo');
+    expect(dice(raiz)).toBe('Reportar el anuncio | Quitar el bloqueo a Rodrigo');
     borde.tropezar('cortada-atendida');
     await tocar(raiz, 'quitar-bloqueo');
     expect(cerrar).not.toHaveBeenCalled();

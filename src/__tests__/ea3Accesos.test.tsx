@@ -67,7 +67,7 @@ async function abrir(archivo: string, params: Record<string, string> = {}) {
   await pasar(3);
   return app.raiz;
 }
-const dice = (raiz: ReactTestRenderer) => textosDe(raiz).join(' | ');
+const dice = (raiz: ReactTestRenderer) => textosDe(raiz).join(' | ').replace(/\u00a0/g, ' ');
 const nodo = (raiz: ReactTestRenderer, testID: string) =>
   raiz.root.findAll((n) => n.props.testID === testID && typeof n.props.onPress === 'function')[0];
 const tocar = async (raiz: ReactTestRenderer, testID: string) => {

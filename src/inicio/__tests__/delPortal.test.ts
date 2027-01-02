@@ -33,15 +33,15 @@ describe('la visita de hoy', () => {
   it('dice la hora, el lugar y quién va, y abre esa visita', () => {
     const [t] = tareasDelPortal({ anuncios: [], conversaciones: [charla('c1', visita('2026-10-02T20:00:00Z'))] }, AHORA);
     expect(dice([t])).toEqual([
-      ['visitas', 'Visita hoy a las 3:00 p. m., Apto a1', 'Va Marta', { pathname: '/interesado/[id]/visita', params: { id: 'c1' } }],
+      ['visitas', 'Visita hoy a las 3:00\u00a0p.\u00a0m., Apto a1', 'Va Marta', { pathname: '/interesado/[id]/visita', params: { id: 'c1' } }],
     ]);
-    expect(t.escena).toEqual({ titulo: 'Hoy tienes una visita', bajada: 'Marta, a las 3:00 p. m., Apto a1' });
+    expect(t.escena).toEqual({ titulo: 'Hoy tienes una visita', bajada: 'Marta, a las 3:00\u00a0p.\u00a0m., Apto a1' });
   });
 
   it('la de las 7 p. m. es de hoy aunque en UTC ya sea mañana, y la de mañana no sale', () => {
     const conversaciones = [charla('c1', visita('2026-10-03T00:00:00.000Z')), charla('c2', visita('2026-10-03T20:00:00Z'))];
     expect(tareasDelPortal({ anuncios: [], conversaciones }, AHORA).map((t) => t.titulo)).toEqual([
-      'Visita hoy a las 7:00 p. m., Apto a1',
+      'Visita hoy a las 7:00\u00a0p.\u00a0m., Apto a1',
     ]);
   });
 
@@ -56,8 +56,9 @@ describe('la visita de hoy', () => {
 
   it('varias van en una sola, con la primera', () => {
     const conversaciones = [charla('c1', visita('2026-10-02T22:00:00Z')), charla('c2', visita('2026-10-02T19:30:00Z'))];
+    expect(tareasDelPortal({ anuncios: [], conversaciones }, AHORA)[0].escena?.boton).toBe('Ver las visitas');
     expect(dice(tareasDelPortal({ anuncios: [], conversaciones }, AHORA))).toEqual([
-      ['visitas', '2 visitas hoy', 'La primera, a las 2:30 p. m.', { pathname: '/interesados', params: {} }],
+      ['visitas', '2 visitas hoy', 'La primera, a las 2:30\u00a0p.\u00a0m.', { pathname: '/interesados', params: {} }],
     ]);
   });
 });
@@ -134,7 +135,7 @@ it('en la cola: la visita va primero, quien espera respuesta antes de cobrar, y 
   expect(momentoDe(cola[0], panel)).toEqual({
     escena: 'libre',
     titulo: 'Hoy tienes una visita',
-    bajada: expect.stringContaining('3:00 p. m.'),
+    bajada: expect.stringContaining('3:00\u00a0p.\u00a0m.'),
     boton: { titulo: 'Ver la visita', destino: cola[0].destino },
   });
 });

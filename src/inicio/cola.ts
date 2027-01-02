@@ -42,7 +42,7 @@ export interface Tarea {
     decir: (quien: string | null) => { titulo: string; bajada?: string };
   };
   /** Cómo se dice cuando es lo primero, si ya lo trae la tarea. */
-  escena?: { titulo: string; bajada: string };
+  escena?: { titulo: string; bajada: string; boton?: string };
   titulo: string;
   detalle: string | null;
   /** «Hay 2 urgentes» (solo arreglos). */
