@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { type AnuncioDeUnidad, publicarAnuncio } from '@/api/anuncios';
+import { pudoLlegar } from '@/api/cliente';
 import { detalleDeError, esCodigo } from '@/api/errores';
 import type { AnuncioPublico } from '@/api/portal';
 import { type ErroresDeTexto, erroresDeTexto } from '@/anuncio/textos';
@@ -90,7 +91,7 @@ function Previa({ hay, previa, donde, volver, renovar }: Props) {
   const { textos, escribir, borrar } = useTextosPorPublicar(unidadId);
   const [errores, setErrores] = useState<ErroresDeTexto>({});
   const [cambiando, setCambiando] = useState(false);
-  const [intentado, setIntentado] = useState(false);
+  const [enDuda, setEnDuda] = useState(false);
 
   function alPublicar(anuncioId: string) {
     borrar();
@@ -101,14 +102,14 @@ function Previa({ hay, previa, donde, volver, renovar }: Props) {
 
   function publicar() {
     const cuerpo = { titulo: oNada(textos.titulo), descripcion: oNada(textos.descripcion) };
-    setIntentado(true);
+    setEnDuda(false);
     void envio.enviar(() => publicarAnuncio(id, unidadId, cuerpo, borrador.claveDe({ unidadId, ...cuerpo })), {
       alExito: (nuevo) => {
-        setIntentado(false);
         anotar(nuevo);
         alPublicar(nuevo.id);
       },
       atender: (falla) => {
+        setEnDuda(pudoLlegar(falla));
         const enTextos = erroresDeTexto(falla);
         if (enTextos) {
           setErrores(enTextos);
@@ -131,7 +132,7 @@ function Previa({ hay, previa, donde, volver, renovar }: Props) {
   }
 
   // Se perdió la respuesta, pero al volver a mirar el anuncio está: sí quedó.
-  const quedo = intentado && !envio.enviando && anuncio ? anuncio.id : null;
+  const quedo = enDuda && anuncio ? anuncio.id : null;
   useEffect(() => {
     if (quedo) alPublicar(quedo);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando aparece
