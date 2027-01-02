@@ -131,6 +131,7 @@ export default function LayoutArrendador() {
         <Stack.Screen name="interesado/[id]/index" options={{ headerShown: false }} />
         <Stack.Screen name="interesado/[id]/proponer" options={{ headerShown: false }} />
         <Stack.Screen name="interesado/[id]/visita" options={{ headerShown: false }} />
+        <Stack.Screen name="interesado/[id]/contrato" options={{ headerShown: false }} />
         <Stack.Screen name="bloqueados" options={{ headerShown: false }} />
         <Stack.Screen
           name="contrato/[id]/creado"
