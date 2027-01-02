@@ -1,7 +1,7 @@
 # EA3 · Progreso
 
 Estado: EN CURSO
-Última actualización: 2/1/2027 08:08 UTC
+Última actualización: 2/1/2027 08:31 UTC
 Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claude/ea3-b
 
 | Fase | Qué es | Quién | Estado | Commit |
@@ -9,11 +9,11 @@ Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claud
 | P0 | Base | principal | cerrada | b5e7412 |
 | P1 | Publicar | A | cerrada y unida | b811494 |
 | P2 | Buscar y ver un anuncio | B | cerrada y unida | 1b56c3c |
-| P3 | Conversar y visitar | A | casi: unido hasta 09e7572, falta el cierre de A | |
+| P3 | Conversar y visitar | A | cerrada y unida | 9a46c9f |
 | P4 | Guardar, comparar y «Avísame» | B | cerrada y unida | 3ce8b82 |
-| P5 | Del anuncio al contrato | principal | hecha y unida; falta mirarla otra vez con todo junto | cd915d7 |
-| P6 | Reportar, avisos y accesos | B | casi: unido hasta fa46835, falta el cierre de B | |
-| P7 | Cierre | principal | en curso: punta a punta y sin portal hechos; faltan visor de todo, dos vueltas contra el servidor, inventario y reporte | |
+| P5 | Del anuncio al contrato | principal | cerrada | cd915d7 |
+| P6 | Reportar, avisos y accesos | B | cerrada y unida | 6c81d4a |
+| P7 | Cierre | principal | en curso: inventario, visor y punta a punta hechos; faltan las dos vueltas contra el servidor y poner sus cifras en EA3.md (donde dice @@) | |
 
 ## Dudas y decisiones
 - El grupo «(portal)» es público y siempre existe; sin portal muestra «Ahora no está disponible» encima.
