@@ -21,7 +21,13 @@ export interface BorradorGuardado {
   inicioManual: boolean;
   /** Salió de un borrador del asistente: la clave de ese mensaje (ver asistente/conversacion). */
   delAsistente?: string;
+  /** Salió de una conversación del portal: al crearlo se dice cuál y a esa persona le llega para aceptarlo. */
+  deConversacion?: { id: string; nombre: string };
 }
+
+/** De dónde salió, para saber si dos borradores son el mismo contrato. Sin origen, uno hecho desde cero. */
+export const origenDe = (b: BorradorGuardado | null | undefined): string | undefined =>
+  b?.deConversacion ? `conversacion:${b.deConversacion.id}` : b?.delAsistente;
 
 export type ResultadoGuardar = 'GUARDADO' | 'DEMASIADO_GRANDE' | 'FALLO';
 
@@ -36,6 +42,7 @@ const esquema = z.object({
   canonEditado: z.boolean(),
   inicioManual: z.boolean(),
   delAsistente: texto.optional(),
+  deConversacion: z.object({ id: texto.min(1), nombre: texto }).optional(),
   datos: z.object({
     inmuebleId: textoONulo,
     unidadId: textoONulo,
@@ -132,7 +139,14 @@ export async function leerBorrador(arrendadorId: string): Promise<BorradorGuarda
     await borrarBorrador();
     return null;
   }
-  const { version, datos, canonEditado, inicioManual, delAsistente } = leido.data;
+  const { version, datos, canonEditado, inicioManual, delAsistente, deConversacion } = leido.data;
   const paso = pasoAlDia(version, leido.data.paso);
-  return { paso, datos, canonEditado, inicioManual, ...(delAsistente ? { delAsistente } : {}) };
+  return {
+    paso,
+    datos,
+    canonEditado,
+    inicioManual,
+    ...(delAsistente ? { delAsistente } : {}),
+    ...(deConversacion ? { deConversacion } : {}),
+  };
 }

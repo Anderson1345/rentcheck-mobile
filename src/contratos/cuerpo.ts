@@ -6,9 +6,10 @@ export type CuerpoCrearContrato = components['schemas']['CrearContratoDto'];
 
 /**
  * Cuerpo de POST /contratos. Exactamente uno de inquilino_id / inquilino_nuevo; depósito omitido en
- * vivienda o si es 0/vacío; textos opcionales vacíos omitidos. Dinero en centavos enteros.
+ * vivienda o si es 0/vacío; textos opcionales vacíos omitidos. Dinero en centavos enteros. `conversacionId`: la del portal de
+ * donde salió; el servidor de hoy no la conoce, así que solo va si la hay.
  */
-export function construirCuerpo(b: BorradorContrato): CuerpoCrearContrato {
+export function construirCuerpo(b: BorradorContrato, conversacionId?: string): CuerpoCrearContrato {
   if (!b.unidadId || !b.plantilla || b.canonCentavos === null) {
     throw new Error('El borrador del contrato está incompleto.');
   }
@@ -38,5 +39,6 @@ export function construirCuerpo(b: BorradorContrato): CuerpoCrearContrato {
   if (fiador) cuerpo.datos_fiador_o_poliza = fiador;
   const condiciones = b.condiciones.trim();
   if (condiciones) cuerpo.condicionesParticularesTexto = condiciones;
+  if (conversacionId) cuerpo.conversacion_id = conversacionId;
   return cuerpo;
 }
