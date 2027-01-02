@@ -9,19 +9,17 @@ import {
   obtenerDemanda,
   obtenerVistaPrevia,
 } from '../api/anuncios';
-import { usePortalActivo } from './capacidades';
 import { clavesAnuncios } from './clavesPortal';
 
 const RECIEN_MS = 15_000;
 
-/** Solo se pide con el portal activo (R32). */
+/** Una pantalla de siempre lo pide solo con el portal activo (R32). */
 export function useAnuncioDeUnidad(inmuebleId: string, unidadId: string, habilitada = true) {
-  const activo = usePortalActivo();
   return useQuery({
     queryKey: clavesAnuncios.deUnidad(unidadId),
     queryFn: () => obtenerAnuncioDeUnidad(inmuebleId, unidadId),
     staleTime: RECIEN_MS,
-    enabled: activo && habilitada && inmuebleId !== '' && unidadId !== '',
+    enabled: habilitada && inmuebleId !== '' && unidadId !== '',
   });
 }
 

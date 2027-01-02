@@ -106,7 +106,7 @@ function UnaFoto({
   const [aviso, setAviso] = useState<string | null>(null);
   const puesto = ids.indexOf(foto.id);
   const portal = usePortalActivo();
-  const publicar = useAnuncioDeUnidad(...donde).data;
+  const publicar = useAnuncioDeUnidad(...donde, portal).data;
   const suRazon = publicar?.fotos_que_no_salen?.find((f) => f.id === foto.id)?.razon;
   // La ubicación se le quita al publicar: solo se dice si ya está publicado y no se pudo.
   const conUbicacion = portal && suRazon === 'CON_UBICACION' && Boolean(publicar?.anuncio);

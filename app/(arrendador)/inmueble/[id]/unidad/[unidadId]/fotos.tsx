@@ -58,7 +58,7 @@ export default function FotosDelLugar() {
   );
   const ficha = esFicha(consulta.data) ? consulta.data : undefined;
   const portal = usePortalActivo();
-  const delAnuncio = useAnuncioDeUnidad(id, unidadId);
+  const delAnuncio = useAnuncioDeUnidad(id, unidadId, portal);
   useRefrescarAlEnfocar(delAnuncio);
   const publicar = portal ? delAnuncio.data : undefined;
   const publicado = Boolean(publicar?.anuncio);

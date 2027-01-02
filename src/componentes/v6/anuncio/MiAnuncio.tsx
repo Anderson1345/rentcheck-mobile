@@ -39,6 +39,7 @@ import { Fila, PendientePrincipal } from '../Listas';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Puertas } from '../Puertas';
 import { Apoyo, Cuerpo } from '../Textos';
+import { useEspacioJusto } from '../useEspacioJusto';
 import { ExplicarRevision } from './ExplicarRevision';
 
 const TEMA: Record<AnuncioPropio['situacion'], TemaV6> = {
@@ -62,6 +63,7 @@ interface Props {
 
 export function MiAnuncio({ anuncio: a, vigente, refrescar, ir }: Props) {
   const volver = useVolver('/inmuebles');
+  const justo = useEspacioJusto();
   const envio = useEnvio('arrendador');
   const anotar = useAnotarAnuncio();
   const [explicando, setExplicando] = useState(false);
@@ -117,7 +119,8 @@ export function MiAnuncio({ anuncio: a, vigente, refrescar, ir }: Props) {
       testID="como-va"
       titulo={titulo}
       detalle={detalle}
-      imagen={<Dibujo nombre={dibujo} tamano={96} alto={88} />}
+      // Con letra grande la figura cede su puesto: «preguntaron» no se parte.
+      imagen={justo ? undefined : <Dibujo nombre={dibujo} tamano={96} alto={88} />}
     >
       {children}
     </PendientePrincipal>

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
 
@@ -55,11 +55,10 @@ export default function MiPerfil() {
 }
 
 function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
-  const { campo } = useLocalSearchParams<{ campo?: string }>();
   const volver = useVolver('/mas-arrendador');
   const portal = usePortalActivo();
   // Desde lo que falta para publicar se viene solo por la matrícula: va de primera y, al guardarla, se vuelve.
-  const porMatricula = campo === 'matricula' && portal;
+  const [porMatricula, setPorMatricula] = useState(false);
   const actualizar = useActualizarPerfil();
   const [guardado, setGuardado] = useState(false);
   const [sinCambios, setSinCambios] = useState(false);
@@ -165,6 +164,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
         </>
       }
     >
+      {portal ? <VinoPorLaMatricula alSaber={setPorMatricula} /> : null}
       {porMatricula ? matricula : null}
       <GrupoCampos>
         <Controller
@@ -261,6 +261,13 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
       <Dato testID="dato-perfil" nombre="Correo, no se puede cambiar" valor={perfil.correo} />
     </Formulario>
   );
+}
+
+/** Lo que trae la dirección solo importa con el portal activo. */
+function VinoPorLaMatricula({ alSaber }: { alSaber: (vino: boolean) => void }) {
+  const { campo } = useLocalSearchParams<{ campo?: string }>();
+  useEffect(() => alSaber(campo === 'matricula'), [alSaber, campo]);
+  return null;
 }
 
 /**

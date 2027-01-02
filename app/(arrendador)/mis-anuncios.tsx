@@ -18,6 +18,7 @@ import { PorTandas } from '@/componentes/v6/PorTandas';
 import { Seccion } from '@/componentes/v6/Textos';
 import { useMisAnuncios } from '@/consultas/anuncios';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
+import { useInmueblesEnMemoria } from '@/consultas/inmuebles';
 import { rutaMiAnuncio } from '@/portal/rutas';
 
 /** Todos los anuncios: primero los que siguen abiertos, como los manda el servidor. */
@@ -41,6 +42,13 @@ function Lista() {
     setRefrescando(false);
   }
   const { data } = consulta;
+  // «Unidad principal» puede haber varias: si ya se sabe, se dice dónde queda. No se pide nada por eso.
+  const inmuebles = useInmueblesEnMemoria();
+  const nombreDe = (a: AnuncioPropio) => {
+    const donde = inmuebles?.find((i) => i.id === a.inmueble_id);
+    if (!donde) return a.unidad_nombre;
+    return donde.unidades.length === 1 ? donde.direccion : `${a.unidad_nombre}, ${donde.direccion}`;
+  };
   const fila = (a: AnuncioPropio) => {
     const { texto, tono } = comoVaElAnuncio(a);
     return (
@@ -56,7 +64,7 @@ function Lista() {
             }
           />
         }
-        titulo={a.unidad_nombre}
+        titulo={nombreDe(a)}
         detalle={texto}
         tono={tono}
         onPress={() => router.push(rutaMiAnuncio(a.id))}

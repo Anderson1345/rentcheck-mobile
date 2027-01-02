@@ -41,7 +41,7 @@ export function UnidadLibre({ libreDesde, anteriores, ...props }: Props) {
   const arreglos = usePuertaArreglos(unidad.id);
   const conPrecio = unidad.canon_base_centavos > 0;
   const portal = useEstadoPortal();
-  const delAnuncio = useAnuncioDeUnidad(inmuebleId, unidad.id);
+  const delAnuncio = useAnuncioDeUnidad(inmuebleId, unidad.id, portal === 'activo');
   useRefrescarAlEnfocar(delAnuncio);
   const publicar = portal === 'activo' ? delAnuncio.data : undefined;
   const anuncio = publicar?.anuncio ?? null;
