@@ -135,7 +135,7 @@ function FilaGuardado({
   if (!anuncio) {
     const aviso = textoGuardado(guardado.estado) ?? 'Ahora no está disponible';
     return (
-      <View testID={`guardado-${guardado.codigo}`} style={estilos.fila}>
+      <View testID={`guardado-${guardado.codigo}`} style={[estilos.fila, estilos.abre]}>
         {dibujo}
         <View style={estilos.textos}>
           <Titulo>{titulo}</Titulo>
