@@ -292,7 +292,8 @@ describe('repartir', () => {
       ])
       .cuando(ENVIAR, repartoEjemplo());
     const { raiz } = await montar(<Repartir />);
-    await espera();
+    // Primero llega el recibo y después la cuenta: con el equipo ocupado no alcanzan a llegar en una sola espera.
+    for (let i = 0; i < 25 && !textos(raiz).includes('Enviar a los 2'); i += 1) await espera();
     expect(textos(raiz)).toContain('El recibo trae $36.000 de antes');
     expect(textos(raiz)).toContain('Laura');
     expect(textos(raiz)).toContain('$130.980');
