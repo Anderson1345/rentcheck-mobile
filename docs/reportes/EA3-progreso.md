@@ -1,14 +1,14 @@
 # EA3 · Progreso
 
 Estado: EN CURSO
-Última actualización: 2/1/2027 02:36 UTC (1/1/2027 21:36 en Bogotá)
+Última actualización: 2/1/2027 03:05 UTC
 Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claude/ea3-b
 
 | Fase | Qué es | Quién | Estado | Commit |
 |---|---|---|---|---|
-| P0 | Base | principal | en curso | |
-| P1 | Publicar | A | pendiente | |
-| P2 | Buscar y ver un anuncio | B | pendiente | |
+| P0 | Base | principal | cerrada | b5e7412 |
+| P1 | Publicar | A | en curso | |
+| P2 | Buscar y ver un anuncio | B | en curso | |
 | P3 | Conversar y visitar | A | pendiente | |
 | P4 | Guardar, comparar y «Avísame» | B | pendiente | |
 | P5 | Del anuncio al contrato | A | pendiente | |
@@ -16,7 +16,12 @@ Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claud
 | P7 | Cierre | principal | pendiente | |
 
 ## Dudas y decisiones
-(se van anotando aquí)
+- El grupo «(portal)» es público y siempre existe; sin portal muestra «Ahora no está disponible» encima.
+- El formulario se llena sin cuenta y la cuenta se pide al enviar: así no se pierde lo escrito.
+- Un contrato ya terminado con deuda o con algo por responder sigue mostrando las pestañas de quien vive en arriendo.
+- `app.json` no cambia: abrir `https://…/a/<codigo>` directo en la app necesitaría un APK con ese dominio verificado. El botón de la página sí abre la app.
+- La miniatura solo se manda con el portal activo: el servidor de hoy rechaza un segundo archivo.
+- Las pantallas que faltan tienen un archivo provisional que empieza por «// Por hacer:».
 
 ## Para la próxima sesión
 (qué falta, si se corta)
