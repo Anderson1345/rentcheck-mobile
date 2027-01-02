@@ -1,2 +1,10 @@
-// Por hacer: lo reemplaza su fase de EA3.
-export { PortalNoDisponible as default } from '@/componentes/v6/portal/ConPortal';
+import { ConPortal } from '@/componentes/v6/portal/ConPortal';
+import { MisBusquedas } from '@/componentes/v6/portal/MisBusquedas';
+
+export default function PantallaMisBusquedas() {
+  return (
+    <ConPortal>
+      <MisBusquedas />
+    </ConPortal>
+  );
+}

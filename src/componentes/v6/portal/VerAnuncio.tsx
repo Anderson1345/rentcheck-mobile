@@ -11,7 +11,6 @@ import { useSesion } from '../../../sesion/SesionProvider';
 import { tipografiaV6, v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { hoyBogota } from '../../../utilidades/fechas';
-import { Aviso } from '../../Aviso';
 import { useVolver } from '../../navegacion/useVolver';
 import { Enlace } from '../Acciones';
 import { AvisoSinConexion } from '../AvisoSinConexion';
@@ -27,6 +26,7 @@ import { Cuerpo, Monto, Seccion } from '../Textos';
 import { useEspacioJusto } from '../useEspacioJusto';
 import { FotosDelAnuncio } from './FotosDelAnuncio';
 import { HistoriaEnElAnuncio } from './HistoriaDelLugar';
+import { NoSeGuardo } from './NoSeGuardo';
 import { NoSeVe, porQueNoSeVe } from './NoSeVe';
 import { respaldoDeAnuncio } from './rutas';
 
@@ -92,7 +92,7 @@ export function VerAnuncio() {
       }
     >
       <AvisoSinConexion hayDatos />
-      {guardar.error ? <Aviso mensaje={guardar.error} /> : null}
+      <NoSeGuardo {...guardar} />
       <CuantoCuesta anuncio={anuncio} />
       {anuncio.sin_deposito === true ? (
         <AvisoV6
