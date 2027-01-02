@@ -1,18 +1,23 @@
 // La búsqueda vigente y lo que se está editando, solo en memoria; la última búsqueda, además, en el teléfono. La pantalla de
-// filtros es una sola: cambia la búsqueda principal o el borrador de un aviso, según desde dónde se abrió.
+// filtros es una sola: cambia la búsqueda principal, el borrador de un aviso o lo que se entendió de las palabras de alguien,
+// según desde dónde se abrió.
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
-import type { Filtros, OrdenBusqueda } from '../api/portal';
+import type { BusquedaGuardada, Filtros, FrecuenciaBusqueda, OrdenBusqueda } from '../api/portal';
 
-export type DestinoDeFiltros = 'principal' | 'aviso';
+export type DestinoDeFiltros = 'principal' | 'aviso' | 'dicha';
 /** Cada parte de la frase, que abre los filtros en ese punto. */
 export type ParteDeBusqueda = 'tipo' | 'habitaciones' | 'zonas' | 'valor' | 'detalles';
 
 interface Estado {
   principal: Filtros;
   aviso: Filtros;
+  /** La guardada que se está cambiando; null si el aviso es nuevo. */
+  avisoDe: { id: string; frecuencia: FrecuenciaBusqueda } | null;
+  /** Lo que se entendió en «Dilo con tus palabras». */
+  dicha: Filtros;
   orden: OrdenBusqueda;
   editando: { destino: DestinoDeFiltros; parte: ParteDeBusqueda | null };
   /** Ya se sabe si había una guardada. Antes no se busca: se pediría dos veces. */
@@ -46,6 +51,8 @@ const esquema = z.object({
 const ABIERTA: Estado = {
   principal: {},
   aviso: {},
+  avisoDe: null,
+  dicha: {},
   orden: 'NUEVOS',
   editando: { destino: 'principal', parte: null },
   leida: false,
@@ -98,6 +105,7 @@ async function recordar(): Promise<void> {
 export function ponerFiltros(destino: DestinoDeFiltros, filtros: Filtros): void {
   const limpios = sinVacios(filtros);
   if (destino === 'aviso') return poner({ aviso: limpios });
+  if (destino === 'dicha') return poner({ dicha: limpios });
   poner({ principal: limpios, leida: true });
   void recordar();
 }
@@ -106,6 +114,10 @@ export function ponerOrden(orden: OrdenBusqueda): void {
   poner({ orden, leida: true });
   void recordar();
 }
+
+/** Antes de abrir RUTA_AVISAME: uno nuevo con esos filtros, o uno que ya está guardado. */
+export const empezarAviso = (filtros: Filtros, de: BusquedaGuardada | null = null): void =>
+  poner({ aviso: sinVacios(filtros), avisoDe: de && { id: de.id, frecuencia: de.frecuencia } });
 
 /** Antes de abrir RUTA_FILTROS: qué se cambia y por dónde se empieza. */
 export const editarFiltros = (destino: DestinoDeFiltros, parte: ParteDeBusqueda | null = null): void =>

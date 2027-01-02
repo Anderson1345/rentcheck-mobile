@@ -1,5 +1,5 @@
-// EA3 P2: buscar y ver un anuncio, con el cliente y las consultas de verdad contra el borde de mentira. Con el servidor
-// dormido y sin internet, sin sesión, y lo que no se ve en las pruebas con servidor.
+// EA3 P2: buscar y ver un anuncio, con el cliente y las consultas de verdad contra el borde de mentira. Lo que no se
+// ve en las pruebas con servidor; dormido y sin internet están en ea3PantallasPublicas.test.tsx.
 import type { ComponentType } from 'react';
 import { ScrollView } from 'react-native';
 import { act, type ReactTestRenderer } from 'react-test-renderer';
@@ -107,31 +107,6 @@ const tocar = (raiz: ReactTestRenderer, testID: string) =>
 const fotos = (raiz: ReactTestRenderer, testID: string): string[] => [
   ...new Set(raiz.root.findAll((n) => n.props.testID === testID && n.props.source?.uri).map((n) => n.props.source.uri as string)),
 ];
-
-describe('la conexión, sin sesión', () => {
-  const PUBLICAS = ['buscar', 'filtros', 'anuncio/[codigo]/index', 'anuncio/[codigo]/fotos', 'anuncio/[codigo]/historia'];
-  const que = (raiz: ReactTestRenderer) => {
-    const veces = (patron: RegExp) => textosDe(raiz).filter((t) => patron.test(t)).length;
-    return {
-      conectando: veces(/^Estamos conectando/),
-      botones: veces(/^Probar otra vez/),
-      errores: veces(/Demasiados intentos|^Reintentar|Ocurrió un error|No hay conexión|tuvo un problema/),
-      cargando: raiz.root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityLabel === 'Cargando').length,
-    };
-  };
-  it.each(PUBLICAS)('%s con el servidor dormido lo dice una vez', async (ruta) => {
-    borde.caer(429);
-    const Pantalla = pantallaDe(ruta);
-    const { raiz } = await abrirApp({ grupo: LayoutPortal, pantalla: <Pantalla />, params: { codigo: CODIGO } });
-    await pasar(5);
-    // Los filtros se pueden cambiar sin esperar a los barrios: ahí va en una barra.
-    const entera = ruta !== 'filtros';
-    expect(que(raiz)).toMatchObject({ errores: 0, botones: 0, ...(entera ? { conectando: 1 } : {}) });
-    await pasar(125);
-    expect(que(raiz)).toMatchObject({ errores: 0, conectando: 0, cargando: 0, botones: 1 });
-    if (!entera) expect(hayBoton(raiz, 'Ver los lugares')).toBe(true);
-  });
-});
 
 describe('Bienvenida', () => {
   const bienvenida = async () => {

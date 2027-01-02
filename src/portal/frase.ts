@@ -1,6 +1,6 @@
 // La búsqueda en palabras: «Busco apartamento en Chapinero hasta $2.000.000 en total que acepte mascotas».
 import type { Filtros } from '../api/portal';
-import { enumerar } from '../pagos/presentacion';
+import { conMayuscula, enumerar } from '../pagos/presentacion';
 import { centavosAPesosTexto } from '../utilidades/dinero';
 import type { ParteDeBusqueda } from './busqueda';
 
@@ -69,4 +69,23 @@ export function fraseDe(f: Filtros): TrozoDeFrase[] {
       : { parte: 'valor', antes: 'por', texto: 'cualquier valor', puesto: false },
     { parte: 'detalles', antes: '', texto: detalles.length > 0 ? `que ${enumerar(detalles)}` : 'que tenga…', puesto: detalles.length > 0 },
   ];
+}
+
+/** La búsqueda en dos renglones, para una lista: «Apartamento en Chapinero» y «Hasta $2.000.000, que acepte mascotas». */
+export function resumenDeBusqueda(f: Filtros): { titulo: string; detalle: string } {
+  const trozos = fraseDe(f);
+  const de = (parte: ParteDeBusqueda) => trozos.find((t) => t.parte === parte);
+  const [tipo, habitaciones, zonas, valor, detalles] = (['tipo', 'habitaciones', 'zonas', 'valor', 'detalles'] as const).map(de);
+  return {
+    titulo: conMayuscula([tipo?.texto, 'en', zonas?.texto].join(' ')),
+    detalle: conMayuscula(
+      [
+        habitaciones ? `de ${habitaciones.texto}` : null,
+        valor?.puesto ? `hasta ${valor.texto}` : null,
+        detalles?.puesto ? detalles.texto : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    ),
+  };
 }

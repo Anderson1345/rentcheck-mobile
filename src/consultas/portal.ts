@@ -1,4 +1,4 @@
-// Lo público del portal: la lista, las zonas, un anuncio y su historia. Las direcciones de las fotos vencen en 1 hora: viven
+// Lo público del portal (la lista, las zonas, un anuncio, su historia y comparar) y las búsquedas guardadas. Las direcciones de las fotos vencen en 1 hora: viven
 // solo en esta memoria y, si una no abre, se vuelve a pedir.
 import { type InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
@@ -7,7 +7,9 @@ import { ErrorApi } from '../api/cliente';
 import {
   type AnuncioPublico,
   buscarAnuncios,
+  compararAnuncios,
   type Filtros,
+  listarBusquedas,
   obtenerAnuncio,
   obtenerHistoriaDelLugar,
   obtenerZonas,
@@ -20,7 +22,7 @@ import { clavesPortal } from './clavesPortal';
 const ENTRE_RENOVACIONES_MS = 60_000;
 
 /** Varias fotos vencen a la vez y cada una avisa: se pide una sola vez, y no otra enseguida si siguen sin abrir. */
-function useRenovar(pedir: () => unknown): () => void {
+export function useRenovar(pedir: () => unknown): () => void {
   const ultima = useRef(0);
   const actual = useRef(pedir);
   useEffect(() => {
@@ -81,4 +83,23 @@ export const useHistoriaDelLugar = (codigo: string | null, habilitada = true) =>
     queryFn: () => obtenerHistoriaDelLugar(codigo ?? ''),
     enabled: codigo !== null && habilitada,
     staleTime: 5 * 60_000,
+  });
+
+export const useComparacion = (a: string, b: string, habilitada: boolean) => {
+  const consulta = useQuery({
+    queryKey: clavesPortal.comparar(a, b),
+    queryFn: () => compararAnuncios(a, b),
+    enabled: habilitada,
+  });
+  const renovar = useRenovar(() => consulta.refetch({ cancelRefetch: false }));
+  return { consulta, renovar };
+};
+
+/** `alDia`: se llega por un aviso de algo que acaba de salir, y lo guardado en memoria no lo trae. */
+export const useBusquedas = ({ habilitada = true, alDia = false } = {}) =>
+  useQuery({
+    queryKey: clavesPortal.busquedas,
+    queryFn: listarBusquedas,
+    enabled: habilitada,
+    refetchOnMount: alDia ? 'always' : true,
   });

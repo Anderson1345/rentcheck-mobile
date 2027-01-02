@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
-import { mensajeDeError } from '../api/errores';
+import { esCodigo, mensajeDeError } from '../api/errores';
 import { type AnuncioDetalle, type AnuncioPublico, guardarAnuncio, listarGuardados, quitarGuardado } from '../api/portal';
 import { useAlVolverConCuenta, usePedirCuenta } from '../portal/seguir';
 import { useSesion } from '../sesion/SesionProvider';
@@ -22,11 +22,14 @@ export function useGuardar(ruta: string) {
   /** Dos toques seguidos llegan antes de que la pantalla se entere del primero. */
   const ocupados = useRef(new Set<string>());
   const [error, setError] = useState<string | null>(null);
+  /** Ya no caben más: se sigue en Guardados. */
+  const [lleno, setLleno] = useState(false);
 
   async function cambiar(codigo: string, guardar: boolean) {
     if (ocupados.current.has(codigo)) return;
     ocupados.current.add(codigo);
     setError(null);
+    setLleno(false);
     setEnCamino((antes) => ({ ...antes, [codigo]: guardar }));
     try {
       await (guardar ? guardarAnuncio : quitarGuardado)(codigo);
@@ -35,6 +38,7 @@ export function useGuardar(ruta: string) {
       );
     } catch (falla) {
       setError(mensajeDeError(falla));
+      setLleno(esCodigo(falla, 'MAXIMO_DE_GUARDADOS'));
     }
     // También si falló: la respuesta se pudo perder y haber quedado.
     await cliente.invalidateQueries({ queryKey: clavesPortal.guardados });
@@ -51,6 +55,7 @@ export function useGuardar(ruta: string) {
     /** Quien arrienda ve los anuncios, pero no los guarda. */
     sePuede: estado !== 'arrendador',
     error,
+    lleno,
     enCamino,
     tocar(anuncio: Pick<AnuncioPublico, 'codigo' | 'arrienda'>, guardado: boolean) {
       const { codigo, arrienda } = anuncio;

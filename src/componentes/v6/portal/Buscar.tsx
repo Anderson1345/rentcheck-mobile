@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorApi, esFallaDeConexion } from '../../../api/cliente';
 import { mensajeDeError } from '../../../api/errores';
@@ -8,7 +8,7 @@ import type { AnuncioPublico } from '../../../api/portal';
 import { useGuardados, useGuardar } from '../../../consultas/guardados';
 import { useLugares } from '../../../consultas/portal';
 import { plural } from '../../../panel/presentacion';
-import { editarFiltros, type ParteDeBusqueda, ponerFiltros, ponerOrden, useBusqueda } from '../../../portal/busqueda';
+import { editarFiltros, empezarAviso, type ParteDeBusqueda, ponerFiltros, ponerOrden, useBusqueda } from '../../../portal/busqueda';
 import {
   RUTA_AVISAME,
   RUTA_BUSCAR,
@@ -18,15 +18,17 @@ import {
   RUTA_MENSAJES,
   rutaAnuncio,
 } from '../../../portal/rutas';
+import { maximoQueAlcanza } from '../../../portal/comparar';
 import { usePedirCuenta } from '../../../portal/seguir';
 import { ORDENES } from '../../../portal/textos';
 import { rutaInicioPorRol } from '../../../sesion/rutaInicio';
 import { useSesion } from '../../../sesion/SesionProvider';
+import { tipografiaV6, v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { hoyBogota } from '../../../utilidades/fechas';
 import { Aviso } from '../../Aviso';
 import { useVolver } from '../../navegacion/useVolver';
-import { BotonDoble, Pildora } from '../Acciones';
+import { BotonDoble, Enlace, Pildora } from '../Acciones';
 import { AvisoSinConexion } from '../AvisoSinConexion';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
@@ -39,6 +41,7 @@ import { OpcionConCirculo } from '../Opciones';
 import { Grupo, Pantalla } from '../Pantalla';
 import { Cuerpo, Seccion } from '../Textos';
 import { FraseDeBusqueda } from './FraseDeBusqueda';
+import { NoSeGuardo } from './NoSeGuardo';
 import { TarjetaAnuncio } from './TarjetaAnuncio';
 
 interface Props {
@@ -68,7 +71,7 @@ export function Buscar({ enPestana = false, conAccesos = false }: Props) {
     router.push(RUTA_FILTROS);
   };
   const avisame = () => {
-    ponerFiltros('aviso', principal);
+    empezarAviso(principal);
     router.push(RUTA_AVISAME);
   };
   const arrastrar = async () => {
@@ -101,6 +104,7 @@ export function Buscar({ enPestana = false, conAccesos = false }: Props) {
         masBarato={primera.mas_barato}
         onAvisame={arrienda ? undefined : avisame}
         onCambiar={() => cambiar(null)}
+        onSubir={(maximo) => ponerFiltros('principal', { ...principal, maximo_centavos: maximo })}
       />
     );
   } else {
@@ -110,7 +114,7 @@ export function Buscar({ enPestana = false, conAccesos = false }: Props) {
           <Seccion>{`${primera.cantidad} ${plural(primera.cantidad, 'lugar', 'lugares')}`}</Seccion>
           {primera.cantidad > 1 ? <Pildora titulo="Ordenar" icono="ajustes" onPress={() => setOrdenando(true)} /> : null}
         </View>
-        {guardar.error ? <Aviso mensaje={guardar.error} /> : null}
+        <NoSeGuardo {...guardar} />
         {lugares.map((a) => (
           <TarjetaAnuncio
             key={a.codigo}
@@ -216,16 +220,21 @@ function SinLugares({
   masBarato,
   onAvisame,
   onCambiar,
+  onSubir,
 }: {
   masBarato: AnuncioPublico | null;
   onAvisame?: () => void;
   onCambiar: () => void;
+  onSubir: (maximoCentavos: number) => void;
 }) {
+  const maximo = masBarato ? maximoQueAlcanza(masBarato.al_mes.total_centavos) : null;
   return (
     <View testID="sin-lugares" style={estilos.vacio}>
       <Dibujo nombre="lupa" tamano={150} alto={110} />
       <View style={estilos.textosVacio}>
-        <Seccion style={estilos.alCentro}>No hay nada así por ahora</Seccion>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={estilos.nada}>
+          No hay nada así por ahora
+        </Text>
         {masBarato ? (
           <Cuerpo style={estilos.alCentro}>
             {`El más barato con todo lo demás cuesta ${centavosAPesosTexto(masBarato.al_mes.total_centavos)} al mes, con todo.`}
@@ -234,7 +243,15 @@ function SinLugares({
       </View>
       <View style={estilos.botones}>
         {onAvisame ? <Boton titulo="Avísame cuando salga" onPress={onAvisame} /> : null}
-        <Boton titulo="Cambiar la búsqueda" variante={onAvisame ? 'secundario' : 'principal'} onPress={onCambiar} />
+        {maximo !== null ? (
+          <Boton
+            testID="subir-el-maximo"
+            titulo={`Subir a ${centavosAPesosTexto(maximo)}`}
+            variante={onAvisame ? 'secundario' : 'principal'}
+            onPress={() => onSubir(maximo)}
+          />
+        ) : null}
+        <Enlace titulo="Cambiar la búsqueda" onPress={onCambiar} />
       </View>
     </View>
   );
@@ -245,6 +262,7 @@ const estilos = StyleSheet.create({
   cuantos: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   vacio: { alignItems: 'center', gap: 22, paddingTop: 22 },
   textosVacio: { gap: 6 },
+  nada: { ...tipografiaV6.lugar, textAlign: 'center', color: v6.colores.tinta },
   alCentro: { textAlign: 'center' },
   botones: { alignSelf: 'stretch', gap: 12 },
 });
