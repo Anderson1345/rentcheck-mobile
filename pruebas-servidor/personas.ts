@@ -18,7 +18,8 @@ const corrida = Date.now().toString(36);
 let consecutivo = 0;
 const siguiente = () => (consecutivo += 1);
 export const clave = () => `prueba-${corrida}-${siguiente()}-${Math.random().toString(36).slice(2)}`;
-const cedula = () => String(1_000_000_000 + Math.floor(Math.random() * 899_999_999));
+/** Al azar: una sacada del reloj se repite entre dos pruebas seguidas, y con la cédula de otra cuenta el contrato es de esa persona. */
+export const cedula = () => String(1_000_000_000 + Math.floor(Math.random() * 899_999_999));
 
 /** «AAAA-MM-DD» a tantos días de hoy en Bogotá. */
 export function enDias(dias: number): string {

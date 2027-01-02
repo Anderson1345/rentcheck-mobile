@@ -11,7 +11,7 @@ import { anotarPago } from '../../src/api/pagos';
 import { guardarSoporte, listarSoportes } from '../../src/api/papeles';
 import { conMayuscula, mesDelPeriodo } from '../../src/pagos/presentacion';
 import { archivo, elegir } from '../archivos';
-import { arrendador, clave, enDias, inquilino, lugar, mesHace, pareja, type Pareja, type Persona } from '../personas';
+import { arrendador, cedula, clave, enDias, inquilino, lugar, mesHace, pareja, type Pareja, type Persona } from '../personas';
 import { marcar, ponerFecha } from './comun';
 import { type Envio, probarConMalaRed } from './mala-red';
 
@@ -56,7 +56,7 @@ const preparar: Record<string, () => Promise<Envio>> = {
     await a.abrir('/contrato/nuevo', { deCero: true });
     await a.tocar('Unidad principal');
     await a.escribir('Nombre completo', 'Camilo Peña');
-    await a.escribir('Cédula', `10${Date.now()}`.slice(0, 10));
+    await a.escribir('Cédula', cedula());
     await a.escribir('Celular', '3109876543');
     await a.tocar('Siguiente');
     await a.escribir('Arriendo mensual en pesos', '1000000');

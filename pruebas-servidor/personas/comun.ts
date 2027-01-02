@@ -123,6 +123,8 @@ export function carril(): 'a' | 'b' | 'p' {
   if (!suyo) throw new Error(`No sé cuál es el carril del servidor ${port}`);
   return suyo;
 }
+/** La carpeta de ese servidor en el almacén: el de `main` usa el almacén de p, con su propia carpeta. */
+export const carpetaDelAlmacen = () => (new URL(direccionLocal()).port === '3003' ? 'main' : carril());
 const base = () => (new URL(direccionLocal()).port === '3003' ? 'rentcheck_main' : `rentcheck_test_${carril()}`);
 /**
  * Directo a la base de pruebas de este carril, para lo que no tiene pantalla (el IPC de un año) o tardaría mucho (volumen).

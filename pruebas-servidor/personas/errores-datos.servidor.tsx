@@ -18,7 +18,7 @@ import { subirFacturaServicio, configurarServicios } from '../../src/api/servici
 import { archivo } from '../archivos';
 import { arrendador, clave, contrato, CONTRASENA, enDias, existente, inquilino, lugar, mesHace, pareja, type Pareja, type Persona } from '../personas';
 import { red } from '../red';
-import { anotar, anotarTexto, carril, marcar, sql } from './comun';
+import { anotar, anotarTexto, carpetaDelAlmacen, carril, marcar, sql } from './comun';
 
 const MILLON = 100_000_000;
 const ultimoCodigo = () => (red.peticiones.filter((x) => x.metodo !== 'GET').at(-1)?.respuesta as { codigo?: string } | undefined)?.codigo;
@@ -142,7 +142,7 @@ describe('la cuenta', () => {
     sql(`update "Contrato" set estado = 'VENCIDO', pdf_contrato_ruta = null where id = '${c.id}'`);
     const [{ tipo }] = await a.pide(() => listarDocumentos(c.id));
     for (let v = 2; v < 14; v += 1) {
-      const r = await red.pedir(`https://nube-${carril()}.supabase.co/storage/v1/object/pruebas/${carril()}/contratos/${c.id}/v${v}-${tipo}.pdf`, { method: 'POST', headers: { 'content-type': 'application/pdf' }, body: new Uint8Array([1]) as never });
+      const r = await red.pedir(`https://nube-${carril()}.supabase.co/storage/v1/object/pruebas/${carpetaDelAlmacen()}/contratos/${c.id}/v${v}-${tipo}.pdf`, { method: 'POST', headers: { 'content-type': 'application/pdf' }, body: new Uint8Array([1]) as never });
       expect(r.status).toBe(200);
     }
     await a.abrir('/tus-datos', { deCero: true });

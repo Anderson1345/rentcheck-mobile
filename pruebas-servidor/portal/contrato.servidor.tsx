@@ -5,12 +5,12 @@ import { listarConversaciones, obtenerContratoPorAceptar, obtenerConversacion } 
 import { leerBorrador } from '../../src/contratos/borrador';
 import { leerEnEspera } from '../../src/conversacion/memoria';
 import { compartidos } from '../archivos';
-import { enDias, guardarEscenario, inquilino, type Persona } from '../personas';
+import { cedula, enDias, guardarEscenario, inquilino, type Persona } from '../personas';
 import { marcar, propias } from '../personas/comun';
 import { type Charla, charla, conVisita, pregunta } from '../portal';
 import { red } from '../red';
 
-const CEDULA = `10${Date.now()}`.slice(0, 10);
+const CEDULA = cedula();
 let c: Charla;
 let otra: Persona;
 let idOtra: string;

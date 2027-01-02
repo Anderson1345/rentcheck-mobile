@@ -4,7 +4,7 @@ import { listarContratos } from '../../src/api/contratos';
 import { olvidarCharlas } from '../../src/conversacion/memoria';
 import { ponerFiltros } from '../../src/portal/busqueda';
 import { leerPendiente, olvidarPendiente } from '../../src/portal/pendiente';
-import { arrendador, CONTRASENA, type Persona } from '../personas';
+import { arrendador, cedula, CONTRASENA, type Persona } from '../personas';
 import { marcar } from '../personas/comun';
 import { listaParaPublicar } from '../portal';
 import { red } from '../red';
@@ -15,7 +15,7 @@ import { enUnidad } from './publicar';
 jest.setTimeout(240_000);
 afterEach(() => red.normal());
 
-const CEDULA = `10${Date.now()}`.slice(0, 10);
+const CEDULA = cedula();
 /** El código de error de cualquier respuesta que no esperábamos. */
 const fallas = () => red.peticiones.filter((p) => (p.estado ?? 0) >= 400).map((p) => `${p.estado} ${p.metodo} ${p.ruta}`);
 

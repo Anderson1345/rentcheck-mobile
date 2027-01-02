@@ -1,7 +1,7 @@
 // Un contrato de principio a fin por las pantallas: hacerlo, corregirlo, vincularlo, prorrogar, subir el arriendo, avisar que
 // no sigue y terminarlo entre los dos.
 import { listarContratos, obtenerContrato } from '../../src/api/contratos';
-import { activar, arrendador, enDias, lugar, type Pareja, pareja, type Persona } from '../personas';
+import { activar, arrendador, cedula, enDias, lugar, type Pareja, pareja, type Persona } from '../personas';
 import { red } from '../red';
 import { pasar } from '../telefono';
 import { anotar, contestar, marcar, ponerFecha, ponerIpc, preguntas, ver } from './comun';
@@ -30,7 +30,7 @@ it('hace el contrato por sus pasos', async () => {
   await seguir('paso 2 con errores');
   await a.escribir('Nombre completo', 'Camilo Peña');
   // Una cédula nueva: con la de otra corrida, esa persona ya tendría cuenta.
-  await a.escribir('Cédula', `10${Date.now()}`.slice(0, 10));
+  await a.escribir('Cédula', cedula());
   await a.escribir('Celular', '3109876543');
   await seguir('paso 3');
   await a.escribir('Arriendo mensual en pesos', '1000000');
