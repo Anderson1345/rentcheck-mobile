@@ -17,6 +17,9 @@ const anotarla = (m: number, medio: 'EFECTIVO' | 'TRANSFERENCIA' = 'EFECTIVO') =
   p.a.pide(() =>
     anotarPago(p.id, { periodo: mesHace(m), monto_centavos: 100_000_000, fecha: enDias(-1), medio } as never, clave()),
   );
+/** Un mes de otro año lo dice («Julio de 2026»): aquí importa cuál mes es. */
+const sinAno = (texto: string) => texto.replace(/ de 20\d\d,/g, ',');
+
 it('quien arrienda anota varios desde la pantalla', async () => {
   const { a } = p;
   await ver(a, '/me-pago', { deCero: true });
@@ -80,8 +83,8 @@ it('confirma todos; el que ya no se puede, se dice cuál', async () => {
   await i.tocar('estan-bien');
   expect(i.dice()).toContain('3 pagos quedaron confirmados');
   // Los anotó en el mismo instante: el servidor los puede dar en cualquier orden.
-  expect(i.dice()).toContain(`${conMayuscula(mesDelPeriodo(uno.periodo))}, $1.000.000: Este pago ya no se puede responder. Mira cómo quedó.`);
-  expect(i.dice()).toContain(`${conMayuscula(mesDelPeriodo(dos.periodo))}, $1.000.000: Este pago ya se respondió.`);
+  expect(sinAno(i.dice())).toContain(`${conMayuscula(mesDelPeriodo(uno.periodo))}, $1.000.000: Este pago ya no se puede responder. Mira cómo quedó.`);
+  expect(sinAno(i.dice())).toContain(`${conMayuscula(mesDelPeriodo(dos.periodo))}, $1.000.000: Este pago ya se respondió.`);
   await ver(i, `/mi-contrato/${p.id}/pagos-anotados`);
   await ver(i, '/mi-panel', { deCero: true });
   await ver(a, '/panel', { deCero: true });
