@@ -1,2 +1,10 @@
-// Por hacer: lo reemplaza su fase de EA3.
-export { PortalNoDisponible as default } from '@/componentes/v6/portal/ConPortal';
+import { ConPortal } from '@/componentes/v6/portal/ConPortal';
+import { PersonasBloqueadas } from '@/componentes/v6/portal/PersonasBloqueadas';
+
+export default function PantallaMisBloqueados() {
+  return (
+    <ConPortal>
+      <PersonasBloqueadas rol="inquilino" />
+    </ConPortal>
+  );
+}

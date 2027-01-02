@@ -26,6 +26,7 @@ import {
   cobroPropio,
   type DetalleArreglo,
   porDescontar,
+  sePerdono,
   seQuitoLoQueFaltaba,
   TEXTO_SE_QUITO,
 } from '../../../mantenimiento/detalle';
@@ -260,7 +261,7 @@ function Cobro({
 
 function fraseDe(cobro: CobroArreglo, rol: RolArreglo, otra: string, mio: boolean): string {
   if (cobro.sentido === 'LO_PAGA_EL_INQUILINO') {
-    if (cobro.estado === 'ACEPTADO')
+    if (cobro.estado === 'ACEPTADO' || cobro.estado === 'PERDONADO')
       return rol === 'arrendador' ? `${conMayuscula(otra)} aceptó pagar` : 'Aceptaste pagar';
     return mio ? `Le propusiste a ${otra} pagar` : `${conMayuscula(otra)} te propone pagar`;
   }
@@ -269,11 +270,21 @@ function fraseDe(cobro: CobroArreglo, rol: RolArreglo, otra: string, mio: boolea
     : 'Pagaste un arreglo de';
 }
 
+/** Ya no se debe nada: cuánto se pagó, si algo, y cuánto se perdonó. */
+function loPerdonado(cobro: CobroArreglo, rol: RolArreglo): string {
+  const perdonado = cobro.perdonado_centavos ?? 0;
+  const pagado = cobro.pagado_centavos;
+  const cuanto = perdonado > 0 ? ` ${centavosAPesosTexto(perdonado)}` : ' lo que faltaba';
+  const que = rol === 'arrendador' ? `Perdonaste${cuanto}` : `Te perdonaron${cuanto}`;
+  return `${pagado > 0 ? `Se pagaron ${centavosAPesosTexto(pagado)}. ` : ''}${que}. No falta nada`;
+}
+
 function explicacionDe(cobro: CobroArreglo, rol: RolArreglo): string {
   if (cobro.estado === 'NO_ACEPTADO') return 'No hubo acuerdo: no se cobra ni se descuenta';
   // Se había aceptado y los dos quitaron todo antes de que se descontara algo.
   if (cobro.estado === 'RETIRADO')
     return seQuitoLoQueFaltaba(cobro) ? 'Ya no se descuenta del arriendo' : 'La propuesta se retiró';
+  if (sePerdono(cobro)) return loPerdonado(cobro, rol);
   if (cobro.sentido === 'LO_PAGA_EL_INQUILINO') {
     if (cobro.estado !== 'ACEPTADO') return 'Del arreglo';
     return cobro.pendiente_centavos > 0

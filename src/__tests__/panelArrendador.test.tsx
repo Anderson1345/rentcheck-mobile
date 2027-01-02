@@ -602,12 +602,15 @@ describe('quien apenas empieza', () => {
 });
 
 describe('buscar y secciones que no van en el Inicio', () => {
-  it.each([true, false])('«Busca o pregunta algo» está siempre (IA activa: %s) y no pregunta por la IA', async (ia) => {
+  it.each([true, false])('«Busca o pregunta algo» está siempre (IA activa: %s) y no ofrece el asistente', async (ia) => {
     const { raiz } = await montarPanel(PANEL_COMPLETO, 0, ia);
     await act(async () => seccion(raiz, 'acceso-buscar').props.onPress());
     expect(mockPush).toHaveBeenLastCalledWith('/que-hacer');
     expect(hayBoton(raiz, 'Pregúntale al asistente')).toBe(false);
-    expect(mockGet.mock.calls.map((c) => c[0])).not.toContain('/auth/capacidades');
+    // Desde EA3 se pregunta una vez, por el portal. Sin él, nada suyo se pide (ea3Accesos.test.tsx).
+    const pedidas = mockGet.mock.calls.map((c) => c[0]);
+    expect(pedidas.filter((ruta) => ruta === '/auth/capacidades')).toHaveLength(1);
+    expect(pedidas).not.toContain('/anuncios');
   });
 
   it('no trae los ingresos del año, los inmuebles, la ocupación por unidad ni «Cerrar sesión»', async () => {

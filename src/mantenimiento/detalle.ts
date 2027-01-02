@@ -64,9 +64,12 @@ export function loQueSigue(arreglo: DetalleArreglo): SeguimientoArreglo | null {
 export const cobroPropio = (cobro: CobroArreglo, rol: RolArreglo) =>
   (cobro.propuesto_por === 'ARRENDADOR') === (rol === 'arrendador');
 
-/** Una propuesta sin responder o aceptada: con ella no se propone otra. */
+/** Una propuesta sin responder, aceptada o perdonada: con ella el servidor no deja proponer otra. */
 export const cobroVigente = (arreglo: DetalleArreglo): CobroArreglo | null =>
-  arreglo.cobros?.find((c) => c.estado === 'PROPUESTO' || c.estado === 'ACEPTADO') ?? null;
+  arreglo.cobros?.find((c) => ['PROPUESTO', 'ACEPTADO', 'PERDONADO'].includes(c.estado)) ?? null;
+/** Ya no falta nada porque quien arrienda perdonó lo que quedaba. */
+export const sePerdono = (cobro: CobroArreglo): boolean =>
+  cobro.estado === 'PERDONADO' || (cobro.pendiente_centavos === 0 && (cobro.perdonado_centavos ?? 0) > 0);
 
 /** Lo que todavía se va a descontar. */
 export const porDescontar = (cobro: CobroArreglo) => cobro.descuentos.filter((d) => !d.quitado);
@@ -159,15 +162,28 @@ function deCobro(c: CobroArreglo, rol: RolArreglo, otra: string): HechoDelArregl
     texto: c.motivo ?? undefined,
   };
   if (!c.cerrado_en || c.estado === 'PROPUESTO') return [propuesta];
+  const acepto = mio ? `${conMayuscula(otra)} aceptó` : 'Aceptaste';
   const cierre = {
-    ACEPTADO: mio ? `${conMayuscula(otra)} aceptó` : 'Aceptaste',
+    ACEPTADO: acepto,
+    // Perdonar lo que falta viene después de aceptarlo, en su propia fecha.
+    PERDONADO: acepto,
     NO_ACEPTADO: mio ? `${conMayuscula(otra)} no estuvo de acuerdo` : 'No estuviste de acuerdo',
     RETIRADO: seQuitoLoQueFaltaba(c) ? 'Ya no se descuenta' : 'Se retiró',
-    PERDONADO: rol === 'arrendador' ? 'Perdonaste lo que faltaba' : `${conMayuscula(otra)} te perdonó lo que faltaba`,
   }[c.estado] ?? 'Se cerró';
   return [
     propuesta,
     { clave: `${c.id}-cierre`, dibujo: 'balanza', cuando: c.cerrado_en, que: cierre },
+    ...(c.estado === 'PERDONADO' || c.perdonado_en
+      ? [
+          {
+            clave: `${c.id}-perdonado`,
+            dibujo: 'monedas',
+            cuando: c.perdonado_en ?? c.cerrado_en,
+            que: rol === 'arrendador' ? 'Perdonaste lo que faltaba' : `${conMayuscula(otra)} te perdonó lo que faltaba`,
+            texto: c.perdonado_centavos ? centavosAPesosTexto(c.perdonado_centavos) : undefined,
+          } as const,
+        ]
+      : []),
   ];
 }
 

@@ -13,6 +13,7 @@ import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { usePanelArrendador } from '@/consultas/panel';
 import type { ClaveTarea } from '@/inicio/cola';
 import { useCola } from '@/inicio/useCola';
+import { useDelPortal } from '@/inicio/useDelPortal';
 
 const DIBUJO: Record<ClaveTarea, NombreDibujo> = {
   comprobantes: 'recibo',
@@ -23,6 +24,10 @@ const DIBUJO: Record<ClaveTarea, NombreDibujo> = {
   cuotas: 'calendario_x',
   acuerdos: 'calendario',
   cobros: 'monedas',
+  visitas: 'llave',
+  preguntas: 'mensajes',
+  sigueLibre: 'letrero',
+  enRevision: 'lupa',
   cobrar: 'calendario_x',
   solicitudes: 'herramientas',
   terminaciones: 'caja',
@@ -37,7 +42,7 @@ export default function Pendientes() {
   const volver = useVolver('/panel');
   const consulta = usePanelArrendador();
   useRefrescarAlEnfocar(consulta);
-  const cola = useCola(consulta.data);
+  const cola = useCola(consulta.data, useDelPortal((consulta.data?.ocupacion.unidades ?? 0) > 0));
   return (
     <Pantalla cabecera={<CabeceraTitulo titulo="Lo que te toca" onVolver={volver} />}>
       <AvisoSinConexion hayDatos={consulta.data !== undefined} />

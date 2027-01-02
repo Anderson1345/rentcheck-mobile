@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { cerrarOtrasSesiones, obtenerMisDatos } from '../../../api/cuenta';
 import { ErrorApi } from '../../../api/cliente';
 import { esCodigo, mensajeDeError } from '../../../api/errores';
-import { useIaActiva } from '../../../consultas/capacidades';
+import { useIaActiva, usePortalActivo } from '../../../consultas/capacidades';
 import { usePoliticaVigente } from '../../../consultas/politica';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { borrarLoGuardado } from '../../../cuenta/borrarLoGuardado';
@@ -34,6 +34,8 @@ interface Props {
   /** Sin esto (desde la puerta de la política) no se ofrece ir a otra pantalla. */
   onPerfil?: () => void;
   onContrato?: (id: string) => void;
+  /** A quién bloqueó. Quien arrienda llega desde «Quién ve lo tuyo». */
+  onBloqueados?: () => void;
 }
 
 interface ContratoVigente {
@@ -56,6 +58,26 @@ const SE_BORRA = 'tu nombre, tu correo, tu celular, tu cédula con su foto y tu 
 const SE_CONSERVA =
   'lo que hace parte de un arriendo: contratos, pagos y recibos, con los nombres que llevan. Son prueba para las dos partes.';
 
+/** Con el portal: lo que de verdad hace el servidor al cerrar la cuenta de cada rol. */
+const DEL_PORTAL: Record<RolSesion, { seBorra: string; seConserva: string; queCambia: string }> = {
+  inquilino: {
+    seBorra: 'tus búsquedas, lo que guardaste, tus mensajes y a quién bloqueaste.',
+    seConserva: 'Si reportaste un anuncio, queda el motivo, sin tu nombre.',
+    queCambia: 'Tus conversaciones se cierran y tus visitas se cancelan. A la otra persona le avisamos.',
+  },
+  arrendador: {
+    seBorra: 'lo que escribiste en tus anuncios y en tus mensajes, y a quién bloqueaste.',
+    seConserva: 'Quedan también los mensajes que escribiste antes de un contrato que sí se hizo.',
+    queCambia: 'Tus anuncios se quitan, tus conversaciones se cierran y tus visitas se cancelan. A quien preguntó le avisamos.',
+  },
+};
+/** El servidor quita los anuncios antes de cerrar la cuenta: si no alcanzó, pueden haberse quitado ya. */
+const SIGUE_ABIERTA: Record<RolSesion, string> = {
+  inquilino: 'Tu cuenta sigue abierta: algo se estaba guardando al mismo tiempo. Toca otra vez para cerrarla.',
+  arrendador:
+    'Tu cuenta sigue abierta: algo se estaba guardando al mismo tiempo. Puede que tus anuncios ya se hayan quitado. Toca otra vez para cerrarla.',
+};
+
 /** Llenar los datos de un pago a partir de la foto. Solo si el servidor tiene la IA activa. */
 function LectorDeComprobantes() {
   const iaActiva = useIaActiva();
@@ -75,9 +97,10 @@ function LectorDeComprobantes() {
   );
 }
 
-export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
+export function TusDatos({ rol, onVolver, onPerfil, onContrato, onBloqueados }: Props) {
   const { cerrarSesion, renovarToken, usuario } = useSesion();
   const politica = usePoliticaVigente().data;
+  const delPortal = usePortalActivo() ? DEL_PORTAL[rol] : null;
   const [descargando, setDescargando] = useState(false);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'peligro'; texto: string } | null>(null);
   const sesiones = useEnvio(rol);
@@ -135,6 +158,10 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
         atender: (falla) => {
           setVigentes(contratosDe(falla));
           if (esCodigo(falla, 'CONTRASENA_INCORRECTA')) setContrasena('');
+          if (esCodigo(falla, 'CUENTA_OCUPADA')) {
+            cierre.setError(SIGUE_ABIERTA[rol]);
+            return true;
+          }
           if (esCodigo(falla, 'DEMASIADOS_INTENTOS')) {
             cierre.setError('La contraseña no coincidió varias veces. Espera 15 minutos e inténtalo de nuevo.');
             return true;
@@ -200,6 +227,9 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
             }
           />
         ) : null}
+        {delPortal && onBloqueados ? (
+          <Enlace alInicio testID="bloqueados" titulo="Personas bloqueadas" onPress={onBloqueados} />
+        ) : null}
         {sesiones.error ? <Aviso mensaje={sesiones.error} /> : null}
         {aviso ? <Aviso tono={aviso.tono} mensaje={aviso.texto} /> : null}
       </Grupo>
@@ -207,7 +237,9 @@ export function TusDatos({ rol, onVolver, onPerfil, onContrato }: Props) {
       <Grupo>
         <Seccion>Si cierras tu cuenta</Seccion>
         <Cuerpo>{`Se borra ${SE_BORRA}`}</Cuerpo>
-        <Cuerpo>{`Se conserva ${SE_CONSERVA}`}</Cuerpo>
+        {delPortal ? <Cuerpo>{`También ${delPortal.seBorra}`}</Cuerpo> : null}
+        <Cuerpo>{`Se conserva ${SE_CONSERVA}${delPortal ? ` ${delPortal.seConserva}` : ''}`}</Cuerpo>
+        {delPortal ? <Cuerpo>{delPortal.queCambia}</Cuerpo> : null}
         <Cuerpo>
           {rol === 'inquilino'
             ? 'Tu arriendo sigue igual, y a quien arrienda se le avisa. No se puede deshacer.'
