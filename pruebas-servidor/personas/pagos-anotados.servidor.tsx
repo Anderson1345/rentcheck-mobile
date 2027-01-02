@@ -56,13 +56,14 @@ it('confirma uno solo, con la respuesta perdida, y queda una sola vez', async ()
 
 it('dice que uno no fue así', async () => {
   const { i } = p;
-  const suyos = (await i.pide(() => listarMisPagos(p.id))).filter((x) => x.quien_anoto === 'ARRENDADOR');
-  await i.abrir({ pathname: '/enviado/[id]', params: { id: suyos[1].id, contratoId: p.id } });
+  // El que ya confirmó puede llegar en cualquier puesto: los anotó en el mismo instante.
+  const [este] = (await i.pide(() => listarMisPagos(p.id))).filter((x) => x.quien_anoto === 'ARRENDADOR' && !x.respuesta_inquilino);
+  await i.abrir({ pathname: '/enviado/[id]', params: { id: este.id, contratoId: p.id } });
   await i.tocar('No fue así');
   await i.escribir('Cuenta qué pasó (opcional)', 'Ese mes lo pagué en dos partes');
   await i.tocar('Decir que no fue así');
   anotar(i, 'dijo que no');
-  expect((await listarMisPagos(p.id)).find((x) => x.id === suyos[1].id)?.situacion).toBe('EN_DESACUERDO');
+  expect((await listarMisPagos(p.id)).find((x) => x.id === este.id)?.situacion).toBe('EN_DESACUERDO');
   await i.pide(async () => undefined);
   await p.a.abrir('/panel', { deCero: true });
   anotar(p.a, 'panel con desacuerdo');

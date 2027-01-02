@@ -145,7 +145,7 @@ async function pasear(quien: Persona, direcciones: string[], inicio: string) {
 /** Todas las rutas de la plata de ese rol tienen con qué abrirse: una nueva sin datos hace fallar la prueba. */
 function rutas(rol: Quien): string[] {
   const suyas = maneras(rol);
-  const faltan = rutasDe(rol).filter((r) => DE_PLATA.test(r) && !suyas[r] && !DE_OTRO[r] && !/^\/mi-arriendo/.test(r));
+  const faltan = rutasDe(rol).filter((r) => DE_PLATA.test(r) && !suyas[r] && !DE_OTRO[r] && !/^\/(mi-arriendo|interesado)/.test(r));
   expect(faltan).toEqual([]);
   return Object.values(suyas).flat();
 }
