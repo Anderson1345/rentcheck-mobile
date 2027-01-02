@@ -52,8 +52,8 @@ function visitas(conversaciones: readonly ConversacionArrienda[], ahora: Date): 
       destino: n === 1 ? rutaCharla('arrendador', c.id, 'visita') : rutaInteresados(),
       escena:
         n === 1
-          ? { titulo: 'Hoy tienes una visita', bajada: `${quien ? `${quien}, a` : 'A'} las ${hora}. ${donde}` }
-          : { titulo: `Hoy tienes ${n} visitas`, bajada: `La primera, a las ${hora}. ${donde}` },
+          ? { titulo: 'Hoy tienes una visita', bajada: `${quien ? `${quien}, a` : 'A'} las ${hora}, ${donde}` }
+          : { titulo: `Hoy tienes ${n} visitas`, bajada: `La primera, a las ${hora}, ${donde}` },
     },
   ];
 }
