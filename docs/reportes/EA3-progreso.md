@@ -1,7 +1,7 @@
 # EA3 · Progreso
 
-Estado: EN CURSO
-Última actualización: 2/1/2027 12:31 UTC (retomada: cierre de P7)
+Estado: TERMINADO
+Última actualización: 2/1/2027 12:59 UTC
 Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claude/ea3-b
 
 | Fase | Qué es | Quién | Estado | Commit |
@@ -13,7 +13,7 @@ Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claud
 | P4 | Guardar, comparar y «Avísame» | B | cerrada y unida | 3ce8b82 |
 | P5 | Del anuncio al contrato | principal | cerrada | cd915d7 |
 | P6 | Reportar, avisos y accesos | B | cerrada y unida | 6c81d4a |
-| P7 | Cierre | principal | en curso: inventario, visor y punta a punta hechos; faltan las dos vueltas contra el servidor y poner sus cifras en EA3.md (donde dice @@) | |
+| P7 | Cierre | principal | cerrada: dos vueltas con el servidor del portal (589 de 589), `main` (494 de 494), visor y reporte | el último de la rama |
 
 ## Dudas y decisiones
 - El grupo «(portal)» es público y siempre existe; sin portal muestra «Ahora no está disponible» encima.
@@ -25,6 +25,4 @@ Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claud
 - Las pantallas que faltan tienen un archivo provisional que empieza por «// Por hacer:».
 
 ## Para la próxima sesión
-- El principal hizo P5 mientras A hacía P3 y B hacía P6.
-- Servidor de `main` para P7: worktree aparte, puerto 3003, base `rentcheck_main`; `npx jest -c pruebas-servidor/jest.config.js sin-portal`.
-- Si se corta: unir lo que falte de claude/ea3-a y claude/ea3-b, y seguir con P7.
+- No falta nada de EA3. Lo que sigue está en la sección 8 (probar en un teléfono) y la 10 de `EA3.md`.
