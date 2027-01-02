@@ -11,6 +11,8 @@ import { HojaInferior } from '@/componentes/v6/HojaInferior';
 import { Fila } from '@/componentes/v6/Listas';
 import { Grupo } from '@/componentes/v6/Pantalla';
 import { Apoyo, Seccion } from '@/componentes/v6/Textos';
+import { usePortalActivo } from '@/consultas/capacidades';
+import { RUTA_BUSCAR } from '@/portal/rutas';
 import { useSesion } from '@/sesion/SesionProvider';
 
 const RUTA_GALERIA = '/galeria-v6' as Href;
@@ -18,15 +20,25 @@ const RUTA_GALERIA = '/galeria-v6' as Href;
 // Cada entrada lleva a su pantalla con su rol: el rol nunca se adivina (ver PantallaEntrar).
 //   Tengo inmuebles  → /registro-arrendador (cuenta nueva de arrendador).
 //   Vivo en arriendo → una hoja: /activar (con el código que le dieron) o /registro-inquilino (sin código).
+//   Busco arriendo   → /buscar, sin cuenta (solo con el portal activo).
 //   Ya tengo cuenta  → /login-arrendador («Entrar», donde se elige Arrendador o Inquilino).
 export default function Bienvenida() {
   const router = useRouter();
   const { aviso } = useSesion();
+  const portal = usePortalActivo();
   const [preguntando, setPreguntando] = useState(false);
   const ir = (ruta: Href) => {
     setPreguntando(false);
     router.push(ruta);
   };
+
+  const yaTengoCuenta = (
+    <Enlace
+      testID="entrada-ya-tengo-cuenta"
+      titulo="Ya tengo cuenta"
+      onPress={() => router.push('/login-arrendador')}
+    />
+  );
 
   return (
     <EscenaBienvenida>
@@ -49,11 +61,14 @@ export default function Bienvenida() {
         variante="secundario"
         onPress={() => setPreguntando(true)}
       />
-      <Enlace
-        testID="entrada-ya-tengo-cuenta"
-        titulo="Ya tengo cuenta"
-        onPress={() => router.push('/login-arrendador')}
-      />
+      {portal ? (
+        <View style={estilos.enlaces}>
+          <Enlace testID="entrada-buscar" titulo="Busco arriendo" onPress={() => router.push(RUTA_BUSCAR)} />
+          {yaTengoCuenta}
+        </View>
+      ) : (
+        yaTengoCuenta
+      )}
       {__DEV__ ? (
         <View style={estilos.pruebas}>
           <Enlace titulo="Diagnóstico" onPress={() => router.push('/diagnostico')} />
@@ -90,5 +105,6 @@ export default function Bienvenida() {
 }
 
 const estilos = StyleSheet.create({
+  enlaces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', columnGap: 16 },
   pruebas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
 });
