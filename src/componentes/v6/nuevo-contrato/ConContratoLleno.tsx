@@ -1,10 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 
 import { esCodigo } from '../../../api/errores';
-import { clavesConversaciones } from '../../../consultas/clavesPortal';
-import type { CharlaGuardada } from '../../../conversacion/charla';
 import { contratoQueYaSalio, useContratoLleno } from '../../../consultas/contratoPortal';
 import { type BorradorGuardado, origenDe } from '../../../contratos/borrador';
 import { borradorDeConversacion } from '../../../contratos/borradorConversacion';
@@ -22,6 +19,8 @@ import { useBorradorContrato } from './useBorradorContrato';
 interface Props {
   /** La conversación. */
   id: string;
+  /** Desde cuándo dijo que se quiere mudar. */
+  mudanza: string | null;
   children: (borrador: BorradorGuardado) => ReactNode;
 }
 
@@ -32,19 +31,14 @@ export const ConContratoLleno = (props: Props) => (
   </ConPortal>
 );
 
-function Carga({ id, children }: Props) {
+function Carga({ id, mudanza, children }: Props) {
   const volver = useVolver(rutaCharla('arrendador', id));
-  const cliente = useQueryClient();
   const lleno = useContratoLleno(id);
   const { borrador } = useBorradorContrato();
   // Lo que haya al abrir: si después se vuelve a pedir, lo que la persona lleva escrito no cambia.
   const [inicial, setInicial] = useState<BorradorGuardado | null>(null);
   if (!inicial && borrador !== undefined && lleno.data) {
-    const charla = cliente.getQueryData<CharlaGuardada<'arrendador'>>(clavesConversaciones.una('arrendador', id));
-    const nuevo = borradorDeConversacion(lleno.data, {
-      mudanza: charla?.cabeza.quien_busca.mudanza_desde ?? null,
-      hoy: hoyBogota(),
-    });
+    const nuevo = borradorDeConversacion(lleno.data, { mudanza, hoy: hoyBogota() });
     setInicial(borrador && origenDe(borrador) === origenDe(nuevo) ? borrador : nuevo);
   }
   const yaSalio = contratoQueYaSalio(lleno.error);

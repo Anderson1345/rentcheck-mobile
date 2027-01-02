@@ -86,7 +86,10 @@ function CasiLleno({
   const suyo = borrador?.deConversacion?.id === deConversacion?.id;
 
   const completar = () =>
-    router.push({ pathname: '/contrato/nuevo', params: { conversacion: cabeza.id } } as unknown as Href);
+    router.push({
+      pathname: '/contrato/nuevo',
+      params: { conversacion: cabeza.id, ...(datos.fechaInicio ? { mudanza: datos.fechaInicio } : {}) },
+    } as unknown as Href);
   const alTocar = () => {
     // Lo que quedó a medias de otro contrato nunca se borra solo: se pregunta cuál seguir.
     if (borrador && !suyo && (borrador.paso > 0 || origenDe(borrador))) setOtro(true);

@@ -113,11 +113,15 @@ interface Tope {
   topeCentavos: number | null;
 }
 
-/** `?conversacion=`: sale de una conversación del portal y llega casi lleno (EA3). */
+/** `?conversacion=`: sale de una conversación del portal y llega casi lleno (EA3). `mudanza`: el día que se propone. */
 export default function NuevoContrato() {
-  const { conversacion } = useLocalSearchParams<{ conversacion?: string }>();
+  const { conversacion, mudanza } = useLocalSearchParams<{ conversacion?: string; mudanza?: string }>();
   if (!conversacion) return <Formulario />;
-  return <ConContratoLleno id={conversacion}>{(borrador) => <Formulario delPortal={borrador} />}</ConContratoLleno>;
+  return (
+    <ConContratoLleno id={conversacion} mudanza={mudanza && /^\d{4}-\d{2}-\d{2}$/.test(mudanza) ? mudanza : null}>
+      {(borrador) => <Formulario delPortal={borrador} />}
+    </ConContratoLleno>
+  );
 }
 
 function Formulario({ delPortal }: { delPortal?: BorradorGuardado }) {

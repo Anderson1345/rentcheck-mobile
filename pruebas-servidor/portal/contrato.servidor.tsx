@@ -5,7 +5,7 @@ import { listarConversaciones, obtenerContratoPorAceptar, obtenerConversacion } 
 import { leerBorrador } from '../../src/contratos/borrador';
 import { leerEnEspera } from '../../src/conversacion/memoria';
 import { compartidos } from '../archivos';
-import { guardarEscenario, inquilino, type Persona } from '../personas';
+import { enDias, guardarEscenario, inquilino, type Persona } from '../personas';
 import { marcar, propias } from '../personas/comun';
 import { type Charla, charla, conVisita, pregunta } from '../portal';
 import { red } from '../red';
@@ -59,7 +59,7 @@ it('un contrato a medias de otra persona no se pierde: se pregunta cuál seguir'
 });
 
 it('el asistente abre en lo que falta; crearlo con la respuesta perdida deja uno solo y cierra lo demás', async () => {
-  await c.a.abrir({ pathname: '/contrato/nuevo', params: { conversacion: c.id } }, { deCero: true });
+  await c.a.abrir({ pathname: '/contrato/nuevo', params: { conversacion: c.id, mudanza: enDias(15) } }, { deCero: true });
   expect(c.a.dice()).toContain('Paso 2 de 8');
   await c.a.escribir('Nombre completo', 'Camilo Peña Gil');
   await c.a.escribir('Cédula', CEDULA);
@@ -82,6 +82,9 @@ it('el asistente abre en lo que falta; crearlo con la respuesta perdida deja uno
   const contratos = await c.a.pide(listarContratos);
   expect(contratos).toHaveLength(1);
   contratoId = contratos[0].id;
+  // Empieza el día en que se quiere mudar.
+  expect(contratos[0]).toMatchObject({ estado: 'PROGRAMADO' });
+  expect(contratos[0].fecha_inicio).toContain(enDias(15));
   await c.a.seguir();
   expect(c.a.dice()).toContain('en la conversación');
   await c.a.tocar('Volver a la conversación');
