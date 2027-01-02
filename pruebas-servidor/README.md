@@ -14,6 +14,9 @@ EXPO_PUBLIC_API_URL=http://127.0.0.1:3000 npx jest -c pruebas-servidor/jest.conf
 ```
 Hay un solo servidor con un solo reloj: van de a una prueba. Dos corridas a la vez necesitan dos servidores (carriles `a`, `b`, `p`).
 
+Con el servidor de `main` (sin portal), en el puerto 3003 y con la base `rentcheck_main`: `npx jest -c pruebas-servidor/jest.config.js sin-portal`
+comprueba que nada del portal se nota. En ese puerto no corren las de `portal/`, y en los demás no corren las de `sin-portal/`.
+
 ## Piezas
 | Archivo | Para qué |
 |---|---|

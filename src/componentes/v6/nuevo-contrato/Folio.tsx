@@ -67,10 +67,11 @@ export const documentoDe = (v: BorradorContrato) => normalizarDocumento(v.docume
 const enVoz = (trozos: Trozo[]) =>
   trozos.map((t) => (typeof t === 'string' ? t : t.dato || 'por llenar')).join('');
 
-/** El contrato en papel mientras se arma: lo de este paso va resaltado. */
-export function Folio({ paso, datos }: { paso: number; datos: DatosFolio }) {
+/** El contrato en papel mientras se arma: lo de este paso va resaltado. `entero`: todo hasta ese paso, con lo que ya se sabe
+ *  resaltado. */
+export function Folio({ paso, datos, entero = false }: { paso: number; datos: DatosFolio; entero?: boolean }) {
   const todos = parrafos(datos).slice(0, paso + 1);
-  const desde = Math.max(0, todos.length - VISIBLES);
+  const desde = entero ? 0 : Math.max(0, todos.length - VISIBLES);
   return (
     <View
       testID="folio"
@@ -80,7 +81,7 @@ export function Folio({ paso, datos }: { paso: number; datos: DatosFolio }) {
     >
       <Text style={estilos.titulo}>Contrato de arrendamiento</Text>
       {todos.slice(desde).map((trozos, i) => {
-        const actual = desde + i === paso;
+        const actual = entero || desde + i === paso;
         return (
           <Text key={desde + i} style={[estilos.parrafo, actual && { color: c.tinta }]}>
             {trozos.map((t, j) =>
@@ -90,7 +91,7 @@ export function Folio({ paso, datos }: { paso: number; datos: DatosFolio }) {
                 <Text
                   key={j}
                   testID={t.testID}
-                  style={[estilos.dato, actual && estilos.resaltado]}
+                  style={[estilos.dato, actual && (!entero || t.dato !== '') && estilos.resaltado]}
                 >
                   {t.dato || POR_LLENAR}
                 </Text>

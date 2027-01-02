@@ -13,6 +13,7 @@ import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Cuerpo } from '@/componentes/v6/Textos';
 import { useContrato, useEstadoCuenta } from '@/consultas/contratos';
 import { codigoExpirado } from '@/contratos/lectura';
+import { rutaCharla } from '@/portal/rutas';
 import { centavosAPesosTexto } from '@/utilidades/dinero';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 
@@ -21,7 +22,8 @@ import { formatearFechaLarga } from '@/utilidades/fechas';
 // logs ni a mensajes de error.
 export default function ContratoCreado() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  /** `conversacion`: salió de una conversación del portal, y ahí lo lee y lo acepta. */
+  const { id, conversacion } = useLocalSearchParams<{ id: string; conversacion?: string }>();
   const { data: contrato, isPending, error, refetch } = useContrato(id);
   const cuenta = useEstadoCuenta(id);
 
@@ -55,7 +57,8 @@ export default function ContratoCreado() {
 
   const acceso = contrato.codigo_acceso;
   const expirado = acceso ? codigoExpirado(acceso.expira_en) : false;
-  const vigente = acceso && !expirado ? acceso : null;
+  const porConversacion = conversacion !== undefined;
+  const vigente = acceso && !expirado && !porConversacion ? acceso : null;
   const nombre = contrato.inquilino.nombre;
   const primero = [...(cuenta.data?.periodos ?? [])].sort((a, b) =>
     a.periodo.localeCompare(b.periodo),
@@ -68,9 +71,13 @@ export default function ContratoCreado() {
           tema="menta"
           titulo="El contrato está listo"
           bajada={
-            vigente
-              ? `Mándale el código a ${primerNombre(nombre)} para que entre a verlo.`
-              : `Es el de ${nombre}, para ${contrato.unidad.nombre}.`
+            porConversacion
+              ? contrato.vinculado
+                ? `${primerNombre(nombre)} ya lo aceptó.`
+                : `${primerNombre(nombre)} ya lo puede leer y aceptar en la conversación.`
+              : vigente
+                ? `Mándale el código a ${primerNombre(nombre)} para que entre a verlo.`
+                : `Es el de ${nombre}, para ${contrato.unidad.nombre}.`
           }
           dibujo="contrato"
         />
@@ -78,9 +85,12 @@ export default function ContratoCreado() {
       pie={
         <>
           {vigente ? <EnviarCodigo acceso={vigente} nombreInquilino={nombre} /> : null}
+          {porConversacion ? (
+            <Boton titulo="Volver a la conversación" onPress={() => router.dismissTo(rutaCharla('arrendador', conversacion))} />
+          ) : null}
           <Boton
             titulo="Tomar las fotos de entrega"
-            variante={vigente ? 'secundario' : 'principal'}
+            variante={vigente || porConversacion ? 'secundario' : 'principal'}
             onPress={() =>
               router.push({ pathname: '/contrato/[id]/inventario', params: { id: contrato.id } })
             }
@@ -88,7 +98,7 @@ export default function ContratoCreado() {
         </>
       }
     >
-      {acceso ? (
+      {acceso && !porConversacion ? (
         <CodigoAcceso
           acceso={acceso}
           nombreInquilino={nombre}
@@ -96,7 +106,7 @@ export default function ContratoCreado() {
           duracion="7 días"
         />
       ) : null}
-      {expirado ? <Cuerpo>Abre el contrato para generar uno nuevo.</Cuerpo> : null}
+      {expirado && !porConversacion ? <Cuerpo>Abre el contrato para generar uno nuevo.</Cuerpo> : null}
 
       <Grupo>
         {contrato.estado === 'PROGRAMADO' ? (

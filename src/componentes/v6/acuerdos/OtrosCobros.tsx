@@ -178,7 +178,9 @@ function CobroAparte({
     cuenta.acuerdo_vigente?.cobros_arreglo.includes(cobro.cobro_arreglo_id) ?? false;
   const detalle =
     cobro.pendiente === 0
-      ? 'Ya se pagó'
+      ? (cobro.perdonado ?? 0) > 0
+        ? 'Se perdonó lo que faltaba'
+        : 'Ya se pagó'
       : enAcuerdo
         ? 'Se paga con las cuotas del acuerdo'
         : cobro.pagado > 0

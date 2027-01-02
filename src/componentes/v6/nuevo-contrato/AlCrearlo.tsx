@@ -12,10 +12,12 @@ interface Props {
   /** Empieza después de hoy. */
   programado: boolean;
   primerCobro: string;
+  /** El primer nombre de quien lo va a aceptar en la conversación del portal: no hace falta un código. */
+  enSuConversacion?: string;
 }
 
 /** Paso 8, debajo del contrato: lo que pasa al tocar «Crear contrato». El primer cobro va aparte, sin dibujo. */
-export function AlCrearlo({ plantilla, inquilino, fechaInicio, programado, primerCobro }: Props) {
+export function AlCrearlo({ plantilla, inquilino, fechaInicio, programado, primerCobro, enSuConversacion }: Props) {
   return (
     <Grupo>
       <Seccion>Al crearlo</Seccion>
@@ -26,11 +28,17 @@ export function AlCrearlo({ plantilla, inquilino, fechaInicio, programado, prime
             cuando: 'Se hace',
             que: `El PDF${plantilla ? `, con las cláusulas de ${ETIQUETA_PLANTILLA[plantilla]}` : ''}`,
           },
-          {
-            dibujo: 'llave',
-            cuando: 'Te damos',
-            que: `El código para que entre ${inquilino}. Sirve 7 días`,
-          },
+          enSuConversacion
+            ? {
+                dibujo: 'mensajes',
+                cuando: 'Le llega',
+                que: `A ${enSuConversacion}, en la conversación, para leerlo y aceptarlo`,
+              }
+            : {
+                dibujo: 'llave',
+                cuando: 'Te damos',
+                que: `El código para que entre ${inquilino}. Sirve 7 días`,
+              },
           programado
             ? {
                 dibujo: 'casa',

@@ -21,18 +21,24 @@ interface Props {
   cola: readonly Tarea[];
 }
 
-export function EscenaDeHoy({ panel, cola, ...barra }: Props & PropsBarra) {
+export function EscenaDeHoy({
+  panel,
+  cola,
+  sinMasPeticiones = false,
+  ...barra
+}: Props & PropsBarra & { sinMasPeticiones?: boolean }) {
   const primera = cola.at(0);
   // Los pagos por revisar solo se piden cuando son lo primero.
   return primera?.clave === 'comprobantes' ? (
-    <ConPagos panel={panel} cola={cola} {...barra} />
+    <ConPagos panel={panel} cola={cola} pedir={!sinMasPeticiones} {...barra} />
   ) : (
     <Escena panel={panel} cola={cola} {...barra} />
   );
 }
 
-function ConPagos(props: Props & PropsBarra) {
-  const { data } = usePagos('PENDIENTE');
+/** `pedir` en false: los nombres salen solo de lo que ya esté en memoria. */
+function ConPagos({ pedir, ...props }: Props & PropsBarra & { pedir: boolean }) {
+  const { data } = usePagos('PENDIENTE', pedir);
   return <Escena {...props} porRevisar={data} />;
 }
 

@@ -222,7 +222,8 @@ describe('Inmuebles (lista)', () => {
     mockPanel.mockResolvedValue({ ...PANEL, pendientes: { ...PANEL.pendientes, comprobantes_por_validar: 1 } });
     mockPagos.mockResolvedValue([{ id: 'p1', contrato: { id: 'c1', unidad: { id: 'b1' } } }]);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
-    await act(async () => undefined);
+    // Primero llega el Panel y después los pagos: son varias vueltas, y con la máquina ocupada una no alcanza.
+    for (let i = 0; i < 5; i += 1) await act(async () => void (await new Promise((r) => setTimeout(r, 5))));
     expect(textosDeFila(raiz, 'Carrera B 2')).toContain('Por revisar');
   });
 

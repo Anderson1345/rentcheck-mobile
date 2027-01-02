@@ -6,6 +6,7 @@ import { listarContratos } from '@/api/contratos';
 import { ErrorApi, pudoLlegar } from '@/api/cliente';
 import {
   detallesDeErrorContrato,
+  esCodigo,
   mensajeDeErrorContrato,
   type PasoDeError,
   pasoDeErrorContrato,
@@ -30,6 +31,7 @@ import { HojaContrato } from '@/componentes/v6/contratos/HojaContrato';
 import { AlCrearlo } from '@/componentes/v6/nuevo-contrato/AlCrearlo';
 import { type ClaveClausula, clausulasNuevas } from '@/componentes/v6/nuevo-contrato/clausulas';
 import { documentoDe, Folio } from '@/componentes/v6/nuevo-contrato/Folio';
+import { ConContratoLleno } from '@/componentes/v6/nuevo-contrato/ConContratoLleno';
 import { EleccionBorrador, HojaSalir, HojaTope } from '@/componentes/v6/nuevo-contrato/Hojas';
 import { CabeceraPaso, PieDelPaso } from '@/componentes/v6/nuevo-contrato/Marco';
 import { PasoCuanto } from '@/componentes/v6/nuevo-contrato/PasoCuanto';
@@ -48,6 +50,7 @@ import {
 } from '@/componentes/v6/nuevo-contrato/pasos';
 import { primerNombre, textoDeLlave, textoPrimerCobro } from '@/componentes/v6/nuevo-contrato/textos';
 import { useBorradorContrato } from '@/componentes/v6/nuevo-contrato/useBorradorContrato';
+import { Casilla } from '@/componentes/v6/Opciones';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useIaActiva } from '@/consultas/capacidades';
 import {
@@ -56,13 +59,15 @@ import {
   useInquilinos,
   useRefrescarTrasCrear,
 } from '@/consultas/contratos';
+import { contratoQueYaSalio } from '@/consultas/contratoPortal';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePerfil } from '@/consultas/perfil';
 import { useTopeCanon } from '@/consultas/precioSugerido';
 import { usePrimerCobro } from '@/consultas/vistasPrevias';
-import { borrarBorrador, type BorradorGuardado, guardarBorrador } from '@/contratos/borrador';
+import { borrarBorrador, type BorradorGuardado, guardarBorrador, origenDe } from '@/contratos/borrador';
 import { completarDelAsistente, datosDeUnidad } from '@/contratos/borradorAsistente';
+import { completarDeConversacion } from '@/contratos/borradorConversacion';
 import { construirCuerpo } from '@/contratos/cuerpo';
 import { type BorradorContrato, borradorInicial } from '@/contratos/esquemas';
 import { fechaFinPorMeses } from '@/contratos/fechasContrato';
@@ -108,7 +113,18 @@ interface Tope {
   topeCentavos: number | null;
 }
 
+/** `?conversacion=`: sale de una conversación del portal y llega casi lleno (EA3). `mudanza`: el día que se propone. */
 export default function NuevoContrato() {
+  const { conversacion, mudanza } = useLocalSearchParams<{ conversacion?: string; mudanza?: string }>();
+  if (!conversacion) return <Formulario />;
+  return (
+    <ConContratoLleno id={conversacion} mudanza={mudanza && /^\d{4}-\d{2}-\d{2}$/.test(mudanza) ? mudanza : null}>
+      {(borrador) => <Formulario delPortal={borrador} />}
+    </ConContratoLleno>
+  );
+}
+
+function Formulario({ delPortal }: { delPortal?: BorradorGuardado }) {
   const router = useRouter();
   const params = useLocalSearchParams<{
     inmuebleId?: string;
@@ -159,7 +175,7 @@ export default function NuevoContrato() {
   // El borrador que había AL ABRIR (lo que se guarde o borre desde aquí ya no cambia la oferta).
   const { borrador, arrendadorId } = useBorradorContrato();
   const [entregado] = useState(() =>
-    params.desde === 'asistente' ? (leerEntrega('CONTRATO')?.borrador ?? null) : null,
+    delPortal ?? (params.desde === 'asistente' ? (leerEntrega('CONTRATO')?.borrador ?? null) : null),
   );
   useEffect(soltarEntrega, []);
   const [ofrecido, setOfrecido] = useState<BorradorGuardado | null | undefined>(undefined);
@@ -169,8 +185,14 @@ export default function NuevoContrato() {
   );
   /** La clave del mensaje del chat del que salió lo que se está editando. */
   const origen = eleccion === 'continuar' ? ofrecido?.delAsistente : undefined;
+  /** La conversación del portal de la que salió: al crearlo, a esa persona le llega para aceptarlo. */
+  const [sinConversacion, setSinConversacion] = useState(false);
+  const conversacion = eleccion === 'continuar' && !sinConversacion ? ofrecido?.deConversacion : undefined;
+  const conversacionId = conversacion?.id;
+  /** Para quién dijo que era la misma persona: si cambia a quién le arrienda, se pregunta otra vez. */
+  const [esLaMisma, setEsLaMisma] = useState<string | null>(null);
   /** Lo guardado en el teléfono es otro contrato: solo lo reemplaza «Guardar borrador», y avisando. */
-  const guardadoAjeno = Boolean(entregado && borrador && borrador.delAsistente !== origen);
+  const guardadoAjeno = Boolean(entregado && borrador && origenDe(borrador) !== origenDe(entregado));
 
   const canonEditado =
     canonEscrito ?? (eleccion === 'continuar' && Boolean(ofrecido?.canonEditado));
@@ -237,6 +259,10 @@ export default function NuevoContrato() {
     if (eleccion !== 'continuar' || !ofrecido || actualizando) return null;
     if (!inmuebles.data || !contratos.data || !inquilinos.data) return null;
     const alDia = prepararRetoma(ofrecido, inmuebles.data, inquilinos.data);
+    // Recién salido de la conversación, sin fecha de fin. Uno que se había dejado a medias ya la tiene y sigue en su paso.
+    if (ofrecido.deConversacion && !alDia.datos.fechaFin) {
+      return completarDeConversacion(alDia.datos, inmuebles.data, ocupacion, hoy);
+    }
     return ofrecido.delAsistente
       ? completarDelAsistente(alDia.datos, inmuebles.data, ocupacion, hoy)
       : alDia;
@@ -406,6 +432,7 @@ export default function NuevoContrato() {
           canonEditado,
           inicioManual: inicioManual.current,
           ...(origen ? { delAsistente: origen } : {}),
+          ...(conversacion ? { deConversacion: conversacion } : {}),
         })
       : 'FALLO';
     if (resultado === 'GUARDADO') {
@@ -439,7 +466,17 @@ export default function NuevoContrato() {
     permitirSalida();
     if (!guardadoAjeno) void borrarBorrador();
     if (origen) marcarUso(origen, { tipo: 'CONTRATO_CREADO', contratoId: id });
-    router.replace({ pathname: '/contrato/[id]/creado', params: { id } });
+    router.replace({
+      pathname: '/contrato/[id]/creado',
+      params: { id, ...(conversacionId ? { conversacion: conversacionId } : {}) },
+    });
+  }
+
+  /** De la conversación ya había salido uno, y no es de ahora: se abre ese. */
+  function irAlQueYaHay(id: string) {
+    setSalidaLibre(true);
+    permitirSalida();
+    router.replace({ pathname: '/contrato/[id]', params: { id } });
   }
 
   /** Busca en GET /contratos el contrato que se envió; true si lo encontró (y ya navegó). */
@@ -477,7 +514,7 @@ export default function NuevoContrato() {
     setError(null);
     setIncierto(false);
     try {
-      const cuerpo = construirCuerpo(getValues());
+      const cuerpo = construirCuerpo(getValues(), conversacionId);
       const creado = await crear.mutateAsync(
         // D-23: la confirmación solo viaja cuando la persona la acaba de dar.
         superaTope ? { ...cuerpo, confirmar_supera_tope: true } : cuerpo,
@@ -507,6 +544,18 @@ export default function NuevoContrato() {
         // Un intento anterior pudo crear el contrato: se verifica antes de mostrar el choque.
         const resultado = await verificarSiSeCreo();
         if (resultado !== true) mostrarErrorDelServidor(falla);
+      } else if (contratoQueYaSalio(falla)) {
+        const id = contratoQueYaSalio(falla) as string;
+        if (huboIntentoSinRespuesta.current) {
+          await refrescarTrasCrear();
+          irAlExito(id);
+        } else irAlQueYaHay(id);
+      } else if (esCodigo(falla, 'NO_PUEDES_ESCRIBIR')) {
+        setError({
+          mensaje: 'La conversación se cerró. Puedes hacer el contrato igual y mandarle el código para que entre.',
+          detalles: [],
+        });
+        setSinConversacion(true);
       } else if (falla instanceof ErrorApi && falla.codigo === 'CANON_SUPERA_TOPE_LEGAL') {
         setTope({
           canonCentavos:
@@ -568,12 +617,19 @@ export default function NuevoContrato() {
     // Un borrador retomado puede traer algo que ya no vale (una fecha que ya pasó, por ejemplo).
     const pendiente = primerPasoConErrores(getValues(), hoy);
     if (pendiente === null) {
+      if (conversacion && esLaMisma !== quienEs) {
+        setError({ mensaje: `Falta que confirmes que es ${conversacion.nombre || 'la misma persona'}.`, detalles: [] });
+        return;
+      }
       await confirmarYCrear();
       return;
     }
     cambiarDesdeRevisar(pendiente);
     await handleSubmit(() => undefined)();
   }
+
+  /** A quién le arrienda, para saber si cambió. */
+  const quienEs = [valores.modoInquilino, valores.inquilinoId, valores.nombre, valores.documento].join('|');
 
   // --- Carga previa: cédula del arrendador y datos para el asistente ---
   if (perfil.data === undefined) {
@@ -735,7 +791,13 @@ export default function NuevoContrato() {
                       ? 'Ver el contrato completo'
                       : 'Siguiente'
               }
-              detalle={revisando ? 'Se hace el PDF y el código' : undefined}
+              detalle={
+                !revisando
+                  ? undefined
+                  : conversacion
+                    ? `Se hace el PDF y le llega a ${conversacion.nombre || 'esa persona'}`
+                    : 'Se hace el PDF y el código'
+              }
               tituloCargando="Creando contrato…"
               cargando={enviando}
               onPrincipal={() => void (revisando ? pulsarCrear() : siguiente())}
@@ -776,6 +838,7 @@ export default function NuevoContrato() {
             contratos={contratos.data}
             cambiar={cambiar}
             onElegido={() => void siguiente()}
+            enConversacion={conversacion?.nombre}
           />
         ) : null}
         {paso === PASO_NUEVO.ARRIENDO ? (
@@ -842,6 +905,20 @@ export default function NuevoContrato() {
             fechaInicio={valores.fechaInicio}
             programado={programado}
             primerCobro={primerCobro}
+            enSuConversacion={conversacion ? conversacion.nombre || 'esa persona' : undefined}
+          />
+        ) : null}
+        {revisando && conversacion ? (
+          <Casilla
+            testID="es-la-misma"
+            titulo={`${inquilino.nombre || 'Esta persona'} es ${conversacion.nombre || 'la persona'}, con quien hablé del anuncio`}
+            detalle="Este contrato le llega solo a esa persona."
+            valor={esLaMisma === quienEs}
+            deshabilitado={enviando}
+            onCambiar={(si) => {
+              setError(null);
+              setEsLaMisma(si ? quienEs : null);
+            }}
           />
         ) : null}
         {paso > PASO_NUEVO.UNIDAD ? (

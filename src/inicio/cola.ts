@@ -23,7 +23,12 @@ export type ClaveTarea =
   | 'servicios'
   | 'cuotas'
   | 'acuerdos'
-  | 'cobros';
+  | 'cobros'
+  // Del portal (delPortal.ts).
+  | 'visitas'
+  | 'preguntas'
+  | 'sigueLibre'
+  | 'enRevision';
 
 export interface Tarea {
   clave: ClaveTarea;
@@ -36,6 +41,8 @@ export interface Tarea {
     /** `null`: no se sabe el nombre, y un lugar no propone ni opina. */
     decir: (quien: string | null) => { titulo: string; bajada?: string };
   };
+  /** Cómo se dice cuando es lo primero, si ya lo trae la tarea. */
+  escena?: { titulo: string; bajada: string; boton?: string };
   titulo: string;
   detalle: string | null;
   /** «Hay 2 urgentes» (solo arreglos). */
@@ -44,6 +51,8 @@ export interface Tarea {
 }
 
 const ORDEN: readonly ClaveTarea[] = [
+  // Tiene hora: no da espera.
+  'visitas',
   'comprobantes',
   // Lo que alguien dijo y espera respuesta.
   'desacuerdos',
@@ -53,8 +62,11 @@ const ORDEN: readonly ClaveTarea[] = [
   'cuotas',
   'acuerdos',
   'cobros',
+  'preguntas',
   'cobrar',
   'solicitudes',
+  'sigueLibre',
+  'enRevision',
   'terminaciones',
   'incrementos',
   'decidir',
@@ -266,6 +278,7 @@ const cobrosPorResponder = (lista: PanelArrendador['pendientes']['cobros_por_res
 export function colaDeTareas(
   panel: Pick<PanelArrendador, 'pendientes' | 'mora' | 'morosos'>,
   enDecidir: ReadonlySet<string> = new Set(),
+  delPortal: readonly Tarea[] = [],
 ): Tarea[] {
   const { mora, morosos } = panel;
   const pendientes = sinRepetir(panel.pendientes, enDecidir);
@@ -279,6 +292,7 @@ export function colaDeTareas(
     };
   });
   tareas.push(
+    ...delPortal,
     ...porResponder(pendientes),
     ...cuotasVencidas({ pendientes, morosos }),
     ...acuerdosPorResponder(pendientes.acuerdos_por_responder),

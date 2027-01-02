@@ -11,6 +11,7 @@ import {
   regenerarCodigo,
 } from '../api/contratos';
 import type { CuerpoCrearContrato } from '../contratos/cuerpo';
+import { clavesAnuncios, clavesConversaciones } from './clavesPortal';
 
 /** Máximo permitido: 5 min. */
 export const STALE_TIME_CONTRATOS_MS = 2 * 60_000;
@@ -56,7 +57,8 @@ export function useInquilinos() {
   });
 }
 
-/** Al crear, la lista de contratos y los inquilinos (puede haber uno nuevo) se vuelven a pedir. */
+/** Al crear, la lista de contratos y los inquilinos (puede haber uno nuevo) se vuelven a pedir. También los anuncios y las
+ *  conversaciones, si se habían visto: un contrato los cierra. */
 export function useRefrescarTrasCrear() {
   const cliente = useQueryClient();
   return async (creado?: ContratoDetalle) => {
@@ -64,6 +66,8 @@ export function useRefrescarTrasCrear() {
     await Promise.all([
       cliente.invalidateQueries({ queryKey: clavesContratos.todos }),
       cliente.invalidateQueries({ queryKey: clavesContratos.inquilinos }),
+      cliente.invalidateQueries({ queryKey: clavesAnuncios.todos }),
+      cliente.invalidateQueries({ queryKey: clavesConversaciones.todos }),
     ]);
   };
 }

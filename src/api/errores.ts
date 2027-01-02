@@ -553,6 +553,7 @@ export function pasoDeErrorContrato(error: unknown): PasoDeError | null {
       return 'inquilino';
     case 'PLANTILLA_NO_CORRESPONDE_A_UNIDAD':
     case 'NO_ENCONTRADO':
+    case 'CONVERSACION_DE_OTRA_UNIDAD':
       return 'unidad';
     case 'CEDULA_ARRENDADOR_REQUERIDA':
       return 'cedula';

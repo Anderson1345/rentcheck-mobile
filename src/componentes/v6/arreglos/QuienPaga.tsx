@@ -10,6 +10,7 @@ import {
   cobroVigente,
   type DetalleArreglo,
   loQuePropone,
+  sePerdono,
   seQuitoLoQueFaltaba,
   TEXTO_SE_QUITO,
 } from '../../../mantenimiento/detalle';
@@ -74,8 +75,22 @@ export function QuienPaga({
     <Fila
       testID="cobro-aceptado"
       dibujo="monedas"
-      titulo={rol === 'arrendador' ? `${conMayuscula(otra)} paga ${valor}` : `Pagas ${valor}`}
-      detalle={falta > 0 ? `Faltan ${centavosAPesosTexto(falta)}` : 'Ya se pagó'}
+      titulo={
+        sePerdono(cobro)
+          ? `${rol === 'arrendador' ? `${conMayuscula(otra)} aceptó` : 'Aceptaste'} pagar ${valor}`
+          : rol === 'arrendador'
+            ? `${conMayuscula(otra)} paga ${valor}`
+            : `Pagas ${valor}`
+      }
+      detalle={
+        sePerdono(cobro)
+          ? rol === 'arrendador'
+            ? 'Perdonaste lo que faltaba'
+            : 'Te perdonaron lo que faltaba'
+          : falta > 0
+            ? `Faltan ${centavosAPesosTexto(falta)}`
+            : 'Ya se pagó'
+      }
       onPress={ver}
     />
   ) : (

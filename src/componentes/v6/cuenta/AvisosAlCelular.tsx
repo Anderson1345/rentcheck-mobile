@@ -9,6 +9,7 @@ import {
   type PreferenciasAvisos,
 } from '../../../api/avisos';
 import { claveAvisos, usePreferenciasAvisos } from '../../../consultas/avisos';
+import { usePortalActivo } from '../../../consultas/capacidades';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { porQueNoLlegan, type RolAvisos, textoDeGrupo } from '../../../cuenta/avisos';
 import { Aviso } from '../../Aviso';
@@ -34,6 +35,9 @@ export function AvisosAlCelular({ rol, onVolver }: { rol: RolAvisos; onVolver: (
   /** Lo que se acaba de tocar, mientras el servidor responde. */
   const [tocado, setTocado] = useState<{ grupo: GrupoAviso; activo: boolean } | null>(null);
   const datos = Array.isArray(consulta.data?.preferencias) ? consulta.data : undefined;
+  // El servidor manda el grupo de mensajes aunque tenga el portal apagado.
+  const portal = usePortalActivo();
+  const grupos = datos?.preferencias.filter((p) => portal || p.grupo !== 'MENSAJES') ?? [];
 
   function cambiar(grupo: GrupoAviso, activo: boolean) {
     if (envio.enviando) return;
@@ -80,7 +84,7 @@ export function AvisosAlCelular({ rol, onVolver }: { rol: RolAvisos; onVolver: (
           ) : null}
           <Grupo>
             <Seccion>Escoge cuáles</Seccion>
-            {datos.preferencias.map(({ grupo, activo }) => {
+            {grupos.map(({ grupo, activo }) => {
               const texto = textoDeGrupo(rol, grupo);
               return (
                 <Interruptor

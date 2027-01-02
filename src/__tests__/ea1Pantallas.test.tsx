@@ -35,6 +35,7 @@ jest.setTimeout(30_000);
 
 const PANTALLAS = [
   '(arrendador)/avisos-celular',
+  '(arrendador)/bloqueados',
   '(arrendador)/contrato/[id]/acta',
   '(arrendador)/contrato/[id]/acuerdo',
   '(arrendador)/contrato/[id]/al-dia',
@@ -137,6 +138,7 @@ const PANTALLAS = [
   '(inquilino)/mi-que-hacer',
   '(inquilino)/mis-arriendos',
   '(inquilino)/mis-avisos',
+  '(inquilino)/mis-bloqueados',
   '(inquilino)/mis-datos',
   '(inquilino)/solicitud/[id]/agregar',
   '(inquilino)/solicitud/[id]/cobro',

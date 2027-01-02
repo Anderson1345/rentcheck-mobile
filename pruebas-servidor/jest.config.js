@@ -6,6 +6,8 @@ module.exports = {
   preset: 'jest-expo',
   rootDir: '..',
   testMatch: ['<rootDir>/pruebas-servidor/**/*.servidor.ts?(x)'],
+  // Lo de «sin portal» solo tiene sentido contra el servidor de `main`, que se levanta en el 3003; lo del portal, en los demás.
+  testPathIgnorePatterns: ['/node_modules/', /:3003\/?$/.test(process.env.EXPO_PUBLIC_API_URL ?? '') ? '/pruebas-servidor/portal' : '/sin-portal/'],
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
   testEnvironment: '<rootDir>/pruebas-servidor/entorno.js',
   globalSetup: '<rootDir>/pruebas-servidor/antesDeTodo.js',

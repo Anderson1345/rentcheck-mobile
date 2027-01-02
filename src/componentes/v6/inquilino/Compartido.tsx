@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { ContratoInquilinoResumen } from '../../../api/inquilino';
+import { clavesConversaciones } from '../../../consultas/clavesPortal';
 import { clavesInquilino } from '../../../consultas/inquilino';
 import { useContratoSeleccionado } from '../../../inquilino/ContratoSeleccionado';
 import { tipografiaV6, v6 } from '../../../tema';
@@ -24,7 +25,11 @@ export function useArrastrarInquilino() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await cliente.invalidateQueries({ queryKey: clavesInquilino.todos });
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: clavesInquilino.todos }),
+        // Con portal, el Inicio también dice la visita de hoy; sin él no hay ninguna que pedir.
+        cliente.invalidateQueries({ queryKey: clavesConversaciones.listas('inquilino') }),
+      ]);
     } finally {
       setRefrescando(false);
     }

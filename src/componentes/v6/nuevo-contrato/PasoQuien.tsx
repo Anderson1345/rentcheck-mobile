@@ -23,6 +23,8 @@ interface Props {
   cambiar: (parcial: Partial<BorradorContrato>) => void;
   /** Escogió a alguien de la lista: no falta nada más en este paso. */
   onElegido: () => void;
+  /** El primer nombre de quien preguntó por el anuncio: es lo único que se ve de esa persona en la conversación. */
+  enConversacion?: string;
 }
 
 const NOTA =
@@ -37,7 +39,7 @@ function deDonde(id: string, contratos: ContratoResumen[]): string | null {
 }
 
 /** Paso 2: alguien nuevo o alguien que ya arrendó. Solo se guarda lo que el contrato lleva. */
-export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, onElegido }: Props) {
+export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, onElegido, enConversacion }: Props) {
   const [escogiendo, setEscogiendo] = useState(false);
   const conocido = valores.modoInquilino === 'existente' && inquilinos.length > 0;
   const elegido = inquilinos.find((q) => q.id === valores.inquilinoId);
@@ -88,6 +90,7 @@ export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, on
             valor={valores.nombre}
             onCambio={(nombre) => cambiar({ nombre })}
             error={errores.nombre}
+            ayuda={enConversacion ? 'Escríbelo completo, como sale en su cédula.' : undefined}
             autoCapitalize="words"
             returnKeyType="next"
           />
@@ -98,7 +101,11 @@ export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, on
             error={errores.documento}
             autoCapitalize="characters"
             returnKeyType="next"
-            ayuda="Si ya usa RentCheck, el contrato le aparece en su cuenta."
+            ayuda={
+              enConversacion
+                ? 'Con ella confirma que es la persona y acepta el contrato.'
+                : 'Si ya usa RentCheck, el contrato le aparece en su cuenta.'
+            }
           />
           <CampoTexto
             etiqueta="Celular"
@@ -107,7 +114,7 @@ export function PasoQuien({ valores, errores, inquilinos, contratos, cambiar, on
             error={errores.telefono}
             keyboardType="phone-pad"
             returnKeyType="done"
-            ayuda="Ahí le mandas el código para entrar."
+            ayuda={enConversacion ? 'Queda escrito en el contrato.' : 'Ahí le mandas el código para entrar.'}
           />
         </GrupoCampos>
       )}
