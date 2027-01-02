@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { respuestasDeFicha } from '@/anuncio/faltan';
 import type { Inmueble, UnidadInmueble } from '@/api/inmuebles';
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { useVolver } from '@/componentes/navegacion/useVolver';
@@ -10,8 +11,9 @@ import { Pantalla } from '@/componentes/v6/Pantalla';
 import { Puertas } from '@/componentes/v6/Puertas';
 import { rutaArriendo } from '@/componentes/v6/servicios/ConArriendo';
 import { useAnuncioDeUnidad } from '@/consultas/anuncios';
-import { usePortalActivo } from '@/consultas/capacidades';
+import { useEstadoPortal } from '@/consultas/capacidades';
 import { useContratos } from '@/consultas/contratos';
+import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { esActivo } from '@/contratos/lectura';
 import { rutaMiAnuncio, rutaPublicar } from '@/portal/rutas';
 
@@ -35,12 +37,19 @@ export default function ElLugar() {
 function Lugar({ inmueble, unidad }: { inmueble: Inmueble; unidad: UnidadInmueble }) {
   const router = useRouter();
   const volver = useVolver(rutaUnidad(inmueble.id, unidad.id));
-  const suyos = useContratos().data?.filter((c) => c.unidad_id === unidad.id) ?? [];
+  const contratos = useContratos();
+  const suyos = contratos.data?.filter((c) => c.unidad_id === unidad.id) ?? [];
   const contrato = suyos.find(esActivo) ?? suyos.find((c) => c.estado === 'PROGRAMADO');
   // Con alguien viviendo ahí se puede publicar cuando ya se sabe que se va: lo dice el servidor.
-  const portal = usePortalActivo();
-  const publicar = useAnuncioDeUnidad(inmueble.id, unidad.id, portal && contrato !== undefined).data;
+  const estado = useEstadoPortal();
+  const portal = estado === 'activo';
+  const delAnuncio = useAnuncioDeUnidad(inmueble.id, unidad.id, portal && contrato !== undefined);
+  useRefrescarAlEnfocar(delAnuncio);
+  const publicar = delAnuncio.data;
   const anuncio = publicar?.anuncio;
+  // Lo que falta viene con el anuncio; la ficha se pide solo si no se pudo saber por ahí.
+  const esperando = estado === 'cargando' || (portal && (contratos.isPending || (contrato !== undefined && delAnuncio.isPending)));
+  const respuestas = portal && publicar?.faltan ? respuestasDeFicha(publicar.faltan) : esperando ? null : undefined;
   return (
     <Pantalla
       cabecera={
@@ -53,7 +62,7 @@ function Lugar({ inmueble, unidad }: { inmueble: Inmueble; unidad: UnidadInmuebl
     >
       <Puertas
         puertas={[
-          ...usePuertasDelLugar(inmueble.id, unidad),
+          ...usePuertasDelLugar(inmueble.id, unidad, respuestas),
           {
             clave: 'servicios',
             titulo: 'Servicios',
