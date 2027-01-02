@@ -47,6 +47,8 @@ const SE_USAN_IGUAL: Record<string, string> = {
   decirlo: 'Dilo con tus palabras',
   filtros: '¿Qué buscas?',
 };
+/** Con la cuenta de quien arrienda no cargan nada: dicen de una vez que son para quien busca. */
+const SOLO_QUIEN_BUSCA = ['anuncio/[codigo]/preguntar'];
 const PARAMS = { codigo: 'K7M2QX9A', a: 'K7M2QX9A', b: 'OTRO2222' };
 
 const que = (raiz: ReactTestRenderer) => {
@@ -84,6 +86,11 @@ describe.each(QUIENES)('%s', (_quien, rol) => {
   const revisar = (ruta: string, raiz: ReactTestRenderer, { dice, boton }: { dice: 'conectando' | 'sinInternet' | null; boton: boolean }) => {
     const { conectando, sinInternet, botones, errores } = que(raiz);
     const mensajes = conectando + sinInternet;
+    if (rol === 'arrendador' && SOLO_QUIEN_BUSCA.includes(ruta)) {
+      expect(textosDe(raiz)).toContain('Es para quien busca arriendo');
+      expect({ mensajes, botones, errores }).toEqual({ mensajes: 0, botones: 0, errores: 0 });
+      return;
+    }
     if (ruta in SE_USAN_IGUAL) {
       if (rol !== 'arrendador' || ruta === 'filtros') expect(textosDe(raiz)).toContain(SE_USAN_IGUAL[ruta]);
       expect({ unoSolo: mensajes <= 1 && botones <= 1, errores }).toEqual({ unoSolo: true, errores: 0 });

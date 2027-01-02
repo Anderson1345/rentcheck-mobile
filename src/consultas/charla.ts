@@ -101,10 +101,13 @@ async function traerCharla<R extends RolDeConversacion>(cliente: QueryClient, ro
   }
 }
 
+/** Mientras el teléfono no lo diga (al arrancar), cuenta como al frente. */
+const alFrenteAhora = (estado: string | null | undefined) => estado !== 'background' && estado !== 'inactive';
+
 /** La pantalla es la que se ve y la app está al frente. */
 export function useALaVista(): boolean {
   const [enfocada, setEnfocada] = useState(false);
-  const [alFrente, setAlFrente] = useState(() => (AppState.currentState ?? 'active') === 'active');
+  const [alFrente, setAlFrente] = useState(() => alFrenteAhora(AppState.currentState));
   useFocusEffect(
     useCallback(() => {
       setEnfocada(true);
@@ -112,7 +115,7 @@ export function useALaVista(): boolean {
     }, []),
   );
   useEffect(() => {
-    const suscripcion = AppState.addEventListener('change', (estado) => setAlFrente(estado === 'active'));
+    const suscripcion = AppState.addEventListener('change', (estado) => setAlFrente(alFrenteAhora(estado)));
     return () => suscripcion.remove();
   }, []);
   return enfocada && alFrente;

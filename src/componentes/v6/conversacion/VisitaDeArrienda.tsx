@@ -41,14 +41,27 @@ interface Props {
 function LaVisita({ charla, volver }: Props) {
   const router = useRouter();
   const ahora = useAhora();
+  // Aquí y no en la de abajo: si la visita cambió mientras tanto, lo que pasó se dice encima de la de ahora.
+  const envio = useEnvio('arrendador');
   const { visita } = charla;
   const sePuede = porQueNoSeEscribe(charla, 'arrendador', false) === null;
   const proponer = () => router.push(rutaCharla('arrendador', charla.id, 'proponer'));
   if (visita?.estado === 'PROPUESTA' || (visita?.estado === 'CONFIRMADA' && visita.escogido)) {
-    return <EnPie key={visita.id} charla={charla} visita={visita} sePuede={sePuede} ahora={ahora} volver={volver} proponer={proponer} />;
+    return (
+      <EnPie
+        key={visita.id}
+        charla={charla}
+        visita={visita}
+        sePuede={sePuede}
+        ahora={ahora}
+        volver={volver}
+        proponer={proponer}
+        envio={envio}
+      />
+    );
   }
   return (
-    <VisitaSinMas que={visitaEnPalabras(charla, 'arrendador', ahora)} volver={volver}>
+    <VisitaSinMas que={visitaEnPalabras(charla, 'arrendador', ahora)} error={envio.error} volver={volver}>
       {sePuede && !charla.contrato ? (
         <Boton titulo={visita ? 'Proponer otros horarios' : 'Proponer una visita'} icono="agendar" onPress={proponer} />
       ) : null}
@@ -61,11 +74,11 @@ interface PropsEnPie extends Props {
   sePuede: boolean;
   ahora: number;
   proponer: () => void;
+  envio: ReturnType<typeof useEnvio>;
 }
 
-function EnPie({ charla, visita, sePuede, ahora, volver, proponer }: PropsEnPie) {
+function EnPie({ charla, visita, sePuede, ahora, volver, proponer, envio }: PropsEnPie) {
   const router = useRouter();
-  const envio = useEnvio('arrendador');
   const [hoja, setHoja] = useState<'cancelar' | 'no-vino' | null>(null);
   const { nombre } = conQuien(charla);
   const otra = enFrase(nombre, 'arrendador');

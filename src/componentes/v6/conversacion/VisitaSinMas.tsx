@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Aviso } from '../../Aviso';
 import { Boton } from '../Boton';
 import { CabeceraMomento } from '../Cabeceras';
 import { Pantalla } from '../Pantalla';
@@ -7,10 +8,13 @@ import { Pantalla } from '../Pantalla';
 /** No hay visita en pie: cómo quedó y a dónde seguir. */
 export function VisitaSinMas({
   que,
+  error,
   volver,
   children,
 }: {
   que: { titulo: string; detalle: string } | null;
+  /** Lo que pasó al enviar algo sobre la visita de antes. */
+  error?: string | null;
   volver: () => void;
   /** Lo primero que se puede hacer. */
   children?: ReactNode;
@@ -29,6 +33,7 @@ export function VisitaSinMas({
       }
       pie={
         <>
+          {error ? <Aviso mensaje={error} /> : null}
           {children}
           <Boton variante={children ? 'secundario' : 'principal'} titulo="Volver al chat" onPress={volver} />
         </>
