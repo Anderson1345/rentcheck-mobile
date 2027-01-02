@@ -41,6 +41,9 @@ export interface Inmueble {
   arrendador_id: string;
   direccion: string;
   ciudad: string;
+  /** Los dos salen en el anuncio. La localidad llegó con el portal. */
+  barrio?: string | null;
+  localidad?: string | null;
   /** 1 a 6, o null si todas las unidades son comerciales. */
   estrato: number | null;
   /** null: nadie la ha dicho todavía. */

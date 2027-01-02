@@ -19,6 +19,8 @@ import { rutaUnidad } from '@/componentes/v6/inmuebles/puertas';
 import { AvisoV6, Celda, Cuadricula, Fila } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
 import { Seccion } from '@/componentes/v6/Textos';
+import { useAnuncioDeUnidad } from '@/consultas/anuncios';
+import { usePortalActivo } from '@/consultas/capacidades';
 import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useFicha } from '@/consultas/ficha';
@@ -26,6 +28,7 @@ import { esActivo } from '@/contratos/lectura';
 import { validarZona, type ZonaChip } from '@/contratos/zonas';
 import { esFicha } from '@/ficha/reglas';
 import { type FotoPorSubir, useSubidaDeFotos } from '@/ficha/useSubidaDeFotos';
+import { textoFotoNoSale } from '@/portal/textos';
 
 /** Las que recibe el servidor en una ficha. Si cambia, él responde LIMITE_DE_FOTOS. */
 const MAXIMO = 20;
@@ -54,6 +57,16 @@ export default function FotosDelLugar() {
     consulta.refetch(),
   );
   const ficha = esFicha(consulta.data) ? consulta.data : undefined;
+  const portal = usePortalActivo();
+  const delAnuncio = useAnuncioDeUnidad(id, unidadId);
+  useRefrescarAlEnfocar(delAnuncio);
+  const publicar = portal ? delAnuncio.data : undefined;
+  const publicado = Boolean(publicar?.anuncio);
+  /** Por qué no sale en el anuncio. La ubicación se le quita al publicar: antes no es un problema. */
+  const noSale = (fotoId: string) => {
+    const razon = publicar?.fotos_que_no_salen?.find((f) => f.id === fotoId)?.razon;
+    return razon && (publicado || razon !== 'CON_UBICACION') ? textoFotoNoSale(razon) : null;
+  };
 
   const espacio = () => {
     const resultado = validarZona(chip, otra);
@@ -70,7 +83,7 @@ export default function FotosDelLugar() {
       cabecera={
         <CabeceraTitulo
           titulo="Fotos del lugar"
-          bajada="Las que ocultes no salen en la entrega"
+          bajada={portal ? 'Las que ocultes no salen en la entrega ni en el anuncio' : 'Las que ocultes no salen en la entrega'}
           onVolver={volver}
           derecha={
             ficha && !vacia && !agregando ? (
@@ -170,13 +183,14 @@ export default function FotosDelLugar() {
                     key={f.id}
                     testID={`foto-${f.id}`}
                     titulo={f.espacio}
-                    detalle={f.visible ? 'Se ve' : 'Oculta'}
-                    tono={f.visible ? 'verde' : 'apoyo'}
+                    detalle={noSale(f.id) ?? (f.visible ? 'Se ve' : 'Oculta')}
+                    tono={f.visible && !noSale(f.id) ? 'verde' : 'apoyo'}
                     imagen={
                       <PortadaInmueble
-                        url={f.foto_url}
+                        url={f.miniatura_url ?? f.foto_url}
                         variante="cuadro"
-                        inmuebleId={`ficha:${f.id}`}
+                        // La pequeña y la grande no comparten lo guardado: al abrirla se vería borrosa.
+                        inmuebleId={f.miniatura_url ? `ficha-chica:${f.id}` : `ficha:${f.id}`}
                         alFallarUrl={() => void consulta.refetch({ cancelRefetch: false })}
                       />
                     }
@@ -191,11 +205,19 @@ export default function FotosDelLugar() {
               </Cuadricula>
             </Grupo>
           )}
-          <AvisoV6
-            dibujo="candado"
-            titulo="Solo tú ves estas fotos"
-            texto="Quien vive ahí solo ve las que pongas en su entrega."
-          />
+          {publicado ? (
+            <AvisoV6
+              dibujo="letrero"
+              titulo="En el anuncio salen las que dicen «Se ve»"
+              texto="Quien vive ahí solo ve las que pongas en su entrega."
+            />
+          ) : portal && publicar === undefined ? null : (
+            <AvisoV6
+              dibujo="candado"
+              titulo="Solo tú ves estas fotos"
+              texto={`Quien vive ahí solo ve las que pongas en su entrega.${portal ? ' Si publicas el lugar, salen las que dicen «Se ve».' : ''}`}
+            />
+          )}
         </>
       )}
       <FotoDeLaLista inmuebleId={id} unidadId={unidadId} />

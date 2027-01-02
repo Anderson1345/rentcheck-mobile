@@ -26,6 +26,7 @@ import {
   type UnidadInmueble,
 } from '../api/inmuebles';
 import { BorradorIdempotente } from '../utilidades/borradorIdempotente';
+import { clavesAnuncios } from './clavesPortal';
 import { clavesPanel } from './panel';
 import { useBorrarUnaVez, useSinRepetir } from './sinRepetir';
 
@@ -69,7 +70,11 @@ export function useInmueble(id: string, habilitada = true) {
 /** Tras cualquier cambio, la lista y todos los detalles abiertos se vuelven a pedir. */
 function useInvalidarInmuebles() {
   const cliente = useQueryClient();
-  return () => cliente.invalidateQueries({ queryKey: clavesInmuebles.todos });
+  return () => {
+    // El anuncio sale de la ficha: lo que cambie aquí cambia allá y en lo que falta para publicar.
+    void cliente.invalidateQueries({ queryKey: clavesAnuncios.todos });
+    return cliente.invalidateQueries({ queryKey: clavesInmuebles.todos });
+  };
 }
 
 const igual = (a: string | null | undefined, b: string | null | undefined) =>

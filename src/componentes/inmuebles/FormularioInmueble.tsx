@@ -4,7 +4,9 @@ import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { type TextInputInstance, View } from 'react-native';
 
 import type { ArchivoFoto, DatosActualizarInmueble, TipoUnidad, UsoPermitido } from '../../api/inmuebles';
+import { esBogota, LOCALIDADES } from '../../anuncio/localidades';
 import { mensajeDeErrorInmueble } from '../../api/errores';
+import { usePortalActivo } from '../../consultas/capacidades';
 import {
   camposCambiados,
   type DatosFormularioCrear,
@@ -20,6 +22,7 @@ import { CampoTexto } from '../CampoTexto';
 import { Enlace } from '../v6/Acciones';
 import { Formulario, GrupoCampos } from '../v6/Formulario';
 import { Celda, Cuadricula } from '../v6/Listas';
+import { Opciones } from '../v6/Opciones';
 import { useEspacioJusto } from '../v6/useEspacioJusto';
 import { RespuestaPuesta } from '../v6/RespuestaPuesta';
 import { SeccionFoto } from './SeccionFoto';
@@ -81,6 +84,7 @@ export function FormularioInmueble(props: Props) {
   const [verFoto, setVerFoto] = useState(false);
   const [foto, setFoto] = useState<ArchivoFoto | null>(null);
   const justo = useEspacioJusto();
+  const portal = usePortalActivo();
   const matricula = useRef<TextInputInstance>(null);
   // handleSubmit no impide un segundo envío mientras el primero espera al servidor.
   const enviando = useRef(false);
@@ -103,6 +107,8 @@ export function FormularioInmueble(props: Props) {
       direccion: iniciales?.direccion ?? '',
       ciudad: iniciales?.ciudad ?? deOtro?.ciudad ?? '',
       matricula_inmobiliaria: iniciales?.matricula_inmobiliaria ?? '',
+      barrio: iniciales?.barrio ?? '',
+      localidad: iniciales?.localidad ?? '',
       estrato: iniciales ? iniciales.estrato : (deOtro?.estrato ?? null),
       uso_unidad_principal: 'RESIDENCIAL',
       avaluoCentavos: iniciales?.avaluoCentavos ?? null,
@@ -244,6 +250,77 @@ export function FormularioInmueble(props: Props) {
       )}
     </RespuestaPuesta>
   );
+  // Salen en el anuncio: «Niza, Suba, Bogotá».
+  const zona = portal ? (
+    <>
+      <RespuestaPuesta
+        testID="respuesta-barrio"
+        pregunta="Barrio"
+        respuesta={v.barrio?.trim() || 'Sin poner'}
+        abierta={errors.barrio !== undefined}
+        conListo
+      >
+        {() => (
+          <Controller
+            control={control}
+            name="barrio"
+            render={({ field }) => (
+              <CampoTexto
+                etiqueta="Barrio"
+                valor={field.value ?? ''}
+                onCambio={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.barrio?.message}
+                ayuda="Opcional. Sale en el anuncio; la dirección no."
+                keyboardType="default"
+                autoCapitalize="words"
+                maxLength={100}
+                returnKeyType="done"
+              />
+            )}
+          />
+        )}
+      </RespuestaPuesta>
+      {esBogota(v.ciudad) ? (
+        <RespuestaPuesta
+          testID="respuesta-localidad"
+          pregunta="Localidad"
+          respuesta={v.localidad?.trim() || 'Sin poner'}
+        >
+          {(cerrar) => (
+            <Controller
+              control={control}
+              name="localidad"
+              render={({ field }) => (
+                <View style={{ gap: 8 }}>
+                  <Opciones
+                    testID="localidad"
+                    accessibilityLabel="Localidad"
+                    opciones={LOCALIDADES.map((clave) => ({ clave, etiqueta: clave }))}
+                    elegida={LOCALIDADES.find((l) => l === field.value) ?? null}
+                    onElegir={(localidad) => {
+                      field.onChange(localidad);
+                      cerrar();
+                    }}
+                  />
+                  {field.value ? (
+                    <Enlace
+                      alInicio
+                      titulo="Quitar la localidad"
+                      onPress={() => {
+                        field.onChange('');
+                        cerrar();
+                      }}
+                    />
+                  ) : null}
+                </View>
+              )}
+            />
+          )}
+        </RespuestaPuesta>
+      ) : null}
+    </>
+  ) : null;
   const estrato = verEstrato ? (
     <RespuestaPuesta
       testID="respuesta-estrato"
@@ -320,6 +397,7 @@ export function FormularioInmueble(props: Props) {
           </GrupoCampos>
           <View>
             {ciudad}
+            {zona}
             {estrato}
           </View>
           {verAvaluo ? (
@@ -359,6 +437,7 @@ export function FormularioInmueble(props: Props) {
               {() => campoDireccion}
             </RespuestaPuesta>
             {ciudad}
+            {zona}
             {estrato}
             <RespuestaPuesta
               testID="respuesta-matricula"

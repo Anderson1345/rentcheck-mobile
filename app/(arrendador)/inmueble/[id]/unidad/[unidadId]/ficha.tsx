@@ -67,7 +67,7 @@ const TITULO = 'Lo que preguntan antes de arrendar';
 
 /** Lo que incluye y lo que pides: se responde una vez. Lo que falta queda abierto arriba; no se supone. */
 export default function LoQuePreguntan() {
-  const { id, unidadId } = useLocalSearchParams<{ id: string; unidadId: string }>();
+  const { id, unidadId, campo } = useLocalSearchParams<{ id: string; unidadId: string; campo?: string }>();
   const respaldo = rutaUnidad(id, unidadId, 'editar');
   const volver = useVolver(respaldo);
   const consulta = useFicha(id, unidadId);
@@ -86,6 +86,7 @@ export default function LoQuePreguntan() {
   return (
     <FormularioFicha
       ficha={consulta.data}
+      primero={campo}
       respaldo={respaldo}
       guardar={(cambios) => actualizarFicha(id, unidadId, cambios)}
       alGuardar={volver}
@@ -106,11 +107,14 @@ interface Pregunta {
 
 function FormularioFicha({
   ficha: ultima,
+  primero,
   respaldo,
   guardar,
   alGuardar,
 }: {
   ficha: Ficha;
+  /** El dato que se vino a responder (desde lo que falta para publicar): va de primero. */
+  primero?: string;
   respaldo: Href;
   guardar: (cambios: ReturnType<typeof cambiosDeFicha>) => Promise<Ficha>;
   alGuardar: () => void;
@@ -317,7 +321,12 @@ function FormularioFicha({
     (campo === 'administracion' && faltaban.has('administracion_centavos')) ||
     (campo === 'servicios_incluidos' && faltaban.has('servicios_estimado_centavos'));
   const suyas = preguntas.filter((p) => aplica(ficha, p.campo) && !(p.campo !== 'ascensor' && seRespondeEnDatos(ficha, p.campo)));
-  const enOrden = [...suyas.filter(falta), ...suyas.filter((p) => !falta(p))];
+  const buscado = ({ campo }: Pregunta) =>
+    campo === primero ||
+    (campo === 'administracion' && primero === 'administracion_centavos') ||
+    (campo === 'servicios_incluidos' && primero === 'servicios_estimado_centavos');
+  const puesto = (p: Pregunta) => (buscado(p) ? 0 : falta(p) ? 1 : 2);
+  const enOrden = [0, 1, 2].flatMap((n) => suyas.filter((p) => puesto(p) === n));
   const cuantas = faltanAntesDeArrendar(ficha).length;
 
   return (

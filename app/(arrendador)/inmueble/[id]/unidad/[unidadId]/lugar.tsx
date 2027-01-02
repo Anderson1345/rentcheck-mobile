@@ -3,13 +3,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Inmueble, UnidadInmueble } from '@/api/inmuebles';
 import { ConInmueble } from '@/componentes/inmuebles/ConInmueble';
 import { useVolver } from '@/componentes/navegacion/useVolver';
+import { Enlace } from '@/componentes/v6/Acciones';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
 import { DelInmueble, rutaUnidad, usePuertasDelLugar } from '@/componentes/v6/inmuebles/puertas';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { Puertas } from '@/componentes/v6/Puertas';
 import { rutaArriendo } from '@/componentes/v6/servicios/ConArriendo';
+import { useAnuncioDeUnidad } from '@/consultas/anuncios';
 import { useContratos } from '@/consultas/contratos';
 import { esActivo } from '@/contratos/lectura';
+import { rutaMiAnuncio, rutaPublicar } from '@/portal/rutas';
 
 /** El lugar: lo que no depende de quién viva ahí, y la historia del arriendo de hoy. */
 export default function ElLugar() {
@@ -33,6 +36,9 @@ function Lugar({ inmueble, unidad }: { inmueble: Inmueble; unidad: UnidadInmuebl
   const volver = useVolver(rutaUnidad(inmueble.id, unidad.id));
   const suyos = useContratos().data?.filter((c) => c.unidad_id === unidad.id) ?? [];
   const contrato = suyos.find(esActivo) ?? suyos.find((c) => c.estado === 'PROGRAMADO');
+  // Con alguien viviendo ahí se puede publicar cuando ya se sabe que se va: lo dice el servidor.
+  const publicar = useAnuncioDeUnidad(inmueble.id, unidad.id, contrato !== undefined).data;
+  const anuncio = publicar?.anuncio;
   return (
     <Pantalla
       cabecera={
@@ -61,6 +67,19 @@ function Lugar({ inmueble, unidad }: { inmueble: Inmueble; unidad: UnidadInmuebl
           },
         ]}
       />
+      {contrato && anuncio ? (
+        <Enlace
+          testID="anuncio-del-lugar"
+          titulo="Ver mi anuncio"
+          onPress={() => router.push(rutaMiAnuncio(anuncio.id))}
+        />
+      ) : contrato && publicar?.ocupada === false ? (
+        <Enlace
+          testID="anuncio-del-lugar"
+          titulo="Publicar anuncio"
+          onPress={() => router.push(rutaPublicar(inmueble.id, unidad.id, 'faltan'))}
+        />
+      ) : null}
       {inmueble.unidades.length === 1 ? <DelInmueble inmuebleId={inmueble.id} /> : null}
     </Pantalla>
   );

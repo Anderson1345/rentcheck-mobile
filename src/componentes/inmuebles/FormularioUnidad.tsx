@@ -68,7 +68,12 @@ type Props = {
       /** Recibe SOLO los campos que cambiaron. */
       onGuardar: (cambios: DatosActualizarUnidad) => Promise<void>;
       /** Con contrato no se cambian aquí el arriendo, el tipo ni el uso. */
-      contrato?: { quien: string; canonCentavos: number };
+      contrato?: {
+        quien: string;
+        canonCentavos: number;
+        /** Para el anuncio de quien llegue después: el arriendo que se pide sí se cambia. */
+        conPrecio?: boolean;
+      };
     }
 );
 
@@ -339,7 +344,7 @@ export function FormularioUnidad(props: Props) {
           >
             {() => nombre}
           </RespuestaPuesta>
-          {contrato ? null : canonPuesto}
+          {contrato && !contrato.conPrecio ? null : canonPuesto}
           {numerosPuestos}
           {contrato ? null : (
             <>

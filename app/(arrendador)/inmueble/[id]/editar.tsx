@@ -46,6 +46,8 @@ function Datos({
       valoresIniciales={{
         direccion: inmueble.direccion,
         ciudad: inmueble.ciudad,
+        barrio: inmueble.barrio ?? '',
+        localidad: inmueble.localidad ?? '',
         matricula_inmobiliaria: inmueble.matricula_inmobiliaria ?? '',
         estrato: inmueble.estrato,
         avaluoCentavos: inmueble.avaluo_catastral_centavos ?? null,

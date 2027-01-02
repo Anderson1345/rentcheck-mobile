@@ -28,6 +28,11 @@ export function esquemaPerfil(cedulaOriginal: string) {
       ),
     // Opcional. Su formato lo valida el servidor (LLAVE_BREB_INVALIDA): la app no lo decide.
     llave_breb: z.string().optional(),
+    matricula_arrendador: z
+      .string()
+      .trim()
+      .regex(/^[\p{L}\d .\-/]{0,40}$/u, 'Escribe solo letras, números, puntos o guiones.')
+      .optional(),
   });
 }
 
@@ -37,6 +42,8 @@ export interface ValoresPerfil {
   cedula: string;
   /** La llave Bre-B (P1-A1); vacía = sin llave. */
   llave_breb?: string;
+  /** Vacía = sin matrícula. Solo con el portal activo. */
+  matricula_arrendador?: string;
 }
 
 /**
@@ -57,6 +64,9 @@ export function camposCambiadosPerfil(
   const llave = (nuevos.llave_breb ?? '').trim();
   if (llave !== (original.llave_breb ?? '').trim())
     cambios.llave_breb = llave === '' ? null : llave;
+  const matricula = (nuevos.matricula_arrendador ?? '').trim();
+  if (matricula !== (original.matricula_arrendador ?? '').trim())
+    cambios.matricula_arrendador = matricula === '' ? null : matricula;
   return cambios;
 }
 

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
@@ -21,6 +22,7 @@ import { useVolver } from '@/componentes/navegacion/useVolver';
 import { TarjetaLlave } from '@/componentes/v6/TarjetaLlave';
 import { Boton } from '@/componentes/v6/Boton';
 import { CabeceraTitulo } from '@/componentes/v6/Cabeceras';
+import { usePortalActivo } from '@/consultas/capacidades';
 import { useActualizarPerfil, usePerfil, useSubirFotoCedula } from '@/consultas/perfil';
 import { camposCambiadosPerfil, esquemaPerfil, type ValoresPerfil } from '@/perfil/esquemas';
 
@@ -53,6 +55,11 @@ export default function MiPerfil() {
 }
 
 function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
+  const { campo } = useLocalSearchParams<{ campo?: string }>();
+  const volver = useVolver('/mas-arrendador');
+  const portal = usePortalActivo();
+  // Desde lo que falta para publicar se viene solo por la matrícula: va de primera y, al guardarla, se vuelve.
+  const porMatricula = campo === 'matricula' && portal;
   const actualizar = useActualizarPerfil();
   const [guardado, setGuardado] = useState(false);
   const [sinCambios, setSinCambios] = useState(false);
@@ -69,6 +76,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
     telefono: perfil.telefono,
     cedula: perfil.cedula ?? '',
     llave_breb: perfil.llave_breb ?? '',
+    matricula_arrendador: perfil.matricula_arrendador ?? '',
   };
   const esquema = useMemo(() => esquemaPerfil(original.cedula), [original.cedula]);
 
@@ -96,6 +104,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
     try {
       await actualizar.mutateAsync(cambios);
       setGuardado(true);
+      if (porMatricula) volver();
     } catch (falla) {
       // La llave inválida se explica en su campo (una sola vez); lo demás, sobre el botón.
       if (falla instanceof ErrorApi && falla.codigo === 'LLAVE_BREB_INVALIDA') {
@@ -116,6 +125,29 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
     }
   }
 
+  const matricula = portal ? (
+    <GrupoCampos titulo="Tu matrícula de arrendador">
+      <Controller
+        control={control}
+        name="matricula_arrendador"
+        render={({ field }) => (
+          <CampoTexto
+            etiqueta="Número de la matrícula"
+            valor={field.value ?? ''}
+            onCambio={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.matricula_arrendador?.message}
+            ayuda="La ley la pide a quien pasa de cinco contratos de vivienda (Ley 820 de 2003, art. 28). Consúltalo en la alcaldía."
+            keyboardType="default"
+            autoCapitalize="characters"
+            maxLength={40}
+            returnKeyType="done"
+          />
+        )}
+      />
+    </GrupoCampos>
+  ) : null;
+
   return (
     <Formulario
       titulo={TITULO}
@@ -133,6 +165,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
         </>
       }
     >
+      {porMatricula ? matricula : null}
       <GrupoCampos>
         <Controller
           control={control}
@@ -224,6 +257,7 @@ function FormularioPerfil({ perfil }: { perfil: PerfilArrendador }) {
           />
         ) : null}
       </GrupoCampos>
+      {porMatricula ? null : matricula}
       <Dato testID="dato-perfil" nombre="Correo, no se puede cambiar" valor={perfil.correo} />
     </Formulario>
   );

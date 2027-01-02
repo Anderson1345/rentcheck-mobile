@@ -21,15 +21,21 @@ import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Formulario } from '@/componentes/v6/Formulario';
 import { Interruptor } from '@/componentes/v6/Opciones';
+import { HojaInferior } from '@/componentes/v6/HojaInferior';
+import { AvisoV6 } from '@/componentes/v6/Listas';
 import { Grupo, Pantalla } from '@/componentes/v6/Pantalla';
-import { Apoyo } from '@/componentes/v6/Textos';
+import { Apoyo, Cuerpo, Seccion } from '@/componentes/v6/Textos';
+import { useAnuncioDeUnidad } from '@/consultas/anuncios';
+import { usePortalActivo } from '@/consultas/capacidades';
 import { useFicha } from '@/consultas/ficha';
 import { useEnvio } from '@/consultas/useEnvio';
 import { ZONA_MAXIMO } from '@/contratos/zonas';
 import { esFicha, moverFoto } from '@/ficha/reglas';
+import { textoFotoNoSale } from '@/portal/textos';
 import { prepararFoto } from '@/utilidades/comprobante';
 import { formatearFechaLarga } from '@/utilidades/fechas';
 import { generarClaveIdempotencia } from '@/utilidades/idempotencia';
+import { hacerMiniatura } from '@/utilidades/miniatura';
 import { elegirFoto, mensajeDeResultadoFoto } from '@/utilidades/foto';
 
 /** Una foto de la ficha (v6, pantalla 94): cómo se llama el espacio, si se ve, su puesto, repetirla o quitarla. */
@@ -99,6 +105,19 @@ function UnaFoto({
   const [errorEspacio, setErrorEspacio] = useState<string | undefined>();
   const [aviso, setAviso] = useState<string | null>(null);
   const puesto = ids.indexOf(foto.id);
+  const portal = usePortalActivo();
+  const publicar = useAnuncioDeUnidad(...donde).data;
+  const suRazon = publicar?.fotos_que_no_salen?.find((f) => f.id === foto.id)?.razon;
+  // La ubicación se le quita al publicar: solo se dice si ya está publicado y no se pudo.
+  const conUbicacion = portal && suRazon === 'CON_UBICACION' && Boolean(publicar?.anuncio);
+  const habitada = portal && foto.visible && foto.con_alguien_viviendo === true;
+  const [mirando, setMirando] = useState(false);
+
+  const mostrarHabitada = (mostrar: boolean) =>
+    void envio.enviar(() => actualizarFotoFicha(...donde, foto.id, { mostrar_habitada: mostrar }), {
+      alExito: () => setMirando(false),
+      atender: () => (setMirando(false), false),
+    });
 
   function guardar() {
     const nombre = espacio.trim();
@@ -139,6 +158,7 @@ function UnaFoto({
           { ...lista, name: 'ficha.jpg' },
           foto.espacio,
           generarClaveIdempotencia(),
+          portal ? await hacerMiniatura(lista) : null,
         );
         if (!foto.visible) await actualizarFotoFicha(...donde, nueva.id, { visible: false });
         await quitarFotoFicha(...donde, foto.id);
@@ -191,11 +211,84 @@ function UnaFoto({
       />
       <Interruptor
         titulo="Se ve"
-        detalle="Si la ocultas, no se escoge sola para la entrega"
+        detalle={`Si la ocultas, no se escoge sola para la entrega${portal ? ' ni sale en el anuncio' : ''}`}
         valor={visible}
         deshabilitado={envio.enviando}
         onCambiar={setVisible}
       />
+      {habitada && !foto.mostrar_habitada ? (
+        <AvisoV6
+          testID="no-sale-habitada"
+          dibujo="candado"
+          titulo="No sale en el anuncio"
+          texto={`${textoFotoNoSale('CON_ALGUIEN_VIVIENDO')}.`}
+        >
+          <Enlace
+            alInicio
+            testID="mirar-para-mostrar"
+            titulo="Mirarla y mostrarla"
+            deshabilitado={envio.enviando}
+            onPress={() => setMirando(true)}
+          />
+        </AvisoV6>
+      ) : habitada ? (
+        <AvisoV6
+          testID="sale-habitada"
+          dibujo="letrero"
+          titulo="Puede salir en el anuncio"
+          texto="Se tomó cuando alguien vivía ahí, y dijiste que se puede mostrar."
+        >
+          <Enlace
+            alInicio
+            testID="no-mostrar"
+            titulo="No mostrarla"
+            deshabilitado={envio.enviando}
+            onPress={() => mostrarHabitada(false)}
+          />
+        </AvisoV6>
+      ) : conUbicacion ? (
+        <AvisoV6
+          testID="no-sale-ubicacion"
+          dibujo="pin"
+          titulo="No sale en el anuncio"
+          texto={`${textoFotoNoSale('CON_UBICACION')}.`}
+        />
+      ) : null}
+      {mirando ? (
+        <HojaInferior
+          visible
+          onCerrar={() => {
+            if (!envio.enviando) setMirando(false);
+          }}
+          accessibilityLabel="Mostrar la foto en el anuncio"
+          testID="hoja-mostrar-foto"
+        >
+          <Grupo>
+            <Seccion>¿Se puede mostrar?</Seccion>
+            <PortadaInmueble
+              url={foto.foto_url}
+              variante="grande"
+              inmuebleId={`ficha:${foto.id}`}
+              descripcion={`Foto de ${foto.espacio}`}
+              ampliable
+            />
+            <Cuerpo>
+              La va a ver cualquiera. Mira que no salgan personas, papeles ni cosas de quien vivía ahí. Toca la foto para
+              acercarla.
+            </Cuerpo>
+            <Boton
+              testID="si-mostrarla"
+              titulo="Sí, mostrarla"
+              tituloCargando="Guardando…"
+              cargando={envio.enviando}
+              // Sin verla no se muestra.
+              deshabilitado={!foto.foto_url}
+              onPress={() => mostrarHabitada(true)}
+            />
+            <Enlace titulo="Dejarla por fuera" deshabilitado={envio.enviando} onPress={() => setMirando(false)} />
+          </Grupo>
+        </HojaInferior>
+      ) : null}
       <Grupo>
         <Apoyo>{`Es la ${puesto + 1} de ${ids.length}`}</Apoyo>
         {puesto > 0 ? (
