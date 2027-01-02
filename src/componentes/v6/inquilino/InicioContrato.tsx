@@ -26,6 +26,7 @@ import { useAlDia } from '../../../consultas/servicios';
 import { comoVaElAcuerdo, debeElMes } from '../../../pagos/cuenta';
 import { type MesQueManda, mesQueManda, puedeVerDatosDePago } from '../../../inquilino/mesQueManda';
 import { mensajeFinalizado, variantePanel } from '../../../inquilino/seleccion';
+import { usePendientesDelPortal } from '../../../inquilino/useDelPortal';
 import { partesPorDar, type PendienteInquilino, pendientesDe } from '../../../inquilino/pendientes';
 import { mientrasTanto } from '../../../pagos/desacuerdo';
 import { primerNombre } from '../../../pagos/presentacion';
@@ -53,6 +54,7 @@ import { rutaArriendo, rutaMes } from '../servicios/ConArriendo';
 import { Cuerpo, Seccion } from '../Textos';
 import { Tira } from '../Tira';
 import { VerMas } from '../VerMas';
+import { BuscarOtroLugar } from './BuscarOtroLugar';
 import { ContratoALaVista } from './Compartido';
 import { diaYMes, estaCerrado, nombreDelMes } from './formato';
 
@@ -126,6 +128,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
     id,
     (contrato.pendientes?.entregas_por_responder?.cantidad ?? 0) > 0 && !noEncontrado,
   );
+  const delPortal = usePendientesDelPortal(datos !== undefined && !noEncontrado);
   useRefrescarAlEnfocar(cuenta);
   useRefrescarAlEnfocar(pagos);
   useRefrescarAlEnfocar(alDia);
@@ -190,6 +193,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
           onPress={() => router.push(rutaMiParte(id, p.facturaId))}
         />
       ))}
+      <BuscarOtroLugar contrato={detalle.data} />
       <Puertas
         porFila={3}
         puertas={[
@@ -234,13 +238,16 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
   // Lo que espera su respuesta va primero, y el mes pasa a una franja con la misma acción. Lo del mes que ya está en la
   // escena no se repite.
   const conMes = (franja: Franja | null, cuerpo: ReactNode = null, delPago?: string | null) => {
-    const pendientes = pendientesDe(
-      contrato,
-      arrendador ? primerNombre(arrendador.nombre) : null,
-      propios.data,
-      actas.data,
-      detalle.data?.terminacion_anticipada,
-    ).filter((p) => p.pagoId === null || p.pagoId !== delPago);
+    const pendientes = [
+      ...delPortal,
+      ...pendientesDe(
+        contrato,
+        arrendador ? primerNombre(arrendador.nombre) : null,
+        propios.data,
+        actas.data,
+        detalle.data?.terminacion_anticipada,
+      ),
+    ].filter((p) => p.pagoId === null || p.pagoId !== delPago);
     const primero = pendientes.at(0);
     const demas = pendientes.slice(1).map((p) => (
       <Tira

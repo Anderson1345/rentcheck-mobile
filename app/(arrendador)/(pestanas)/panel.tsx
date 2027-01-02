@@ -17,6 +17,7 @@ import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePanelArrendador } from '@/consultas/panel';
 import { useCola } from '@/inicio/useCola';
+import { useDelPortal } from '@/inicio/useDelPortal';
 import { primerNombre } from '@/pagos/presentacion';
 import { useSesion } from '@/sesion/SesionProvider';
 
@@ -31,7 +32,8 @@ export default function PanelArrendador() {
   const sinUnidades = panel !== undefined && panel.ocupacion.unidades === 0;
   // Solo a quien apenas empieza le hacen falta: para saber si ya tiene un inmueble al que agregarle su unidad.
   const inmuebles = useInmuebles(sinUnidades);
-  const cola = useCola(panel);
+  const portal = useDelPortal(panel !== undefined && !sinUnidades);
+  const cola = useCola(panel, portal, { enInicio: true });
   const [refrescando, setRefrescando] = useState(false);
   useRefrescarAlEnfocar(inmuebles);
   useRefrescarAlEnfocar(consulta);
@@ -39,7 +41,7 @@ export default function PanelArrendador() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([consulta.refetch(), sinUnidades ? inmuebles.refetch() : null]);
+      await Promise.all([consulta.refetch(), sinUnidades ? inmuebles.refetch() : null, portal.refrescar()]);
     } finally {
       setRefrescando(false);
     }
@@ -64,7 +66,7 @@ export default function PanelArrendador() {
         ) : empieza ? (
           <Empezar inmuebles={inmuebles.data ?? []} derecha={barra.derecha} />
         ) : (
-          <EscenaDeHoy panel={panel} cola={cola} {...barra} />
+          <EscenaDeHoy panel={panel} cola={cola} sinMasPeticiones={portal.sinMasPeticiones} {...barra} />
         )
       }
     >

@@ -40,6 +40,10 @@ export const ESCENA_DE_TAREA: Record<ClaveTarea, NombreEscena> = {
   cuotas: 'cobrar',
   acuerdos: 'decidir',
   cobros: 'arreglo',
+  visitas: 'libre',
+  preguntas: 'libre',
+  sigueLibre: 'libre',
+  enRevision: 'versiones',
   cobrar: 'cobrar',
   solicitudes: 'arreglo',
   terminaciones: 'salida',
@@ -57,6 +61,10 @@ const BOTON: Record<ClaveTarea, string> = {
   cuotas: 'Cobrar',
   acuerdos: 'Responder',
   cobros: 'Responder',
+  visitas: 'Ver la visita',
+  preguntas: 'Responder',
+  sigueLibre: 'Responder',
+  enRevision: 'Verlo',
   cobrar: 'Ver a quién cobrar',
   solicitudes: 'Ver los arreglos',
   terminaciones: 'Responder',
@@ -200,8 +208,12 @@ export function momentoDe(
         limite ? `Decide antes del ${diaYMes(limite)}` : undefined,
       );
     }
+    case 'visitas':
+    case 'preguntas':
+    case 'sigueLibre':
+    case 'enRevision':
     case 'porVencer':
-      return con(tarea.titulo, tarea.detalle ?? undefined);
+      return con(tarea.escena?.titulo ?? tarea.titulo, tarea.escena?.bajada ?? tarea.detalle ?? undefined);
   }
 }
 

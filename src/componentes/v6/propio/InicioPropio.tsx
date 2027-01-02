@@ -10,6 +10,8 @@ import {
   terminarMiArriendo,
 } from '../../../api/miArriendo';
 import { useEnvio } from '../../../consultas/useEnvio';
+import type { PendienteInquilino } from '../../../inquilino/pendientes';
+import { usePendientesDelPortal } from '../../../inquilino/useDelPortal';
 import {
   comoVaLaInvitacion,
   mesQueToca,
@@ -72,11 +74,34 @@ export function InicioPropio({
   const invitacion = a.invitacion;
   // Lo que espera su respuesta va primero, igual que con contrato, y el mes pasa a una franja con la misma acción.
   const tomada = !cerrado && invitacion?.estado === 'TOMADA';
+  // La visita de hoy o un contrato por aceptar, solo en la pestaña Inicio.
+  const delPortal = usePendientesDelPortal(saludo !== undefined);
   const barra = {
     raiz: saludo,
     onVolver: saludo === undefined ? volver : undefined,
     derecha: saludo === undefined ? undefined : <CampanaAlertas rol="inquilino" />,
   };
+  const espera: (Pick<PendienteInquilino, 'clave' | 'dibujo' | 'titulo' | 'detalle' | 'escena'> & { onPress: () => void })[] = [
+    ...(tomada
+      ? [
+          {
+            clave: 'invitacion-tomada',
+            dibujo: 'sobre' as const,
+            titulo: 'Alguien tomó tu invitación',
+            detalle: 'Di si es quien te arrienda',
+            escena: {
+              escena: 'decidir' as const,
+              titulo: 'Alguien tomó tu invitación',
+              bajada: 'Di si es quien te arrienda',
+              boton: 'Mirarlo',
+            },
+            onPress: () => router.push(rutaPropia(a.id, 'quien-arrienda')),
+          },
+        ]
+      : []),
+    ...delPortal.map((p) => ({ ...p, onPress: () => router.push(p.ruta) })),
+  ];
+  const primero = espera.at(0);
   const ir = (pantalla: Parameters<typeof rutaPropia>[1], params?: Record<string, string>) => () =>
     router.push(rutaPropia(a.id, pantalla, params));
   const anotar = ir('pago', toca.anotado ? {} : { mes: mes?.mes ?? hoy.slice(0, 7) });
@@ -87,15 +112,15 @@ export function InicioPropio({
       refrescando={refrescando}
       onRefrescar={onRefrescar}
       cabecera={
-        tomada ? (
+        primero ? (
           <EscenaMomento
             {...barra}
             tema="azulSuave"
-            escena="decidir"
-            titulo="Alguien tomó tu invitación"
-            bajada="Di si es quien te arrienda"
+            escena={primero.escena.escena}
+            titulo={primero.escena.titulo}
+            bajada={primero.escena.bajada}
           >
-            <Boton testID="invitacion-tomada" titulo="Mirarlo" onPress={ir('quien-arrienda')} />
+            <Boton testID={primero.clave} titulo={primero.escena.boton} onPress={primero.onPress} />
           </EscenaMomento>
         ) : (
           <CabeceraMomento
@@ -139,7 +164,19 @@ export function InicioPropio({
           onPress={() => router.push('/mis-arriendos' as Href)}
         />
       ) : null}
-      {tomada ? (
+      {espera.slice(1).map((p) => (
+        <Tira
+          key={p.clave}
+          testID={p.clave}
+          fondo="azulSuave"
+          dibujo={p.dibujo}
+          titulo={p.titulo}
+          dato={p.detalle}
+          tono="azul"
+          onPress={p.onPress}
+        />
+      ))}
+      {primero && !cerrado ? (
         <Tira
           testID="fila-del-mes"
           dibujo="calendario"
