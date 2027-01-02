@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import type { ConversacionBusca } from '../../../api/conversaciones';
 import { mensajeDeError } from '../../../api/errores';
 import { useConversaciones, useListaDeConversaciones } from '../../../consultas/conversaciones';
+import { useRenovar } from '../../../consultas/portal';
 import { enLaLista } from '../../../conversacion/textos';
 import { RUTA_PESTANA_BUSCAR, rutaCharla } from '../../../portal/rutas';
 import { Aviso } from '../../Aviso';
@@ -29,6 +30,8 @@ export function MisMensajes({ conVolver = false }: { conVolver?: boolean }) {
   const volver = useVolver(RUTA_PESTANA_BUSCAR);
   const consulta = useConversaciones('inquilino');
   const { lista, arrastrar, refrescando, errorDeMas } = useListaDeConversaciones(consulta);
+  // Las fotos vencen en 1 hora: varias avisan y se pide una sola vez.
+  const renovar = useRenovar(() => consulta.refetch({ cancelRefetch: false }));
   const charlas = lista as ConversacionBusca[] | undefined;
   return (
     <Pantalla
@@ -55,7 +58,7 @@ export function MisMensajes({ conVolver = false }: { conVolver?: boolean }) {
       ) : (
         <View>
           {charlas.map((c) => (
-            <UnaCharla key={c.id} charla={c} ahora={ahora} onPress={() => router.push(rutaCharla('inquilino', c.id))} />
+            <UnaCharla key={c.id} charla={c} ahora={ahora} renovar={renovar} onPress={() => router.push(rutaCharla('inquilino', c.id))} />
           ))}
         </View>
       )}
@@ -73,13 +76,20 @@ export function MisMensajes({ conVolver = false }: { conVolver?: boolean }) {
   );
 }
 
-function UnaCharla({ charla: c, ahora, onPress }: { charla: ConversacionBusca; ahora: number; onPress: () => void }) {
+interface PropsCharla {
+  charla: ConversacionBusca;
+  ahora: number;
+  renovar: () => void;
+  onPress: () => void;
+}
+
+function UnaCharla({ charla: c, ahora, renovar, onPress }: PropsCharla) {
   const { arrienda, titulo, foto_url, tipo, codigo } = c.anuncio;
   const { texto, espera } = enLaLista(c, ahora);
   return (
     <Fila
       testID={`charla-${c.id}`}
-      imagen={<Lugar uri={foto_url} dibujo={dibujoDeUnidad(tipo)} claveCache={`anuncio-${codigo}`} />}
+      imagen={<Lugar uri={foto_url} dibujo={dibujoDeUnidad(tipo)} claveCache={`anuncio-${codigo}`} renovar={renovar} />}
       titulo={arrienda}
       detalle={titulo}
       accessibilityLabel={[arrienda, titulo, texto, c.sin_leer > 0 ? `${c.sin_leer} sin leer` : null].filter(Boolean).join('. ')}
