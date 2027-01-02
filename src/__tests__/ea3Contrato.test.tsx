@@ -11,6 +11,7 @@ import { borradorDeConversacion, completarDeConversacion, loQueFalta } from '../
 import { construirCuerpo } from '../contratos/cuerpo';
 import { borradorInicial } from '../contratos/esquemas';
 import { leerEnEspera, olvidarCharlas } from '../conversacion/memoria';
+import { LoQueSigue } from '../componentes/v6/inquilino/LoQueSigue';
 import { caminos } from '../pruebas/caminos';
 import { RUTAS_DE_EJEMPLO } from '../pruebas/datosApp';
 import { fallo } from '../pruebas/datosEa2';
@@ -95,6 +96,10 @@ const { abrir, tocar, textos, cerrar, nodo } = caminos({
   '/interesado/[id]/contrato': ['arrendador', CasiLleno],
   '/contrato/nuevo': ['arrendador', Nuevo],
   '/charla/[id]/contrato': ['inquilino', Aceptar],
+  '/programado': [
+    'inquilino',
+    () => <LoQueSigue contratoId="c9" programado={{ contratoFinalizado: false, programado: true, estado: 'PROGRAMADO', fecha_inicio: '2026-11-01', fecha_fin: '2027-10-31' }} />,
+  ],
 });
 type Raiz = Awaited<ReturnType<typeof abrir>>;
 const casilla = (raiz: Raiz, testID: string) => raiz.root.findAll((n) => n.props.testID === testID && n.props.accessibilityRole === 'checkbox')[0];
@@ -310,5 +315,22 @@ describe('aceptarlo', () => {
     servidor.cuando('GET /inquilino/conversaciones/v1/contrato', fallo('SIN_CONTRATO', undefined, 404));
     const raiz = await abrir(ruta);
     expect(textos(raiz)).toContain('Ya no hay un contrato por aceptar');
+  });
+});
+
+describe('el Inicio de un arriendo que no ha empezado', () => {
+  it('dice lo que sigue, sin calcular la fecha del primer pago', async () => {
+    servidor.cuando('GET /inquilino/contratos/c9', { contratoId: 'c9', dia_pago: 5, canon_centavos: 120_000_000 });
+    const raiz = await abrir('/programado');
+    expect(textos(raiz)).toBe(
+      'Lo que sigue | Listo | Ya tienes tu contrato | 1 de noviembre | Recibes las llaves y ves las fotos | El 5 de cada mes | Pagas $1.200.000',
+    );
+  });
+
+  it('sin portal queda como estaba y no pide nada más', async () => {
+    servidor.cuando('GET /auth/capacidades', { verificacion_correo: false, recuperacion_contrasena: false });
+    const raiz = await abrir('/programado');
+    expect(textos(raiz)).toBe('');
+    expect(servidor.hechas('GET /inquilino/contratos/c9')).toHaveLength(0);
   });
 });

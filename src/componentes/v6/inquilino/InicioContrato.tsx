@@ -57,6 +57,7 @@ import { VerMas } from '../VerMas';
 import { BuscarOtroLugar } from './BuscarOtroLugar';
 import { ContratoALaVista } from './Compartido';
 import { diaYMes, estaCerrado, nombreDelMes } from './formato';
+import { LoQueSigue } from './LoQueSigue';
 
 /** Cómo quedó el mes tras un rechazo, según su estado. */
 const SIGUE: Partial<Record<PeriodoCuenta['estado'], string>> = {
@@ -300,7 +301,7 @@ export function InicioContrato({ contrato, saludo, arriba, refrescando, onRefres
       titulo: `Tu contrato empieza el ${formatearFechaLarga(programado.fecha_inicio)}`,
       bajada: 'Cuando empiece, verás aquí tu próximo pago y cómo pagarlo',
       escena: 'decidir',
-    });
+    }, <LoQueSigue contratoId={id} programado={programado} />);
   }
 
   const acuerdo = cuenta.data?.acuerdo_vigente ?? null;
