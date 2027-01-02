@@ -7,6 +7,7 @@ import { borrarBorrador } from '../contratos/borrador';
 import { borrarNotas } from '../entrega/notas';
 import { borrarBorradorExistente } from '../existente/borrador';
 import { elegirArriendoPropio } from '../miArriendo/elegido';
+import { olvidarBusqueda } from '../portal/busqueda';
 import { olvidarLectorIa } from '../preferencias/lectorIa';
 
 /** Donde la cámara, la galería y el compresor dejan sus copias. */
@@ -25,6 +26,7 @@ export async function borrarLoGuardado(): Promise<void> {
     borrarNotas(),
     borrarRecordatorios(),
     olvidarLectorIa(),
+    olvidarBusqueda(),
     Image.clearDiskCache(),
     Image.clearMemoryCache(),
     ...CARPETAS.map((carpeta) =>
