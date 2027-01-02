@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 
-import type { DetalleArrienda } from '../../../api/conversaciones';
 import { esCodigo } from '../../../api/errores';
 import { clavesConversaciones } from '../../../consultas/clavesPortal';
+import type { CharlaGuardada } from '../../../conversacion/charla';
 import { contratoQueYaSalio, useContratoLleno } from '../../../consultas/contratoPortal';
 import { type BorradorGuardado, origenDe } from '../../../contratos/borrador';
 import { borradorDeConversacion } from '../../../contratos/borradorConversacion';
@@ -40,7 +40,7 @@ function Carga({ id, children }: Props) {
   // Lo que haya al abrir: si después se vuelve a pedir, lo que la persona lleva escrito no cambia.
   const [inicial, setInicial] = useState<BorradorGuardado | null>(null);
   if (!inicial && borrador !== undefined && lleno.data) {
-    const charla = cliente.getQueryData<{ cabeza: DetalleArrienda }>(clavesConversaciones.una('arrendador', id));
+    const charla = cliente.getQueryData<CharlaGuardada<'arrendador'>>(clavesConversaciones.una('arrendador', id));
     const nuevo = borradorDeConversacion(lleno.data, {
       mudanza: charla?.cabeza.quien_busca.mudanza_desde ?? null,
       hoy: hoyBogota(),

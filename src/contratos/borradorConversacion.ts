@@ -12,6 +12,23 @@ import type { Inmueble } from '../api/inmuebles';
 const laMayor = (...fechas: (string | null | undefined)[]): string =>
   fechas.filter((f): f is string => Boolean(f)).reduce((a, b) => (compararFechas(a, b) >= 0 ? a : b), '');
 
+/** Lo que falta, como se le dice a la persona. Lo que va junto en el formulario sale una sola vez. */
+const FALTA: Record<ContratoLleno['faltan'][number], string> = {
+  nombre_completo: 'Su nombre completo',
+  cedula: 'Su cédula',
+  telefono: 'Su celular',
+  canon_centavos: 'Cuánto paga al mes',
+  fecha_inicio: 'Las fechas',
+  fecha_fin: 'Las fechas',
+  dia_pago: 'Qué día te paga',
+  forma_pago: 'Cómo te va a pagar',
+  datos_recaudo: 'Cómo te va a pagar',
+};
+export const loQueFalta = (faltan: ContratoLleno['faltan']): string[] => [
+  ...new Set(faltan.map((f) => (Object.prototype.hasOwnProperty.call(FALTA, f) ? FALTA[f] : 'Un dato del contrato'))),
+  'El respaldo y las reglas, si quieres',
+];
+
 /** `mudanza`: desde cuándo dijo que se quiere pasar. Se propone ese día, y se puede cambiar. */
 export function borradorDeConversacion(
   { contrato }: ContratoLleno,
