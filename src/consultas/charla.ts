@@ -235,3 +235,16 @@ export function useMarcarLeida<R extends RolDeConversacion>(
     );
   }, [viendoElFinal, faltan, hasta, rol, id, anotar, cliente]);
 }
+
+/** La trae ya y dice cómo está, para saber si quedó algo que se envió sin recibir respuesta. null si tampoco se pudo. */
+export function useRecargarCharla<R extends RolDeConversacion>(rol: R, id: string) {
+  const cliente = useQueryClient();
+  return async (): Promise<Conversacion[R] | null> => {
+    try {
+      await cliente.fetchQuery({ queryKey: clavesConversaciones.una(rol, id), queryFn: () => traerCharla(cliente, rol, id), retry: false, staleTime: 0 });
+      return leer(cliente, rol, id)?.cabeza ?? null;
+    } catch {
+      return null;
+    }
+  };
+}

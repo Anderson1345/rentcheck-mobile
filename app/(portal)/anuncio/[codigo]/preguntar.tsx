@@ -1,2 +1,6 @@
-// Por hacer: lo reemplaza su fase de EA3.
-export { PortalNoDisponible as default } from '@/componentes/v6/portal/ConPortal';
+import { Preguntar } from '@/componentes/v6/conversacion/Preguntar';
+
+// El layout del grupo ya dice si el portal está apagado.
+export default function PreguntarPorElAnuncio() {
+  return <Preguntar />;
+}

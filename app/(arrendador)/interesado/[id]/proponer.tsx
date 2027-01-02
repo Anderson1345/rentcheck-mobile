@@ -1,2 +1,5 @@
-// Por hacer: lo reemplaza su fase de EA3.
-export { PortalNoDisponible as default } from '@/componentes/v6/portal/ConPortal';
+import { Proponer } from '@/componentes/v6/conversacion/Proponer';
+
+export default function ProponerUnaVisita() {
+  return <Proponer />;
+}
