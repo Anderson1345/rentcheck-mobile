@@ -130,6 +130,7 @@ export function Avisame() {
           ) : null}
           <Boton
             titulo={avisoDe ? 'Guardar los cambios' : 'Avísame'}
+            icono={avisoDe ? undefined : 'campana'}
             tituloCargando="Guardando…"
             cargando={envio.enviando}
             onPress={alTocar}

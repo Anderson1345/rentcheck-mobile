@@ -242,7 +242,7 @@ function SinLugares({
         ) : null}
       </View>
       <View style={estilos.botones}>
-        {onAvisame ? <Boton titulo="Avísame cuando salga" onPress={onAvisame} /> : null}
+        {onAvisame ? <Boton titulo="Avísame cuando salga" icono="campana" onPress={onAvisame} /> : null}
         {maximo !== null ? (
           <Boton
             testID="subir-el-maximo"
