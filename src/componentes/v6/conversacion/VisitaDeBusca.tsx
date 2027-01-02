@@ -38,18 +38,31 @@ interface Props {
   volver: () => void;
 }
 
+type Envio = ReturnType<typeof useEnvio>;
+
 function LaVisita({ charla, volver }: Props) {
   const ahora = useAhora();
+  // Aquí y no en cada una: si la visita cambió mientras tanto, lo que pasó se dice encima de la de ahora.
+  const envio = useEnvio('inquilino');
   const { visita } = charla;
-  if (visita?.estado === 'PROPUESTA') return <Escoger key={visita.id} charla={charla} visita={visita} ahora={ahora} volver={volver} />;
+  if (visita?.estado === 'PROPUESTA') return <Escoger key={visita.id} charla={charla} visita={visita} ahora={ahora} volver={volver} envio={envio} />;
   if (visita?.estado === 'CONFIRMADA' && visita.escogido) {
-    return <Confirmada key={visita.id} charla={charla} visita={visita} escogido={visita.escogido} ahora={ahora} volver={volver} />;
+    return (
+      <Confirmada
+        key={visita.id}
+        charla={charla}
+        visita={visita}
+        escogido={visita.escogido}
+        ahora={ahora}
+        volver={volver}
+        envio={envio}
+      />
+    );
   }
-  return <VisitaSinMas que={visitaEnPalabras(charla, 'inquilino', ahora)} volver={volver} />;
+  return <VisitaSinMas que={visitaEnPalabras(charla, 'inquilino', ahora)} error={envio.error} volver={volver} />;
 }
 
-function Escoger({ charla, visita, ahora, volver }: Props & { visita: VisitaBusca; ahora: number }) {
-  const envio = useEnvio('inquilino');
+function Escoger({ charla, visita, ahora, volver, envio }: Props & { visita: VisitaBusca; ahora: number; envio: Envio }) {
   const anotar = useAnotarCharla('inquilino', charla.id);
   const [elegido, setElegido] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState(false);
@@ -132,8 +145,14 @@ function NingunoSirve({ titulo, principal, ocupado, onPress }: { titulo: string;
   );
 }
 
-function Confirmada({ charla, visita, escogido, ahora, volver }: Props & { visita: VisitaBusca; escogido: string; ahora: number }) {
-  const envio = useEnvio('inquilino');
+function Confirmada({
+  charla,
+  visita,
+  escogido,
+  ahora,
+  volver,
+  envio,
+}: Props & { visita: VisitaBusca; escogido: string; ahora: number; envio: Envio }) {
   const casillas = useCasillas(visita.id);
   const [cancelando, setCancelando] = useState(false);
   const [noAbrio, setNoAbrio] = useState<string | null>(null);
@@ -161,6 +180,7 @@ function Confirmada({ charla, visita, escogido, ahora, volver }: Props & { visit
       }
     >
       <AvisoSinConexion hayDatos />
+      {envio.error && !cancelando ? <Aviso mensaje={envio.error} /> : null}
       {lugar ? (
         <Grupo testID="la-direccion">
           <Seccion>La dirección</Seccion>
