@@ -23,6 +23,9 @@ export function usePosicion(mensajes: readonly { id: string; mio: boolean }[], a
   /** Ya se puso en el final al abrir. */
   const puesto = useRef(false);
   const siguiendo = useRef(true);
+  const medida = useRef({ lista: 0, contenido: 0 });
+  /** Trae los de atrás una vez por cada subida: quedarse arriba no los trae todos. */
+  const subio = useRef(false);
 
   const bajar = (animado: boolean) => lista.current?.scrollToEnd({ animated: animado && !reducir });
   const desde = mensajes.findIndex((m) => m.id === visto);
@@ -35,19 +38,28 @@ export function usePosicion(mensajes: readonly { id: string; mio: boolean }[], a
       setAlFinal(true);
       bajar(true);
     },
-    alMedir: (_: LayoutChangeEvent) => {
+    alMedir: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      medida.current.lista = layout.height;
       // El teclado la hizo más corta: el final sigue a la vista.
       if (puesto.current && siguiendo.current) bajar(false);
     },
-    alCrecer: () => {
+    alCrecer: (_ancho: number, alto: number) => {
+      medida.current.contenido = alto;
       if (siguiendo.current) bajar(puesto.current);
       puesto.current = true;
     },
     alMover: ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { lista: antes, contenido } = medida.current;
+      const otraMedida = Math.abs(antes - layoutMeasurement.height) > 1 || Math.abs(contenido - contentSize.height) > 1;
+      medida.current = { lista: layoutMeasurement.height, contenido: contentSize.height };
+      // Lo que cambió es el espacio (el teclado, una barra, otro mensaje), no lo que la persona estaba leyendo.
+      if (otraMedida && siguiendo.current) return bajar(false);
       const falta = contentSize.height - contentOffset.y - layoutMeasurement.height;
       siguiendo.current = falta < CERCA_DEL_FINAL;
       setAlFinal(siguiendo.current);
-      if (puesto.current && !siguiendo.current && contentOffset.y < CERCA_DEL_PRINCIPIO) alPrincipio();
+      const arriba = puesto.current && !siguiendo.current && contentOffset.y < CERCA_DEL_PRINCIPIO;
+      if (arriba && !subio.current) alPrincipio();
+      subio.current = arriba;
     },
   };
 }

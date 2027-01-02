@@ -12,12 +12,12 @@ import { Apoyo, Cuerpo } from '../Textos';
 /** Uno del servidor. El lector de pantalla dice de quién es y cuándo llegó. */
 export const UnMensaje = memo(function UnMensaje({ mensaje, otra, hoy }: { mensaje: Mensaje; otra: string; hoy: string }) {
   const { mio, texto, borrado, creado_en } = mensaje;
-  const cuando = `${cualDia(diaDe(creado_en), hoy)} a las ${horaDe(creado_en)}`;
+  const cuando = `${cualDia(diaDe(creado_en), hoy)} a las ${horaDe(creado_en)}`.replace(/^./, (l) => l.toLowerCase());
   return (
     <View
       testID={mio ? 'mensaje-mio' : 'mensaje-suyo'}
       accessible
-      accessibilityLabel={`${mio ? 'Tú' : otra}: ${texto}. ${cuando}`}
+      accessibilityLabel={`${mio ? 'Tú' : otra}, ${cuando}: ${texto}`}
       style={mio ? estilos.mio : estilos.suyo}
     >
       <Burbuja propia={mio}>
@@ -47,7 +47,7 @@ export function MensajePorSalir({
   const como = estado === 'enviando' ? 'Enviando…' : estado === 'rechazado' ? 'No se pudo enviar' : incierto ? 'No sabemos si salió' : 'No salió';
   return (
     <View testID={`por-salir-${estado}`}>
-      <View accessible accessibilityLabel={`Tú: ${texto}. ${como}`} accessibilityLiveRegion="polite" style={estilos.mio}>
+      <View accessible accessibilityLabel={`Tú, ${como}: ${texto}`} accessibilityLiveRegion="polite" style={estilos.mio}>
         <Burbuja propia>
           <Cuerpo>{texto}</Cuerpo>
         </Burbuja>

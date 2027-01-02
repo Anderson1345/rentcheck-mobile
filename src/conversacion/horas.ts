@@ -6,19 +6,19 @@ import { diaDeLaSemana, diaDeNegocio, diasEntre, formatearFechaLarga, horaBogota
 /** «AAAA-MM-DD» en Bogotá. */
 export const diaDe = (instante: string): string => diaDeNegocio(new Date(instante));
 
-/** «15:00» → «3:00 p. m.». */
+/** «15:00» → «3:00 p. m.», sin que la «m.» quede sola en otro renglón. */
 export function horaEnPalabras(hora24: string): string {
   const [hora, minutos] = hora24.split(':');
   const h = Number(hora);
-  return `${h % 12 === 0 ? 12 : h % 12}:${minutos} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+  return `${h % 12 === 0 ? 12 : h % 12}:${minutos} ${h < 12 ? 'a.' : 'p.'}\u00a0m.`;
 }
 export const horaDe = (instante: string): string => horaEnPalabras(horaBogota(instante));
 
 const sinAnio = (dia: string) => formatearFechaLarga(dia).replace(/ de \d{4}$/, '');
 /** «Sábado 26 de diciembre». */
 export const diaCompleto = (dia: string): string => conMayuscula(`${diaDeLaSemana(dia)} ${sinAnio(dia)}`);
-/** «sábado 26»: cabe en un título. */
-export const diaCorto = (dia: string): string => `${diaDeLaSemana(dia)} ${Number(dia.slice(8))}`;
+/** «sábado 26»: cabe en un título, y el número no queda solo en otro renglón. */
+export const diaCorto = (dia: string): string => `${diaDeLaSemana(dia)}\u00a0${Number(dia.slice(8))}`;
 /** «sábado 26 de diciembre, 10:00 a. m.». */
 export const cuandoEs = (instante: string): string => {
   const dia = diaDe(instante);

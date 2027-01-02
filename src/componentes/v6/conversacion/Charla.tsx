@@ -151,7 +151,13 @@ function Abierta<R extends RolDeConversacion>({ rol, charla, aLaVista, volver }:
         </ScrollView>
         {sinVer > 0 ? (
           <View style={estilos.hayNuevos} accessibilityLiveRegion="polite">
-            <Pildora testID="hay-nuevos" titulo={`${sinVer} ${plural(sinVer, 'mensaje nuevo', 'mensajes nuevos')}`} onPress={irAlFinal} />
+            <Pildora
+              testID="hay-nuevos"
+              sobreColor
+              titulo={`${sinVer} ${plural(sinVer, 'mensaje nuevo', 'mensajes nuevos')}`}
+              onPress={irAlFinal}
+              style={estilos.encima}
+            />
           </View>
         ) : null}
       </View>
@@ -191,6 +197,8 @@ const estilos = StyleSheet.create({
   presentacion: { gap: 2, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 24, backgroundColor: c.ambarSuave },
   fuerte: { fontFamily: fuentes.negrita },
   hayNuevos: { position: 'absolute', left: 0, right: 0, bottom: 8, alignItems: 'center' },
+  // La sombra de la opción escogida (Opciones.tsx): se despega de las burbujas.
+  encima: { boxShadow: '0 1px 5px rgba(15,26,23,0.22)' },
   pie: { gap: 8, paddingTop: 10, paddingHorizontal: v6.medidas.margen, backgroundColor: c.fondo },
   foto: { width: 48, height: 48, borderRadius: 14 },
 });
