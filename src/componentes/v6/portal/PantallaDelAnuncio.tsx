@@ -48,7 +48,7 @@ export function FotosGrandes() {
                   {g.espacio ? <Seccion>{g.espacio}</Seccion> : null}
                   {g.fotos.map((foto, i) => (
                     <FotoGrande
-                      key={i}
+                      key={`${i}-${foto.url}`}
                       foto={foto}
                       descripcion={`Foto ${g.desde + i + 1} de ${anuncio.fotos.length}${g.espacio ? `, ${g.espacio}` : ''}`}
                       tipo={anuncio.tipo}

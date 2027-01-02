@@ -64,7 +64,7 @@ export function FotosDelAnuncio({ anuncio, onVolver, corazon, onVerTodas, renova
         >
           {fotos.map((foto, i) => (
             <UnaFoto
-              key={i}
+              key={`${i}-${foto.url}`}
               foto={foto}
               cual={fotos.length > 1 ? `${i + 1} de ${fotos.length}` : null}
               cargar={i <= hasta}

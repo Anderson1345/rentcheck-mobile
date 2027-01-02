@@ -37,6 +37,8 @@ export function TarjetaAnuncio({ anuncio, hoy, onPress, corazon, renovar }: Prop
         style={({ pressed }) => [estilos.tarjeta, pressed && estilos.presionada]}
       >
         <Lugar
+          // Con cada dirección nueva empieza otra vez: la siguiente también vence y se puede renovar.
+          key={anuncio.fotos[0]?.miniatura_url}
           testID={`foto-${anuncio.codigo}`}
           uri={anuncio.fotos[0]?.miniatura_url}
           dibujo={dibujoDeUnidad(anuncio.tipo)}
