@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { borrarRecordatorios } from '../cobro/registro';
 import { borrarBorrador } from '../contratos/borrador';
+import { borrarCasillas } from '../conversacion/casillas';
 import { borrarNotas } from '../entrega/notas';
 import { borrarBorradorExistente } from '../existente/borrador';
 import { elegirArriendoPropio } from '../miArriendo/elegido';
@@ -16,7 +17,7 @@ const CARPETAS = ['ImageManipulator', 'ImagePicker', 'DocumentPicker', 'Camera']
 /** Al cerrar la sesión: lo que quedó a medio escribir. */
 export async function borrarAlCerrarSesion(): Promise<void> {
   elegirArriendoPropio(null);
-  await Promise.all([borrarBorrador(), borrarBorradorExistente(), borrarNotas()]);
+  await Promise.all([borrarBorrador(), borrarBorradorExistente(), borrarNotas(), borrarCasillas()]);
 }
 
 export async function borrarLoGuardado(): Promise<void> {
@@ -24,6 +25,7 @@ export async function borrarLoGuardado(): Promise<void> {
     borrarBorrador(),
     borrarBorradorExistente(),
     borrarNotas(),
+    borrarCasillas(),
     borrarRecordatorios(),
     olvidarLectorIa(),
     olvidarBusqueda(),
