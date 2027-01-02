@@ -102,8 +102,9 @@ export function Avisame() {
         }
         pie={
           <>
-            <Boton titulo="Seguir buscando" onPress={volver} />
-            <Enlace titulo="Ver mis búsquedas" onPress={() => router.replace(RUTA_MIS_BUSQUEDAS)} />
+            <Boton titulo="Listo" onPress={volver} />
+            {/* Si se agregó desde ahí, vuelve a esa misma: no abre otra encima. */}
+            <Enlace titulo="Ver mis búsquedas" onPress={() => router.dismissTo(RUTA_MIS_BUSQUEDAS)} />
           </>
         }
       >

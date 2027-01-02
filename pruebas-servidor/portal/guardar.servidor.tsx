@@ -112,7 +112,7 @@ it('«Avísame»: con la respuesta perdida queda una sola; avisa lo nuevo y el a
   const nuevo = await publicado(rodrigo, { barrio: otro, fotos: ['sala.jpg'] });
   await tareasDiarias();
   await p.abrir(`/mis-busquedas?anuncio=${nuevo.anuncio.id}`, { deCero: true });
-  expect(p.salto).toEqual({ como: 'replace', a: `/anuncio/${nuevo.codigo}` });
+  expect(p.salto).toEqual({ como: 'push', a: `/anuncio/${nuevo.codigo}` });
   await p.abrir('/mis-busquedas', { deCero: true });
   expect(p.salto).toBeUndefined();
 });

@@ -44,8 +44,13 @@ export function MisBusquedas() {
 
   const avisado = anuncio ? data?.flatMap((b) => b.avisados).find((a) => a.anuncio_id === anuncio)?.codigo : undefined;
   useEffect(() => {
-    // En lugar de esta: «Volver» no regresa a una pantalla que vuelve a abrir el anuncio.
-    if (avisado) router.replace(rutaAnuncio(avisado));
+    if (!avisado) return;
+    // En lugar de esta: «Volver» no regresa a una pantalla que vuelve a abrir el anuncio. Un `replace` no sirve con algo
+    // detrás: el anuncio es de otro grupo y se llevaría también las pestañas.
+    if (router.canGoBack()) {
+      router.back();
+      router.push(rutaAnuncio(avisado));
+    } else router.replace(rutaAnuncio(avisado));
   }, [avisado, router]);
 
   const alternar = async (b: BusquedaGuardada, activa: boolean) => {

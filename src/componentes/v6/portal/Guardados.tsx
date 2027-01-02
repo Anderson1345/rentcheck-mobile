@@ -138,11 +138,11 @@ function FilaGuardado({
       <View testID={`guardado-${guardado.codigo}`} style={estilos.fila}>
         {dibujo}
         <View style={estilos.textos}>
-          <Text style={estilos.titulo}>{titulo}</Text>
+          <Titulo>{titulo}</Titulo>
           <Apoyo>{donde}</Apoyo>
           <Text style={estilos.aviso}>{aviso}</Text>
+          <Enlace alInicio titulo="Quitar" accessibilityLabel={`Quitar ${titulo} de guardados`} onPress={onQuitar} />
         </View>
-        <Enlace titulo="Quitar" accessibilityLabel={`Quitar ${titulo} de guardados`} onPress={onQuitar} />
       </View>
     );
   }
@@ -158,7 +158,7 @@ function FilaGuardado({
       >
         {dibujo}
         <View style={estilos.textos}>
-          <Text style={estilos.titulo}>{titulo}</Text>
+          <Titulo>{titulo}</Titulo>
           <Apoyo>{precio}</Apoyo>
           <Apoyo>{donde}</Apoyo>
         </View>
@@ -182,6 +182,13 @@ function FilaGuardado({
     </View>
   );
 }
+
+/** Entre la foto y la casilla, «Apartaestudio» con la letra más grande se partiría. */
+const Titulo = ({ children }: { children: string }) => (
+  <Text maxFontSizeMultiplier={1.3} style={estilos.titulo}>
+    {children}
+  </Text>
+);
 
 const c = v6.colores;
 const estilos = StyleSheet.create({

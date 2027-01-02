@@ -383,8 +383,19 @@ describe('Mis búsquedas', () => {
     await app.ir({ grupo: LayoutInquilino, nombre: 'otra', pantalla: <Pantalla key="aviso" />, params: { anuncio: 'an-9' } });
     expect(textosDe(app.raiz)).not.toContain('Agregar otra búsqueda');
     await pasar(1);
+    expect(navegacion.back).toHaveBeenCalledTimes(1);
+    expect(navegacion.push.mock.calls).toEqual([['/anuncio/NUEVO999']]);
+  });
+
+  it('con la app cerrada, sin nada detrás, también', async () => {
+    borde.cuando('GET /inquilino/busquedas', [
+      busqueda('b1', { avisados: [{ anuncio_id: 'an-9', codigo: 'NUEVO999', avisado_en: '2026-10-02T16:00:00Z' }] }),
+    ]);
+    const Pantalla = jest.requireActual<{ default: ComponentType }>(`../../app/${MIS}`).default;
+    await abrirApp({ rol: 'inquilino', grupo: LayoutInquilino, nombre: 'mis-busquedas', pantalla: <Pantalla />, params: { anuncio: 'an-9' } }, { despierto: true });
+    navegacion.puedeVolver = false;
+    await pasar(2);
     expect(navegacion.replace).toHaveBeenCalledWith('/anuncio/NUEVO999');
-    expect(navegacion.push).not.toHaveBeenCalled();
   });
 
   it('si ese aviso ya no está, se queda en la lista', async () => {

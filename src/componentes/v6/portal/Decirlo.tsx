@@ -81,7 +81,7 @@ export function Decirlo() {
       cabecera={
         <CabeceraTitulo
           titulo="Dilo con tus palabras"
-          bajada="Con eso llenamos la búsqueda. Tú la revisas"
+          bajada="Llenamos la búsqueda. Tú la revisas"
           onVolver={volver}
         />
       }
