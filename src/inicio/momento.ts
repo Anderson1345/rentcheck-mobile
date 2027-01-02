@@ -213,7 +213,11 @@ export function momentoDe(
     case 'sigueLibre':
     case 'enRevision':
     case 'porVencer':
-      return con(tarea.escena?.titulo ?? tarea.titulo, tarea.escena?.bajada ?? tarea.detalle ?? undefined);
+      return con(
+        tarea.escena?.titulo ?? tarea.titulo,
+        tarea.escena?.bajada ?? tarea.detalle ?? undefined,
+        tarea.escena?.boton ? { titulo: tarea.escena.boton } : {},
+      );
   }
 }
 

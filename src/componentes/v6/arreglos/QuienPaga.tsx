@@ -75,7 +75,13 @@ export function QuienPaga({
     <Fila
       testID="cobro-aceptado"
       dibujo="monedas"
-      titulo={rol === 'arrendador' ? `${conMayuscula(otra)} paga ${valor}` : `Pagas ${valor}`}
+      titulo={
+        sePerdono(cobro)
+          ? `${rol === 'arrendador' ? `${conMayuscula(otra)} aceptó` : 'Aceptaste'} pagar ${valor}`
+          : rol === 'arrendador'
+            ? `${conMayuscula(otra)} paga ${valor}`
+            : `Pagas ${valor}`
+      }
       detalle={
         sePerdono(cobro)
           ? rol === 'arrendador'

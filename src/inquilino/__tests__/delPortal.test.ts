@@ -22,7 +22,7 @@ it('la visita de hoy dice la hora y el barrio, nunca la dirección', () => {
   } as unknown as ConversacionBusca['visita'];
   const [p] = pendientesDelPortal([charla({ visita })], AHORA);
   expect(p).toMatchObject({
-    titulo: 'Hoy tienes una visita a las 3:00 p. m.',
+    titulo: 'Hoy tienes una visita a las 3:00\u00a0p.\u00a0m.',
     detalle: 'Apartamento de 2 habitaciones, Niza',
     ruta: { pathname: '/charla/[id]/visita', params: { id: 'c1' } },
   });

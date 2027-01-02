@@ -4,11 +4,11 @@ import { horaBogota, hoyBogota } from '../utilidades/fechas';
 /** Después de la hora, todavía puede ir de camino. */
 const MARGEN_MS = 60 * 60_000;
 
-/** «3:00 p. m.», en hora de Bogotá. */
+/** «3:00 p. m.», en hora de Bogotá. Con espacios que no se parten: con letra grande, «m.» no queda sola en otro renglón. */
 export function horaDeVisita(instante: string): string {
   const [hora, minutos] = horaBogota(instante).split(':');
   const h = Number(hora);
-  return `${h % 12 === 0 ? 12 : h % 12}:${minutos} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+  return `${h % 12 === 0 ? 12 : h % 12}:${minutos}\u00a0${h < 12 ? 'a' : 'p'}.\u00a0m.`;
 }
 
 interface ConVisita {
