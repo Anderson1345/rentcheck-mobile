@@ -3,6 +3,7 @@ import { ErrorApi } from '../../api/cliente';
 import type { AnuncioPublico } from '../../api/portal';
 import { armarCuerpoCrear, camposCambiados } from '../../inmuebles/esquemas';
 import { camposCambiadosPerfil } from '../../perfil/esquemas';
+import { sumaTodo } from '../../portal/anuncio';
 import { destinoDeFalta, dibujoDeFalta, loQueYaEsta, respuestasDeFicha, tituloDeFalta } from '../faltan';
 import { esBogota, LOCALIDADES } from '../localidades';
 import {
@@ -11,7 +12,6 @@ import {
   enlaceDelAnuncio,
   erroresDeTexto,
   mensajeParaCompartir,
-  sumaTodo,
   textoPublicado,
   tituloDelLetrero,
   zonaEnTexto,

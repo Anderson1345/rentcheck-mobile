@@ -46,14 +46,25 @@ export function letreroDe(a: AnuncioPublico, hoy: string): string | null {
   return dias >= 0 && dias < DIAS_NUEVO ? 'Nuevo aquí' : null;
 }
 
+/** Lo que manda el servidor cuando el nombre no se puede mostrar. */
+const SIN_NOMBRE = 'Quien arrienda';
+/** El primer nombre de quien publicó; null si no se puede mostrar. */
+export const nombreDeQuienArrienda = (arrienda: string): string | null => (arrienda === SIN_NOMBRE ? null : arrienda);
+
 /** Cada valor dice de dónde sale (R34). Lo que ya va en el arriendo no es un estimado. */
 export function renglonesDe(alMes: AlMes, arrienda: string) {
   return alMes.renglones.map((r: RenglonAlMes) => ({
     clave: r.concepto,
     nombre: textoConcepto(r.concepto),
-    deDonde: textoOrigen(r.incluido ? 'DECLARADO' : r.origen, arrienda),
+    deDonde: textoOrigen(r.incluido ? 'DECLARADO' : r.origen, nombreDeQuienArrienda(arrienda) ?? 'quien arrienda'),
     valor: r.incluido ? 'Va en el arriendo' : r.valor_centavos === 0 ? 'No hay' : centavosAPesosTexto(r.valor_centavos),
   }));
+}
+
+/** ¿El total ya trae todo lo que se paga? Con la ficha a medias, «con todo» no sería cierto. */
+export function sumaTodo({ tipo, al_mes: { renglones } }: Pick<AnuncioPublico, 'tipo' | 'al_mes'>): boolean {
+  const hay = (concepto: string) => renglones.some((r) => r.concepto === concepto);
+  return hay('ADMINISTRACION') && (tipo === 'PARQUEADERO' || hay('SERVICIOS'));
 }
 
 export interface Medida {

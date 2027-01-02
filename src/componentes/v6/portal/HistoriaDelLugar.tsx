@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { AnuncioDetalle } from '../../../api/portal';
 import { useHistoriaDelLugar } from '../../../consultas/portal';
-import { entradasDelLugar, loQueSeSabe } from '../../../portal/anuncio';
+import { entradasDelLugar, loQueSeSabe, nombreDeQuienArrienda } from '../../../portal/anuncio';
 import { rutaAnuncio } from '../../../portal/rutas';
 import { tipografiaV6, v6 } from '../../../tema';
 import { Enlace } from '../Acciones';
@@ -22,6 +22,7 @@ export function HistoriaEnElAnuncio({ anuncio }: { anuncio: AnuncioDetalle }) {
   const { data, error, isPending, refetch } = useHistoriaDelLugar(anuncio.codigo);
   const entradas = data ? entradasDelLugar(data) : [];
   const sabido = data ? loQueSeSabe(data.quien_arrienda) : [];
+  const nombre = nombreDeQuienArrienda(anuncio.arrienda);
   const vistas = entradas.slice(0, A_LA_VISTA);
   return (
     <>
@@ -53,15 +54,17 @@ export function HistoriaEnElAnuncio({ anuncio }: { anuncio: AnuncioDetalle }) {
           </View>
         </View>
       ) : null}
-      <Grupo testID="quien-arrienda">
-        <Seccion>{`Lo arrienda ${anuncio.arrienda}`}</Seccion>
-        {sabido.map((texto) => (
-          <View key={texto} accessible accessibilityLabel={texto} style={estilos.linea}>
-            <Icono nombre="visto" color={v6.colores.verde} />
-            <Text style={estilos.texto}>{texto}</Text>
-          </View>
-        ))}
-      </Grupo>
+      {nombre || sabido.length > 0 ? (
+        <Grupo testID="quien-arrienda">
+          <Seccion>{nombre ? `Lo arrienda ${nombre}` : 'Quien lo arrienda'}</Seccion>
+          {sabido.map((texto) => (
+            <View key={texto} accessible accessibilityLabel={texto} style={estilos.linea}>
+              <Icono nombre="visto" color={v6.colores.verde} />
+              <Text style={estilos.texto}>{texto}</Text>
+            </View>
+          ))}
+        </Grupo>
+      ) : null}
     </>
   );
 }

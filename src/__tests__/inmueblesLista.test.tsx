@@ -218,8 +218,11 @@ describe('Inmuebles (lista)', () => {
 
   it('un pago enviado se avisa como «Por revisar»', async () => {
     mockListar.mockResolvedValue(INMUEBLES);
+    // El Panel dice que hay uno: solo entonces se piden los pagos.
+    mockPanel.mockResolvedValue({ ...PANEL, pendientes: { ...PANEL.pendientes, comprobantes_por_validar: 1 } });
     mockPagos.mockResolvedValue([{ id: 'p1', contrato: { id: 'c1', unidad: { id: 'b1' } } }]);
     const { raiz } = await renderizarPantalla(<Inmuebles />);
+    await act(async () => undefined);
     expect(textosDeFila(raiz, 'Carrera B 2')).toContain('Por revisar');
   });
 

@@ -279,9 +279,9 @@ describe('publicar', () => {
   it('dice de dónde sale cada valor, y lo que nadie respondió no sale', async () => {
     const dice = textos(await abrir(enUnidad('vista-previa')));
     expect(dice).toContain('Pagarías al mes, con todo | $1.950.000');
-    expect(dice).toContain('Arriendo | $1.800.000 | Lo dice Rosalba');
-    expect(dice).toContain('Administración | Va incluido | Lo dice Rosalba');
-    expect(dice).toContain('Servicios | $150.000 | Es un estimado, puede variar');
+    expect(dice).toContain('Arriendo | Lo dice Rosalba | $1.800.000');
+    expect(dice).toContain('Administración | Lo dice Rosalba | Va en el arriendo');
+    expect(dice).toContain('Servicios | Es un estimado, puede variar | $150.000');
     expect(dice).toContain('Aquí no te pueden pedir depósito');
     expect(dice).toContain('Piso 3');
     expect(dice).not.toMatch(/mascotas|ascensor/i);

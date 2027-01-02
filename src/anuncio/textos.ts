@@ -45,15 +45,6 @@ export function textoPublicado(publicadoEn: string, hoy: string = hoyBogota()): 
 export const zonaEnTexto = ({ barrio, localidad, ciudad }: Pick<AnuncioPublico, 'barrio' | 'localidad' | 'ciudad'>): string =>
   [...new Set([barrio, localidad, ciudad].filter(Boolean))].join(', ');
 
-export const textoLibre = (libreDesde: string | null): string =>
-  libreDesde ? `Libre desde el ${formatearFechaLarga(libreDesde)}` : 'Ya está libre';
-
-/** ¿El total ya trae todo lo que se paga? Con la ficha a medias, «con todo» no sería cierto. */
-export function sumaTodo({ tipo, al_mes: { renglones } }: Pick<AnuncioPublico, 'tipo' | 'al_mes'>): boolean {
-  const hay = (concepto: string) => renglones.some((r) => r.concepto === concepto);
-  return hay('ADMINISTRACION') && (tipo === 'PARQUEADERO' || hay('SERVICIOS'));
-}
-
 /** Como lo dice el letrero: el armado, no el que se escribió. */
 export const queEs: Record<TipoUnidad, { nombre: string; este: string }> = {
   APARTAMENTO: { nombre: 'Apartamento', este: 'este apartamento' },

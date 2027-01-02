@@ -1,15 +1,15 @@
 # EA3 · Progreso
 
 Estado: EN CURSO
-Última actualización: 2/1/2027 03:22 UTC
+Última actualización: 2/1/2027 03:31 UTC
 Rama de entrega: claude/ea3-portal · Ramas de los agentes: claude/ea3-a y claude/ea3-b
 
 | Fase | Qué es | Quién | Estado | Commit |
 |---|---|---|---|---|
 | P0 | Base | principal | cerrada | b5e7412 |
-| P1 | Publicar | A | en curso | |
+| P1 | Publicar | A | cerrada y unida | b811494 |
 | P2 | Buscar y ver un anuncio | B | cerrada y unida | 1b56c3c |
-| P3 | Conversar y visitar | A | pendiente | |
+| P3 | Conversar y visitar | A | en curso | |
 | P4 | Guardar, comparar y «Avísame» | B | en curso | |
 | P5 | Del anuncio al contrato | A | pendiente | |
 | P6 | Reportar, avisos y accesos | B | pendiente | |

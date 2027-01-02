@@ -2,7 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import type { AnuncioPropio } from '../../../api/anuncios';
 import type { AnuncioPublico } from '../../../api/portal';
-import { sumaTodo, zonaEnTexto } from '../../../anuncio/textos';
+import { zonaEnTexto } from '../../../anuncio/textos';
+import { sumaTodo } from '../../../portal/anuncio';
 import { tipografiaV6, v6 } from '../../../tema';
 import { centavosAPesosTexto } from '../../../utilidades/dinero';
 import { Lugar } from '../Lugar';

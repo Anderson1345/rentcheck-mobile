@@ -20,7 +20,7 @@ import { useContratos } from '@/consultas/contratos';
 import { useRefrescarAlEnfocar } from '@/consultas/enfoque';
 import { useInmuebles } from '@/consultas/inmuebles';
 import { usePagos } from '@/consultas/pagos';
-import { usePanelArrendador } from '@/consultas/panel';
+import { usePanelArrendador, useSegunPanel } from '@/consultas/panel';
 import { fotoRenovada } from '@/inmuebles/fotoRenovada';
 import {
   conteosDeFiltros,
@@ -48,7 +48,9 @@ export default function Inmuebles() {
   const router = useRouter();
   const consulta = useInmuebles();
   const panel = usePanelArrendador();
-  const pagos = usePagos('PENDIENTE');
+  // El Panel ya dice si hay alguno: sin ninguno no se piden.
+  const hayPorValidar = useSegunPanel((p) => p.comprobantes_por_validar > 0);
+  const pagos = usePagos('PENDIENTE', hayPorValidar);
   const contratos = useContratos();
   const { data, isPending, isError, error, refetch } = consulta;
   const [refrescando, setRefrescando] = useState(false);
@@ -60,7 +62,7 @@ export default function Inmuebles() {
   async function arrastrar() {
     setRefrescando(true);
     try {
-      await Promise.all([refetch(), panel.refetch(), pagos.refetch(), contratos.refetch()]);
+      await Promise.all([refetch(), panel.refetch(), hayPorValidar ? pagos.refetch() : null, contratos.refetch()]);
     } finally {
       setRefrescando(false);
     }
@@ -69,7 +71,7 @@ export default function Inmuebles() {
   const agregar = () => router.push('/inmueble/nuevo');
   const inmuebles = data ?? [];
   const datosPanel = panel.data;
-  const porRevisar = new Set((pagos.data ?? []).map((p) => p.contrato.unidad.id));
+  const porRevisar = new Set(((hayPorValidar && pagos.data) || []).map((p) => p.contrato.unidad.id));
   const conFiltros = datosPanel !== undefined && inmuebles.length >= MINIMO_PARA_FILTRAR;
   const filtro = conFiltros ? elegido : 'TODOS';
   const conteos = conteosDeFiltros(inmuebles, datosPanel, porRevisar);

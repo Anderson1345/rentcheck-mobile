@@ -75,11 +75,12 @@ export const clavesPagos = {
   detalle: (id: string) => ['contratos', 'pagos', 'detalle', id] as const,
 };
 
-export function usePagos(estado: FiltroPagos) {
+export function usePagos(estado: FiltroPagos, habilitada = true) {
   return useQuery({
     queryKey: clavesPagos.lista(estado),
     queryFn: () => listarPagos(estado),
     staleTime: 30_000,
+    enabled: habilitada,
   });
 }
 
