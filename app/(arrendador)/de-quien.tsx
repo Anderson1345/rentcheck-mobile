@@ -8,14 +8,21 @@ import { ErrorConReintento } from '@/componentes/v6/ErrorConReintento';
 import { EstadoVacio } from '@/componentes/v6/EstadoVacio';
 import { Esqueleto } from '@/componentes/v6/Esqueleto';
 import { caraDeContrato, casaDeContrato } from '@/componentes/v6/contratos/caraDeContrato';
-import { dibujoDeInmueble } from '@/componentes/v6/lugares';
+import { dibujoDeInmueble, dibujoDeUnidad } from '@/componentes/v6/lugares';
 import { Pantalla } from '@/componentes/v6/Pantalla';
 import { useContratos } from '@/consultas/contratos';
-import { useInmuebles } from '@/consultas/inmuebles';
+import { claveFotoUnidad, useInmuebles } from '@/consultas/inmuebles';
+import { claveCachePortada } from '@/inmuebles/claveImagen';
 
-type ConPregunta = Extract<AccionArrendador, { necesita: 'arriendo' | 'inmueble' }>;
+const PREGUNTA = { arriendo: '¿De quién?', inmueble: '¿De cuál inmueble?', lugar: '¿Cuál lugar?' } as const;
+const NO_HAY = {
+  arriendo: 'No tienes arriendos para esto',
+  inmueble: 'Ningún inmueble tiene varias unidades',
+  lugar: 'Todavía no tienes lugares',
+} as const;
+type ConPregunta = Extract<AccionArrendador, { necesita: 'arriendo' | 'inmueble' | 'lugar' }>;
 
-/** ¿De quién? (o ¿de cuál inmueble?), para lo que necesita saberlo. Con uno solo no se pregunta. */
+/** ¿De quién? (¿de cuál inmueble?, ¿cuál lugar?), para lo que necesita saberlo. Con uno solo no se pregunta. */
 export default function DeQuien() {
   const { accion: clave } = useLocalSearchParams<{ accion?: string }>();
   const accion = ACCIONES.find((a): a is ConPregunta => a.clave === clave && a.necesita !== null);
@@ -29,12 +36,11 @@ function Escoger({ accion }: { accion: ConPregunta }) {
   const contratos = useContratos();
   const inmuebles = useInmuebles();
   const falta = [contratos, inmuebles].filter((q) => q.data === undefined);
-  const deArriendo = accion.necesita === 'arriendo';
   const pantalla = (cuerpo: React.ReactNode) => (
     <Pantalla
       cabecera={
         <CabeceraTitulo
-          titulo={deArriendo ? '¿De quién?' : '¿De cuál inmueble?'}
+          titulo={PREGUNTA[accion.necesita]}
           bajada={accion.nombre}
           onVolver={volver}
         />
@@ -68,6 +74,23 @@ function Escoger({ accion }: { accion: ConPregunta }) {
         ruta: accion.ruta({ contratoId: c.id, inmuebleId: casa?.id ?? '', unidadId: c.unidad.id }),
       });
     }
+  } else if (accion.necesita === 'lugar') {
+    const ocupadas = new Set((contratos.data ?? []).filter(vigente).map((c) => c.unidad.id));
+    const unidades = casas.flatMap((i) => (i.unidades ?? []).map((u, orden) => ({ i, u, orden })));
+    for (const { i, u, orden } of [
+      ...unidades.filter(({ u }) => !ocupadas.has(u.id)),
+      ...unidades.filter(({ u }) => ocupadas.has(u.id)),
+    ]) {
+      opciones.push({
+        clave: u.id,
+        nombre: u.nombre,
+        uri: u.foto_principal_url,
+        claveCache: u.foto_principal_url ? claveCachePortada(claveFotoUnidad(u.id), u.foto_principal_url) : undefined,
+        dibujo: dibujoDeUnidad(u.tipo, orden),
+        accessibilityLabel: `${u.nombre}, ${i.direccion}`,
+        ruta: accion.ruta({ inmuebleId: i.id, unidadId: u.id }),
+      });
+    }
   } else {
     // Un recibo se reparte entre varias unidades.
     for (const i of casas.filter((x) => (x.unidades?.length ?? 0) > 1)) {
@@ -86,9 +109,7 @@ function Escoger({ accion }: { accion: ConPregunta }) {
       <EstadoVacio
         dibujo={accion.dibujo}
         titulo={
-          accion.necesita === 'arriendo'
-            ? (accion.sinNadie ?? 'No tienes arriendos para esto')
-            : 'Ningún inmueble tiene varias unidades'
+          (accion.necesita === 'arriendo' ? accion.sinNadie : undefined) ?? NO_HAY[accion.necesita]
         }
       />,
     );

@@ -1,10 +1,11 @@
 import { type Href, useRouter } from 'expo-router';
 
-import { ACCIONES, MOMENTOS } from '@/busqueda/acciones';
+import { ACCIONES, MOMENTOS, queSePueden } from '@/busqueda/acciones';
 import { useAbrirAccion } from '@/busqueda/useAbrirAccion';
 import { type CosaHallada, QueHacer } from '@/componentes/v6/buscar/QueHacer';
 import { Lugar } from '@/componentes/v6/Lugar';
 import { dibujoDeInmueble, dibujoDeUnidad } from '@/componentes/v6/lugares';
+import { usePortalActivo } from '@/consultas/capacidades';
 import { useContratos } from '@/consultas/contratos';
 import { useInmuebles } from '@/consultas/inmuebles';
 
@@ -15,6 +16,7 @@ import { useInmuebles } from '@/consultas/inmuebles';
 export default function QueHacerArrendador() {
   const router = useRouter();
   const abrir = useAbrirAccion();
+  const portal = usePortalActivo();
   const contratos = useContratos().data ?? [];
   const inmuebles = useInmuebles().data ?? [];
 
@@ -70,7 +72,7 @@ export default function QueHacerArrendador() {
     <QueHacer
       rol="arrendador"
       gente={gente}
-      acciones={ACCIONES.map((a) => ({
+      acciones={queSePueden(ACCIONES, portal).map((a) => ({
         clave: a.clave,
         titulo: a.nombre,
         palabras: a.palabras,

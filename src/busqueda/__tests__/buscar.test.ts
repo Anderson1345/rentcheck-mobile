@@ -1,5 +1,5 @@
 import type { ContratoResumen } from '../../api/contratos';
-import { ACCIONES, ACCIONES_INQUILINO, MOMENTOS } from '../acciones';
+import { ACCIONES, ACCIONES_INQUILINO, MOMENTOS, queSePueden } from '../acciones';
 import { hallar, seBusca } from '../buscar';
 
 const arrendador = (texto: string) => hallar(texto, ACCIONES, (a) => `${a.nombre} ${a.palabras}`).map((a) => a.nombre);
@@ -21,6 +21,10 @@ describe('buscar en el celular', () => {
     ['cédula', 'Corregir un dato'],
     ['cedula', 'Corregir un dato'],
     ['certificado', 'Paz y salvo'],
+    ['publicar', 'Publicar un anuncio'],
+    ['letrero', 'Mis anuncios'],
+    ['se me desocupa', 'Publicar un anuncio'],
+    ['cita', 'Quién preguntó'],
   ])('quien arrienda escribe «%s» y encuentra «%s»', (texto, nombre) => {
     expect(arrendador(texto)).toContain(nombre);
   });
@@ -31,6 +35,9 @@ describe('buscar en el celular', () => {
     ['factura', 'Servicios'],
     ['mudarme', 'Me quiero ir'],
     ['papel', 'Leer el contrato'],
+    ['busco apartamento', 'Buscar arriendo'],
+    ['cita', 'Mensajes'],
+    ['avísame', 'Mis búsquedas'],
   ])('quien vive ahí escribe «%s» y encuentra «%s»', (texto, nombre) => {
     expect(inquilino(texto)).toContain(nombre);
   });
@@ -62,6 +69,16 @@ describe('la tabla de acciones', () => {
       expect(suyas).toBeLessThanOrEqual(4);
     }
     expect(ACCIONES_INQUILINO.filter((a) => a.puerta)).toHaveLength(6);
+  });
+
+  it('sin portal no sale nada de publicar, buscar ni conversar', () => {
+    for (const lista of [ACCIONES, ACCIONES_INQUILINO]) {
+      const sin = queSePueden<(typeof lista)[number]>(lista, false);
+      expect(sin.map((a) => a.clave).join()).not.toMatch(/anuncio|publicar|interesados|bloqueados|guardados|busquedas|mensajes/);
+      expect(queSePueden<(typeof lista)[number]>(lista, true)).toHaveLength(lista.length);
+      // Ninguna es una puerta: «¿Qué quieres hacer?» se ve igual con portal y sin él.
+      expect(lista.filter((a) => a.delPortal && (('puerta' in a && a.puerta) || ('momento' in a && a.momento)))).toEqual([]);
+    }
   });
 
   it('las claves no se repiten', () => {

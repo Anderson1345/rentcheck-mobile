@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 
-import { ACCIONES_INQUILINO, type AccionInquilino } from '@/busqueda/acciones';
+import { ACCIONES_INQUILINO, type AccionInquilino, queSePueden } from '@/busqueda/acciones';
 import { QueHacer } from '@/componentes/v6/buscar/QueHacer';
+import { usePortalActivo } from '@/consultas/capacidades';
 import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 
 /**
@@ -11,6 +12,7 @@ import { useContratoSeleccionado } from '@/inquilino/ContratoSeleccionado';
 export default function QueHacerInquilino() {
   const router = useRouter();
   const { contrato } = useContratoSeleccionado();
+  const portal = usePortalActivo();
   const abrir = ({ ruta }: AccionInquilino) => {
     if (typeof ruta !== 'function') router.push(ruta);
     else if (contrato) router.push(ruta(contrato.id));
@@ -19,7 +21,7 @@ export default function QueHacerInquilino() {
   return (
     <QueHacer
       rol="inquilino"
-      acciones={ACCIONES_INQUILINO.map((a) => ({
+      acciones={queSePueden(ACCIONES_INQUILINO, portal).map((a) => ({
         clave: a.clave,
         titulo: a.nombre,
         palabras: a.palabras,

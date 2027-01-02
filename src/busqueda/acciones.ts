@@ -4,6 +4,16 @@ import type { Href } from 'expo-router';
 
 import type { ContratoResumen } from '../api/contratos';
 import type { NombreDibujo } from '../componentes/v6/dibujos';
+import {
+  RUTA_GUARDADOS,
+  RUTA_MENSAJES,
+  RUTA_MIS_ANUNCIOS,
+  RUTA_MIS_BUSQUEDAS,
+  RUTA_PESTANA_BUSCAR,
+  rutaBloqueados,
+  rutaInteresados,
+  rutaPublicar,
+} from '../portal/rutas';
 
 export type ClaveMomento = 'pagos' | 'arrendar' | 'arreglos' | 'recibos' | 'cambiar' | 'salir';
 
@@ -28,7 +38,13 @@ interface Base {
   dibujo: NombreDibujo;
   /** Cómo lo llama la gente. Sin tildes ni mayúsculas da igual. */
   palabras: string;
+  /** Solo sale con el portal activo (R32). */
+  delPortal?: true;
 }
+
+/** Sin portal, las de siempre. */
+export const queSePueden = <A extends Base>(acciones: readonly A[], portal: boolean): A[] =>
+  acciones.filter((a) => portal || !a.delPortal);
 
 export type AccionArrendador = Base & {
   /** Sin momento, solo se encuentra buscando. */
@@ -44,6 +60,8 @@ export type AccionArrendador = Base & {
         sinNadie?: string;
       }
     | { necesita: 'inmueble'; ruta: (inmuebleId: string) => Href }
+    /** Cualquier unidad, primero las libres. */
+    | { necesita: 'lugar'; ruta: (donde: Omit<DondeEs, 'contratoId'>) => Href }
   );
 
 export interface AccionInquilino extends Base {
@@ -343,6 +361,43 @@ export const ACCIONES: readonly AccionArrendador[] = [
     necesita: null,
     ruta: h('/tus-datos'),
   },
+  {
+    clave: 'publicar',
+    delPortal: true,
+    nombre: 'Publicar un anuncio',
+    dibujo: 'letrero',
+    palabras: 'anunciar se me desocupa desocupar libre desocupado arrendar apartamento casa letrero aviso mostrar',
+    necesita: 'lugar',
+    // Esa pantalla sabe seguir: lo que falta, cómo queda, el anuncio que ya hay o por qué todavía no se puede.
+    ruta: ({ inmuebleId, unidadId }) => rutaPublicar(inmuebleId, unidadId, 'faltan'),
+  },
+  {
+    clave: 'mis-anuncios',
+    delPortal: true,
+    nombre: 'Mis anuncios',
+    dibujo: 'letrero',
+    palabras: 'publicar publicado letrero imprimir compartir pausar quitar sigue libre aviso',
+    necesita: null,
+    ruta: RUTA_MIS_ANUNCIOS,
+  },
+  {
+    clave: 'interesados',
+    delPortal: true,
+    nombre: 'Quién preguntó',
+    dibujo: 'mensajes',
+    palabras: 'cita visita mostrar mensajes chat conversación responder interesados anuncio',
+    necesita: null,
+    ruta: rutaInteresados(),
+  },
+  {
+    clave: 'bloqueados',
+    delPortal: true,
+    nombre: 'Personas bloqueadas',
+    dibujo: 'candado',
+    palabras: 'bloquear desbloquear quitar bloqueo molesta',
+    necesita: null,
+    ruta: rutaBloqueados('arrendador'),
+  },
 ];
 
 const mio = (pantalla: string) => (id: string) => h(`/mi-contrato/[id]${pantalla}`, { id });
@@ -499,5 +554,50 @@ export const ACCIONES_INQUILINO: readonly AccionInquilino[] = [
     dibujo: 'candado',
     palabras: 'borrar cuenta privacidad copia política eliminar',
     ruta: h('/mis-datos'),
+  },
+  {
+    clave: 'buscar',
+    delPortal: true,
+    puerta: false,
+    nombre: 'Buscar arriendo',
+    dibujo: 'lupa',
+    palabras: 'busco apartamento apartaestudio casa habitación local otro lugar mudarme arrendar anuncios',
+    ruta: RUTA_PESTANA_BUSCAR,
+  },
+  {
+    clave: 'mensajes',
+    delPortal: true,
+    puerta: false,
+    nombre: 'Mensajes',
+    dibujo: 'mensajes',
+    palabras: 'cita visita ver el lugar chat conversación preguntas pregunté respuesta anuncio',
+    ruta: RUTA_MENSAJES,
+  },
+  {
+    clave: 'guardados',
+    delPortal: true,
+    puerta: false,
+    nombre: 'Guardados',
+    dibujo: 'corazon',
+    palabras: 'favoritos me gustó corazón comparar anuncios',
+    ruta: RUTA_GUARDADOS,
+  },
+  {
+    clave: 'busquedas',
+    delPortal: true,
+    puerta: false,
+    nombre: 'Mis búsquedas',
+    dibujo: 'lupa',
+    palabras: 'avísame avisar cuando salga apartamento guardada',
+    ruta: RUTA_MIS_BUSQUEDAS,
+  },
+  {
+    clave: 'bloqueados',
+    delPortal: true,
+    puerta: false,
+    nombre: 'Personas bloqueadas',
+    dibujo: 'candado',
+    palabras: 'bloquear desbloquear quitar bloqueo molesta',
+    ruta: rutaBloqueados('inquilino'),
   },
 ];
