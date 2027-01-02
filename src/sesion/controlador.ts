@@ -3,6 +3,7 @@
 
 import type { RespuestaAutenticacion } from '../api/auth';
 import { limpiarAsistente } from '../asistente/memoria';
+import { olvidarCharlas } from '../conversacion/memoria';
 import { olvidarPendiente } from '../portal/pendiente';
 import type { AlmacenSesion } from './almacen';
 import { limpiarCodigoPendiente } from './codigoPendiente';
@@ -100,6 +101,8 @@ export function crearControladorSesion({
     olvidarPendiente();
     // La conversación con el asistente y sus borradores son de quien tenía la sesión.
     limpiarAsistente();
+    // Ni lo que estaba por salir en sus conversaciones.
+    olvidarCharlas();
     publicar({ estado: 'anonimo', usuario: null, aviso });
     await intentar(() => almacen.borrar());
     limpiarCache();
