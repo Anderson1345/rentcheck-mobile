@@ -144,6 +144,25 @@ const PANTALLAS = [
   '(inquilino)/solicitud/[id]/cobro',
   '(inquilino)/solicitud/[id]/descuento',
   '(inquilino)/solicitud/[id]/sigue',
+  // Del portal (EA3).
+  '(arrendador)/inmueble/[id]/unidad/[unidadId]/publicar',
+  '(arrendador)/inmueble/[id]/unidad/[unidadId]/vista-previa',
+  '(arrendador)/interesado/[id]/contrato',
+  '(arrendador)/interesado/[id]/index',
+  '(arrendador)/interesado/[id]/proponer',
+  '(arrendador)/interesado/[id]/visita',
+  '(arrendador)/interesados',
+  '(arrendador)/mi-anuncio/[id]/compartir',
+  '(arrendador)/mi-anuncio/[id]/index',
+  '(arrendador)/mi-anuncio/[id]/letrero',
+  '(arrendador)/mi-anuncio/[id]/publicado',
+  '(arrendador)/mi-anuncio/[id]/quitar',
+  '(arrendador)/mi-anuncio/[id]/textos',
+  '(arrendador)/mis-anuncios',
+  '(inquilino)/charla/[id]/contrato',
+  '(inquilino)/charla/[id]/index',
+  '(inquilino)/charla/[id]/visita',
+  '(inquilino)/mis-busquedas',
 ];
 /** No carga nada al abrir, o lo suyo se ve sin esperar. */
 const SIN_CARGA = [

@@ -13,9 +13,8 @@ import type { RolSesion } from '../sesion/tipos';
 
 // El proyecto no incluye los tipos de Node: se declara solo lo que esta prueba usa.
 declare const __dirname: string;
-const { readdirSync, readFileSync } = jest.requireActual<{
+const { readdirSync } = jest.requireActual<{
   readdirSync(ruta: string, opciones: { recursive: true }): string[];
-  readFileSync(ruta: string, como: 'utf8'): string;
 }>('fs');
 
 jest.mock('expo-router', () => ({
@@ -30,11 +29,9 @@ jest.mock('../componentes/v6/useReducirMovimiento', () => ({ useReducirMovimient
 jest.setTimeout(60_000);
 
 const GRUPO = `${__dirname}/../../app/(portal)`;
-/** Las que todavía no llega su fase. */
-const porHacer = (ruta: string) => readFileSync(`${GRUPO}/${ruta}`, 'utf8').startsWith('// Por hacer:');
 const PANTALLAS = readdirSync(GRUPO, { recursive: true })
   .map((ruta) => ruta.replace(/\\/g, '/'))
-  .filter((ruta) => ruta.endsWith('.tsx') && !ruta.endsWith('_layout.tsx') && !porHacer(ruta))
+  .filter((ruta) => ruta.endsWith('.tsx') && !ruta.endsWith('_layout.tsx'))
   .map((ruta) => ruta.replace(/\.tsx$/, ''))
   .sort();
 

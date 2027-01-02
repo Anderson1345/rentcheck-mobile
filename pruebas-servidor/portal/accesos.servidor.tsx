@@ -301,6 +301,8 @@ it('el Inicio de quien vive en arriendo: la visita de hoy sin la dirección, el 
   const suya = { ...d, i: mio, id: (await pregunta(mio, d.codigo)).id };
   await visitaDeHoy(suya);
   await mio.abrir('/mi-panel', { deCero: true });
+  // «Mi arriendo» y las conversaciones se piden una después de otra.
+  await mio.calma();
   expect(mio.dice()).toContain('Hoy tienes una visita a las');
   expect(mio.porId('fila-del-mes')).toBeDefined();
   guardarEscenario('accesos', {
