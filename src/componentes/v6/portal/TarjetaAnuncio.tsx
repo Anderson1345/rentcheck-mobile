@@ -73,7 +73,7 @@ export function TarjetaAnuncio({ anuncio, hoy, onPress, corazon, renovar }: Prop
 const estilos = StyleSheet.create({
   tarjeta: { gap: 12 },
   presionada: { opacity: 0.7 },
-  foto: { height: undefined, aspectRatio: 3 / 2 },
+  foto: { height: 'auto', aspectRatio: 3 / 2 },
   corazon: { position: 'absolute', top: 12, right: 12 },
   textos: { gap: 2 },
   total: { ...tipografiaV6.pendiente, color: v6.colores.tinta },

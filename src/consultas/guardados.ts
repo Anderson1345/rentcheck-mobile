@@ -1,7 +1,7 @@
 // Guardar y quitar un anuncio. El corazón cambia al instante y se devuelve si falla. Sin cuenta la pide, y al volver con ella
 // termina de guardarlo (R33).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { mensajeDeError } from '../api/errores';
 import { type AnuncioDetalle, type AnuncioPublico, guardarAnuncio, listarGuardados, quitarGuardado } from '../api/portal';
@@ -19,10 +19,13 @@ export function useGuardar(ruta: string) {
   const pedirCuenta = usePedirCuenta();
   /** Lo que va en camino, por código. */
   const [enCamino, setEnCamino] = useState<Readonly<Record<string, boolean>>>({});
+  /** Dos toques seguidos llegan antes de que la pantalla se entere del primero. */
+  const ocupados = useRef(new Set<string>());
   const [error, setError] = useState<string | null>(null);
 
   async function cambiar(codigo: string, guardar: boolean) {
-    if (codigo in enCamino) return;
+    if (ocupados.current.has(codigo)) return;
+    ocupados.current.add(codigo);
     setError(null);
     setEnCamino((antes) => ({ ...antes, [codigo]: guardar }));
     try {
@@ -35,6 +38,7 @@ export function useGuardar(ruta: string) {
     }
     // También si falló: la respuesta se pudo perder y haber quedado.
     await cliente.invalidateQueries({ queryKey: clavesPortal.guardados });
+    ocupados.current.delete(codigo);
     setEnCamino((antes) => Object.fromEntries(Object.entries(antes).filter(([c]) => c !== codigo)));
   }
 

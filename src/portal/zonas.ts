@@ -5,7 +5,7 @@ import { plural } from '../panel/presentacion';
 
 /** Lo que recibe el servidor en una búsqueda. */
 export const MAXIMO_DE_ZONAS = 20;
-const A_LA_VISTA = 6;
+const A_LA_VISTA = 4;
 const ENCONTRADAS = 8;
 
 export interface Zona {

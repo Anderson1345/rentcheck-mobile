@@ -22,7 +22,7 @@ const TEXTO: Record<PorQueNoSeVe, { titulo: string; bajada: string; boton: strin
   arrendado: { titulo: 'Ya se arrendó', bajada: 'Puede haber otros parecidos.', boton: 'Buscar parecidos' },
   'no-disponible': {
     titulo: 'Ya no está disponible',
-    bajada: 'Quien lo publicó lo quitó, o el enlace no es correcto.',
+    bajada: 'Puede que lo hayan quitado, o que el enlace no sea correcto.',
     boton: 'Buscar otros lugares',
   },
   'sin-codigo': {

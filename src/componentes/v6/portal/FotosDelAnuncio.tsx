@@ -66,7 +66,7 @@ export function FotosDelAnuncio({ anuncio, onVolver, corazon, onVerTodas, renova
             <UnaFoto
               key={i}
               foto={foto}
-              cual={`${i + 1} de ${fotos.length}`}
+              cual={fotos.length > 1 ? `${i + 1} de ${fotos.length}` : null}
               cargar={i <= hasta}
               // La pequeña de la primera ya bajó en la lista: se ve mientras llega la grande.
               antes={i === 0 ? foto.miniatura_url : null}
@@ -100,7 +100,8 @@ function UnaFoto({
   renovar,
 }: {
   foto: FotoPublica;
-  cual: string;
+  /** «2 de 5»; null si es la única. */
+  cual: string | null;
   cargar: boolean;
   antes: string | null;
   ancho: number;
@@ -113,7 +114,7 @@ function UnaFoto({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Foto ${cual}${foto.espacio ? `, ${foto.espacio}` : ''}. Ver todas las fotos`}
+      accessibilityLabel={`${[cual ? `Foto ${cual}` : 'Foto', foto.espacio].filter(Boolean).join(', ')}. ${cual ? 'Ver todas las fotos' : 'Ver más grande'}`}
       onPress={onPress}
       style={[estilos.foto, { width: ancho }]}
     >
@@ -132,9 +133,11 @@ function UnaFoto({
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <View style={estilos.letrero}>
-        <Etiqueta texto={nombre} />
-      </View>
+      {nombre ? (
+        <View style={estilos.letrero}>
+          <Etiqueta texto={nombre} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }

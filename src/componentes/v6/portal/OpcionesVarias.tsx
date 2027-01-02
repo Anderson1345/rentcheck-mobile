@@ -17,7 +17,7 @@ export function OpcionesVarias<C extends string>({ opciones, onAlternar, accessi
     fontScale <= 1 ||
     cabenLasPalabras(
       opciones.map((o) => o.etiqueta),
-      (width - v6.medidas.margen * 2 - 8) / 2 - 24,
+      (width - v6.medidas.margen * 2 - 8) / 2 - 12,
       fontScale,
     );
   return (
@@ -47,7 +47,7 @@ const estilos = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 6,
     paddingVertical: 8,
     backgroundColor: v6.colores.relleno,
   },

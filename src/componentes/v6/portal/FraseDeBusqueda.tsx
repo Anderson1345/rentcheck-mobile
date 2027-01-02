@@ -6,6 +6,9 @@ import type { ParteDeBusqueda } from '../../../portal/busqueda';
 import { fraseDe } from '../../../portal/frase';
 import { fuentes, v6 } from '../../../tema';
 
+/** Ya es grande, como un título. */
+const TOPE = 1.3;
+
 interface Props {
   filtros: Filtros;
   /** Cada parte abre los filtros en ese punto. */
@@ -35,7 +38,7 @@ export function FraseDeBusqueda({ filtros, onTocar, enTarjeta = false, testID = 
             hitSlop={enTarjeta ? 3 : undefined}
             style={({ pressed }) => [estilos.parte, enTarjeta && estilos.parteChica, pressed && estilos.presionada]}
           >
-            <Text style={[letra, puesto ? estilos.puesto : estilos.abierto]}>{texto}</Text>
+            <Text maxFontSizeMultiplier={TOPE} style={[letra, puesto ? estilos.puesto : estilos.abierto]}>{texto}</Text>
           </Pressable>
           {despues ? <Suelta texto={despues} letra={letra} /> : null}
         </Fragment>
@@ -47,7 +50,7 @@ export function FraseDeBusqueda({ filtros, onTocar, enTarjeta = false, testID = 
 /** Lo que no se toca: el lector ya lo dice con su parte. */
 function Suelta({ texto, letra }: { texto: string; letra: object }) {
   return (
-    <Text accessibilityElementsHidden importantForAccessibility="no" style={[letra, estilos.suelta]}>
+    <Text accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={TOPE} style={[letra, estilos.suelta]}>
       {texto}
     </Text>
   );
