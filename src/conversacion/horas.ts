@@ -6,11 +6,11 @@ import { diaDeLaSemana, diaDeNegocio, diasEntre, formatearFechaLarga, horaBogota
 /** «AAAA-MM-DD» en Bogotá. */
 export const diaDe = (instante: string): string => diaDeNegocio(new Date(instante));
 
-/** «15:00» → «3:00 p. m.», sin que la «m.» quede sola en otro renglón. */
+/** «15:00» → «3:00 p. m.», en un solo renglón: con letra grande, «m.» no queda sola. */
 export function horaEnPalabras(hora24: string): string {
   const [hora, minutos] = hora24.split(':');
   const h = Number(hora);
-  return `${h % 12 === 0 ? 12 : h % 12}:${minutos} ${h < 12 ? 'a.' : 'p.'}\u00a0m.`;
+  return `${h % 12 === 0 ? 12 : h % 12}:${minutos}\u00a0${h < 12 ? 'a.' : 'p.'}\u00a0m.`;
 }
 export const horaDe = (instante: string): string => horaEnPalabras(horaBogota(instante));
 

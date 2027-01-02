@@ -24,13 +24,19 @@ export interface PropsCuidado {
   bloqueada: boolean;
   /** Para cerrar el menú antes de abrir otra pantalla o al terminar. */
   cerrar: () => void;
+  /** Se abrió o se dejó la pregunta de bloquear: lo demás del menú se esconde. */
+  alPreguntar?: (preguntando: boolean) => void;
 }
 
 /** Reportar, bloquear y quitar el bloqueo, dentro del menú «···» del chat. */
-export function CuidadoEnLaCharla({ rol, conversacionId, codigo, nombre, bloqueada, cerrar }: PropsCuidado) {
+export function CuidadoEnLaCharla({ rol, conversacionId, codigo, nombre, bloqueada, cerrar, alPreguntar }: PropsCuidado) {
   const router = useRouter();
   const envio = useEnvio(rol);
-  const [confirmando, setConfirmando] = useState(false);
+  const [confirmando, ponerConfirmando] = useState(false);
+  const setConfirmando = (si: boolean) => {
+    ponerConfirmando(si);
+    alPreguntar?.(si);
+  };
   /** Lo último que se pidió. Si la respuesta se perdió pero quedó, la conversación lo dice al refrescarse. */
   const [pedido, setPedido] = useState<boolean | null>(null);
 

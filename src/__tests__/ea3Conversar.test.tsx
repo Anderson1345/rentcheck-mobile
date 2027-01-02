@@ -405,6 +405,34 @@ describe('lo que toca', () => {
   });
 });
 
+describe('el menú', () => {
+  it('quien arrienda le puede arrendar aunque no haya visita; al preguntar por el bloqueo lo demás se esconde', async () => {
+    const poner = (cabeza: object) =>
+      borde.cuando(`GET ${ARRIENDA}`, conMensajes(cabeza, [mensaje('m1', false, 'Hola')])).cuando(`GET ${ARRIENDA}?despues_de=m1`, conMensajes(cabeza, []));
+    poner(deArrienda());
+    const { raiz } = await abrirChat('arrendador');
+    await tocar(raiz, 'menu-charla');
+    await tocar(raiz, 'pedir-bloqueo');
+    expect(dice(raiz)).toContain('¿Bloquear a Marta?');
+    for (const otro of ['Arrendarle a Marta', 'Ver el anuncio', 'Cerrar la conversación', 'Volver al chat']) expect(hayBoton(raiz, otro)).toBe(false);
+    await pulsar(raiz, 'No bloquear');
+    await tocar(raiz, 'arrendarle-desde-el-menu');
+    expect(navegacion.push).toHaveBeenLastCalledWith({ pathname: '/interesado/[id]/contrato', params: { id: 'c1' } });
+  });
+
+  it.each([
+    ['cerrada', { estado: 'CERRADA', motivo_cierre: 'ANUNCIO_QUITADO', toca: 'NADA' }],
+    ['ya con contrato', { contrato: { id: 'k1', aceptado_en: null } }],
+    ['bloqueada', { la_bloqueaste: true }],
+  ])('%s: no ofrece arrendarle', async (_, datos) => {
+    const cabeza = deArrienda(datos);
+    borde.cuando(`GET ${ARRIENDA}`, conMensajes(cabeza, [mensaje('m1', false, 'Hola')])).cuando(`GET ${ARRIENDA}?despues_de=m1`, conMensajes(cabeza, []));
+    const { raiz } = await abrirChat('arrendador');
+    await tocar(raiz, 'menu-charla');
+    expect(hayBoton(raiz, 'Arrendarle a Marta')).toBe(false);
+  });
+});
+
 describe('las listas', () => {
   it('de a 30: «Ver más» pide la siguiente una vez y no repite a nadie', async () => {
     borde

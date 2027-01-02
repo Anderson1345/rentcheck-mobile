@@ -5,8 +5,8 @@ import { cerrarConversacion, type Conversacion, type RolDeConversacion } from '.
 import { useAnotarCharla } from '../../../consultas/charla';
 import { useEnvio } from '../../../consultas/useEnvio';
 import { visitaEnPie } from '../../../conversacion/charla';
-import { conQuien, esDeArrienda } from '../../../conversacion/textos';
-import { rutaAnuncio, rutaMiAnuncio } from '../../../portal/rutas';
+import { conQuien, enFrase, esDeArrienda } from '../../../conversacion/textos';
+import { rutaAnuncio, rutaCharla, rutaMiAnuncio } from '../../../portal/rutas';
 import { Aviso } from '../../Aviso';
 import { Enlace } from '../Acciones';
 import { Boton } from '../Boton';
@@ -26,6 +26,8 @@ interface Props<R extends RolDeConversacion> {
 export function MenuDeCharla<R extends RolDeConversacion>({ rol, charla, onCerrar }: Props<R>) {
   const router = useRouter();
   const [cerrando, setCerrando] = useState(false);
+  /** Con una pregunta abierta (bloquear), lo demás no distrae. */
+  const [preguntando, setPreguntando] = useState(false);
   const { nombre, lugar } = conQuien(charla);
   const anuncio = esDeArrienda(charla)
     ? rutaMiAnuncio(charla.anuncio.id)
@@ -38,9 +40,25 @@ export function MenuDeCharla<R extends RolDeConversacion>({ rol, charla, onCerra
         <Cerrar rol={rol} charla={charla} onCerrar={onCerrar} />
       ) : (
         <Grupo>
-          <Seccion>{nombre}</Seccion>
-          <Cuerpo>{lugar}</Cuerpo>
-          {anuncio ? (
+          {preguntando ? null : (
+            <>
+              <Seccion>{nombre}</Seccion>
+              <Cuerpo>{lugar}</Cuerpo>
+            </>
+          )}
+          {/* También sin visita: pudieron verse por su lado. */}
+          {!preguntando && esDeArrienda(charla) && charla.estado === 'ABIERTA' && !charla.contrato && !charla.la_bloqueaste ? (
+            <Enlace
+              alInicio
+              testID="arrendarle-desde-el-menu"
+              titulo={`Arrendarle a ${enFrase(nombre, 'arrendador')}`}
+              onPress={() => {
+                onCerrar();
+                router.push(rutaCharla('arrendador', charla.id, 'contrato'));
+              }}
+            />
+          ) : null}
+          {anuncio && !preguntando ? (
             <Enlace
               alInicio
               titulo="Ver el anuncio"
@@ -57,11 +75,12 @@ export function MenuDeCharla<R extends RolDeConversacion>({ rol, charla, onCerra
             nombre={nombre}
             bloqueada={charla.la_bloqueaste}
             cerrar={onCerrar}
+            alPreguntar={setPreguntando}
           />
-          {charla.estado === 'ABIERTA' ? (
+          {charla.estado === 'ABIERTA' && !preguntando ? (
             <Enlace alInicio testID="cerrar-charla" titulo="Cerrar la conversación" onPress={() => setCerrando(true)} />
           ) : null}
-          <Boton variante="secundario" titulo="Volver al chat" onPress={onCerrar} />
+          {preguntando ? null : <Boton variante="secundario" titulo="Volver al chat" onPress={onCerrar} />}
         </Grupo>
       )}
     </HojaInferior>
